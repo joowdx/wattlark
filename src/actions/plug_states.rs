@@ -125,18 +125,13 @@ impl Stored {
 /// An active machine with the plug fitted to it, if any, and that plug's state.
 pub type Fitted = (Machine, Option<(Plug, PlugState)>);
 
-/// The active machines by name, then the plugs on no machine.
+/// The active machines in their order, then the plugs on no machine.
 pub async fn fitted(
     shop: &Shop,
     live: &HashMap<Uuid, PlugLive>,
     now_ms: i64,
 ) -> laravel::Result<(Vec<Fitted>, Vec<(Plug, PlugState)>)> {
-    let machines = Machine::query()
-        .filter(Machine::shop_id.eq(shop.id))
-        .filter(Machine::active.eq(true))
-        .order_by(Machine::name)
-        .get()
-        .await?;
+    let machines = Machine::listed(shop.id).await?;
     let ShopPlugs { mut plugs, fitted } = of_plugs(shop, live, now_ms).await?;
     let on: HashMap<Uuid, Uuid> = fitted
         .into_iter()
@@ -144,6 +139,7 @@ pub async fn fitted(
         .collect();
     let machines = machines
         .into_iter()
+        .filter(|m| m.active)
         .map(|machine| {
             let plug = on
                 .get(&machine.id)

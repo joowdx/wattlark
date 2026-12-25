@@ -221,8 +221,8 @@ async fn f010_as8_11_only_running_or_not_is_sent_for_the_shops_active_machines(a
     let response = api_get(&app, "/machine-states", &f.token).await;
     response.assert_status(200);
     response.assert_exact_json(json!({ "machines": [
-        { "id": pos.dryer.id, "running": false },
         { "id": pos.washer.id, "running": false },
+        { "id": pos.dryer.id, "running": false },
     ] }));
 }
 

@@ -164,7 +164,7 @@ async fn f004_as1_7_the_shift_totals_sold_counted_and_mismatches(app: Applicatio
         .collect();
     assert_eq!(
         names,
-        [json!("Dryer 1"), json!("Washer 2"), json!("Washer 1")]
+        [json!("Washer 2"), json!("Dryer 1"), json!("Washer 1")]
     );
     assert_eq!(p.prop("open"), Some(&json!(false)));
 }

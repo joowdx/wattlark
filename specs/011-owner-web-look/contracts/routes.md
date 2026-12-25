@@ -45,7 +45,7 @@ Error text for a changed place:
 ```text
 frame: {
   server_now_ms,
-  machines: [{ id, name, kind, device_id | null, status: MachineStatus | null }],  // active, by name
+  machines: [{ id, name, kind, device_id | null, status: MachineStatus | null }],  // active, washers first, by name (019 FR-031)
   open_shift: { id, attendant, opened_ms, expected: Money } | null
 }
 ```

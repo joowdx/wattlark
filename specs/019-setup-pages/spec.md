@@ -359,6 +359,12 @@ the page.
 - **FR-030**: Rows, counts and the plugs' power MUST follow what happens without a reload, and a change of a
   machine's status MUST be announced once, as today (009 FR-011).
 
+**Order**
+
+- **FR-031**: Every list of machines, on the site and in the attendant's app, MUST have the washers first, then
+  the dryers, each A to Z by name. A list that puts something else first (disagreements, free machines) keeps
+  this order after it. The plugs on Setup › Plugs follow their machines, the unassigned ones last.
+
 **Quality**
 
 - **FR-020**: Every Setup page, and Status, MUST work from 360 px wide up with no sideways scrolling, by

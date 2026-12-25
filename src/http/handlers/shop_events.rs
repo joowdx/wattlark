@@ -60,11 +60,7 @@ pub async fn index(
     clock: Inject<dyn Clock>,
     Query(filters): Query<EventFilters>,
 ) -> laravel::Result<Page> {
-    let machines = Machine::query()
-        .filter(Machine::shop_id.eq(shop.id))
-        .order_by(Machine::name)
-        .get()
-        .await?;
+    let machines = Machine::listed(shop.id).await?;
     let (events, fields) = match filters.filter().await? {
         Ok(filter) => {
             let plugs = Plug::query()

@@ -40,7 +40,7 @@ type MachineRow = {
 ```ts
 period: Period;
 attendants: { id: string; username: string }[];   // for the filter, days only
-rows: MachineRow[];                               // disagreements first, then by machine name
+rows: MachineRow[];                               // disagreements first, then washers first, by name (019 FR-031)
 shop_stretches: Stretch[];                        // shop-wide, listed once (FR-011)
 no_shift: { machine_id: string; name: string; count: number; times_ms: number[] }[];  // days only, no attendant
 totals: { sold: number; counted: number; at_least: boolean; by_verdict: Record<Verdict, number> };

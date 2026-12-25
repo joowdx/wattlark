@@ -21,9 +21,10 @@ pub async fn index(
     clock: Inject<dyn Clock>,
 ) -> laravel::Result<Page> {
     let live = recorder.live().snapshot();
-    let devices = PlugRow::all(plug_states::of_plugs(&shop, &live, clock.wall_ms()).await?);
+    let plugs = plug_states::of_plugs(&shop, &live, clock.wall_ms()).await?;
     let drivers: Vec<&str> = drivers.all().map(|d| d.name()).collect();
     let (accounts, machines) = choices(shop.id).await?;
+    let devices = PlugRow::all(plugs, &machines);
     Ok(inertia::render(
         "Plugs",
         props! {
@@ -68,11 +69,7 @@ async fn choices(shop: Uuid) -> laravel::Result<(Vec<AccountResource>, Vec<Machi
         .order_by(Account::username)
         .get()
         .await?;
-    let machines = Machine::query()
-        .filter(Machine::shop_id.eq(shop))
-        .order_by(Machine::name)
-        .get()
-        .await?;
+    let machines = Machine::listed(shop).await?;
     let open = Assignment::open_in_shop(shop).await?;
     Ok((
         accounts.into_iter().map(Into::into).collect(),

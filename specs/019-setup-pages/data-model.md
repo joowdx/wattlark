@@ -84,7 +84,7 @@ is shown only in the row of a refused password.
 | Choice | Holds | First chosen |
 |---|---|---|
 | Plug | the unassigned plugs, in the order of the page, disabled ones too | the one it was opened from, or the first |
-| Machine | the active machines: those without a plug, then the others, each by name | the one it was opened from, or the first |
+| Machine | the active machines: those without a plug, then the others, each in the order of FR-031 | the one it was opened from, or the first |
 
 Held by the form while it is open. Power beside a plug follows the live readings. A plug that is no longer unassigned
 leaves the list, and the first one left is chosen.

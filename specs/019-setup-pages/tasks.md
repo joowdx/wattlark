@@ -327,6 +327,9 @@ to the right place, and two plugs that can each be fitted to a machine without l
   hand; the others need a plug, and the browser tests do them with made-up ones
 - [ ] T058 The owner's check, SC-007 of `specs/019-setup-pages/quickstart.md`: the pages beside the three mock-ups.
   Needs T057
+- [X] T059 Washers first, then dryers, each A to Z, in every list of machines (FR-031, asked by the owner while
+  looking): `Machine::listed` and `MachineKind::place` in `src/models/machine.rs`, tests in
+  `tests/f019_machine_order.rs`.
 
 ## Dependencies
 

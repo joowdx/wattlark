@@ -11,10 +11,7 @@ use crate::services::recorder::Recorder;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
     let open = Assignment::open_in_shop(shop.id).await?;
-    let machines: Vec<_> = Machine::query()
-        .filter(Machine::shop_id.eq(shop.id))
-        .order_by(Machine::name)
-        .get()
+    let machines: Vec<_> = Machine::listed(shop.id)
         .await?
         .into_iter()
         .map(|m| MachineResource::new(m, &open))

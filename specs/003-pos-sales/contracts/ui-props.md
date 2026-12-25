@@ -67,7 +67,7 @@ type ShiftSummary = {
 state: 'closed' | 'other_open' | 'own_open';
 open_shift: ShiftSummary | null;      // other_open: attendant and opened time only
 items: { id; name; kind; price: Money }[];            // active, by name
-machines: { id; name; kind: 'washer' | 'dryer' }[];   // active, by name
+machines: { id; name; kind: 'washer' | 'dryer' }[];   // active, washers first, by name (019 FR-031)
 sales: Sale[];                        // own_open: this shift, newest first
 submit_key: string;                   // own_open (research R6)
 recording_stopped: boolean;           // audit chain broken (FR-021)

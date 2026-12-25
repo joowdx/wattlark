@@ -9,7 +9,7 @@ lists the constraints those documents leave out.
 - Every table's `id` is a UUIDv7 stored as `TEXT NOT NULL PRIMARY KEY` (NOT NULL because SQLite
   otherwise allows NULL in a non-integer key). Foreign keys are UUID text too. No table has an
   integer or autoincrement key.
-- Nothing is ordered by `id` for meaning: machines are listed by name, shops and plugs by
+- Nothing is ordered by `id` for meaning: machines are listed washers first, by name (019 FR-031), shops and plugs by
   `created_ms`, events by `started_ms` with `id` only as a tie-breaker for paging.
 - `readings` and `readings_minute` keep their natural keys (`device_id`, `ts_ms` / `minute_ms`).
 

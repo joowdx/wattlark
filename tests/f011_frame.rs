@@ -119,7 +119,7 @@ async fn queries_of_a_reload(page: &AssertablePage) -> usize {
 }
 
 #[laravel::test]
-async fn f011_as3_5_the_frame_lists_the_active_machines_by_name(app: Application) {
+async fn f011_as3_5_the_frame_lists_the_active_machines_washers_first(app: Application) {
     let p = pos().await;
     let now = clock(&app).await;
     machine(&p.shop, "Zed").await;
@@ -131,13 +131,13 @@ async fn f011_as3_5_the_frame_lists_the_active_machines_by_name(app: Application
         .unwrap();
 
     let page = events(&app, &p.owner, &p.shop).await;
-    assert_eq!(names(&page), ["Aqua", "Dryer 1", "Washer 1", "Zed"]);
+    assert_eq!(names(&page), ["Aqua", "Washer 1", "Zed", "Dryer 1"]);
     // How long a run has lasted is counted from the server's clock, not the browser's.
     page.equals("frame.server_now_ms", now)
-        .equals("frame.machines.1.id", p.dryer.id)
-        .equals("frame.machines.1.kind", "dryer")
-        .equals("frame.machines.1.device_id", json!(null))
-        .equals("frame.machines.1.status", json!(null))
+        .equals("frame.machines.3.id", p.dryer.id)
+        .equals("frame.machines.3.kind", "dryer")
+        .equals("frame.machines.3.device_id", json!(null))
+        .equals("frame.machines.3.status", json!(null))
         .equals("frame.open_shift", json!(null));
 }
 
@@ -255,7 +255,7 @@ async fn f011_as3_5_the_frame_can_be_asked_for_alone(app: Application) {
     machine(&p.shop, "New").await;
 
     let again = page.reload_only(&["frame"]).await;
-    assert_eq!(names(&again), ["Dryer 1", "New", "Washer 1"]);
+    assert_eq!(names(&again), ["New", "Washer 1", "Dryer 1"]);
     again.missing("events").missing("banners");
 }
 

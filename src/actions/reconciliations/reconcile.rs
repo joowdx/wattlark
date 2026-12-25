@@ -46,11 +46,11 @@ pub fn reconcile(inputs: &Inputs, period: &Period, grace_ms: i64, now_ms: i64) -
     }
 }
 
-/// Disagreements first, then by name.
+/// Disagreements first, then as in every list of machines.
 fn sort(rows: &mut [MachineRow]) {
-    rows.sort_by(|a, b| {
-        (!a.verdict.is_disagreement(), &a.machine.name)
-            .cmp(&(!b.verdict.is_disagreement(), &b.machine.name))
+    rows.sort_by_cached_key(|row| {
+        let place = row.machine.kind.place(&row.machine.name);
+        (!row.verdict.is_disagreement(), place)
     });
 }
 

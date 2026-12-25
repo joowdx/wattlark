@@ -66,13 +66,10 @@ impl AppCatalogue {
                 AppItem::new(item, &price, units)
             })
             .collect();
-        let machines = Machine::query()
-            .filter(Machine::shop_id.eq(shop.id))
-            .filter(Machine::active.eq(true))
-            .order_by(Machine::name)
-            .get()
+        let machines = Machine::listed(shop.id)
             .await?
             .into_iter()
+            .filter(|m| m.active)
             .map(|m| AppMachine {
                 id: m.id,
                 name: m.name,

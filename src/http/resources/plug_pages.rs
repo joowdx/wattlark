@@ -3,7 +3,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{PlugResource, StatusState, labels};
+use super::{MachineResource, PlugResource, StatusState, labels};
 use crate::actions::plug_scans::ScannedPlug;
 use crate::actions::plug_states::ShopPlugs;
 
@@ -19,8 +19,10 @@ pub struct PlugRow {
 }
 
 impl PlugRow {
-    pub fn all(shop: ShopPlugs) -> Vec<Self> {
-        shop.plugs
+    /// In the order of `machines`, the plugs on none of them last.
+    pub fn all(shop: ShopPlugs, machines: &[MachineResource]) -> Vec<Self> {
+        let mut rows: Vec<Self> = shop
+            .plugs
             .into_iter()
             .map(|(p, s)| Self {
                 plug: PlugResource::new(p, &shop.fitted),
@@ -28,7 +30,12 @@ impl PlugRow {
                 word: labels::plug_state(s.state, s.gap_cause),
                 state: s.state,
             })
-            .collect()
+            .collect();
+        rows.sort_by_key(|row| {
+            let on = |m: &MachineResource| Some(m.id) == row.plug.machine_id;
+            machines.iter().position(on).unwrap_or(machines.len())
+        });
+        rows
     }
 }
 

@@ -12,6 +12,14 @@ pub enum MachineKind {
     Dryer,
 }
 
+impl MachineKind {
+    /// Where a machine called `name` stands in every list: the washers, then the dryers, each A to Z
+    /// (019 FR-031).
+    pub fn place(self, name: &str) -> (bool, String) {
+        (self == Self::Dryer, name.to_lowercase())
+    }
+}
+
 #[model]
 pub struct Machine {
     pub id: Uuid,
@@ -24,6 +32,15 @@ pub struct Machine {
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
+}
+
+impl Machine {
+    /// The shop's machines in the order of every list, those out of use too.
+    pub async fn listed(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        let mut machines = Self::query().filter(Self::shop_id.eq(shop)).get().await?;
+        machines.sort_by_cached_key(|m| m.kind.place(&m.name));
+        Ok(machines)
+    }
 }
 
 #[factory(Machine)]
