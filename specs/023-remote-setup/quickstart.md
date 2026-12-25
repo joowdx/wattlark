@@ -1,0 +1,47 @@
+# Quickstart: First-Time Setup from Another Machine
+
+What is expected in detail: [contracts/setup.md](contracts/setup.md).
+
+## Automated checks
+
+```bash
+cargo test f023
+cargo test --test parity
+npm run build && cargo test --test browser_setup
+```
+
+All pass. `f023_setup_code_output` starts the real program in a folder of its own.
+
+## By hand, on one computer
+
+1. Start with an empty data folder, on free ports:
+
+   ```bash
+   D=$(mktemp -d) && export DATABASE_URL="sqlite://$D/w.db?mode=rwc" WATTLARK_DATA="$D" WATTLARK_KEY="$D/master.key" WATTLARK_LOCK="$D/w.lock" WATTLARK_TLS_PORT=8731 && cargo run -- migrate --force && cargo run -- serve --port 8730
+   ```
+
+   The output shows `SETUP CODE:` and what it is for (AS2-1).
+2. Stop it and start it again: another code (AS2-4).
+3. On a phone on the same network, open `http://<this computer's IP address>:8730/`. The setup form is there, code field first (AS1-1).
+4. Send it with the old code: "This code is wrong…" (AS2-2). Send it with different passwords and the new code: the passwords are
+   corrected, the code is still filled in (AS1-3).
+5. Send it with the new code in small letters: signed in (AS1-2).
+6. Open `/setup` on the computer: the sign-in page (AS3-1). Start the server again: no code (AS2-6).
+
+## The owner's check (SC-001)
+
+On the mini PC, over SSH, with nothing set up yet:
+
+```bash
+docker compose up -d && docker compose logs wattlark
+```
+
+Then make the owner account from a laptop. It takes under 2 minutes, counted from the running server, with no tunnel and no setting changed.
+
+## Documents (SC-005)
+
+```bash
+git grep -n -i "not_local\|loopback_only\|on the server machine\|only the server machine\|answers only loopback" -- . ':!specs/*/tasks.md' ':!specs/*/research.md' ':!specs/006*' ':!specs/023*'
+```
+
+What it still finds describes something other than setup, or records a finished feature (a `plan.md`).
