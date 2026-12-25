@@ -199,7 +199,8 @@ async fn keep_selling(
     name: &str,
     took: &std::cell::RefCell<Vec<Duration>>,
 ) {
-    for n in 0.. {
+    let mut n = 0;
+    loop {
         let sale = NewSale {
             submit_key: format!("submit-key-{name}-{n:06}"),
             payment: NewPayment::Cash,
@@ -216,6 +217,7 @@ async fn keep_selling(
             .await
             .unwrap();
         took.borrow_mut().push(start.elapsed());
+        n += 1;
     }
 }
 
