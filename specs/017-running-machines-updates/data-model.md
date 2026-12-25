@@ -66,9 +66,9 @@ profile's `abandon_quiet_ms`, while all of these hold; otherwise null.
 
 - the machine has an open cycle, and it is the first one that can be this run's;
 - the last answer about that cycle, given by the time the run went in, said `stopped`. The run's own `put_in` or
-  `move` can have given it, or another one.
+  `move` can have given it, or another one. For clothes that joined others, the time is when those went in.
 
-`still in it` (014) keeps what the last `put_in` or `move` said and does not extend the time.
+`still in it` (014) does not extend the time.
 
 ## Carried over
 

@@ -117,7 +117,8 @@ pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
 }
 
 /// The orders of `shop` but `known` that said since `from_ms` something of a machine that ran, or
-/// whose clothes others joined in one up to `quiet_ms` later.
+/// whose clothes others can have joined in one: up to `quiet_ms` after they went in, or were said to
+/// be still in it.
 pub async fn that_said(
     shop: Uuid,
     from_ms: i64,
@@ -127,11 +128,13 @@ pub async fn that_said(
     let mut orders: Vec<Order> = db::query!(
         "SELECT o.* FROM orders o
          WHERE o.id IN (SELECT e.order_id FROM queue_entries e
-                        WHERE e.shop_id = {shop} AND e.step IN ('put_in', 'move')
+                        WHERE e.shop_id = {shop}
+                          AND e.step IN ('put_in', 'move', 'still_in')
                           AND e.ts_ms >= {from_ms}
                           AND (e.running IS NOT NULL OR EXISTS (
                               SELECT 1 FROM queue_entries t
-                              WHERE t.machine_id = e.machine_id
+                              WHERE t.shop_id = e.shop_id
+                                AND (e.machine_id IS NULL OR t.machine_id = e.machine_id)
                                 AND t.ts_ms BETWEEN e.ts_ms AND e.ts_ms + {quiet_ms}
                                 AND t.others = 'together' AND t.running = 'in_it')))"
     )

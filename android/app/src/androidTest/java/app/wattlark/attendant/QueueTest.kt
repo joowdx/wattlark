@@ -2,6 +2,7 @@ package app.wattlark.attendant
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
@@ -108,6 +109,25 @@ class QueueTest : ScreenTest() {
         see(sheetButton("Taken out"))
         tap(button("Still in it"))
         see("28 is in Washer 2")
+    }
+
+    /** Two washes in one washer: it started again after the first, and the second went in with that run. */
+    @Test
+    fun f017_as1_5_only_the_load_that_the_machine_is_done_with_is_asked_about() {
+        val washes = listOf(Run(MachineKind.Washer, 1), Run(MachineKind.Washer, 2))
+        openQueue(
+            ben.copy(
+                washes = 2,
+                entries = washes.map { OrderEntry("e${it.no}", "k${it.no}", QueueStep.PutIn, it, washer2, tsMs = now - 50 * MINUTE) },
+                machines = washes.map { Load(it, "w2", LoadState.Running, sinceMs = now - MINUTE, again = it.no == 1) },
+            ),
+        )
+
+        see(spoken("Order 28, Ben, washing, Taken out of Washer 2, or still in it?, Washer 2, running"))
+        tap(spoken("Order 28"))
+        compose.onAllNodes(button("Still in it")).assertCountEquals(1)
+        see(spoken("Taken out, load 2"))
+        gone(spoken("Taken out, load 1"))
     }
 
     @Test

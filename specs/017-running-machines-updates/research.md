@@ -78,17 +78,18 @@ this time as `old_run_until_ms`. Until then both clients show only the machine's
   next start is everybody's. A lone `in_it` ends an earlier `stopped`.
 - `in_it` that joins other clothes is no answer: it is so as it was for those. That is `in_it` with `together`
   ("Both are in it"), and `in_it` for a second wash of the order whose first wash is in the machine.
-- With `together` the order has the cycles of the order that went in last before it, when that was up to
-  `abandon_quiet_ms` earlier, also when that order has left the queue. So a run that had ended before the first one
-  went in, and that nobody was asked about, is not the second one's either. A later `still in it` is only of the
-  order that it names.
+- With such an `in_it` the clothes have the cycles as those that were in the machine had them then: of these the ones
+  that went in last, or were last said to be still in it, when that was up to `abandon_quiet_ms` earlier. So a run
+  that had ended before those went in, and that nobody was asked about, is not theirs either. Nothing that comes of
+  those later changes it: not a move, not a later `still in it`, and not that they left the machine or the queue.
 - Answers of the same moment count in the order in which they arrived.
 - An answer taken back counts for nobody. An undo that did nothing, because another step came between, takes none
   back.
 - A move to another machine takes what is said with it: for `stopped` cycles count from the move, for `in_it` from
   the quiet time before it. Moved back without an answer, it is in the machine as it was before it was moved away:
   what was said when it went in there counts again. A machine it had not been in has the cycles since it was put in,
-  without those that were said to have stopped by the move.
+  without those that were said to have stopped by the move. `still in it` counts only for the machine that it was
+  said of.
 
 **Rationale**: A machine that really stopped cannot show an open cycle after that time, so one that does has been
 running since. The plug decides, not the attendant (principle III). A time instead of a message means no client

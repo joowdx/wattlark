@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{
-    Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Step, WentIn,
+    Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
 };
 use crate::models::{MachineKind, Others, Running};
 
@@ -15,9 +15,8 @@ pub(super) struct Replay {
     pub(super) handled: bool,
     pub(super) since_ms: i64,
     pub(super) last: Option<Uuid>,
+    pub(super) stays: Vec<Stay>,
     pub(super) said: Vec<Said>,
-    /// How each run went in the machines that it was moved out of.
-    before: HashMap<(Run, Uuid), WentIn>,
     pub(super) outcomes: HashMap<Uuid, Outcome>,
 }
 
@@ -29,8 +28,6 @@ impl Replay {
                 state: RunState::Waiting,
                 machine: None,
                 put_in: None,
-                watched_ms: None,
-                went_in: None,
                 reason: None,
             })
         };
@@ -43,8 +40,8 @@ impl Replay {
             handled: false,
             since_ms: sold.ms,
             last: None,
+            stays: Vec::new(),
             said: Vec::new(),
-            before: HashMap::new(),
             outcomes: HashMap::new(),
         };
         for entry in standing {
@@ -69,8 +66,8 @@ impl Replay {
         self.outcomes.insert(entry.id, outcome);
     }
 
-    /// "Already in it" with other clothes is no answer of its own: it is so as it was for those.
-    fn said_by(&self, entry: &Entry) -> Option<Said> {
+    /// The stay in a machine that `entry` starts.
+    fn stay(&self, entry: &Entry) -> Option<Stay> {
         let (Step::PutIn {
             run,
             machine,
@@ -82,18 +79,32 @@ impl Replay {
             machine,
             running,
             others,
-        }) = &entry.step
+        }) = entry.step
         else {
             return None;
         };
-        let running = (*running)?;
         let mut held = self.runs.iter().filter(|r| r.state == RunState::In);
-        let joins = *others == Some(Others::Together)
-            || held.any(|r| r.run != *run && r.machine == Some(*machine));
-        (running == Running::Stopped || !joins).then_some(Said {
-            machine: *machine,
+        Some(Stay {
+            run,
+            machine,
             ms: entry.ts_ms,
             arrived_ms: entry.arrived_ms,
+            running,
+            joins: others == Some(Others::Together)
+                || held.any(|r| r.run != run && r.machine == Some(machine)),
+            still_in: Vec::new(),
+            inside: vec![(entry.ts_ms, None)],
+        })
+    }
+
+    /// "Already in it" with other clothes is no answer of its own: it is so as it was for those.
+    fn said_by(&self, entry: &Entry) -> Option<Said> {
+        let stay = self.stay(entry)?;
+        let running = stay.running?;
+        (running == Running::Stopped || !stay.joins).then_some(Said {
+            machine: stay.machine,
+            ms: stay.ms,
+            arrived_ms: stay.arrived_ms,
             running,
         })
     }
@@ -103,20 +114,18 @@ impl Replay {
             Step::Named => {}
             Step::Undo { .. } => return Err(NoEffect::NotLast),
             _ if self.released => return Err(NoEffect::Released),
-            Step::PutIn {
-                run,
-                machine,
-                running,
-                others,
-            } => self.put_in(entry, *run, *machine, went_in(entry, *running, *others))?,
-            Step::Move {
-                run,
-                machine,
-                running,
-                others,
-            } => self.moved(*run, *machine, went_in(entry, *running, *others))?,
-            Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
-            Step::StillIn { run } => self.in_machine(*run)?.watched_ms = Some(entry.ts_ms),
+            Step::PutIn { .. } => self.put_in(entry)?,
+            Step::Move { .. } => self.moved(entry)?,
+            Step::TakeOut { run } => {
+                self.in_machine(*run)?.state = RunState::Out;
+                self.goes_out(*run, entry.ts_ms);
+            }
+            Step::StillIn { run } => {
+                self.in_machine(*run)?;
+                if let Some(stay) = self.last_stay(*run) {
+                    stay.still_in.push(entry.ts_ms);
+                }
+            }
             Step::NotDone { run, reason } => {
                 let now = self.run(*run)?;
                 if now.state != RunState::Waiting {
@@ -130,7 +139,7 @@ impl Replay {
             Step::Packed => {
                 self.packed = true;
                 self.handled = true;
-                self.all_out();
+                self.all_out(entry.ts_ms);
             }
             Step::Released { reason } => {
                 self.released = true;
@@ -140,75 +149,96 @@ impl Replay {
                         run.reason.clone_from(reason);
                     }
                 }
-                self.all_out();
+                self.all_out(entry.ts_ms);
             }
         }
         Ok(())
     }
 
-    fn put_in(
-        &mut self,
-        entry: &Entry,
-        run: Run,
-        machine: Uuid,
-        went_in: WentIn,
-    ) -> Result<(), NoEffect> {
+    fn put_in(&mut self, entry: &Entry) -> Result<(), NoEffect> {
+        let stay = self.stay(entry).ok_or(NoEffect::NoSuchRun)?;
         if self.packed {
             return Err(NoEffect::Packed);
         }
-        let now = self.run(run)?;
+        let now = self.run(stay.run)?;
         if !matches!(now.state, RunState::Waiting | RunState::NotDone) {
             return Err(NoEffect::AlreadyPutIn);
         }
         *now = RunNow {
-            run,
+            run: stay.run,
             state: RunState::In,
-            machine: Some(machine),
+            machine: Some(stay.machine),
             put_in: Some(PutIn {
                 entry: entry.id,
                 ms: entry.ts_ms,
             }),
-            watched_ms: Some(entry.ts_ms),
-            went_in: Some(went_in),
             reason: None,
         };
         self.handled = true;
-        self.take_out_washes_before(run);
+        self.take_out_washes_before(stay.run, entry.ts_ms);
+        self.stays.push(stay);
         Ok(())
     }
 
     /// Moved back without an answer, it is in there as it was before.
-    fn moved(&mut self, run: Run, machine: Uuid, went_in: WentIn) -> Result<(), NoEffect> {
-        let now = self.run(run)?;
+    fn moved(&mut self, entry: &Entry) -> Result<(), NoEffect> {
+        let mut stay = self.stay(entry).ok_or(NoEffect::NoSuchRun)?;
+        let now = self.run(stay.run)?;
         now.put_in.ok_or(NoEffect::NotPutIn)?;
-        let left = now.machine.zip(now.went_in);
-        self.before
-            .extend(left.map(|(from, was)| ((run, from), was)));
-        let was = self.before.get(&(run, machine)).copied();
-        let now = self.run(run)?;
-        now.machine = Some(machine);
-        now.went_in = was.filter(|_| went_in.running.is_none()).or(Some(went_in));
+        now.machine = Some(stay.machine);
+        let out = now.state != RunState::In;
+        self.goes_out(stay.run, entry.ts_ms);
+        let same = |s: &Stay| (s.run, s.machine) == (stay.run, stay.machine);
+        let before = self.stays.iter().rposition(same);
+        if let Some(at) = before.filter(|_| stay.running.is_none()) {
+            stay = self.stays.remove(at);
+            stay.inside.push((entry.ts_ms, None));
+        }
+        let run = stay.run;
+        self.stays.push(stay);
+        if out {
+            self.goes_out(run, entry.ts_ms);
+        }
         Ok(())
     }
 
     /// A dry follows the wash of its number; the last one also follows every wash after that (R3).
-    fn take_out_washes_before(&mut self, dry: Run) {
+    fn take_out_washes_before(&mut self, dry: Run, ms: i64) {
         if dry.kind != MachineKind::Dryer {
             return;
         }
         let dries = self.runs.iter().filter(|r| r.run.kind == dry.kind).count() as i64;
-        for wash in self.runs.iter_mut() {
-            let follows = wash.run.no == dry.no || (dry.no == dries && wash.run.no > dry.no);
-            if wash.run.kind == MachineKind::Washer && follows && wash.state == RunState::In {
-                wash.state = RunState::Out;
-            }
+        self.out(ms, |wash| {
+            let follows = wash.no == dry.no || (dry.no == dries && wash.no > dry.no);
+            wash.kind == MachineKind::Washer && follows
+        });
+    }
+
+    fn all_out(&mut self, ms: i64) {
+        self.out(ms, |_| true);
+    }
+
+    fn out(&mut self, ms: i64, which: impl Fn(Run) -> bool) {
+        let held = self.runs.iter_mut().filter(|r| r.state == RunState::In);
+        let mut out = Vec::new();
+        for now in held.filter(|r| which(r.run)) {
+            now.state = RunState::Out;
+            out.push(now.run);
+        }
+        for run in out {
+            self.goes_out(run, ms);
         }
     }
 
-    fn all_out(&mut self) {
-        for run in self.runs.iter_mut().filter(|r| r.state == RunState::In) {
-            run.state = RunState::Out;
+    fn goes_out(&mut self, run: Run, ms: i64) {
+        let inside = self.last_stay(run).and_then(|s| s.inside.last_mut());
+        if let Some((_, left)) = inside {
+            left.get_or_insert(ms);
         }
+    }
+
+    fn last_stay(&mut self, run: Run) -> Option<&mut Stay> {
+        self.stays.iter_mut().rfind(|s| s.run == run)
     }
 
     fn run(&mut self, run: Run) -> Result<&mut RunNow, NoEffect> {
@@ -250,13 +280,5 @@ impl Replay {
         } else {
             Stage::ToFold
         }
-    }
-}
-
-fn went_in(entry: &Entry, running: Option<Running>, others: Option<Others>) -> WentIn {
-    WentIn {
-        ms: entry.ts_ms,
-        running,
-        together: others == Some(Others::Together),
     }
 }

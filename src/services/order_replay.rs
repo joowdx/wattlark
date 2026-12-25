@@ -123,13 +123,22 @@ pub struct PutIn {
     pub ms: i64,
 }
 
-/// The last time a run went in a machine, and what was said of that machine when it ran.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct WentIn {
+/// The time that a run was in one machine (017 research R4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stay {
+    pub run: Run,
+    pub machine: Uuid,
+    /// When it went in, and not when it was moved back.
     pub ms: i64,
+    pub arrived_ms: i64,
+    /// What was said of the machine then, when it ran.
     pub running: Option<Running>,
     /// With clothes that were in it already.
-    pub together: bool,
+    pub joins: bool,
+    /// When it was said to be still in it.
+    pub still_in: Vec<i64>,
+    /// From when until when it was in there: more than once when it was moved away and back.
+    pub inside: Vec<(i64, Option<i64>)>,
 }
 
 /// What a step said by itself of a machine that ran (017 research R4).
@@ -147,10 +156,6 @@ pub struct RunNow {
     pub state: RunState,
     pub machine: Option<Uuid>,
     pub put_in: Option<PutIn>,
-    /// From when its machine's cycles are watched: put in, or said to be still in it (R5).
-    pub watched_ms: Option<i64>,
-    /// Put in, or moved to the machine it is in now (017 research R4).
-    pub went_in: Option<WentIn>,
     pub reason: Option<String>,
 }
 
@@ -164,6 +169,8 @@ pub struct OrderNow {
     pub undoes_next: Option<Uuid>,
     /// A run was put in or the order was packed, and that was not taken back.
     pub handled: bool,
+    /// Without what was taken back. The last one of a run is where it is or was last.
+    pub stays: Vec<Stay>,
     /// Without what was taken back.
     pub said: Vec<Said>,
     /// What came of each entry, in the order they were made.
@@ -219,6 +226,7 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
         since_ms: replayed.since_ms,
         undoes_next: replayed.last,
         handled: replayed.handled,
+        stays: replayed.stays,
         said: replayed.said,
         runs: replayed.runs,
     }

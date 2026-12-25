@@ -191,10 +191,10 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
             others: None,
         },
     )];
-    assert_eq!(replay(sold, &entries).runs[0].watched_ms, Some(10));
+    assert!(replay(sold, &entries).stays[0].still_in.is_empty());
     entries.push(entry(2, 60, Step::StillIn { run }));
     let now = replay(sold, &entries);
-    assert_eq!(now.runs[0].watched_ms, Some(60));
+    assert_eq!(now.stays[0].still_in, [60]);
     assert_eq!(now.runs[0].put_in.unwrap().ms, 10);
 }
 
