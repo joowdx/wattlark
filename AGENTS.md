@@ -35,6 +35,15 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Write expressive, direct, idiomatic Rust. Favor clear domain names, short cohesive functions, and shallow structure over layers of indirection (no speculative repositories or abstract wrappers). Use comments sparingly—only for a non-obvious *why*, never to narrate what the code does.
 - Keep tests straightforward and focused on app behavior. Write HTTP feature tests (`app.get`, `app.post`, etc.) with subsystem fakes (`queue::fake`, `mail::fake`, etc.), and test jobs, listeners, and scheduled logic directly in their own test files. Verify changes with real tests rather than throwaway scripts, and do not test framework behavior itself.
 
+## Worktrees
+
+Once a worktree's work is finished and merged into `master`, remove the worktree without asking. Do this right after the merge, and remove any other finished ones you come across.
+
+- Remove it only when all of these hold: `git merge-base --is-ancestor <branch> master` succeeds, `git status --porcelain` is empty, and no process or running session is using it. A new branch with no commits of its own also passes the merge check; it is not finished, so leave it.
+- Removal also deletes ignored files for good. Build output, `.env`, generated keys and test databases can go. If `data/` holds anything else that is not in the main checkout, such as payment codes or real shop records, ask first.
+- Use `git worktree remove <path>`, never `--force` or `rm -rf`. If git refuses, leave the worktree and say why.
+- Keep the branch.
+
 ## Skills
 
 Load the relevant skill under `.agents/skills/` when working on these areas:
