@@ -311,11 +311,11 @@ to the right place, and two plugs that can each be fitted to a machine without l
 
 ## Phase 7: Polish
 
-- [ ] T054 [P] `tests/browser_a11y.rs`: `f019_sc006_…` every form of Plugs with each stage of the scan, Status with
+- [X] T054 [P] `tests/browser_a11y.rs`: `f019_sc006_…` every form of Plugs with each stage of the scan, Status with
   every kind of row, and Fit a plug pass axe at three widths in every highlight colour, with nothing scrolling sideways
   and nothing to press under 44 px. The seven Setup pages are checked the same way by `f011_sc007_…` there, which takes
   every page from the routes. Needs T041, T053
-- [ ] T055 [P] Read every new text in `$JS` and `src` against `specs/019-setup-pages/contracts/web-ui.md` and
+- [X] T055 [P] Read every new text in `$JS` and `src` against `specs/019-setup-pages/contracts/web-ui.md` and
   `specs/019-setup-pages/contracts/routes.md`, and look for code that nothing uses any more: `old`, `latest`,
   `PageHeader` and `Mosaic` on Setup pages. In `README.md`, "Using the screens" says where things are now: the account
   and the scan under Setup → Plugs, Devices and Prices by their names, and what Status offers. Needs T041, T053

@@ -45,20 +45,22 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 
 1. On the server machine, open `http://127.0.0.1:8720/` and create the owner. Setup works only
    from the server machine and only once.
-2. Add a shop, then its machines (washer or dryer).
-3. Under Accounts, add the TP-Link username and password. The password is typed in, stored
-   encrypted and never shown again.
-4. Under Plugs, scan the whole network, or enter one plug's IP when it sits on another subnet.
-   Register each plug found and put it on a machine.
-5. Status shows each machine's live power, voltage, current, relay and the age of its last
-   reading; when recording stops it says why. Events lists every gap and plug event, filtered by
-   machine, kind, cause and date.
+2. Add a shop, then its machines (washer or dryer) under Setup → Machines.
+3. Under Setup → Plugs, add the TP-Link account: its login and password. The password is typed in,
+   stored encrypted and never shown again.
+4. On the same page, "Scan the network" finds the plugs, or one plug by its IP address when it sits
+   on another subnet. Add each plug found and put it on a machine. "Add by hand" takes a plug by its
+   MAC and IP address.
+5. Status shows what each machine is doing and its power now. "Needs a look" says once what stopped
+   the recording and has the button that solves it; "Unassigned plugs" lists the plugs on no machine.
+   "Fit a plug" puts one on a machine without leaving the page. Events lists every gap and plug
+   event, filtered by machine, kind, cause and date.
 6. System shows the storage days left, checks the change history for tampering and lists who
    changed what.
-7. Under Setup → Attendants, add each attendant's login. Under Setup → Phones, enrol a phone and scan the
-   QR code (or type the code) in the Wattlark app on the shop's phone within 10 minutes; the
-   attendants then sign in on that phone. Attendants cannot use the web screens.
-8. Under Setup → Price list, add services and products; a product gets an opening stock count. Sales,
+7. Under Setup → Attendants, add each attendant's login. Under Setup → Devices, enrol a device and scan
+   the QR code (or type the code) in the Wattlark app on it within 10 minutes; the attendants then
+   sign in on that device. Attendants cannot use the web screens.
+8. Under Setup → Prices, add services and products; a product gets an opening stock count. Sales,
    approved voids, deliveries, write-offs and counts move stock; Sales → Stock shows what is on
    hand and what went missing over a range.
 9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is

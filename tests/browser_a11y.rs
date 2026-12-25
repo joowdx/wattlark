@@ -11,6 +11,11 @@ use browser_common::*;
 use f014_common::{Floor, answered, because, dry, floor, on, put_in, step, wash};
 use laravel::testing::prelude::*;
 
+const SCAN: &str = "Scan the network";
+/// The login of an account whose password the plugs refuse.
+const REFUSED: &str = "other@example.com";
+const FOUND_IP: &str = "192.168.1.69";
+
 #[laravel::test(app = browser_common::create)]
 async fn f006_signed_out_pages_phone_and_desktop(app: Application) {
     let Some(chrome) = chrome("f006_signed_out_pages_phone_and_desktop").await else {
@@ -185,6 +190,134 @@ async fn f016_sc006_every_form_at_three_widths(app: Application) {
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths(app: Application) {
+    plugs_and_status_in(app, "green").await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f019_sc006_the_forms_of_plugs_and_status_at_three_widths_in_amber(app: Application) {
+    plugs_and_status_in(app, "amber").await;
+}
+
+/// 019 SC-006: every form of Plugs with each stage of the scan, Status with every kind of row, and
+/// Fit a plug, at each width: no serious axe finding, nothing past the side, every control at least
+/// 44 px tall.
+async fn plugs_and_status_in(app: Application, accent: &str) {
+    let Some(chrome) = chrome(&format!("f019_sc006_{accent}")).await else {
+        return;
+    };
+    let axe = axe_source();
+    let t = Api::with_owner(&app).await;
+    let f = seed(&t).await;
+    a_machine_offline_and_a_spare_plug(&t, &f).await;
+    t.create_account(f.shop, REFUSED, TAPO_PASSWORD).await;
+    t.add_plug(FOUND_IP, "AA:BB:CC:DD:EE:09");
+    let _clock = pump(&t.clock);
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    let status = format!("/shops/{}/status", f.shop);
+    let plugs = format!("/shops/{}/plugs", f.shop);
+    tab.sign_in(&status).await;
+    tab.js(format!("document.cookie = 'accent={accent}; Path=/'"))
+        .await;
+
+    let titled = async |title: &str| {
+        let shown = format!(
+            "document.querySelector('{OVERLAY} [data-slot$=-title]')?.textContent === {title:?}"
+        );
+        tab.must(shown, &format!("no form called {title}")).await;
+    };
+    let scan = button("main", SCAN);
+    let send = button(OVERLAY, SCAN);
+    for (width, height) in [PHONE, TABLET, DESKTOP] {
+        tab.resize(width, height).await;
+        let clean = async |what: &str| {
+            tab.still().await;
+            tab.fits(what, width).await;
+            tab.axe_clean(what, &axe).await;
+            assert_eq!(tab.small_targets().await, json!([]), "{what} at {width}");
+        };
+
+        tab.open(&status).await;
+        let shown = tab.js("document.documentElement.dataset.accent").await;
+        assert_eq!(shown, accent);
+        let rows =
+            "document.querySelectorAll('[aria-labelledby=look-heading] > ul > li').length === 2
+            && document.querySelector('[aria-labelledby=unassigned-heading] li') !== null";
+        let there = tab.wait_for(rows, GAP_WITHIN).await;
+        assert!(there.is_some(), "not every kind of row is on Status");
+        clean("Status").await;
+        tab.open_form(&button("main", "Choose machine"), "Fit a plug")
+            .await;
+        clean("Fit a plug").await;
+        tab.choose("fit-machine", "Washer 1").await;
+        clean("Fit a plug to a machine that has one").await;
+
+        let account = format!("[id='account-{}']", f.account);
+        for (scope, opener, title) in [
+            ("main", "Add account", "Add account".to_owned()),
+            (
+                account.as_str(),
+                "New password",
+                format!("New password for {TAPO_USERNAME}"),
+            ),
+            ("main", "Add by hand", "Add a plug by hand".to_owned()),
+        ] {
+            tab.open(&plugs).await;
+            tab.open_form(&button(scope, opener), &title).await;
+            clean(&title).await;
+        }
+
+        tab.open(&plugs).await;
+        tab.open_form(&scan, SCAN).await;
+        clean(SCAN).await;
+        tab.choose("scan-account", TAPO_USERNAME).await;
+        t.lan.hold_scans(true);
+        tab.click(&send).await;
+        let busy = format!("({})?.disabled === true", button(OVERLAY, "Scanning…"));
+        tab.must(busy, "does not say it scans").await;
+        clean("while it scans").await;
+        t.lan.hold_scans(false);
+        titled("Plugs found").await;
+        clean("the plugs that were found").await;
+        tab.click(&button(OVERLAY, "Scan again")).await;
+        titled(SCAN).await;
+        tab.fill("#scan-target", "192.168.1.250").await;
+        tab.click(&send).await;
+        titled("Plugs found").await;
+        clean("no plug found").await;
+
+        tab.open(&plugs).await;
+        tab.open_form(&scan, SCAN).await;
+        tab.choose("scan-account", REFUSED).await;
+        tab.fill("#scan-target", FOUND_IP).await;
+        tab.click(&send).await;
+        titled(&format!("New password for {REFUSED}")).await;
+        clean("the password that was refused").await;
+    }
+    assert_eq!(tab.csp_violations(), Vec::<String>::new());
+    chrome.close().await;
+}
+
+/// "Dryer 2", whose plug does not answer, "Dryer 3" without a plug, and a plug on no machine.
+async fn a_machine_offline_and_a_spare_plug(t: &Api, f: &Fixture) {
+    let dryer = t.create_machine(f.shop, "Dryer 2").await;
+    t.create_machine(f.shop, "Dryer 3").await;
+    for (ip, mac, machine) in [
+        ("192.168.1.61", "AA:BB:CC:DD:EE:61", Some(dryer)),
+        ("192.168.1.62", "AA:BB:CC:DD:EE:62", None),
+    ] {
+        t.add_plug(ip, mac);
+        t.scan(f.shop, f.account).await.assert_ok();
+        t.register(f.shop, f.account, mac, machine)
+            .await
+            .assert_status(201);
+    }
+    let gone = t.lan.plug_at("192.168.1.61").expect("the plug of Dryer 2");
+    gone.set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
 }
 
 /// 015 AS6-5: the form that adds a method by its number, with both fields refused, and the list with
