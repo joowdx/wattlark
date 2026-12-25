@@ -145,6 +145,7 @@ const run = (kind: RunRow['kind'], state: RunRow['state']): RunRow => ({
     put_in_ms: null,
     finished_ms: null,
     again: false,
+    old_run_until_ms: null,
     reason: null,
 });
 const order = (stage: Stage, more: Partial<OrderRow> = {}): OrderRow => ({

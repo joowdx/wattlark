@@ -54,6 +54,7 @@ const run = (kind: RunRow['kind'], no = 1, more: Partial<RunRow> = {}) =>
         put_in_ms: null,
         finished_ms: null,
         again: false,
+        old_run_until_ms: null,
         reason: null,
         ...more,
     }) as RunRow;
@@ -115,6 +116,7 @@ const step = (id: string, more: Partial<OrderStep> = {}) =>
         run: { kind: 'washer', no: 1 },
         machine: 'Washer 2',
         undoes: null,
+        running: null,
         reason: null,
         by: 'jun',
         device: 'Tablet 1',
@@ -223,6 +225,21 @@ describe('an order', () => {
         });
 
         expect(steps()[0]).toContain('Wash 2 put in Washer 2');
+    });
+
+    it('f017 FR-005 says what was said about a machine that ran', () => {
+        open([
+            step('e1', { running: 'in_it' }),
+            step('e2', { step: 'move', running: 'stopped' }),
+        ]);
+        const [first, second] = steps();
+
+        expect(first).toContain(
+            'Wash put in Washer 2. It was already running.',
+        );
+        expect(second).toContain(
+            'Wash is in Washer 2 instead. The machine had stopped.',
+        );
     });
 
     it('f014 AS5-1 shows its stage, its machine, its sale, and the way to its next step', () => {

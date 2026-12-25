@@ -1,4 +1,4 @@
-import type { NoEffect, OrderRow, OrderStep, RunSent } from '@/types';
+import type { NoEffect, OrderRow, OrderStep, Running, RunSent } from '@/types';
 
 /** What was sold, by name; numbered when the order has more than one of its kind. */
 function runText({ kind, no }: RunSent, runs?: RunSent[]) {
@@ -52,6 +52,12 @@ export function plainStepText(
             return 'Took a step back';
     }
 }
+
+/** What was said about the machine of a step, after its text. */
+export const SAID: Record<Running, string> = {
+    in_it: '. It was already running.',
+    stopped: '. The machine had stopped.',
+};
 
 /** Why a step had no effect, to follow a colon. */
 export const WHY: Record<NoEffect, string> = {

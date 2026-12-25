@@ -6,6 +6,7 @@ import type { FormErrors } from '@/components/FormError';
 import LoadSteps from '@/components/LoadSteps';
 import type { Asked } from '@/components/LoadSteps';
 import MachinePicker from '@/components/MachinePicker';
+import type { Doubt } from '@/components/MachinePicker';
 import NameForm from '@/components/NameForm';
 import NotReached from '@/components/NotReached';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
@@ -32,7 +33,7 @@ type Queue = {
 };
 
 type View =
-    | Asked
+    | (Asked & { doubt?: Doubt })
     | { ask: 'packed' | 'release' | 'name' }
     | { ask: 'pay'; release: boolean }
     | null;
@@ -61,9 +62,17 @@ function Steps({
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
         onMarked: close,
-        // The page has the order as it is now, so the steps start over from there.
-        onRefused: ({ _code }) => _code === 'order_changed' && setView(null),
+        onRefused: ({ _code }, [step]) => {
+            if (_code === 'order_changed') {
+                // The page has the order as it is now, so the steps start over from there.
+                setView(null);
+            } else if (_code === 'machine_running' && 'machine_id' in step) {
+                ask({ machine_id: step.machine_id, running: true });
+            }
+        },
     });
+    const ask = (doubt?: Doubt) =>
+        setView((v) => (v?.ask === 'machine' ? { ...v, doubt } : v));
     const send = (...steps: StepSent[]) => mark(steps, order.last_entry);
     const back = () => setView(null);
 
@@ -132,12 +141,14 @@ function Steps({
                         kind={view.run.kind}
                         order={order}
                         disabled={sending}
-                        onPick={({ id }, others) =>
+                        doubt={view.doubt}
+                        onDoubt={ask}
+                        onPick={({ id }, said) =>
                             send({
                                 step: view.step,
                                 run: runOf(view.run),
                                 machine_id: id,
-                                others,
+                                ...said,
                             })
                         }
                         onBack={back}
@@ -242,8 +253,12 @@ function Heading({
     );
 }
 
-/** Says a refusal about the machine too: the list it was picked from is still open. */
+/** Says a refusal about the machine too, but not that it runs: that is what its question says. */
 function formError(errors: FormErrors): FormErrors {
+    if (errors._code === 'machine_running') {
+        return {};
+    }
+
     return { ...errors, _form: errors._form ?? errors.machine_id };
 }
 

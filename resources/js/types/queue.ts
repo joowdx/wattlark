@@ -25,6 +25,8 @@ export type RunRow = {
     finished_ms: number | null;
     /** Its machine started again since: the clothes may be out. */
     again: boolean;
+    /** Until when a run of its machine can be the one that was going when it had stopped. */
+    old_run_until_ms: number | null;
     /** Why it was not done. */
     reason: string | null;
 };
@@ -122,6 +124,8 @@ export type OrderStep = {
         | 'undo';
     run: RunSent | null;
     machine: string | null;
+    /** What was said about the machine, which ran. */
+    running: Running | null;
     /** The step an undo takes back. */
     undoes: string | null;
     reason: string | null;
@@ -155,14 +159,15 @@ export type RunSent = Pick<RunRow, 'kind' | 'no'>;
 /** What happened to the clothes another order had in the machine. */
 export type Others = 'taken_out' | 'together';
 
+/** What was said about a machine that ran: the clothes were in it already, or it had stopped. */
+export type Running = 'in_it' | 'stopped';
+
+/** What is said about a machine before an order goes in it. */
+export type Said = { others?: Others; running?: Running };
+
 /** One step as it is sent. */
 export type StepSent =
-    | {
-          step: 'put_in' | 'move';
-          run: RunSent;
-          machine_id: string;
-          others?: Others;
-      }
+    | ({ step: 'put_in' | 'move'; run: RunSent; machine_id: string } & Said)
     | { step: 'take_out' | 'still_in'; run: RunSent }
     | { step: 'not_done'; run: RunSent; reason: string }
     | { step: 'packed' }

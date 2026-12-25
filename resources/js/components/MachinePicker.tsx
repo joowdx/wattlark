@@ -1,14 +1,18 @@
-import { useState } from 'react';
+import { useId } from 'react';
+import MachineQuestion from '@/components/MachineQuestion';
 import MachineStatusBadge from '@/components/MachineStatusBadge';
 import { MachinePicture } from '@/components/Picture';
 import SheetView from '@/components/SheetView';
 import { Button } from '@/components/ui/button';
 import { orderText, pickable } from '@/lib/queue';
-import type { OrderRow as Order, Others, QueueMachine, RunKind } from '@/types';
+import type { OrderRow as Order, QueueMachine, RunKind, Said } from '@/types';
+
+/** A picked machine that something must be said about, and whether that is because it runs. */
+export type Doubt = { machine_id: string; running: boolean };
 
 /**
- * The machines of one kind, the free ones first. One that holds another order can be picked too,
- * once it is said what happened to those clothes (014 AS2-7).
+ * The machines of one kind, the free ones first and the running ones apart. One that runs or holds
+ * another order can be picked too, once it is said what happened (017 US1, 014 AS2-7).
  */
 export default function MachinePicker({
     title,
@@ -19,7 +23,8 @@ export default function MachinePicker({
     now,
     tz,
     disabled,
-    asks = true,
+    doubt,
+    onDoubt,
     onPick,
     onBack,
 }: {
@@ -32,112 +37,106 @@ export default function MachinePicker({
     now: number;
     tz: string;
     disabled: boolean;
-    /** Whether to ask about the clothes of another order in it. */
-    asks?: boolean;
-    onPick: (machine: QueueMachine, others?: Others) => void;
+    /** The question that is open. */
+    doubt?: Doubt;
+    /** Opens a question, or closes it. Without it nothing is asked: the order is no longer there. */
+    onDoubt?: (doubt?: Doubt) => void;
+    onPick: (machine: QueueMachine, said?: Said) => void;
     onBack: () => void;
 }) {
-    const [chosen, setChosen] = useState<string>();
+    const runningId = useId();
     const othersIn = (machine: QueueMachine) =>
         orders.filter(
             (o) => o.id !== order.id && machine.orders.includes(o.id),
         );
-    const picked = machines.find((m) => m.id === chosen);
+    const picked = machines.find((m) => m.id === doubt?.machine_id);
     const inside = picked ? othersIn(picked) : [];
-    const back = (go: () => void) => (
-        <Button variant="outline" disabled={disabled} onClick={go}>
-            Back
-        </Button>
-    );
 
-    if (picked && inside.length > 0) {
+    if (doubt && picked && (doubt.running || inside.length > 0)) {
         return (
-            <SheetView title={holding(inside, picked)}>
-                <div className="flex flex-col gap-2">
-                    <Button
-                        className="h-auto whitespace-normal"
-                        disabled={disabled}
-                        onClick={() => onPick(picked, 'taken_out')}
-                    >
-                        {whose(inside)} clothes were taken out
-                    </Button>
-                    <Button
-                        variant="secondary"
-                        disabled={disabled}
-                        onClick={() => onPick(picked, 'together')}
-                    >
-                        {inside.length > 1 ? 'All are in it' : 'Both are in it'}
-                    </Button>
-                    {back(() => setChosen(undefined))}
-                </div>
-            </SheetView>
+            <MachineQuestion
+                machine={picked}
+                inside={inside}
+                running={doubt.running}
+                disabled={disabled}
+                onSaid={(said) => onPick(picked, said)}
+                onBack={() => onDoubt?.()}
+            />
         );
     }
 
-    const listed = pickable(machines, kind);
+    const pick = (machine: QueueMachine) => {
+        const running = machine.status.code === 'running';
+
+        if (onDoubt && (running || othersIn(machine).length > 0)) {
+            onDoubt({ machine_id: machine.id, running });
+        } else {
+            onPick(machine);
+        }
+    };
+    const row = (machine: QueueMachine) => (
+        <li key={machine.id}>
+            <Button
+                variant="secondary"
+                data-machine={machine.name}
+                disabled={disabled}
+                className="h-auto w-full justify-start gap-4 px-3 py-2.5 text-left whitespace-normal"
+                onClick={() => pick(machine)}
+            >
+                <MachinePicture
+                    kind={machine.kind}
+                    status={machine.status}
+                    size={44}
+                />
+                <span className="flex min-w-0 flex-1 flex-col items-start">
+                    <span className="font-semibold wrap-anywhere">
+                        {machine.name}
+                    </span>
+                    <MachineStatusBadge
+                        status={machine.status}
+                        nowMs={now}
+                        tz={tz}
+                    />
+                </span>
+                <span className="text-sm wrap-anywhere">
+                    {othersIn(machine).map(orderText).join(', ')}
+                </span>
+            </Button>
+        </li>
+    );
+    const { still, running, noneFree } = pickable(machines, kind);
 
     return (
         <SheetView title={title}>
-            {listed.length === 0 && (
+            {still.length + running.length === 0 && (
                 <p className="text-muted-foreground">
                     The shop has no {kind} in use.
                 </p>
             )}
-            <ul className="flex flex-col gap-2">
-                {listed.map((machine) => (
-                    <li key={machine.id}>
-                        <Button
-                            variant="secondary"
-                            data-machine={machine.name}
-                            disabled={disabled}
-                            className="h-auto w-full justify-start gap-4 px-3 py-2.5 text-left whitespace-normal"
-                            onClick={() => {
-                                if (asks && othersIn(machine).length > 0) {
-                                    setChosen(machine.id);
-                                } else {
-                                    onPick(machine);
-                                }
-                            }}
-                        >
-                            <MachinePicture
-                                kind={machine.kind}
-                                status={machine.status}
-                                size={44}
-                            />
-                            <span className="flex min-w-0 flex-1 flex-col items-start">
-                                <span className="font-semibold wrap-anywhere">
-                                    {machine.name}
-                                </span>
-                                <MachineStatusBadge
-                                    status={machine.status}
-                                    nowMs={now}
-                                    tz={tz}
-                                />
-                            </span>
-                            <span className="text-sm wrap-anywhere">
-                                {othersIn(machine).map(orderText).join(', ')}
-                            </span>
-                        </Button>
-                    </li>
-                ))}
-            </ul>
-            <div>{back(onBack)}</div>
+            {onDoubt && noneFree && (
+                <p className="text-muted-foreground">No {kind} is free.</p>
+            )}
+            {still.length > 0 && (
+                <ul className="flex flex-col gap-2">{still.map(row)}</ul>
+            )}
+            {running.length > 0 && (
+                <section className="flex flex-col gap-2">
+                    <h4 id={runningId} className="font-bold">
+                        Running
+                    </h4>
+                    <ul
+                        aria-labelledby={runningId}
+                        className="flex flex-col gap-2"
+                    >
+                        {running.map(row)}
+                    </ul>
+                </section>
+            )}
+            <div>
+                <Button variant="outline" disabled={disabled} onClick={onBack}>
+                    Back
+                </Button>
+            </div>
         </SheetView>
     );
-}
-
-function holding(inside: Order[], { name }: QueueMachine): string {
-    const who = inside.map(orderText).join(' and ');
-
-    return `${who} ${inside.length > 1 ? 'are' : 'is'} in ${name}.`;
-}
-
-function whose(inside: Order[]): string {
-    if (inside.length > 1) {
-        return 'Their';
-    }
-
-    const [{ name, number }] = inside;
-
-    return name ? `${name}'s` : `Order ${number}'s`;
 }

@@ -9,7 +9,7 @@ type Told = {
     onStart?: () => void;
     onFinish?: () => void;
     onMarked?: () => void;
-    onRefused?: (errors: FormErrors) => void;
+    onRefused?: (errors: FormErrors, steps: StepSent[]) => void;
 };
 
 /** Marks steps on an order. */
@@ -40,7 +40,7 @@ export function useMarkStep(orderId: string, told: Told = {}) {
                 onSuccess: () => told.onMarked?.(),
                 onError: (refused) => {
                     setErrors(refused);
-                    told.onRefused?.(refused);
+                    told.onRefused?.(refused, steps);
                 },
                 onNetworkError: notReached,
                 onHttpException: ({ status }) =>

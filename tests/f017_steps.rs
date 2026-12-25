@@ -160,7 +160,10 @@ async fn f017_as1_9_moving_to_a_running_machine_asks_the_same(app: Application) 
     let order = f.sell(1, 0, None).await;
     f.marked(&order, &[put_in(wash(1), &f.p.washer)]).await;
     let to_washer_2 = moved(wash(1), &f.washer2);
-    asks(&f.mark(&order, &[to_washer_2.clone()]).await, "Washer 2");
+    asks(
+        &f.mark(&order, std::slice::from_ref(&to_washer_2)).await,
+        "Washer 2",
+    );
     f.marked(&order, &[said(to_washer_2, "stopped")]).await;
     let step = entries(&order).await.pop().unwrap();
     assert_eq!(
@@ -190,7 +193,10 @@ async fn f017_as1_3_a_second_load_of_the_same_order_asks_too(app: Application) {
     on.starts(f.now()).await;
     f.wait(MIN);
     let second = put_in(wash(2), &f.washer2);
-    asks(&f.mark(&order, &[second.clone()]).await, "Washer 2");
+    asks(
+        &f.mark(&order, std::slice::from_ref(&second)).await,
+        "Washer 2",
+    );
     f.marked(&order, &[said(second, "in_it")]).await;
 }
 

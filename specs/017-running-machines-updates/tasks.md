@@ -106,16 +106,16 @@ from the web (quickstart steps 1 to 7).
 
 ### The web
 
-- [ ] T016 [P] [US1] Vitest in `resources/js/__tests__/queue.test.tsx`: `f017 AS1-1` the order of the list, its
+- [X] T016 [P] [US1] Vitest in `resources/js/__tests__/queue.test.tsx`: `f017 AS1-1` the order of the list, its
   heading, and that none is free; `f017 AS1-10` both questions with the words of
   `specs/017-running-machines-updates/contracts/app-ui.md`, one question even with Ben's order, back sends nothing,
   and an error `machine_running` opens the question; the order's line before and after `old_run_until_ms`; the history
   row
-- [ ] T017 [US1] Types in `resources/js/types/queue.ts`; `pickable` in groups and `machineLine` in
+- [X] T017 [US1] Types in `resources/js/types/queue.ts`; `pickable` in groups and `machineLine` in
   `resources/js/lib/queue.ts`; heading and question in `resources/js/components/MachinePicker.tsx`; history in
   `resources/js/components/OrderSheet.tsx`; `resources/js/components/PackedQuestions.tsx` keeps asking nothing. Needs
   T014, T016
-- [ ] T018 [US1] A browser test in `tests/browser_queue_running.rs`, `f017_as1_10_…`: the owner opens the list, the
+- [X] T018 [US1] A browser test in `tests/browser_queue_running.rs`, `f017_as1_10_…`: the owner opens the list, the
   washer starts, the question comes; axe finds nothing, also at phone width. Needs T011, T017
 
 ### The app
@@ -130,7 +130,7 @@ from the web (quickstart steps 1 to 7).
 - [ ] T021 [US1] Give `$APP/ui/queue/QueueViewModel.kt` the machine states it lacks, from
   `$APP/ui/sale/MachineStates.kt` through `AppContainer.kt`, and ask before the step is recorded. Needs T020
 - [ ] T022 [US1] Groups, heading, `No washer is free.` and the question in `$APP/ui/queue/MachinePicker.kt`; the line
-  in `$APP/ui/queue/OrderStatus.kt`; the history in `$APP/ui/queue/OrderSheet.kt`; the words in
+  in `$APP/ui/queue/OrderStatus.kt` (the app shows no history); the words in
   `android/app/src/main/res/values/strings.xml`. Needs T021
 - [ ] T023 [US1] Device tests in `$DEVICE/QueueTest.kt`: the list and the question at large text and with TalkBack's
   labels; the heading is a heading. Needs T022

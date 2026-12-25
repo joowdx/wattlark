@@ -169,9 +169,11 @@ function machineLine(
     }
 
     const code = machines.find((m) => m.id === run.machine?.id)?.status.code;
+    const isOldRun =
+        run.old_run_until_ms !== null && now < run.old_run_until_ms;
 
-    // It finished other work before these clothes were put in.
-    return code === undefined || code === 'finished'
+    // What it does or did is of other work, from before these clothes were put in.
+    return code === undefined || code === 'finished' || isOldRun
         ? same(name)
         : same(`${name}, ${statusText(labels, code).toLowerCase()}`);
 }
@@ -233,12 +235,29 @@ export function spokenOrder(order: OrderRow, lines: Said[]): string {
         .join(', ');
 }
 
-/** The machines of a kind to pick from: the free ones first, then as they are listed. */
+/**
+ * The machines of a kind to pick from. Those that stand still: the free ones first, then those of
+ * which that is not known, then the ones that finished or hold an order.
+ */
 export function pickable(machines: QueueMachine[], kind: RunKind) {
-    const taken = (m: QueueMachine) =>
-        Number(m.orders.length > 0 || m.status.code === 'running');
+    const ofKind = machines.filter((m) => m.kind === kind);
+    const still = ofKind
+        .filter((m) => m.status.code !== 'running')
+        .toSorted((a, b) => placeOf(a) - placeOf(b));
 
-    return machines
-        .filter((m) => m.kind === kind)
-        .toSorted((a, b) => taken(a) - taken(b));
+    return {
+        still,
+        running: ofKind.filter((m) => m.status.code === 'running'),
+        noneFree: ofKind.length > 0 && still.every((m) => placeOf(m) === USED),
+    };
+}
+
+const [FREE, NOT_KNOWN, USED] = [0, 1, 2];
+
+function placeOf({ orders, status }: QueueMachine): number {
+    if (orders.length > 0 || status.code === 'finished') {
+        return USED;
+    }
+
+    return status.code === 'idle' ? FREE : NOT_KNOWN;
 }

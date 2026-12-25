@@ -89,7 +89,6 @@ export default function PackedQuestions({
                 kind={run.kind}
                 order={order}
                 disabled={disabled}
-                asks={false}
                 onPick={({ id }) =>
                     answer({
                         step: 'put_in',

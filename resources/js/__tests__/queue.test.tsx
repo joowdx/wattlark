@@ -85,6 +85,7 @@ const run = (
     put_in_ms: null,
     finished_ms: null,
     again: false,
+    old_run_until_ms: null,
     reason: null,
     ...more,
 });
@@ -300,15 +301,6 @@ describe('an order in the queue', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
-    it('f014 AS2-4 a running machine can be picked', () => {
-        show([order(27)]);
-        fireEvent.click(row(27));
-        press('Put in a washer');
-        press(/Washer 1/);
-
-        expect(last().body.steps[0]).toMatchObject({ machine_id: 'w1' });
-    });
-
     it('f014 AS2-7 says who is in the machine, and changes nothing until it is answered', () => {
         const dryers = [machine('d1', 'Dryer 1', 'dryer', 'finished', ['o28'])];
         show(
@@ -343,7 +335,7 @@ describe('an order in the queue', () => {
                     runs: [run('dryer', 1, inside('d1', 'Dryer 1'))],
                 }),
             ],
-            [machine('d1', 'Dryer 1', 'dryer', 'running', ['o28'])],
+            [machine('d1', 'Dryer 1', 'dryer', 'finished', ['o28'])],
         );
         fireEvent.click(row(27));
         press('Put in a dryer');
@@ -531,6 +523,253 @@ describe('an order in the queue', () => {
 
         expect(page.posted).toHaveLength(2);
         expect(last().body.submit_key).toBe(first);
+    });
+});
+
+describe('a machine that runs', () => {
+    const BEN = order(28, {
+        name: 'Ben',
+        stage: 'washing',
+        runs: [run('washer', 1, inside('w2', 'Washer 2'))],
+    });
+    const listed = () =>
+        [...sheet().querySelectorAll('h4, [data-machine]')].map(
+            (e) => e.getAttribute('data-machine') ?? e.textContent,
+        );
+    const questions = () => buttons().filter((b) => b !== 'Close');
+    /** The list of washers for order 27, which is still to be washed. */
+    const pickFrom = (machines: QueueMachine[], ...others: OrderRow[]) => {
+        const shown = show([order(27), ...others], machines);
+        fireEvent.click(row(27));
+        press('Put in a washer');
+
+        return shown;
+    };
+    const running = (id: string, name: string, orders: string[] = []) =>
+        machine(id, name, 'washer', 'running', orders);
+
+    it('f017 AS1-1 is listed last, under a heading of its own', () => {
+        pickFrom(
+            [
+                running('w1', 'Washer 1'),
+                machine('w2', 'Washer 2', 'washer', 'finished', ['o28']),
+                machine('w3', 'Washer 3', 'washer', 'offline'),
+                machine('w4', 'Washer 4', 'washer'),
+                machine('w5', 'Washer 5', 'washer', 'finished'),
+                machine('w6', 'Washer 6', 'washer'),
+            ],
+            BEN,
+        );
+
+        expect(listed()).toEqual([
+            'Washer 4',
+            'Washer 6',
+            'Washer 3',
+            'Washer 2',
+            'Washer 5',
+            'Running',
+            'Washer 1',
+        ]);
+        expect(
+            within(sheet()).getByRole('list', { name: 'Running' }).textContent,
+        ).toContain('Washer 1');
+        expect(sheet().textContent).not.toContain('is free');
+    });
+
+    it('f017 AS1-1 there is no heading when nothing runs', () => {
+        pickFrom([machine('w1', 'Washer 1', 'washer')]);
+
+        expect(listed()).toEqual(['Washer 1']);
+    });
+
+    it('f017 AS1-1 the list says that none is free, unless that is not known', () => {
+        pickFrom([running('w1', 'Washer 1'), running('w2', 'Washer 2')]);
+        expect(sheet().textContent).toContain('No washer is free.');
+        expect(listed()[0]).toBe('Running');
+        cleanup();
+
+        pickFrom([
+            running('w1', 'Washer 1'),
+            machine('w2', 'Washer 2', 'washer', 'no_plug'),
+        ]);
+        expect(sheet().textContent).not.toContain('is free');
+    });
+
+    it('f017 AS1-10 is asked about before the order goes in it', () => {
+        pickFrom([running('w1', 'Washer 1'), running('w2', 'Washer 2')]);
+        press(/Washer 1/);
+
+        expect(sheet().textContent).toContain('Washer 1 is running.');
+        expect(questions()).toEqual([
+            'They are already in it',
+            'It has stopped',
+            'Back',
+        ]);
+        expect(page.posted).toHaveLength(0);
+        press('They are already in it');
+        expect(last().body.steps).toEqual([
+            {
+                step: 'put_in',
+                run: { kind: 'washer', no: 1 },
+                machine_id: 'w1',
+                running: 'in_it',
+            },
+        ]);
+    });
+
+    it('f017 AS1-10 can be said to have stopped', () => {
+        pickFrom([running('w1', 'Washer 1')]);
+        press(/Washer 1/);
+        press('It has stopped');
+
+        expect(last().body.steps[0]).toMatchObject({ running: 'stopped' });
+    });
+
+    it('f017 AS1-10 is asked about once, with the order that is in it', () => {
+        pickFrom([running('w2', 'Washer 2', ['o28'])], BEN);
+        press(/Washer 2/);
+        expect(sheet().textContent).toContain(
+            'Washer 2 is running with 28 Ben.',
+        );
+        expect(questions()).toEqual([
+            'Both are in it',
+            "It has stopped, Ben's were taken out",
+            'Back',
+        ]);
+
+        press('Both are in it');
+        expect(last().body.steps[0]).toMatchObject({
+            others: 'together',
+            running: 'in_it',
+        });
+        act(() => last().visit.onFinish());
+        press("It has stopped, Ben's were taken out");
+        expect(last().body.steps[0]).toMatchObject({
+            others: 'taken_out',
+            running: 'stopped',
+        });
+    });
+
+    it('f017 AS1-10 names an order without a name by its number', () => {
+        pickFrom([running('w2', 'Washer 2', ['o28'])], { ...BEN, name: null });
+        press(/Washer 2/);
+
+        expect(sheet().textContent).toContain(
+            'Washer 2 is running with order 28.',
+        );
+        expect(questions()).toContain(
+            "It has stopped, order 28's were taken out",
+        );
+    });
+
+    it('f017 AS1-10 names each of several orders in it', () => {
+        const cy = { ...BEN, id: 'o29', number: 29, name: null };
+        pickFrom([running('w2', 'Washer 2', ['o28', 'o29'])], BEN, cy);
+        press(/Washer 2/);
+
+        expect(sheet().textContent).toContain(
+            'Washer 2 is running with 28 Ben and order 29.',
+        );
+        expect(questions()).toEqual([
+            'All are in it',
+            'It has stopped, theirs were taken out',
+            'Back',
+        ]);
+    });
+
+    it('f017 AS1-8 nothing is recorded on the way back to the list', () => {
+        pickFrom([
+            running('w1', 'Washer 1'),
+            machine('w2', 'Washer 2', 'washer'),
+        ]);
+        press(/Washer 1/);
+        press('Back');
+
+        expect(page.posted).toHaveLength(0);
+        press(/Washer 2/);
+        expect(last().body.steps[0]).toEqual({
+            step: 'put_in',
+            run: { kind: 'washer', no: 1 },
+            machine_id: 'w2',
+        });
+    });
+
+    it('f017 AS1-10 is asked about when a wrong machine is put right', () => {
+        show([
+            order(27, {
+                stage: 'washing',
+                runs: [run('washer', 1, inside('w2', 'Washer 2'))],
+            }),
+        ]);
+        fireEvent.click(row(27));
+        press('Wrong washer');
+        press(/Washer 1/);
+        press('They are already in it');
+
+        expect(last().body.steps[0]).toMatchObject({
+            step: 'move',
+            machine_id: 'w1',
+            running: 'in_it',
+        });
+    });
+
+    const shown = (machines: QueueMachine[]) => (
+        <Queue
+            to_check={[]}
+            orders={[order(27)]}
+            machines={machines}
+            till={{ open_shift: null, methods: [] }}
+            server_now_ms={NOW}
+        />
+    );
+
+    it('f017 AS1-10 is still asked about when it stops while the question is open', () => {
+        const { rerender } = pickFrom([running('w1', 'Washer 1')]);
+        press(/Washer 1/);
+        rerender(shown([machine('w1', 'Washer 1', 'washer')]));
+
+        expect(questions()).toContain('It has stopped');
+    });
+
+    it('f017 AS1-10 that started while the list was open is asked about all the same', () => {
+        const { rerender } = pickFrom([machine('w1', 'Washer 1', 'washer')]);
+        press(/Washer 1/);
+        act(() => {
+            last().visit.onFinish();
+            last().visit.onError({
+                _code: 'machine_running',
+                machine_id: 'Washer 1 is running.',
+            });
+        });
+        rerender(shown([running('w1', 'Washer 1')]));
+
+        expect(
+            within(sheet()).getAllByText('Washer 1 is running.'),
+        ).toHaveLength(1);
+        press('Back');
+        expect(listed()).toEqual(['Running', 'Washer 1']);
+        press(/Washer 1/);
+        press('It has stopped');
+        expect(last().body.steps[0]).toMatchObject({ running: 'stopped' });
+    });
+
+    it("f017 FR-006 its run is not told as the order's until it could have stopped", () => {
+        const stopped = (old_run_until_ms: number) =>
+            order(27, {
+                stage: 'washing',
+                runs: [
+                    run(
+                        'washer',
+                        1,
+                        inside('w1', 'Washer 1', { old_run_until_ms }),
+                    ),
+                ],
+            });
+        show([stopped(NOW + MIN), { ...stopped(NOW), id: 'o30', number: 30 }]);
+
+        expect(row(27).textContent).toContain('Washer 1');
+        expect(row(27).textContent).not.toContain('running');
+        expect(row(30).textContent).toContain('Washer 1, running');
     });
 });
 

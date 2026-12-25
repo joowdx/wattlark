@@ -4,7 +4,7 @@ import Empty from '@/components/Empty';
 import { DayTime, ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { withDevice } from '@/lib/labels';
-import { stepText, WHY } from '@/lib/queueSteps';
+import { SAID, stepText, WHY } from '@/lib/queueSteps';
 import type { OrderRow, OrderStep } from '@/types';
 
 /** Every step marked on an order, the oldest first, with what became of it (014 AS5-3). */
@@ -29,6 +29,7 @@ export default function OrderSteps({
             cell: (step) => (
                 <span className="font-semibold wrap-anywhere">
                     {stepText(step, steps, order)}
+                    {step.running && SAID[step.running]}
                 </span>
             ),
         },
