@@ -32,8 +32,8 @@
 - Never start an emulator. The app is tried and its device tests run on the owner's tablet, over `adb`. If
   `adb devices` does not list it, ask the owner to connect it.
 - The shop's own app stays on the tablet as it is: it may hold records that were not sent. Everything here runs in a
-  build beside it with the id `app.wattlark.attendant.check`. T001 sees to that build type. Never run `connectedDebugAndroidTest`, which removes the shop's app.
-  Never change a setting of the tablet, and never use `adb shell monkey`.
+  build beside it with the id `app.wattlark.attendant.check`. T001 sees to that build type. Never run
+  `connectedDebugAndroidTest`, which removes the shop's app. Never change a setting of the tablet, and never use `adb shell monkey`.
 - **Expected red**: after T002 the parity check lists the 021 IDs that are not built yet, besides what T001 wrote down.
   Nothing else may be red at a checkpoint.
 - Commit at the end of each phase, or sooner at a green point.
