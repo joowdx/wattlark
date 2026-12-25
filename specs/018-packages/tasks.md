@@ -457,7 +457,7 @@ Asked for on 2026-12-25 and drawn first, in `mockups/`.
   `$APP/ui/queue/OrderSheet.kt`, `resources/js/components/Bought.tsx`
 - [X] T080 The web's lists of sales: a package's items with pictures under its line (FR-022, AS5-6):
   `resources/js/components/SoldParts.tsx`
-- [ ] T081 Every automated check again, and the changed screens by hand on the tablet and in a browser
+- [X] T081 Every automated check again, and the changed screens by hand on the tablet and in a browser
 - [ ] T082 With the owner's yes, bring it to the shop
 
 ## Dependencies

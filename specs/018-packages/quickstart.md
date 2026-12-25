@@ -126,6 +126,8 @@ in (the app's new sign-in, the mark in every QR code):
 - `Bought` in an order, in the app and on the web: pass. The package with its picture, its items smaller under it.
 - The web's lists of sales: pass, wide and at 360 px, with no sideways scroll.
 - A price changed on the web while the package was in a sale: the app asked for the new total before it recorded.
+- The automated checks: 215 tests on the tablet, 534 of the web, and every server test. One server test failed in the
+  first run, because its test database was locked while it started; it passed when its file ran again.
 
 2026-12-25, the shop (T073), with the owner's yes:
 
