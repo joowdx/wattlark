@@ -22,6 +22,7 @@ import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.ui.components.shopDay
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.UsedReference
+import app.wattlark.attendant.ui.theme.PriceListPictures
 import java.time.LocalDate
 
 /** How an order is called on the screens. */
@@ -102,6 +103,7 @@ data class QueueScreenState(
     val released: List<ShownOrder> = emptyList(),
     val search: String = "",
     val machines: List<Machine> = emptyList(),
+    val pictures: PriceListPictures = PriceListPictures(),
     /** The attendant's own; without one no money is taken. */
     val shift: ShownShift? = null,
     /** Null until the tablet has received once what the shop takes. */

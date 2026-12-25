@@ -1,71 +1,149 @@
 //! What an order was bought with, on the queue of the web and of the app (018 FR-029, 021 FR-031).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::ServicePhotoResource;
 use super::service_photos::PhotosBySold;
+use super::{AppPhoto, ServicePhotoResource};
 use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SoldItem};
 use crate::services::order_states::OrderState;
 
 /// One item, by the name it was sold under. Run n of a kind is the nth of that kind in the list.
 #[derive(Debug, Serialize)]
-pub struct SoldItemResource<P> {
+pub struct SoldItemResource {
+    pub kind: ItemKind,
+    pub name: String,
+    /// The item's picture as it is now; None for a washer or dryer item.
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
+    pub quantity: i64,
+    pub package: Option<SoldPackageResource>,
+    /// The queue follows it although it needs no machine (021).
+    pub tracked: bool,
+    /// In the order taken.
+    pub photos: Vec<ServicePhotoResource>,
+    /// Why it has none although one was required.
+    pub no_photo: Option<NoPhoto>,
+}
+
+/// The package that an item was in.
+#[derive(Debug, Serialize)]
+pub struct SoldPackageResource {
+    /// Tells two lines of one package apart.
+    pub line_no: i64,
+    pub name: String,
+    pub icon: Option<String>,
+    pub colour: Option<i64>,
+    pub quantity: i64,
+}
+
+/// The app has its pictures from the price list.
+#[derive(Debug, Serialize)]
+pub struct AppSoldItem {
+    pub item_id: Uuid,
     pub kind: ItemKind,
     pub name: String,
     pub quantity: i64,
     /// The name of the package it was in.
     pub package: Option<String>,
-    /// The queue follows it although it needs no machine (021).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub package_line: Option<AppPackageLine>,
     pub tracked: bool,
-    /// The item's picture as it is now; None for a washer or dryer item.
-    pub icon: Option<String>,
-    pub colour: Option<i64>,
-    /// In the order taken.
-    pub photos: Vec<P>,
-    /// Why it has none although one was required.
+    pub photos: Vec<AppPhoto>,
     pub no_photo: Option<NoPhoto>,
 }
 
-/// The pictures and photos of what some orders were bought with, read with a fixed number of
-/// queries.
-pub(super) struct Bought {
-    pictures: HashMap<Uuid, (String, i64)>,
-    photos: PhotosBySold,
+/// The line of the sale that a package was.
+#[derive(Debug, Serialize)]
+pub struct AppPackageLine {
+    pub line_no: i64,
+    pub item_id: Uuid,
+    pub quantity: i64,
 }
 
-impl Bought {
+/// The photos of what some orders were bought with, read with a fixed number of queries. Those of
+/// an order are given once.
+pub(super) struct BoughtPhotos(PhotosBySold);
+
+impl BoughtPhotos {
     pub(super) async fn of(orders: &[OrderState]) -> laravel::Result<Self> {
-        let items = orders.iter().flat_map(|o| &o.bought).map(|i| i.item_id);
         let sales: Vec<Sale> = orders.iter().map(|o| o.sale.clone()).collect();
-        Ok(Self {
-            pictures: CatalogueItem::pictures(items).await?,
-            photos: PhotosBySold::of(&sales).await?,
-        })
+        Ok(Self(PhotosBySold::of(&sales).await?))
     }
 
-    /// What `order` was bought with. Its photos are given once.
-    pub(super) fn take<P: From<ServicePhotoResource>>(
-        &mut self,
-        order: &OrderState,
-    ) -> Vec<SoldItemResource<P>> {
-        let item = |sold: &SoldItem| {
-            let (icon, colour) = self.pictures.get(&sold.item_id).cloned().unzip();
-            let photos = self.photos.take(sold.part_id.unwrap_or(sold.line_id));
-            SoldItemResource {
+    fn take(&mut self, sold: &SoldItem) -> Vec<ServicePhotoResource> {
+        self.0.take(sold.part_id.unwrap_or(sold.line_id))
+    }
+}
+
+/// The pictures of what some orders were bought with, as they are now.
+pub(super) struct Pictures(HashMap<Uuid, (String, i64)>);
+
+impl Pictures {
+    pub(super) async fn of(orders: &[OrderState]) -> laravel::Result<Self> {
+        let bought = orders.iter().flat_map(|o| &o.bought);
+        let items: HashSet<Uuid> = bought.flat_map(SoldItem::item_ids).collect();
+        Ok(Self(CatalogueItem::pictures(items).await?))
+    }
+
+    fn get(&self, item: Uuid) -> (Option<String>, Option<i64>) {
+        self.0.get(&item).cloned().unzip()
+    }
+}
+
+impl SoldItemResource {
+    pub(super) fn list(
+        sold: &[SoldItem],
+        pictures: &Pictures,
+        photos: &mut BoughtPhotos,
+    ) -> Vec<Self> {
+        let sold = sold.iter().map(|sold| {
+            let (icon, colour) = pictures.get(sold.item_id);
+            let package = sold.package.as_ref().map(|package| {
+                let (icon, colour) = pictures.get(package.item_id);
+                SoldPackageResource {
+                    line_no: package.line_no,
+                    name: package.name.clone(),
+                    icon,
+                    colour,
+                    quantity: package.quantity,
+                }
+            });
+            Self {
                 kind: sold.kind,
                 name: sold.name.clone(),
-                quantity: sold.quantity,
-                package: sold.package.clone(),
-                tracked: sold.tracked,
                 icon,
                 colour,
-                photos: photos.into_iter().map(Into::into).collect(),
+                quantity: sold.quantity,
+                package,
+                tracked: sold.tracked,
+                photos: photos.take(sold),
                 no_photo: sold.no_photo,
             }
-        };
-        order.bought.iter().map(item).collect()
+        });
+        sold.collect()
+    }
+}
+
+impl AppSoldItem {
+    pub(super) fn list(sold: &[SoldItem], photos: &mut BoughtPhotos) -> Vec<Self> {
+        let sold = sold.iter().map(|sold| Self {
+            item_id: sold.item_id,
+            kind: sold.kind,
+            name: sold.name.clone(),
+            quantity: sold.quantity,
+            package: sold.package.as_ref().map(|p| p.name.clone()),
+            package_line: sold.package.as_ref().map(|p| AppPackageLine {
+                line_no: p.line_no,
+                item_id: p.item_id,
+                quantity: p.quantity,
+            }),
+            tracked: sold.tracked,
+            photos: photos.take(sold).into_iter().map(Into::into).collect(),
+            no_photo: sold.no_photo,
+        });
+        sold.collect()
     }
 }

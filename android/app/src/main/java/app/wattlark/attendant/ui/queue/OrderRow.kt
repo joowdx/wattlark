@@ -34,19 +34,30 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalTablet
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
  * The number, the name, how it is and what is still owed, all one control. [part] is the list that it is in; one that
  * was sought says where it is found when there are two lists ([saysWhere]). In the services its next step is a button of its own.
  */
 @Composable
-fun OrderRow(order: ShownOrder, part: QueuePart?, shop: Shop, nowMs: Long, photos: ShownPhotos, saysWhere: Boolean, onOpen: () -> Unit, onServe: () -> Unit) {
+fun OrderRow(
+    order: ShownOrder,
+    part: QueuePart?,
+    shop: Shop,
+    nowMs: Long,
+    pictures: PriceListPictures,
+    photos: ShownPhotos,
+    saysWhere: Boolean,
+    onOpen: () -> Unit,
+    onServe: () -> Unit,
+) {
     val said = orderWords(order, part, shop, nowMs)
     val where = if (saysWhere) order.parts.map { stringResource(it.label) }.joinToString(stringResource(R.string.part_and)) else null
     val pictured = if (part == QueuePart.Laundry) order.order.photographedLaundry else order.order.services.ifEmpty { order.order.photographedLaundry }
-    val pictures = pictured.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
+    val counted = pictured.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
     val warnings = moneyLines(order, shop.currency) + listOfNotNull(stringResource(R.string.sale_state_waiting).takeIf { order.unsent.isNotEmpty() })
-    val spoken = listOfNotNull(stringResource(R.string.order_spoken, order.order.number), order.order.name, where) + said.spoken + warnings + listOfNotNull(pictures)
+    val spoken = listOfNotNull(stringResource(R.string.order_spoken, order.order.number), order.order.name, where) + said.spoken + warnings + listOfNotNull(counted)
     WithService(order.takeIf { part == QueuePart.Services }, onServe) { modifier ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -70,7 +81,7 @@ fun OrderRow(order: ShownOrder, part: QueuePart?, shop: Shop, nowMs: Long, photo
                 said.lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
                 warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
             }
-            if (pictured.isNotEmpty()) SoldPicture(pictured, photos, Modifier.clearAndSetSemantics {})
+            if (pictured.isNotEmpty()) SoldPicture(pictured, pictures, photos, Modifier.clearAndSetSemantics {})
         }
     }
 }

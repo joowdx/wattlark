@@ -156,8 +156,6 @@ fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(
     asksName = item.asksName,
     photos = photos.sold(nowMs),
     noPhoto = photos.noPhoto,
-    icon = item.icon,
-    colour = item.colour,
 )
 
 private fun DraftPart.sold(nowMs: Long) = item?.let {
@@ -166,12 +164,11 @@ private fun DraftPart.sold(nowMs: Long) = item?.let {
         kind = it.kind,
         quantity = quantity,
         choice = choice,
+        priceMinor = it.priceMinor,
         tracked = it.tracked,
         asksPhoto = it.asksPhoto,
         asksName = it.asksName,
         photos = photos.sold(nowMs),
         noPhoto = photos.noPhoto,
-        icon = it.icon,
-        colour = it.colour,
     )
 }

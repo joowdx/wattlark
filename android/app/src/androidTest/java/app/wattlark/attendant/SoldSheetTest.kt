@@ -41,14 +41,28 @@ class SoldSheetTest : ScreenTest() {
     }
 
     @Test
-    fun f018_as4_2_a_package_has_its_contents_under_it() {
-        shop.answer("GET shifts/current", PACKAGE)
+    fun f018_as4_2_a_package_has_its_items_under_it_each_with_its_price_in_it() {
+        shop.answer("GET shifts/current", packageAt(8_100, wash = ""","unit_price_minor":6000""", surf = ""","unit_price_minor":1500"""))
         showHome()
         openTab("Shift")
 
         tap(spoken("Full,"))
 
-        listOf("Full", "1 × Wash", "2 × Surf").forEach { see(inSheet(it)) }
+        see(row("Full", "₱ 81.00", "1 × ₱ 81.00"))
+        see(row("Wash", "₱ 54.00", "1 × ₱ 60.00 ₱ 54.00"))
+        see(row("Surf", "₱ 27.00", "2 × ₱ 15.00 ₱ 13.50"))
+    }
+
+    @Test
+    fun f018_as4_2_items_of_a_sale_kept_without_their_own_prices_have_no_amounts() {
+        shop.answer("GET shifts/current", packageAt(8_100))
+        showHome()
+        openTab("Shift")
+
+        tap(spoken("Full,"))
+
+        see(row("Wash", "× 1"))
+        see(row("Surf", "× 2"))
     }
 
     @Test
@@ -88,6 +102,8 @@ class SoldSheetTest : ScreenTest() {
         see(inSheet("Sold by Rosa (owner)")).performScrollTo().assertIsDisplayed()
     }
 
+    private fun row(vararg texts: String) = texts.map { hasText(it) }.reduce { all, text -> all and text } and hasAnyAncestor(isDialog())
+
     private fun inSheet(text: String) = hasText(text, substring = true) and hasAnyAncestor(isDialog())
 
     /** What TalkBack says that a double tap does. */
@@ -101,11 +117,11 @@ class SoldSheetTest : ScreenTest() {
             {"id":"sale1","ts_ms":1765801000000,"payment":"later","paid":"later","total_minor":6000,"state":"recorded","order":{"id":"o28","number":28},
              "taken":{"id":"pay1","key":"pay-key","order":{"id":"o28","number":28},"ts_ms":1765803000000,"amount_minor":6000,"photo":"here"},
              "lines":[{"item_id":"wash","item_name":"Regular wash","item_kind":"washer","quantity":1,"unit_price_minor":6000,"line_total_minor":6000}]}]}"""
-        const val PACKAGE = """{$SHIFT,"sales":[
-            {"id":"sale1","ts_ms":1765801000000,"payment":"cash","total_minor":18000,"state":"recorded","lines":[
-                {"item_id":"full","item_name":"Full","item_kind":"package","quantity":1,"unit_price_minor":18000,"line_total_minor":18000,"parts":[
-                    {"item_id":"wash","item_name":"Wash","item_kind":"washer","quantity":1},
-                    {"item_id":"surf","item_name":"Surf","item_kind":"product","quantity":2,"choice":"Detergent"}]}]}]}"""
+        fun packageAt(minor: Long, wash: String = "", surf: String = "") = """{$SHIFT,"sales":[
+            {"id":"sale1","ts_ms":1765801000000,"payment":"cash","total_minor":$minor,"state":"recorded","lines":[
+                {"item_id":"full","item_name":"Full","item_kind":"package","quantity":1,"unit_price_minor":$minor,"line_total_minor":$minor,"parts":[
+                    {"item_id":"wash","item_name":"Wash","item_kind":"washer","quantity":1$wash},
+                    {"item_id":"surf","item_name":"Surf","item_kind":"product","quantity":2$surf,"choice":"Detergent"}]}]}]}"""
         val LINES = (1..20).joinToString(",") {
             """{"item_id":"i$it","item_name":"Item $it","item_kind":"service","quantity":1,"unit_price_minor":123456,"line_total_minor":123456}"""
         }

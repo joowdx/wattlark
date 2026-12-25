@@ -1,6 +1,7 @@
 package app.wattlark.attendant.ui.shift
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -17,14 +18,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.ItemPhoto
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.SaleLine
+import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.sale.PartPrice
+import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ScreenMargin
@@ -34,7 +46,12 @@ import app.wattlark.attendant.ui.components.formatShopTime
 import app.wattlark.attendant.ui.components.formatShopTimeSince
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.PartFact
+import app.wattlark.attendant.ui.theme.PartName
 import app.wattlark.attendant.ui.theme.PriceListPictures
+
+/** Puts the names of a package's items under its own name. */
+private val PartIndent = 36.dp
 
 /** What was sold, only to read: the lines at the prices of the sale, the total and how it was paid. */
 @Composable
@@ -42,9 +59,14 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
     val sold = sheet.sold
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         SoldHead(sold, sheet.nowMs, shop)
-        sold.lines?.forEach {
-            SoldLine(it, shop.currency, pictures)
-            PhotosOfLine(it, photos)
+        sold.lines?.forEach { line ->
+            SoldLine(line, shop.currency, pictures)
+            PhotosUnder(line.itemName, line.photos, line.noPhoto, photos, start = 64.dp)
+            val prices = line.partPrices
+            line.parts.forEachIndexed { i, part ->
+                SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures)
+                PhotosUnder(part.itemName, part.photos, part.noPhoto, photos, start = PartIndent)
+            }
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
         HorizontalDivider(color = AppColors.Divider, modifier = Modifier.padding(vertical = 8.dp))
@@ -89,23 +111,50 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
     Column(modifier = Modifier.weight(1f)) {
         TextAndAmount(line.itemName, formatMoney(line.lineTotalMinor, currency), Modifier.fillMaxWidth())
         Fact(stringResource(R.string.sold_quantity, line.quantity, formatMoney(line.unitPriceMinor, currency)))
-        line.parts.forEach { Fact(stringResource(R.string.sold_quantity, it.quantity, it.itemName)) }
     }
 }
 
-/** Under the text of [line]; in a package each under the name of its service. */
+/** Under the text of the line or the part named [name]. */
 @Composable
-private fun PhotosOfLine(line: SaleLine, photos: ShownPhotos) {
-    val parts = line.parts.filter { it.photos.isNotEmpty() || it.noPhoto != null }
-    if (line.photos.isEmpty() && line.noPhoto == null && parts.isEmpty()) return
-    val start = if (largeFont()) ScreenMargin else ScreenMargin + 64.dp
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(start = start, end = ScreenMargin, bottom = 8.dp)) {
-        SoldPhotos(line.itemName, line.photos, photos, line.noPhoto)
-        parts.forEach {
-            Fact(it.itemName)
-            SoldPhotos(it.itemName, it.photos, photos, it.noPhoto)
+private fun PhotosUnder(name: String, photos: List<ItemPhoto>, noPhoto: NoPhoto?, from: ShownPhotos, start: Dp) {
+    if (photos.isEmpty() && noPhoto == null) return
+    Box(modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp)) { SoldPhotos(name, photos, from, noPhoto) }
+}
+
+/** An item of the package above it; its amount is a share of the package's, so it is grey and not one more to add up. */
+@Composable
+private fun SoldPart(part: SalePart, quantity: Long, price: PartPrice?, currency: String, pictures: PriceListPictures) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(start = PartIndent, end = ScreenMargin).padding(vertical = 4.dp),
+) {
+    if (!largeFont()) Picture(pictures.of(part.itemId, part.itemKind), Modifier.size(32.dp))
+    Column(modifier = Modifier.weight(1f)) {
+        FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text(part.itemName, style = PartName, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
+            price?.let { Text(formatMoney(it.amountMinor, currency), style = PartName, fontWeight = FontWeight.Normal, color = AppColors.SecondaryText) }
         }
+        if (price == null) Text(stringResource(R.string.times, quantity), style = PartFact, color = AppColors.SecondaryText) else PriceInPackage(price, currency)
     }
+}
+
+/** With the item's own price struck out before it when that is higher. */
+@Composable
+private fun PriceInPackage(price: PartPrice, currency: String) {
+    val own = formatMoney(price.ownMinor, currency)
+    val inPackage = formatMoney(price.inPackageMinor, currency)
+    if (!price.lower) {
+        Text(stringResource(R.string.sold_quantity, price.quantity, inPackage), style = PartFact, color = AppColors.SecondaryText)
+        return
+    }
+    val text = stringResource(R.string.sold_quantity, price.quantity, "$own $inPackage")
+    val spoken = stringResource(R.string.sold_quantity_lower, price.quantity, inPackage, own)
+    val struck = buildAnnotatedString {
+        append(text)
+        val at = text.indexOf(own)
+        addStyle(SpanStyle(color = AppColors.SecondaryText.copy(alpha = 0.7f), textDecoration = TextDecoration.LineThrough), at, at + own.length)
+    }
+    Text(struck, style = PartFact, color = AppColors.SecondaryText, modifier = Modifier.semantics { contentDescription = spoken })
 }
 
 /** The amount goes under the text when both do not fit on one line. */

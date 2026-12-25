@@ -25,9 +25,9 @@ import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.isGone
 import app.wattlark.attendant.ui.components.rememberSmallPhoto
 import app.wattlark.attendant.ui.theme.AppColors
-import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.PillShape
+import app.wattlark.attendant.ui.theme.PriceListPictures
 
 internal val List<SoldItem>.photosToShow: List<ItemPhoto>
     get() = flatMap { it.photos }.filterNot { it.isGone }
@@ -38,7 +38,7 @@ internal val Order.photographedLaundry: List<SoldItem>
 
 /** The first photo of what was brought, with how many there are, or else the picture of the item (021 AS4-5). */
 @Composable
-fun SoldPicture(sold: List<SoldItem>, from: ShownPhotos, modifier: Modifier = Modifier) {
+fun SoldPicture(sold: List<SoldItem>, pictures: PriceListPictures, from: ShownPhotos, modifier: Modifier = Modifier) {
     val item = sold.firstOrNull() ?: return
     val photos = sold.photosToShow
     val size = if (LocalTablet.current) 104.dp else 72.dp
@@ -46,7 +46,7 @@ fun SoldPicture(sold: List<SoldItem>, from: ShownPhotos, modifier: Modifier = Mo
     Box(modifier = modifier.size(size).clip(RoundedCornerShape(8.dp)).background(AppColors.Control)) {
         when (photo) {
             is PhotoNow.Here -> Image(photo.picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            PhotoNow.NotHere -> Picture(ItemPicture(item.kind, item.icon, item.colour), Modifier.fillMaxSize())
+            PhotoNow.NotHere -> Picture(pictures.of(item.itemId.orEmpty(), item.kind), Modifier.fillMaxSize())
             PhotoNow.NotYet -> Unit
         }
         if (photos.size > 1) {

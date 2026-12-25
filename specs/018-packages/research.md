@@ -90,7 +90,8 @@ set.
 
 **Decision**: Worked out when a page asks, never stored. The line's amount is split by own price times quantity;
 centavos left over go to the largest remainders, the first part first. An unpaid sale's shares are unpaid as a whole.
-One pure function, tested with generated packages.
+One pure function, tested with generated packages. The app has the same one for the sheet of a sale, which must work
+offline, tested with the same examples; for it a sale's parts carry the items' own prices of that time.
 
 **Rationale**: The shares always add up (FR-024, SC-005), and the same sale always gives the same shares.
 
@@ -143,8 +144,8 @@ without the server for an order of an earlier shift has no lines yet; its sheet 
 
 ## R11. Which wash
 
-**Decision**: The app's order gets `items` in the order of R1: kind, name, quantity and the package's name. It
-replaces the two counts, which the app works out. The nth wash of the list is run n.
+**Decision**: The app's order gets `items` in the order of R1: item, kind, name, quantity, the package's name and the
+line that it was. It replaces the two counts, which the app works out. The nth wash of the list is run n.
 
 - The list says the names of the washes and dries that are not done yet, `Hot wash, 2 × Dry`.
 - An order with several loads says each load's names beside its buttons, so pressing one says which wash it is.
@@ -171,9 +172,9 @@ readable, and two packages would look the same.
 
 ## R13. Order on the lists
 
-**Decision**: `ItemKind::place()` puts packages before washing. Sell, the Counter and the form's kinds follow it. The
-app gets a section and a chip `Packages`, both only when the shop has one. Prices stays sorted by name, with the
-contents and what they cost separately under a package.
+**Decision**: `ItemKind::place()` puts packages after washing and drying, before services and products. The price list
+of the app and the Counter follow it. The app gets a section and a chip `Packages` there, both only when the shop has
+one. Prices stays sorted by name, with the contents and what they cost separately under a package.
 
 **Alternatives**: Sorting by what sells most: the cards would move.
 

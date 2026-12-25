@@ -45,17 +45,25 @@ export type SoldItem = {
     kind: ItemKind;
     /** As it was sold. */
     name: string;
-    quantity: number;
-    /** The name of the package it was in. */
-    package: string | null;
-    /** A service that the queue follows. */
-    tracked: boolean;
     icon: string | null;
     colour: number | null;
+    quantity: number;
+    package: SoldPackage | null;
+    /** A service that the queue follows. */
+    tracked: boolean;
     /** In the order taken. */
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
     no_photo: NoPhoto | null;
+};
+
+/** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
+export type SoldPackage = {
+    line_no: number;
+    name: string;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
 };
 
 /** How far the laundry or the services of an order are (021 research R13). */

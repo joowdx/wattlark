@@ -16,6 +16,7 @@ import app.wattlark.attendant.api.Load
 import app.wattlark.attendant.api.LoadState
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
@@ -39,11 +40,13 @@ class QueueTest : ScreenTest() {
         machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
     )
 
+    private fun inFull(kind: ItemKind, name: String) = SoldItem(kind, name, 1, inPackage = "Full", packageLine = PackageLine(1, "full", 1))
+
     private val carla = Order(
         "o33", number = 33, name = "Carla", soldMs = now - 5 * MINUTE,
         items = listOf(
-            SoldItem(ItemKind.Washer, "Wash", 1, inPackage = "Full"), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full"),
-            SoldItem(ItemKind.Product, "Surf", 1, inPackage = "Full"), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Service, "Folding", 2),
+            inFull(ItemKind.Washer, "Wash"), inFull(ItemKind.Dryer, "Dry"),
+            inFull(ItemKind.Product, "Surf"), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Service, "Folding", 2),
         ),
         machines = emptyList(),
     )
@@ -192,7 +195,8 @@ class QueueTest : ScreenTest() {
         tap(spoken("Order 33"))
 
         see(hasText("Bought") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
-        val lines = listOf("In Full", "1 × Wash", "1 × Dry", "1 × Surf", "1 × Hot wash", "2 × Folding").map { hasText(it) and hasAnyAncestor(isDialog()) }
+        val lines = listOf("Full" to 1, "Wash" to 1, "Dry" to 1, "Surf" to 1, "Hot wash" to 1, "Folding" to 2)
+            .map { (name, quantity) -> hasText(name) and hasText("× $quantity") and hasAnyAncestor(isDialog()) }
         val tops = lines.map { topOf(it) }
         assertEquals(tops.sorted(), tops)
         gone(hasText("₱", substring = true) and hasAnyAncestor(isDialog()))

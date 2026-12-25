@@ -145,33 +145,29 @@ sealed interface Entry {
             val photos: List<SoldPhoto> = emptyList(),
             /** Why there is none, when one is required. */
             val noPhoto: NoPhoto? = null,
-            /** The picture of its item, for the screens until the server has the sale. */
-            val icon: String? = null,
-            val colour: Int? = null,
         ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
                 get() = if (kind == ItemKind.Package) {
                     parts.map { it.copy(quantity = it.quantity * quantity) }
                 } else {
-                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, noPhoto = noPhoto, icon = icon, colour = colour))
+                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, noPhoto = noPhoto))
                 }
         }
 
-        /** What is in one package. */
+        /** What is in one package; [priceMinor] is what one costs alone. */
         @Serializable
         data class Part(
             val item: Ref,
             val kind: ItemKind,
             val quantity: Long,
             val choice: String? = null,
+            val priceMinor: Long? = null,
             val tracked: Boolean = false,
             val asksPhoto: Asks = Asks.No,
             val asksName: Asks = Asks.No,
             val photos: List<SoldPhoto> = emptyList(),
             val noPhoto: NoPhoto? = null,
-            val icon: String? = null,
-            val colour: Int? = null,
         )
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }

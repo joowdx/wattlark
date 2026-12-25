@@ -185,6 +185,8 @@
     <string name="sold_show">Show what was sold</string>
     <string name="sold_today">Today, %1$s</string>
     <string name="sold_quantity">%1$d × %2$s</string>
+    <string name="sold_quantity_lower">%1$d × %2$s, %3$s on its own</string>
+    <string name="times">× %1$d</string>
     <string name="sold_by_owner">Sold by %1$s (owner)</string>
     <string name="sold_needs_connection">This needs the connection. The sale was made in an earlier shift.</string>
 

@@ -109,6 +109,7 @@ private fun RowOf(order: ShownOrder, state: QueueScreenState, shop: Shop, nowMs:
     state.part.takeUnless { state.seeks },
     shop,
     nowMs,
+    state.pictures,
     viewModel.photos,
     saysWhere = state.seeks && state.hasChoice,
     onOpen = { viewModel.show(QueueSheet.Steps(order.which)) },

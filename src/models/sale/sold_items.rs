@@ -18,8 +18,7 @@ pub struct SoldItem {
     pub quantity: i64,
     /// The line's amount, or its share of the package's.
     pub amount_minor: i64,
-    /// The name of the package it was in.
-    pub package: Option<String>,
+    pub package: Option<SoldPackage>,
     pub line_id: Uuid,
     /// The part of the sale's line that it was.
     pub part_id: Option<Uuid>,
@@ -27,6 +26,16 @@ pub struct SoldItem {
     pub tracked: bool,
     /// Why it has no photo although one was required (021).
     pub no_photo: Option<NoPhoto>,
+}
+
+/// The package that an item was in: a line of the sale.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoldPackage {
+    /// Tells two lines of one package apart.
+    pub line_no: i64,
+    pub item_id: Uuid,
+    pub name: String,
+    pub quantity: i64,
 }
 
 impl SoldItem {
@@ -95,6 +104,12 @@ impl SoldItem {
         items.iter().any(|i| i.tracked)
     }
 
+    /// The item itself and the package it was in.
+    pub fn item_ids(&self) -> impl Iterator<Item = Uuid> {
+        let package = self.package.as_ref().map(|p| p.item_id);
+        [self.item_id].into_iter().chain(package)
+    }
+
     /// The line itself, a package too.
     pub(super) fn alone(line: SaleLine) -> Self {
         Self {
@@ -118,7 +133,12 @@ impl SoldItem {
             kind: part.item_kind,
             quantity: line.quantity * part.quantity,
             amount_minor,
-            package: Some(line.item_name.clone()),
+            package: Some(SoldPackage {
+                line_no: line.line_no,
+                item_id: line.item_id,
+                name: line.item_name.clone(),
+                quantity: line.quantity,
+            }),
             line_id: line.id,
             part_id: Some(part.id),
             tracked: part.tracked,

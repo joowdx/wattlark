@@ -4,6 +4,7 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
@@ -15,9 +16,12 @@ import app.wattlark.attendant.records.Entry
 // both are tested over tests/fixtures/sold_items.json.
 
 val Entry.SaleMade.soldItems: List<SoldItem>
-    get() = lines.flatMap { line ->
-        val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
-        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked, it.icon, it.colour, it.photos.shown, it.noPhoto) }
+    get() = lines.flatMapIndexed { i, line ->
+        val sold = line.takeIf { it.kind == ItemKind.Package }
+        val packageLine = sold?.let { PackageLine(lineNo = i + 1, it.item.id, it.quantity) }
+        line.contents.map {
+            SoldItem(it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine, it.tracked, it.photos.shown, it.noPhoto)
+        }
     }
 
 /** As the server gives them once it has the sale. */
@@ -49,10 +53,13 @@ val ShownOrder.nextByName: List<NamedRuns>
     }
 
 /** Things that were bought in packages of one name, or without one; the same thing is one of them, with how many. */
-data class Bought(val inPackage: String?, val items: List<SoldItem>)
+data class Bought(val inPackage: BoughtPackage?, val items: List<SoldItem>)
+
+/** Without an item and a quantity when the order was kept before it had them. */
+data class BoughtPackage(val name: String, val itemId: String?, val quantity: Long?)
 
 val List<SoldItem>.boughtTogether: List<Bought>
-    get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage, items.sameTogether()) }
+    get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage?.let { items.packageOf(it) }, items.sameTogether()) }
 
 /** The services that are followed in the queue, each name once. */
 val Order.services: List<SoldItem> get() = items.filter { it.tracked }.sameTogether()
@@ -69,3 +76,8 @@ private fun List<SoldItem>.sameTogether(): List<SoldItem> =
             noPhoto = same.firstNotNullOfOrNull(SoldItem::noPhoto),
         )
     }
+
+private fun List<SoldItem>.packageOf(name: String): BoughtPackage {
+    val lines = mapNotNull { it.packageLine }.distinctBy { it.lineNo }
+    return BoughtPackage(name, lines.firstOrNull()?.itemId, lines.sumOf { it.quantity }.takeIf { lines.isNotEmpty() })
+}

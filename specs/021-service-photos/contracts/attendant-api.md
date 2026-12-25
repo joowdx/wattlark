@@ -110,7 +110,7 @@ large one has a fingerprint, so only of it a change is seen.
 
 | Where | New |
 |---|---|
-| `orders[].items[]` | `tracked`, `photos`, `no_photo`, and `icon` and `colour`, the item's picture as in the catalogue |
+| `orders[].items[]` | `tracked`, `photos`, `no_photo`; the item's picture comes from the catalogue, by `item_id` (018) |
 | `orders[].items[]` | also `line` and `part`, the places in the sale from 1 (`part` is null outside a package), and `asks_photo` as sold |
 | `orders[].items[].photos[]` | those that stand: `id`, `piece`, `sha256`, `state`: `waiting`, `here`, `missing` or `erased` |
 | `orders[].entries[].step` | also `started`, `finished` |

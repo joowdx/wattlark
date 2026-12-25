@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::sold_items::{Bought, SoldItemResource};
-use super::{MoneyResource, ServicePhotoResource};
+use super::MoneyResource;
+use super::sold_items::{BoughtPhotos, Pictures, SoldItemResource};
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{CatalogueItem, Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
@@ -47,7 +47,7 @@ pub struct OrderRow {
     /// Each part has its own stage and its own last step to take back (021 research R13).
     pub laundry: Option<PartNow>,
     pub services: Option<PartNow>,
-    pub items: Vec<SoldItemResource<ServicePhotoResource>>,
+    pub items: Vec<SoldItemResource>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
     /// What the customer still has to pay (014 FR-031).
@@ -171,7 +171,8 @@ impl OrderRow {
     /// Every order of `view`, in its order.
     pub async fn many(shop: &Shop, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
-        let mut bought = Bought::of(&view.orders).await?;
+        let mut photos = BoughtPhotos::of(&view.orders).await?;
+        let pictures = Pictures::of(&view.orders).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
         let people = User::names(releases.clone().map(|e| e.user_id)).await?;
@@ -191,7 +192,7 @@ impl OrderRow {
             last_entry: state.entries.last().map(|e| e.id),
             laundry: state.now.laundry.clone(),
             services: state.now.services.clone(),
-            items: bought.take(state),
+            items: SoldItemResource::list(&state.bought, &pictures, &mut photos),
             runs: state
                 .now
                 .runs

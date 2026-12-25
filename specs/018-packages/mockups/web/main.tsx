@@ -27,7 +27,7 @@ const PAGES = {
     prices: { label: 'Setup', title: 'Prices', name: 'Prices' },
     counter: { label: 'Sales', title: 'Counter', name: 'Counter' },
     sales: { label: 'Shift', title: 'Jun', name: 'A shift’s sales' },
-    totals: { label: 'Sales', title: 'Item totals', name: 'Item totals' },
+    totals: { label: 'Sales', title: 'Items', name: 'Items' },
 };
 type Page = keyof typeof PAGES;
 

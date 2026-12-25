@@ -16,15 +16,19 @@ data class SoldItem(
     val name: String,
     val quantity: Long,
     @SerialName("package") val inPackage: String? = null,
+    /** For its picture; null when it was kept before orders had it. */
+    @SerialName("item_id") val itemId: String? = null,
+    @SerialName("package_line") val packageLine: PackageLine? = null,
     /** A service that is followed in the queue (021). */
     val tracked: Boolean = false,
-    /** The picture of its item, as in the catalogue. */
-    val icon: String? = null,
-    val colour: Int? = null,
     val photos: List<ItemPhoto> = emptyList(),
     /** Why it has none although one was required. */
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
+
+/** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
+@Serializable
+data class PackageLine(@SerialName("line_no") val lineNo: Int, @SerialName("item_id") val itemId: String, val quantity: Long)
 
 /** A photo of what was sold; without an [id] while only this tablet knows of its sale. */
 @Serializable

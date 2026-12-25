@@ -52,7 +52,7 @@ sold without a package; checking from the plug whether a hot wash really ran hot
 | 010 FR-001: an item is washing, drying, a service or a product | Or a package |
 | 010 FR-005: product lines of a sale move the stock | So do the products in its packages |
 | 014: an order's runs are the washes and dries on the lines of its sale | And those in its packages |
-| 014 FR-026: Sell and the Counter list washing, drying, services, products | Packages come first, then the same order |
+| 014 FR-026: Sell and the Counter list washing, drying, services, products | The same order, with packages after drying |
 | 014: the tablet's queue shows how many washes and dries an order has | It also shows which ones, and the products and services bought with them |
 | 003 AS4-5: Item totals has one row for each item | Also by item, with packages broken down |
 | 016 FR-005: services and products have an icon and a colour to choose | A package has one drawing of its own and a colour to choose |
@@ -127,7 +127,8 @@ and one order with one wash and one dry is in the queue.
 **Acceptance Scenarios**:
 
 1. **AS2-1** **Given** packages on the price list, **When** the attendant opens Sell or the owner opens the
-   Counter, **Then** packages come first, by name, each with its price and what is in it.
+   Counter, **Then** packages come after washing and drying and before services and products, by name, each with
+   its price and what is in it.
 2. **AS2-2** **Given** Sell, **When** the attendant taps Standard, **Then** the sale has one line, Standard at
    its price, with what is in it under the name.
 3. **AS2-3** **Given** a package in the sale, **When** the attendant looks for a way to add, remove or swap its
@@ -202,7 +203,9 @@ are shown, and their amounts add up to the total.
 1. **AS4-1** **Given** a sale in the Shift tab, **When** the attendant taps its row, **Then** a sheet opens with
    one line for each item: its picture, name, how many, the price of one and the amount, and the total below.
 2. **AS4-2** **Given** a sale with a package, **When** the sheet is open, **Then** what was in the package,
-   with the products that were picked, is listed under it without amounts.
+   with the products that were picked, is listed under it as items smaller than the lines of the sale: picture,
+   name, quantity, its own price struck out with its price in the package beside it, and its share of the
+   package's amount in grey, so that it is not taken for part of the total.
 3. **AS4-3** **Given** that sheet, **When** it is read, **Then** it also says when the sale was made, how it was
    paid with any reference number, the order's number if it has one, who sold it when that was the owner, and
    its state when it is waiting to be sent, voided or being voided.
@@ -246,7 +249,8 @@ and By item counts three of that item.
    each item gets the package price in proportion to its own price at the time of the sale, and the page says
    that shares are worked out, not charged.
 6. **AS5-6** **Given** a sale on the web, in a shift or anywhere else sales are listed, **When** the owner reads
-   it, **Then** what was in each package is under its line, with the picked products.
+   it, **Then** what was in each package is under its line, with the picked products, their pictures and how
+   many of each.
 
 ---
 
@@ -288,8 +292,8 @@ order before it is put in a washer.
 1. **AS7-1** **Given** orders in the queue, **When** the attendant views the list, **Then** each order names the
    washes and dries it still has to do or has in a machine, such as Hot wash, sold alone or in a package.
 2. **AS7-2** **Given** an order, **When** the attendant opens it, **Then** everything bought with it is listed
-   with how many: washes, dries, services and products, with the picked product of each choice, and no amount
-   except what is still owed.
+   with its picture and how many: packages with what was in them under them, and washes, dries, services and
+   products, with the picked product of each choice, and no amount except what is still owed.
 3. **AS7-3** **Given** an order with a Wash and a Hot wash, both waiting, **When** the attendant puts one in a
    washer, **Then** they say which of the two it is, and the order shows which one is in which machine.
 4. **AS7-4** **Given** an order with two of the same wash, **When** the attendant puts one in a washer, **Then**
@@ -350,8 +354,8 @@ order before it is put in a washer.
 
 **Selling**
 
-- **FR-010**: Sell and the Counter MUST list packages first, by name, then the other items as today, and MUST
-  show what is in each package.
+- **FR-010**: Sell and the Counter MUST list packages by name after washing and drying and before services and
+  products, on Sell in its chips and in its cards, and MUST show what is in each package.
 - **FR-011**: A package MUST be one line of the sale at the package's price. Its fixed parts, quantities and
   price MUST NOT be changeable at the sale, by the attendant or the owner, and the server MUST refuse a sale
   in which they differ. Only a sale made offline is held for the owner instead (FR-026).
@@ -379,11 +383,12 @@ order before it is put in a washer.
 
 - **FR-020**: Tapping a sale in the app's Shift tab MUST open a sheet with every line (picture, name, quantity,
   price of one, amount), the parts of each package under it, the total, and the facts of AS4-3, all as they
-  were when it was sold.
+  were when it was sold. A part MUST show its price in the package, its own price struck out when that is
+  higher, and its share of the line (FR-024), told apart from the amounts of the lines.
 - **FR-021**: The sheet MUST work offline for every sale of the shift, and MUST change nothing. The row's menu
   MUST keep its actions.
 - **FR-022**: Every place on the web that lists the lines of a sale MUST list the parts of its packages under
-  them.
+  them, with their quantities, and in lists of sales with their pictures.
 - **FR-031**: Every list of sales, on the web and in the Shift tab, MUST show the customer's name beside the
   order's number, for as long as the name is kept (014 FR-020).
 
@@ -410,7 +415,7 @@ order before it is put in a washer.
 
 - **FR-029**: The queue, in the app and on the web, MUST name the washes and dries of each order as they were
   sold, alone or in a package. An opened order MUST also list the services and products bought with it and the
-  picks, with quantities and no amounts except what is owed.
+  picks, each package with its own under it, with pictures, quantities and no amounts except what is owed.
 - **FR-030**: When different washes, or different dries, of one order are waiting, the attendant MUST say which
   one goes in the machine. When they are the same, the app MUST NOT ask.
 
@@ -456,7 +461,7 @@ order before it is put in a washer.
   means that the customer brought their own.
 - All picks of a choice cost the customer the same. A dearer brand gets a package of its own.
 - Stock leaves when the sale is recorded, as today, not when the machine is loaded.
-- Packages come first on Sell because they are what is sold most. Washing still comes before drying.
+- Washing and drying come first and packages right after them, as the owner asked on 2026-12-25.
 - An item in a package on sale is not retired silently, because the package would change without the owner
   noticing.
 - US4 and US7 need nothing from the other stories. US3 builds on US1 and US2.

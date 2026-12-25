@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::models::{
-    IDLE_LIMIT_MS, ItemKind, Order, OrderNumber, Payment, PhoneSession, QueueEntry, QueueStep,
-    Sale, SaleLine, SaleName,
+    CatalogueItem, IDLE_LIMIT_MS, ItemKind, Order, OrderNumber, Payment, PhoneSession, QueueEntry,
+    QueueStep, Sale, SaleLine, SaleName,
 };
 use app::support::{now_ms, transaction};
 use f014_tablet::f010::api_get;
@@ -28,14 +28,14 @@ async fn queue(app: &Application, token: &str) -> Value {
 }
 
 /// A wash and a dry, neither in a package.
-fn bought() -> Value {
-    let one = |kind, name| {
+fn bought(kit: &Kit) -> Value {
+    let one = |item: &CatalogueItem| {
         json!({
-            "kind": kind, "name": name, "quantity": 1, "package": null,
-            "tracked": false, "icon": null, "colour": null, "photos": [], "no_photo": null,
+            "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null,
+            "tracked": false, "photos": [], "no_photo": null,
         })
     };
-    json!([one("washer", "Wash"), one("dryer", "Dry")])
+    json!([one(&kit.pos.wash), one(&kit.pos.dry)])
 }
 
 async fn released(app: &Application, token: &str) -> Value {
@@ -73,7 +73,7 @@ async fn f014_as6_1_the_queue_has_each_order_with_its_steps(app: Application) {
         json!([{
             "id": state.order.id, "sale_id": state.sale.id, "key": key(2),
             "number": 1, "name": "Mrs. Reyes",
-            "sold_ms": sold_ms, "items": bought(),
+            "sold_ms": sold_ms, "items": bought(&kit),
             "entries": [{
                 "id": state.entries[0].id, "key": state.entries[0].submit_key,
                 "step": "named", "ts_ms": sold_ms,

@@ -29,6 +29,7 @@ export function Sales() {
             {SALES.map((s) => (
                 <Row
                     key={s.at}
+                    className="[&>div]:items-start"
                     picture={<ThingPicture of={thing(s.lines[0].of, ALL)} size={64} />}
                     title={
                         <span className="flex flex-wrap items-center gap-2">
@@ -44,11 +45,16 @@ export function Sales() {
                             <li key={i}>
                                 {l.quantity} × {thing(l.of, ALL).name}, {pesos(l.quantity * thing(l.of, ALL).price)}
                                 {partsOf(l).length > 0 && (
-                                    <span className="block pl-5 text-muted-foreground">
-                                        {partsOf(l)
-                                            .map((p) => `${p.quantity}\u00a0×\u00a0${thing(p.of).name}`)
-                                            .join(', ')}
-                                    </span>
+                                    <ul aria-label={`In ${l.quantity > 1 ? 'each ' : ''}${thing(l.of, ALL).name}`} className="flex max-w-64 flex-col gap-1.5 py-1.5 pl-5">
+                                        {l.quantity > 1 && <li className="text-sm text-muted-foreground">In each</li>}
+                                        {partsOf(l).map((p) => (
+                                            <li key={p.of} className="flex items-center gap-2.5">
+                                                <ThingPicture of={thing(p.of)} size={24} />
+                                                <span className="min-w-0 flex-1 wrap-anywhere">{thing(p.of).name}</span>
+                                                <span className="text-muted-foreground">× {p.quantity}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
                                 )}
                             </li>
                         ))}
@@ -115,7 +121,7 @@ export function Totals() {
                 </ToggleGroupItem>
             </ToggleGroup>
             <DataTable
-                label="Item totals"
+                label="Items sold"
                 rows={rows}
                 rowKey={(r) => `${r.inside ?? ''}${r.of.id}`}
                 columns={[
