@@ -115,6 +115,18 @@ Never in the shop's own app or on live data.
 - Unlike the mock-up: `Prices changed — check the sale` stands above Confirm in red, not under the total in amber,
   and the top of Sell is blue, not teal. Both are as they were before this feature.
 
+2026-12-25, the changes the owner asked for after the shop had it (T081), against the check server, with `master` merged
+in (the app's new sign-in, the mark in every QR code):
+
+- Sell in the app and the Counter on the web: pass. Packages come after washing and drying, in the chips and in the
+  cards.
+- The app's sheet of a sale: pass. A Full of 190.00, above its items' 170.00, shows each item's price in it and nothing
+  struck. Two of a Full of 150.00 show `2 ×`, the own price struck, the price in the package, and shares in grey that
+  add up to 300.00.
+- `Bought` in an order, in the app and on the web: pass. The package with its picture, its items smaller under it.
+- The web's lists of sales: pass, wide and at 360 px, with no sideways scroll.
+- A price changed on the web while the package was in a sale: the app asked for the new total before it recorded.
+
 2026-12-25, the shop (T073), with the owner's yes:
 
 - A copy of the shop's data was rebuilt first: 2.7 seconds. The accounts, machines, plugs, items, prices, payment
