@@ -1,12 +1,12 @@
 import { Link } from '@inertiajs/react';
 import { PlugIcon } from 'lucide-react';
-import CycleBadge from '@/components/CycleBadge';
 import GapBadge from '@/components/GapBadge';
 import MachineOrders from '@/components/MachineOrders';
 import MachineStatusBadge, {
     OfflineDetail,
 } from '@/components/MachineStatusBadge';
 import { machineColour, MachinePicture } from '@/components/Picture';
+import { cycleFlags, cycleText, useLabels } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import type { MachineLoad, MachineStatus } from '@/types';
 
@@ -196,12 +196,7 @@ export default function MachineCard({
                                     : `${cyclesToday} cycles today`}
                             </span>
                         )}
-                        {notes && (
-                            <CycleBadge
-                                cycle={notes}
-                                notesOnly={notes.status !== 'incomplete'}
-                            />
-                        )}
+                        {notes && <CycleNotes cycle={notes} />}
                     </div>
                 )}
 
@@ -265,6 +260,31 @@ export default function MachineCard({
                 )}
             </div>
         </article>
+    );
+}
+
+/**
+ * What went wrong with the cycle, a line for each. Its profile is not one of them: that says
+ * nothing of this cycle (019 R16).
+ */
+function CycleNotes({ cycle }: { cycle: NonNullable<MachineStatus['cycle']> }) {
+    const labels = useLabels();
+    const flags = cycleFlags({ ...cycle, profile_not_validated: false });
+
+    return (
+        <>
+            {cycle.incomplete_reason && (
+                <span data-note>
+                    {cycleText(labels, 'incomplete')}:{' '}
+                    {cycleText(labels, cycle.incomplete_reason)}
+                </span>
+            )}
+            {flags.map((flag) => (
+                <span key={flag} data-note>
+                    {cycleText(labels, flag)}
+                </span>
+            ))}
+        </>
     );
 }
 

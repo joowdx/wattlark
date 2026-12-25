@@ -253,10 +253,10 @@ to the right place, and two plugs that can each be fitted to a machine without l
 
 ### The notes on a cycle, which need nothing before them
 
-- [ ] T042 [US4] `$JS/__tests__/status.test.tsx`: `f019 AS4-8` nothing on Status speaks of the general profile, and the
+- [X] T042 [US4] `$JS/__tests__/status.test.tsx`: `f019 AS4-8` nothing on Status speaks of the general profile, and the
   cycle history, Setup › Machines and Reconciliation still do; every other note is text on its card, also the reason of
   an incomplete cycle
-- [ ] T043 [US4] The notes as text that wraps, from `cycleFlags` without `profile_not_validated`, in
+- [X] T043 [US4] The notes as text that wraps, from `cycleFlags` without `profile_not_validated`, in
   `$JS/components/MachineCard.tsx` (research R16); `$JS/__tests__/cycles.test.tsx` reads them there.
   `$JS/components/CycleBadge.tsx` stays. Needs T042
 

@@ -2,12 +2,24 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeEventSource } from '@/__tests__/fakeEventSource';
+import CycleHistory from '@/components/CycleHistory';
+import { profileLabel } from '@/lib/profiles';
 import Status from '@/pages/Status';
 import type { StatusMachine } from '@/pages/Status';
-import type { MachineStatus } from '@/types';
+import type { Cycle, MachineStatus, ProfileOption } from '@/types';
 
 // 011 AS3-1: Status starts with the machines that are running, then the ones that are ready, then
 // the ones that need a look with what is wrong and what to do.
+
+const { CYCLES } = vi.hoisted(() => ({
+    CYCLES: {
+        incomplete: 'Incomplete',
+        stopped_midway: 'Stopped before the final spin',
+        spans_gap: 'Metering gap during the cycle',
+        boundary_uncertain: 'Boundary with the next cycle unclear',
+        profile_not_validated: 'General profile, not checked on this machine',
+    },
+}));
 
 vi.mock('@inertiajs/react', () => ({
     usePage: () => ({
@@ -15,6 +27,7 @@ vi.mock('@inertiajs/react', () => ({
             currentShop: { id: '4', name: 'Main St', time_zone: 'UTC' },
             labels: {
                 causes: { plug_unreachable: 'Plug not answering' },
+                cycles: CYCLES,
                 kinds: {},
                 states: {},
                 statuses: {
@@ -253,6 +266,85 @@ describe('Status', () => {
         expect(
             screen.getByRole('article', { name: 'Washer 1' }).textContent,
         ).toContain('The last orders in it were 27 and 28.');
+    });
+
+    const noted = {
+        status: 'in_progress',
+        incomplete_reason: null,
+        spans_gap: true,
+        boundary_uncertain: true,
+        profile_not_validated: true,
+    } as const;
+
+    it('f019 AS4-8 speaks of every note on a cycle but the general profile', () => {
+        open([
+            { ...running, status: { ...running.status, cycle: noted } },
+            {
+                ...finished,
+                status: {
+                    ...finished.status,
+                    cycle: {
+                        ...noted,
+                        status: 'incomplete',
+                        incomplete_reason: 'stopped_midway',
+                    },
+                },
+            },
+        ]);
+        const notes = (name: string) =>
+            [
+                ...screen
+                    .getByRole('article', { name })
+                    .querySelectorAll('[data-note]'),
+            ].map((note) => note.textContent);
+
+        expect(notes('Washer 3')).toEqual([
+            CYCLES.spans_gap,
+            CYCLES.boundary_uncertain,
+        ]);
+        expect(notes('Washer 2')).toEqual([
+            `${CYCLES.incomplete}: ${CYCLES.stopped_midway}`,
+            CYCLES.spans_gap,
+            CYCLES.boundary_uncertain,
+        ]);
+        expect(document.body.textContent).not.toMatch(/profile|not checked/i);
+    });
+
+    it('f019 AS4-8 leaves the general profile to the cycle history and Machines', () => {
+        const cycle: Cycle = {
+            ...noted,
+            id: 'c1',
+            started_ms: NOW,
+            ended_ms: null,
+            energy_wh: null,
+            peak_w: null,
+            gaps: [],
+            profile: { key: 'general', version: 1, name: 'General washer' },
+        };
+        const day = {
+            date: '2026-12-24',
+            count: 1,
+            items: [{ type: 'cycle' as const, cycle }],
+        };
+        render(
+            <CycleHistory
+                tz="UTC"
+                olderHref={null}
+                history={{ before: null, days: [day] }}
+            />,
+        );
+        const general = {
+            id: 'p1',
+            key: 'general',
+            version: 1,
+            name: 'General washer',
+            validated: false,
+        } as ProfileOption;
+
+        expect(screen.getByText(CYCLES.profile_not_validated)).toBeTruthy();
+        expect(profileLabel(general, [general])).toBe(
+            'General washer, not validated',
+        );
     });
 
     it('offers to add plugs to a shop with no machine', () => {
