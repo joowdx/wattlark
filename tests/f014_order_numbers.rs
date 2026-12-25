@@ -5,7 +5,7 @@ mod f013_common;
 
 use app::actions::order_numbers::give;
 use app::actions::phones;
-use app::models::{HeldName, OrderName, OrderNumber, Outcome, Phone, PhoneRecord, Sale};
+use app::models::{HeldName, OrderNumber, Outcome, Phone, PhoneRecord, Sale, SaleName};
 use app::support::now_ms;
 use f013_common::f010::f003::{self, queue};
 use f013_common::f010::{self, Kit, PHONE_TOKEN, api_post, kit, only, record, stored};
@@ -209,7 +209,7 @@ async fn f014_as6_6_a_waited_sale_with_such_a_number_is_held(app: Application) {
         ["stored", "stored", held, held]
     );
     assert_eq!(f003::count("orders").await, 1);
-    let name = OrderName::query().first_or_fail().await.unwrap();
+    let name = SaleName::query().first_or_fail().await.unwrap();
     assert_eq!(name.name, "Mrs. Reyes");
     let waiting = HeldName::query().get().await.unwrap();
     assert_eq!(waiting.len(), 2);

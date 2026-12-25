@@ -378,15 +378,15 @@ async fn f014_schema_a_step_is_stored_once_and_stays(_app: Application) {
 #[laravel::test]
 async fn f014_schema_only_names_are_changed_and_deleted(_app: Application) {
     let r = rows().await;
-    let order = r.wash().await.order;
+    let sale = r.wash().await.sale;
     let name = |changes: &[(&str, &str)]| {
         let row = vec![
-            ("order_id", quoted(order)),
+            ("sale_id", quoted(sale)),
             ("shop_id", quoted(r.shop.id)),
             ("name", "'Maria'".to_owned()),
             ("ts_ms", "5".to_owned()),
         ];
-        insert("order_names", &row, changes)
+        insert("sale_names", &row, changes)
     };
     for wrong in ["''", "' Maria'", "'Maria '", &quoted("x".repeat(41))] {
         refused(&name(&[("name", wrong)])).await;
@@ -394,10 +394,10 @@ async fn f014_schema_only_names_are_changed_and_deleted(_app: Application) {
     refused(&name(&[("shop_id", &quoted(r.other.id))])).await;
     accepted(&name(&[("name", &quoted("x".repeat(40)))])).await;
     refused(&name(&[])).await;
-    accepted("UPDATE order_names SET name = 'Ben', ts_ms = 6").await;
-    let second = r.wash().await.order;
-    refused(&format!("UPDATE order_names SET order_id = '{second}'")).await;
-    assert_eq!(run("DELETE FROM order_names").await, Ok(1));
+    accepted("UPDATE sale_names SET name = 'Ben', ts_ms = 6").await;
+    let second = r.wash().await.sale;
+    refused(&format!("UPDATE sale_names SET sale_id = '{second}'")).await;
+    assert_eq!(run("DELETE FROM sale_names").await, Ok(1));
 }
 
 #[laravel::test]

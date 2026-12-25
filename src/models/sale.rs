@@ -10,7 +10,10 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ItemKind, LaterPayment, PaymentMethodVersion, Shift, ShiftPolicy, Shop, User};
+use crate::models::{
+    CatalogueItem, ItemKind, LaterPayment, NoPhoto, PaymentMethodVersion, Shift, ShiftPolicy, Shop,
+    User,
+};
 
 pub use sold_items::SoldItem;
 pub use totals::{ItemTotal, ItemTotals};
@@ -85,6 +88,10 @@ pub struct SaleLine {
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
+    /// Whether it was a service followed in the queue (021).
+    #[default]
+    pub tracked: bool,
+    pub no_photo: Option<NoPhoto>,
 }
 
 /// What was in the package of a line when it was sold, copied like the line itself (018).
@@ -103,6 +110,9 @@ pub struct SaleLinePart {
     pub unit_price_minor: i64,
     /// The name of the choice it was picked in; None for a fixed part.
     pub choice_name: Option<String>,
+    #[default]
+    pub tracked: bool,
+    pub no_photo: Option<NoPhoto>,
 }
 
 impl SaleLinePart {
@@ -213,7 +223,8 @@ impl SaleFactory {
         self.state(|sale, _| sale.shift_id(None::<Uuid>))
     }
 
-    /// Sets the total to the lines' sum and writes the lines after the sale.
+    /// Sets the total to the lines' sum and writes the lines after the sale,
+    /// tracked as their items are.
     pub fn lines(self, lines: Vec<LineSpec>) -> Self {
         let total: i64 = lines.iter().map(|l| l.quantity * l.unit_price_minor).sum();
         self.state(move |sale, _| sale.total_minor(total))
@@ -221,6 +232,7 @@ impl SaleFactory {
                 let lines = lines.clone();
                 async move {
                     for (no, line) in (1..).zip(lines) {
+                        let item = CatalogueItem::find_or_fail(line.item_id).await?;
                         create!(SaleLine {
                             shop_id: sale.shop_id,
                             sale_id: sale.id,
@@ -231,6 +243,7 @@ impl SaleFactory {
                             quantity: line.quantity,
                             unit_price_minor: line.unit_price_minor,
                             line_total_minor: line.quantity * line.unit_price_minor,
+                            tracked: item.tracked,
                         })
                         .await?;
                     }

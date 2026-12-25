@@ -207,7 +207,7 @@ async fn f014_as1_2_the_number_for_the_bag_comes_up_after_the_sale(app: Applicat
     tab.click(&button("[aria-label=\"Names in the queue\"]", "Mrs. Reyes"))
         .await;
     sell(2).await;
-    let named = "SELECT count(*) FROM order_names WHERE name = 'Mrs. Reyes'";
+    let named = "SELECT count(*) FROM sale_names WHERE name = 'Mrs. Reyes'";
     assert_eq!(eventually(named, 2).await, 2);
     chrome.close().await;
 }

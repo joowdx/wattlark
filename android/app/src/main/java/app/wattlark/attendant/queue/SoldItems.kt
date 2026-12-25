@@ -14,7 +14,7 @@ import app.wattlark.attendant.records.Entry
 val Entry.SaleMade.soldItems: List<SoldItem>
     get() = lines.flatMap { line ->
         val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
-        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage) }
+        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage, it.tracked) }
     }
 
 /** A name for each wash, or each dry, in the order of their numbers. */

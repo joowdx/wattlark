@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::models::{
-    IDLE_LIMIT_MS, ItemKind, Order, OrderName, OrderNumber, Payment, PhoneSession, QueueEntry,
-    QueueStep, Sale, SaleLine,
+    IDLE_LIMIT_MS, ItemKind, Order, OrderNumber, Payment, PhoneSession, QueueEntry, QueueStep,
+    Sale, SaleLine, SaleName,
 };
 use app::support::{now_ms, transaction};
 use f014_tablet::f010::api_get;
@@ -219,8 +219,8 @@ async fn many_released(kit: &Kit, numbers: std::ops::Range<i64>, from_ms: i64) {
                 number,
             })
             .await?;
-            create!(OrderName {
-                order_id: order.id,
+            create!(SaleName {
+                sale_id: sale.id,
                 shop_id: order.shop_id,
                 name: "Mrs. Reyes",
                 ts_ms,

@@ -2,7 +2,7 @@
 
 mod f010_common;
 
-use app::models::{AuditEntry, Machine, Order, OrderName, PhoneRecord, Shift};
+use app::models::{AuditEntry, Machine, Order, PhoneRecord, SaleName, Shift};
 use app::services::order_replay::Stage;
 use app::services::{order_states, queue_ledger};
 use f010_common::f003::ledger::audit_catalogue;
@@ -46,8 +46,8 @@ async fn only_order() -> order_states::OrderState {
     states.remove(0)
 }
 
-async fn name_of(order: Uuid) -> Option<String> {
-    OrderName::find(order).await.unwrap().map(|n| n.name)
+async fn name_of(sale: Uuid) -> Option<String> {
+    SaleName::find(sale).await.unwrap().map(|n| n.name)
 }
 
 /// Sends a sale of `data` with `name` beside it, as the app does.
@@ -96,7 +96,7 @@ async fn f014_as1_3_the_name_is_kept_when_one_was_typed(app: Application) {
     let body = named(&app, &token, wash_and_dry(&kit, 1), json!("  Mrs. Reyes ")).await;
     only(&body, "stored");
     let order = only_order().await.order;
-    assert_eq!(name_of(order.id).await.as_deref(), Some("Mrs. Reyes"));
+    assert_eq!(name_of(order.sale_id).await.as_deref(), Some("Mrs. Reyes"));
     assert_history_agrees().await;
 
     let kept = PhoneRecord::query().first_or_fail().await.unwrap();
@@ -115,7 +115,7 @@ async fn f014_as1_3_without_a_name_the_order_has_none(app: Application) {
         );
     }
     assert_eq!(f003::count("orders").await, 2);
-    assert_eq!(f003::count("order_names").await, 0);
+    assert_eq!(f003::count("sale_names").await, 0);
     assert_eq!(f003::count("queue_entries").await, 0);
 }
 
@@ -186,7 +186,7 @@ async fn f014_as1_7_the_owners_counter_makes_an_order_in_the_same_queue(app: App
     let numbers: Vec<i64> = queue.iter().map(|o| o.order.number).collect();
     assert_eq!(numbers, [1, 201], "the tablet has 1 to 200");
     let order = &queue[1].order;
-    assert_eq!(name_of(order.id).await.as_deref(), Some("Mrs. Reyes"));
+    assert_eq!(name_of(order.sale_id).await.as_deref(), Some("Mrs. Reyes"));
     page.flash(
         "order",
         json!({ "id": order.id, "number": 201, "name": "Mrs. Reyes" }),

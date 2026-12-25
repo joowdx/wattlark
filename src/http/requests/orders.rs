@@ -1,5 +1,5 @@
 //! Steps on an order and its name (014 US2, US3; contracts/owner-web.md, contracts/attendant-api.md
-//! kind `queue`; data-model.md `queue_entries.reason`, `order_names.name`).
+//! kind `queue`; data-model.md `queue_entries.reason`, `sale_names.name`).
 
 use laravel::str::Uuid;
 

@@ -60,7 +60,7 @@ asked. US5 comes before US4 because photos must not be kept without an end.
 
 **Purpose**: the tables, the replay in two parts, and the shared picture and camera code. No screen changes.
 
-- [ ] T004 Test first in `tests/f021_schema.rs`: every rule of `data-model.md` "Changed tables" and "New tables" refuses
+- [X] T004 Test first in `tests/f021_schema.rs`: every rule of `data-model.md` "Changed tables" and "New tables" refuses
   what it should, rows of another shop too; `service_photos` cannot be changed or removed; of `service_photo_files` only
   `erased_ms` can be set, once. Then edit the migrations:
   - `database/migrations/2026_12_06_000009_create_pos_tables.rs`: `data-model.md` `catalogue_items.asks_photo`,
@@ -75,25 +75,25 @@ asked. US5 comes before US4 because photos must not be kept without an end.
     `service_photos.taken_ms`; `service_photo_files.photo_id`, `service_photo_files.shop_id`,
     `service_photo_files.bytes`, `service_photo_files.small_bytes`, `service_photo_files.arrived_ms`,
     `service_photo_files.erased_ms`
-- [ ] T005 Rename the model of names to `src/models/sale_name.rs` (was `order_name.rs`), with `src/models/mod.rs`. Names
+- [X] T005 Rename the model of names to `src/models/sale_name.rs` (was `order_name.rs`), with `src/models/mod.rs`. Names
   are now found by sale and no longer by order, so move every reader of `OrderName` and `order_names`:
   - `src/actions/`: `orders.rs`, `order_names.rs`, `phone_records/orders.rs`, `rebuild/carried.rs`
   - `src/services/name_retention.rs`
   - `src/http/handlers/`: `sales.rs`, `counters.rs`, `order_names.rs`, `api/attendant/refused_steps.rs`
-  - `src/http/requests/`: `orders.rs`, `records/mod.rs`
+  - `src/http/requests/orders.rs`
   - `src/http/resources/`: `orders.rs`, `app_orders.rs`, `machine_orders.rs`, `later_payments.rs`, `held_orders.rs`,
-    `held_contents.rs`
+    `held_sales.rs`
   - `tests/`: `browser_common/orders.rs`, `browser_counter.rs`, and of `f014_*.rs` `app_queue`, `names`, `news`,
-    `order_numbers`, `orders`, `records`, `schema` and `steps`
+    `order_numbers`, `orders`, `records`, `schema` and `steps`; and `f018_selling.rs`
 
   `grep -rn "OrderName\b\|order_names" src tests` then finds only the route, the action and the handler that change the
   name of an order, which keep their names, and the list of T013. `tests/f017_common/before_017.sql` is an old file and
   stays. Needs T004
-- [ ] T006 [P] Tests in `tests/f021_asks.rs`, then `src/models/asks.rs`: `Asks`, ordered from `No` to `Required`; the
+- [X] T006 [P] Tests in `tests/f021_asks.rs`, then `src/models/asks.rs`: `Asks`, ordered from `No` to `Required`; the
   start by kind, once for a new item (FR-002); the strictest of many. Then the three settings in
   `src/models/catalogue_item.rs`, per `data-model.md` `catalogue_items.asks_photo`, `catalogue_items.asks_name`,
   `catalogue_items.tracked`. Needs T004
-- [ ] T007 [P] `tracked` and `no_photo` on the models of a sold line and part in `src/models/sale.rs`, and `tracked` in
+- [X] T007 [P] `tracked` and `no_photo` on the models of a sold line and part in `src/models/sale.rs`, and `tracked` in
   `src/models/sale/sold_items.rs`, per `data-model.md` `sale_lines.tracked`, `sale_lines.no_photo`,
   `sale_line_parts.tracked`, `sale_line_parts.no_photo`. New cases in `tests/fixtures/sold_items.json`, read by
   `tests/f018_sold_items.rs` and `$UNIT/queue/SoldItemsTest.kt`. Needs T004

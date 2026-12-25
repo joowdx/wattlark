@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 
 use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
-use crate::models::{Order, OrderName, QueueEntry, QueueStep, User};
+use crate::models::{Order, QueueEntry, QueueStep, SaleName, User};
 use crate::services::queue_news;
 use crate::support::transaction;
 
@@ -26,9 +26,9 @@ pub fn checked(name: Option<String>) -> laravel::Result<Option<String>> {
 
 /// Gives `order` the name set at `ts_ms`, unless one made later is there already.
 pub(super) async fn keep(order: &Order, name: &str, ts_ms: i64) -> laravel::Result<()> {
-    let Some(mut known) = OrderName::find(order.id).await? else {
-        create!(OrderName {
-            order_id: order.id,
+    let Some(mut known) = SaleName::find(order.sale_id).await? else {
+        create!(SaleName {
+            sale_id: order.sale_id,
             shop_id: order.shop_id,
             name: name.to_owned(),
             ts_ms,
@@ -64,7 +64,7 @@ pub async fn change(
         if !changed_after(order.id, made.ms).await? {
             match &name {
                 Some(name) => keep(order, name, made.ms).await?,
-                None => forget(order.id).await?,
+                None => forget(order.sale_id).await?,
             }
         }
         let by = Submission {
@@ -88,9 +88,9 @@ async fn changed_after(order: Uuid, ts_ms: i64) -> laravel::Result<bool> {
         .await
 }
 
-async fn forget(order: Uuid) -> laravel::Result<()> {
-    OrderName::query()
-        .filter(OrderName::order_id.eq(order))
+async fn forget(sale: Uuid) -> laravel::Result<()> {
+    SaleName::query()
+        .filter(SaleName::sale_id.eq(sale))
         .delete()
         .await?;
     Ok(())

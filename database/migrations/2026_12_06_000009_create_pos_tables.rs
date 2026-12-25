@@ -20,8 +20,14 @@ CREATE TABLE catalogue_items (
     low_stock  INTEGER CHECK (low_stock IS NULL OR (low_stock >= 0 AND kind = 'product')),
     icon       TEXT,
     colour     INTEGER CHECK (colour IS NULL OR colour BETWEEN 0 AND 12),
+    -- what a sale of it asks for, and whether its work is followed in the queue (021)
+    asks_photo TEXT    NOT NULL DEFAULT 'no' CHECK (asks_photo IN ('no', 'optional', 'required')),
+    asks_name  TEXT    NOT NULL DEFAULT 'no' CHECK (asks_name IN ('no', 'optional', 'required')),
+    tracked    INTEGER NOT NULL DEFAULT 0 CHECK (tracked IN (0, 1)),
     active     INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0, 1)),
     created_ms INTEGER NOT NULL,
+    CHECK (kind NOT IN ('product', 'package') OR (asks_photo = 'no' AND asks_name = 'no')),
+    CHECK (tracked = 0 OR kind = 'service'),
     CHECK ((kind = 'product') = (unit IS NOT NULL)),
     CHECK ((kind IN ('product', 'service', 'package')) = (icon IS NOT NULL)),
     CHECK (kind <> 'package' OR icon = 'package'),
@@ -153,10 +159,17 @@ CREATE TABLE sale_lines (
     quantity         INTEGER NOT NULL CHECK (quantity >= 1),
     unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
     line_total_minor INTEGER NOT NULL CHECK (line_total_minor = quantity * unit_price_minor),
+    tracked          INTEGER NOT NULL DEFAULT 0
+                     CHECK (tracked = 0 OR (tracked = 1 AND item_kind = 'service')),
+    -- why a photo that was required is missing (021)
+    no_photo         TEXT    CHECK (no_photo IS NULL
+                         OR (no_photo IN ('camera', 'space', 'skipped')
+                             AND item_kind NOT IN ('product', 'package'))),
     FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id),
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
     UNIQUE (sale_id, line_no),
-    UNIQUE (id, shop_id)
+    UNIQUE (id, shop_id),
+    UNIQUE (id, sale_id)
 );
 
 CREATE TABLE sale_line_parts (
@@ -172,10 +185,16 @@ CREATE TABLE sale_line_parts (
     quantity         INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 99),
     unit_price_minor INTEGER NOT NULL CHECK (unit_price_minor > 0),
     choice_name      TEXT    CHECK (length(trim(choice_name)) BETWEEN 1 AND 40),
+    tracked          INTEGER NOT NULL DEFAULT 0
+                     CHECK (tracked = 0 OR (tracked = 1 AND item_kind = 'service')),
+    no_photo         TEXT    CHECK (no_photo IS NULL
+                         OR (no_photo IN ('camera', 'space', 'skipped')
+                             AND item_kind <> 'product')),
     FOREIGN KEY (sale_line_id, shop_id) REFERENCES sale_lines (id, shop_id),
     FOREIGN KEY (item_id, shop_id) REFERENCES catalogue_items (id, shop_id),
     UNIQUE (sale_line_id, part_no),
-    UNIQUE (id, shop_id)
+    UNIQUE (id, shop_id),
+    UNIQUE (id, sale_line_id)
 );
 
 CREATE TABLE void_requests (

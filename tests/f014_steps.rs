@@ -4,7 +4,7 @@ mod f014_common;
 #[path = "f017_common/plugs.rs"]
 mod plugs;
 
-use app::models::{Machine, MachineKind, OrderName, QueueStep};
+use app::models::{Machine, MachineKind, QueueStep, SaleName};
 use app::services::AuditGate;
 use app::services::order_replay::{RunState, Stage};
 use f014_common::f003::count;
@@ -331,7 +331,7 @@ async fn f014_as1_3_a_name_is_changed_and_taken_away_later(app: Application) {
     let f = floor(&app).await;
     let order = f.sell(1, 0, Some("Ana")).await;
     let name = async || {
-        OrderName::find(order.id)
+        SaleName::find(order.sale_id)
             .await
             .unwrap()
             .map(|n| n.name.clone())

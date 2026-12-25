@@ -128,6 +128,39 @@
             ],
             "washes": [],
             "dries": []
+        },
+        {
+            "name": "a tracked service beside one that is not",
+            "lines": [
+                { "name": "Shoe cleaning", "kind": "service", "quantity": 2, "tracked": true },
+                { "name": "Folding", "kind": "service", "quantity": 1 }
+            ],
+            "sold": [
+                { "name": "Shoe cleaning", "kind": "service", "quantity": 2, "tracked": true },
+                { "name": "Folding", "kind": "service", "quantity": 1 }
+            ],
+            "washes": [],
+            "dries": []
+        },
+        {
+            "name": "a tracked service in a package, and a wash",
+            "lines": [
+                {
+                    "name": "Clean all",
+                    "kind": "package",
+                    "quantity": 2,
+                    "parts": [
+                        { "name": "Wash", "kind": "washer", "quantity": 1 },
+                        { "name": "Shoe cleaning", "kind": "service", "quantity": 1, "choice": "Extra", "tracked": true }
+                    ]
+                }
+            ],
+            "sold": [
+                { "name": "Wash", "kind": "washer", "quantity": 2, "package": "Clean all" },
+                { "name": "Shoe cleaning", "kind": "service", "quantity": 2, "package": "Clean all", "tracked": true }
+            ],
+            "washes": ["Wash", "Wash"],
+            "dries": []
         }
     ]
 }

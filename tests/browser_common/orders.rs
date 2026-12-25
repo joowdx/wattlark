@@ -1,7 +1,7 @@
 //! Orders of the queue, for the pages that show one.
 
 use app::models::{
-    CatalogueItem, ItemKind, LineSpec, Machine, Order, OrderName, Payment, Phone, QueueStep, Sale,
+    CatalogueItem, ItemKind, LineSpec, Machine, Order, Payment, Phone, QueueStep, Sale, SaleName,
     Shop, User,
 };
 use laravel::model::create;
@@ -31,9 +31,9 @@ pub async fn an_order_with_steps(shop: Uuid, machine: Uuid) -> Uuid {
     };
 
     let (sale, order) = sold(&shop, &by, now - 5 * MIN).await;
-    create!(OrderName {
+    create!(SaleName {
         shop_id: shop.id,
-        order_id: order.id,
+        sale_id: sale.id,
         name: "A name of forty letters, the longest one".to_owned(),
         ts_ms: sale.ts_ms,
     })

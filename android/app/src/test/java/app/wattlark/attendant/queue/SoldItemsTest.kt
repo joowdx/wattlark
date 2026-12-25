@@ -25,10 +25,10 @@ class SoldItemsTest {
     private data class Example(val name: String, val lines: List<Line>, val sold: List<SoldItem>, val washes: List<String>, val dries: List<String>)
 
     @Serializable
-    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList())
+    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList(), val tracked: Boolean = false)
 
     @Serializable
-    private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null)
+    private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null, val tracked: Boolean = false)
 
     private val examples = ApiJson.decodeFromString<Examples>(File("../../tests/fixtures/sold_items.json").readText()).cases
 
@@ -65,8 +65,8 @@ class SoldItemsTest {
         Which(id = "shift1"),
         Paid.Cash,
         lines.map { line ->
-            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice) }
-            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts)
+            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice, it.tracked) }
+            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts, line.tracked)
         },
         number = 27,
         name = null,

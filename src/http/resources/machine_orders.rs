@@ -6,7 +6,7 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use super::cycles::HistoryDays;
-use crate::models::{OrderName, Shop};
+use crate::models::{Order, SaleName, Shop};
 use crate::services::order_replay::Run;
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -29,19 +29,19 @@ pub struct MachineLoad {
 impl MachineLoad {
     /// None for an empty machine.
     pub async fn of(view: &QueueView, machine: Uuid) -> laravel::Result<Option<Self>> {
-        let mut held: Vec<(Uuid, i64)> = numbers(view.in_machine(machine));
+        let mut held = orders_of(view.in_machine(machine));
         let again = held.is_empty();
         if again {
-            held = numbers(view.last_in(machine));
+            held = orders_of(view.last_in(machine));
         }
         if held.is_empty() {
             return Ok(None);
         }
-        let mut names = OrderName::of(held.iter().map(|(id, _)| *id)).await?;
-        let orders = held.into_iter().map(|(id, number)| HeldOrder {
-            id,
-            number,
-            name: names.remove(&id),
+        let mut names = SaleName::of(held.iter().map(|o| o.sale_id)).await?;
+        let orders = held.into_iter().map(|order| HeldOrder {
+            id: order.id,
+            number: order.number,
+            name: names.remove(&order.sale_id),
         });
         Ok(Some(Self {
             orders: orders.collect(),
@@ -50,9 +50,9 @@ impl MachineLoad {
     }
 }
 
-fn numbers<'a>(runs: impl Iterator<Item = (&'a OrderState, Run)>) -> Vec<(Uuid, i64)> {
-    let mut orders: Vec<_> = runs.map(|(o, _)| (o.order.id, o.order.number)).collect();
-    orders.dedup();
+fn orders_of<'a>(runs: impl Iterator<Item = (&'a OrderState, Run)>) -> Vec<&'a Order> {
+    let mut orders: Vec<_> = runs.map(|(state, _)| &state.order).collect();
+    orders.dedup_by_key(|order| order.id);
     orders
 }
 
@@ -77,7 +77,7 @@ impl MachineStay {
     ) -> laravel::Result<Vec<Self>> {
         let days = HistoryDays::before(before, shop, now_ms)?;
         let orders = order_states::put_in(shop.id, machine, days.from_ms, days.to_ms).await?;
-        let names = OrderName::of(orders.iter().map(|o| o.order.id)).await?;
+        let names = SaleName::of(orders.iter().map(|o| o.sale.id)).await?;
         let mut stays = Vec::new();
         for order in &orders {
             for run in order.now.runs.iter().filter(|r| r.machine == Some(machine)) {
@@ -88,7 +88,7 @@ impl MachineStay {
                 stays.push(Self {
                     id: order.order.id,
                     number: order.order.number,
-                    name: names.get(&order.order.id).cloned(),
+                    name: names.get(&order.sale.id).cloned(),
                     from_ms,
                     to_ms: order.out_ms(run.run),
                 });

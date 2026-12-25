@@ -10,7 +10,7 @@ use super::MoneyResource;
 use super::sold_items::SoldItemResource;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
-use crate::models::{Machine, MachineKind, OrderName, Phone, SaleState, Shop, User};
+use crate::models::{Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
 use crate::services::PlugLive;
 use crate::services::order_replay::{RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
@@ -155,7 +155,7 @@ impl OrderRow {
     /// Every order of `view`, in its order.
     pub async fn many(shop: &Shop, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
-        let mut names = OrderName::of(orders.clone().map(|o| o.order.id)).await?;
+        let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
         let people = User::names(releases.clone().map(|e| e.user_id)).await?;
         let phones = Phone::names(releases.filter_map(|e| e.phone_id)).await?;
@@ -166,7 +166,7 @@ impl OrderRow {
         let rows = orders.map(|state| Self {
             id: state.order.id,
             number: state.order.number,
-            name: names.remove(&state.order.id),
+            name: names.remove(&state.sale.id),
             stage: state.now.stage,
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,

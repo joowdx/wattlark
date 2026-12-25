@@ -7,7 +7,7 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::resources::{CounterItem, SaleResource, Till};
-use crate::models::{OrderName, Sale, Shift, Shop, User};
+use crate::models::{Sale, SaleName, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, order_states, shift_places};
 use crate::support::shop_time;
 
@@ -38,7 +38,7 @@ pub async fn show(
 /// The customers' names of the orders in the queue, so that a second order of one is typed the same.
 async fn names_in_queue(shop: &Shop) -> laravel::Result<BTreeSet<String>> {
     let orders = order_states::in_queue(shop.id).await?;
-    let names = OrderName::of(orders.iter().map(|o| o.order.id)).await?;
+    let names = SaleName::of(orders.iter().map(|o| o.sale.id)).await?;
     Ok(names.into_values().collect())
 }
 

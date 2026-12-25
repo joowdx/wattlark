@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{MachineKind, Shop, User, item_picture};
+use crate::models::{Asks, MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -64,6 +64,15 @@ pub struct CatalogueItem {
     /// The picture of a product or service, from the set of `item_picture` (016).
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// Whether a photo of what was handed in is asked for when it is sold (021).
+    #[default]
+    pub asks_photo: Asks,
+    /// Whether the customer's name is.
+    #[default]
+    pub asks_name: Asks,
+    /// Whether a sale of this service goes in the queue.
+    #[default]
+    pub tracked: bool,
     #[default]
     pub active: bool,
     pub created_ms: i64,

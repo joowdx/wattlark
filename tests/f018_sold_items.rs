@@ -34,6 +34,8 @@ struct Line {
     kind: ItemKind,
     quantity: i64,
     #[serde(default)]
+    tracked: bool,
+    #[serde(default)]
     parts: Vec<Part>,
 }
 
@@ -43,6 +45,8 @@ struct Part {
     kind: ItemKind,
     quantity: i64,
     choice: Option<String>,
+    #[serde(default)]
+    tracked: bool,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -51,6 +55,8 @@ struct Sold {
     kind: ItemKind,
     quantity: i64,
     package: Option<String>,
+    #[serde(default)]
+    tracked: bool,
 }
 
 fn cases() -> Vec<Case> {
@@ -74,14 +80,14 @@ impl Seller {
         }
     }
 
-    async fn item(&mut self, name: &str, kind: ItemKind) -> Uuid {
+    async fn item(&mut self, name: &str, kind: ItemKind, tracked: bool) -> Uuid {
         if let Some(id) = self.items.get(name) {
             return *id;
         }
         let known = name.to_owned();
         let item = CatalogueItem::factory()
             .of(kind)
-            .state(move |item, _| item.name(&known))
+            .state(move |item, _| item.name(&known).tracked(tracked))
             .recycle(&self.shop)
             .create()
             .await
@@ -94,7 +100,7 @@ impl Seller {
         let mut specs = Vec::new();
         for line in lines {
             specs.push(LineSpec {
-                item_id: self.item(&line.name, line.kind).await,
+                item_id: self.item(&line.name, line.kind, line.tracked).await,
                 item_name: line.name.clone(),
                 item_kind: line.kind,
                 quantity: line.quantity,
@@ -112,7 +118,7 @@ impl Seller {
         for (stored, line) in sale.lines().await.unwrap().iter().zip(lines) {
             // The last part is stored first: the list goes by its number.
             for (no, part) in (1..).zip(&line.parts).collect::<Vec<_>>().into_iter().rev() {
-                let item_id = self.item(&part.name, part.kind).await;
+                let item_id = self.item(&part.name, part.kind, part.tracked).await;
                 create!(SaleLinePart {
                     shop_id: sale.shop_id,
                     sale_line_id: stored.id,
@@ -123,6 +129,7 @@ impl Seller {
                     quantity: part.quantity,
                     unit_price_minor: 500,
                     choice_name: part.choice.clone(),
+                    tracked: part.tracked,
                 })
                 .await
                 .unwrap();
@@ -152,6 +159,7 @@ async fn f018_sc004_every_sale_is_read_as_what_it_really_sold(_app: Application)
             kind: item.kind,
             quantity: item.quantity,
             package: item.package.clone(),
+            tracked: item.tracked,
         });
         assert_eq!(read.collect::<Vec<_>>(), case.sold, "{}", case.name);
         assert!(
@@ -181,7 +189,7 @@ async fn set_of(seller: &mut Seller, parts: &[Part]) -> PartSet {
         .unwrap();
     let from_ms = now_ms();
     for (part_no, part) in (1..).zip(parts) {
-        let item_id = seller.item(&part.name, part.kind).await;
+        let item_id = seller.item(&part.name, part.kind, part.tracked).await;
         let stored = create!(PackagePart {
             shop_id: seller.shop.id,
             package_id: package.id,

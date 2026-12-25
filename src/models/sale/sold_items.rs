@@ -22,6 +22,8 @@ pub struct SoldItem {
     pub package: Option<String>,
     /// The part of the sale's line that it was.
     pub part_id: Option<Uuid>,
+    /// Whether it was a service followed in the queue (021).
+    pub tracked: bool,
 }
 
 impl SoldItem {
@@ -92,6 +94,7 @@ impl SoldItem {
             amount_minor: line.line_total_minor,
             package: None,
             part_id: None,
+            tracked: line.tracked,
         }
     }
 
@@ -104,6 +107,7 @@ impl SoldItem {
             amount_minor,
             package: Some(line.item_name.clone()),
             part_id: Some(part.id),
+            tracked: part.tracked,
         }
     }
 }

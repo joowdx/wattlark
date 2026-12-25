@@ -11,9 +11,7 @@ use super::held_records::money;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::sales::NewSale;
 use crate::actions::{sale_packages, sale_payments};
-use crate::models::{
-    CatalogueItem, HeldName, HeldReason, Order, OrderName, PhoneRecord, Sale, Shop,
-};
+use crate::models::{CatalogueItem, HeldName, HeldReason, PhoneRecord, Sale, SaleName, Shop};
 
 #[derive(Debug, Serialize)]
 pub struct HeldSaleLine {
@@ -135,7 +133,7 @@ async fn wrong_parts(
     Ok(None)
 }
 
-/// The customer's name: kept with the record until the owner decides, then with the order.
+/// The customer's name: kept with the record until the owner decides, then with the sale.
 async fn name_on_bag(
     record: &PhoneRecord,
     stored: Option<&Sale>,
@@ -143,7 +141,5 @@ async fn name_on_bag(
     let Some(sale) = stored else {
         return Ok(HeldName::find(record.id).await?.map(|held| held.name));
     };
-    let order = Order::of_sale(sale.id).await?;
-    let names = OrderName::of(order.map(|o| o.id)).await?;
-    Ok(names.into_values().next())
+    Ok(SaleName::find(sale.id).await?.map(|given| given.name))
 }

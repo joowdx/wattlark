@@ -5,8 +5,7 @@ mod f018_common;
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::package_parts::NewPart;
 use app::models::{
-    CatalogueItem, Machine, MachineKind, Order, OrderName, Sale, SaleLinePart, Shift, SoldItem,
-    StockEntry,
+    CatalogueItem, Machine, MachineKind, Sale, SaleLinePart, SaleName, Shift, SoldItem, StockEntry,
 };
 use app::support::Money;
 use f018_common::f014::f010::f003::queue::put_in;
@@ -124,8 +123,10 @@ async fn f018_as2_6_the_wash_in_a_package_can_have_a_name_and_be_paid_later(app:
     sale["name"] = json!("Mrs. Cruz");
     stored(&app, &token, "sale", sale).await;
 
-    let order = Order::of_sale(last_sale().await.id).await.unwrap().unwrap();
-    let name = OrderName::find(order.id).await.unwrap().map(|n| n.name);
+    let name = SaleName::find(last_sale().await.id)
+        .await
+        .unwrap()
+        .map(|n| n.name);
     assert_eq!(name.as_deref(), Some("Mrs. Cruz"));
 }
 

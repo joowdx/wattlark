@@ -10,7 +10,7 @@ use crate::actions::places::Place;
 use crate::actions::sales;
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
-use crate::models::{Order, OrderName, Shift, Shop, User};
+use crate::models::{Order, SaleName, Shift, Shop, User};
 use crate::services::Clock;
 use crate::support::Money;
 
@@ -34,7 +34,7 @@ pub async fn store(
         None => format!("Recorded {total}. No shift open."),
     };
     if let Some(order) = Order::of_sale(sale.id).await? {
-        let name = OrderName::of([order.id]).await?.remove(&order.id);
+        let name = SaleName::find(sale.id).await?.map(|given| given.name);
         let shown = json!({ "id": order.id, "number": order.number, "name": name });
         inertia::flash("order", shown)?;
     }

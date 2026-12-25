@@ -8,7 +8,7 @@ use crate::actions::machine_statuses;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, Work, order_named};
 use crate::actions::queue_steps::{Into, NewStep};
 use crate::http::resources::{AppOrder, AppReader};
-use crate::models::{Machine, Order, OrderName, Phone, User};
+use crate::models::{Machine, Order, Phone, SaleName, User};
 use crate::services::order_replay::RunState;
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -117,8 +117,8 @@ async fn name_others(
     let held = machines.iter().map(|m| view.others_in(*m, order.id));
     let others = held.into_iter().find(|others| !others.is_empty());
     let others = others.unwrap_or_default();
-    let names = OrderName::of(others.iter().map(|other| other.id)).await?;
-    let other = |other: &&Order| match names.get(&other.id) {
+    let names = SaleName::of(others.iter().map(|other| other.sale_id)).await?;
+    let other = |other: &&Order| match names.get(&other.sale_id) {
         Some(name) => json!({ "number": other.number, "name": name }),
         None => json!({ "number": other.number }),
     };

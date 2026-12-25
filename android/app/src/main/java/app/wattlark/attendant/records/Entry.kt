@@ -121,15 +121,23 @@ sealed interface Entry {
         val name: String? = null,
     ) : Entry {
         @Serializable
-        data class Line(val item: Ref, val kind: ItemKind, val quantity: Long, val priceMinor: Long, val parts: List<Part> = emptyList()) {
+        data class Line(
+            val item: Ref,
+            val kind: ItemKind,
+            val quantity: Long,
+            val priceMinor: Long,
+            val parts: List<Part> = emptyList(),
+            /** As its item was when it was added (021). */
+            val tracked: Boolean = false,
+        ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
-                get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity))
+                get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity, tracked = tracked))
         }
 
         /** What is in one package. */
         @Serializable
-        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null)
+        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null, val tracked: Boolean = false)
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }

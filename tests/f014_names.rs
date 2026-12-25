@@ -6,7 +6,7 @@ mod leaks;
 
 use app::actions::{Made, void_requests};
 use app::models::{
-    HeldName, HeldReason, LaterPayment, Order, OrderName, Payment, PhoneRecord, Sale,
+    HeldName, HeldReason, LaterPayment, Order, Payment, PhoneRecord, Sale, SaleName,
 };
 use f014_common::f003::queue::order_of;
 use f014_common::*;
@@ -24,7 +24,7 @@ async fn days_later(f: &Floor<'_>, days: i64) {
 }
 
 async fn named(order: &Order) -> bool {
-    OrderName::find(order.id).await.unwrap().is_some()
+    SaleName::find(order.sale_id).await.unwrap().is_some()
 }
 
 async fn released(f: &Floor<'_>, order: &Order) {
@@ -60,8 +60,8 @@ async fn owed(f: &Floor<'_>) -> Order {
         .await
         .unwrap();
     let order = order_of(&sale).await;
-    create!(OrderName {
-        order_id: order.id,
+    create!(SaleName {
+        sale_id: order.sale_id,
         shop_id: order.shop_id,
         name: NAME.to_owned(),
         ts_ms: now,

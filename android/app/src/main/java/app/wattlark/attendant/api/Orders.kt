@@ -11,7 +11,14 @@ data class Run(val kind: MachineKind, val no: Int)
 
 /** What was sold, under its name of then, or what came in a package of that sale. */
 @Serializable
-data class SoldItem(val kind: ItemKind, val name: String, val quantity: Long, @SerialName("package") val inPackage: String? = null)
+data class SoldItem(
+    val kind: ItemKind,
+    val name: String,
+    val quantity: Long,
+    @SerialName("package") val inPackage: String? = null,
+    /** A service that is followed in the queue (021). */
+    val tracked: Boolean = false,
+)
 
 @Serializable
 enum class QueueStep {

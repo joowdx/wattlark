@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::{HeldName, LaterPayment, Order, OrderName, Payment, PhoneRecord};
+use crate::models::{HeldName, LaterPayment, Order, Payment, PhoneRecord, SaleName};
 use crate::services::order_states::{self, OrderState};
 
 const KEPT_MS: i64 = 30 * 86_400_000;
@@ -17,15 +17,15 @@ pub async fn run(now_ms: i64) -> laravel::Result<u64> {
 }
 
 async fn of_orders(over_ms: i64) -> laravel::Result<u64> {
-    let named = OrderName::query().get().await?;
-    let orders = Order::query().filter(Order::id.is_in(named.into_iter().map(|n| n.order_id)));
+    let named = SaleName::query().get().await?;
+    let orders = Order::query().filter(Order::sale_id.is_in(named.into_iter().map(|n| n.sale_id)));
     let states = order_states::of(orders.get().await?).await?;
     let paid = LaterPayment::counted(states.iter().map(|s| s.sale.id)).await?;
     let over = states
         .iter()
         .filter(|s| settled_ms(s, &paid).is_some_and(|ms| ms <= over_ms));
-    OrderName::query()
-        .filter(OrderName::order_id.is_in(over.map(|s| s.order.id)))
+    SaleName::query()
+        .filter(SaleName::sale_id.is_in(over.map(|s| s.sale.id)))
         .delete()
         .await
 }

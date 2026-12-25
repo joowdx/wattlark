@@ -16,7 +16,7 @@ use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
 use crate::actions::queue_steps::NewStep;
 use crate::actions::sale_payments;
 use crate::models::{
-    HeldName, HeldReason, LaterPayment, Machine, Order, OrderName, Phone, PhoneRecord, QueueStep,
+    HeldName, HeldReason, LaterPayment, Machine, Order, Phone, PhoneRecord, QueueStep, SaleName,
     Shop,
 };
 use crate::services::order_replay::Run;
@@ -135,7 +135,7 @@ async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
     let Some(order) = order else {
         return Ok(None);
     };
-    let name = OrderName::of([order.id]).await?;
+    let name = SaleName::of([order.sale_id]).await?;
     Ok(Some(HeldOrder {
         id: order.id,
         number: order.number,
