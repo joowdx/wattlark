@@ -13,6 +13,8 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.ShiftClosing
 import app.wattlark.attendant.api.ShiftSummary
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.UnpaidOrder
+import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Holder
@@ -26,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -67,6 +70,9 @@ sealed interface ShiftSheet {
 
     /** Asks why the money of an order paid later goes back (014 AS8-11). */
     data class UndoPayment(val payment: LaterPayment) : ShiftSheet
+
+    /** What was sold, only to read (018 US4). */
+    data class Sold(val sold: SoldSale, val nowMs: Long) : ShiftSheet
 }
 
 /** What the photographed receipt is of. */
@@ -197,6 +203,17 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun show(sheet: ShiftSheet) = _state.update { it.copy(sheet = sheet, problem = null) }
+
+    fun showSold(sale: Sale) = showSold { sold(sale, it) }
+
+    fun showSold(payment: LaterPayment) = showSold { sold(payment, it) }
+
+    fun showSold(unpaid: UnpaidOrder) = showSold { sold(unpaid, it) }
+
+    private fun showSold(sold: ShownShift.(ShownOrders) -> SoldSale) {
+        val shown = (_state.value.view as? ShiftView.Open)?.shown ?: return
+        viewModelScope.launch { show(ShiftSheet.Sold(shown.sold(container.queue.orders.first()), container.clock.now().ms)) }
+    }
 
     /** The photo of a sale's receipt, while the shift is open (015 AS8-9). */
     fun showPhoto(sale: Sale) = showPhoto(PhotoOf.ASale(sale), sale.key) { receiptPhotoOf(sale.id) }

@@ -18,6 +18,7 @@ import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
+import app.wattlark.attendant.washAndDry
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -241,8 +242,8 @@ class SaleViewModelTest {
     @Test
     fun f014_the_names_in_the_queue_are_offered_while_one_is_typed() = runTest(timeout = 20.seconds) {
         shop.hasInQueue(
-            Order("o1", number = 11, name = "Ana Cruz", soldMs = 1_000, washes = 1, dries = 0),
-            Order("o2", number = 12, name = "Ben", soldMs = 2_000, washes = 1, dries = 0),
+            Order("o1", number = 11, name = "Ana Cruz", soldMs = 1_000, items = washAndDry(1, 0)),
+            Order("o2", number = 12, name = "Ben", soldMs = 2_000, items = washAndDry(1, 0)),
         )
         val sale = drafted()
 

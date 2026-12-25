@@ -1,7 +1,9 @@
 package app.wattlark.attendant
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Load
 import app.wattlark.attendant.api.LoadState
 import app.wattlark.attendant.api.MachineKind
@@ -17,6 +20,8 @@ import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.ui.home.HomeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -27,11 +32,20 @@ import org.junit.runner.RunWith
 class QueueTest : ScreenTest() {
     private val now = System.currentTimeMillis()
     private val washer2 = Ref("w2", "Washer 2")
-    private val ana = Order("o27", number = 27, name = "Ana", soldMs = now - 25 * MINUTE, washes = 1, dries = 1, machines = emptyList())
+    private val ana = Order("o27", number = 27, name = "Ana", soldMs = now - 25 * MINUTE, items = washAndDry(1, 1), machines = emptyList())
     private val ben = Order(
-        "o28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, washes = 1, dries = 0, owedMinor = 14_000,
+        "o28", number = 28, name = "Ben", soldMs = now - 60 * MINUTE, items = washAndDry(1, 0), owedMinor = 14_000,
         entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), washer2, tsMs = now - 50 * MINUTE)),
         machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", LoadState.Finished, sinceMs = now - 12 * MINUTE, again = false)),
+    )
+
+    private val carla = Order(
+        "o33", number = 33, name = "Carla", soldMs = now - 5 * MINUTE,
+        items = listOf(
+            SoldItem(ItemKind.Washer, "Wash", 1, inPackage = "Full"), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full"),
+            SoldItem(ItemKind.Product, "Surf", 1, inPackage = "Full"), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Service, "Folding", 2),
+        ),
+        machines = emptyList(),
     )
 
     @Test
@@ -58,9 +72,9 @@ class QueueTest : ScreenTest() {
         openQueue(ana, ben)
 
         see(spoken("To wash, 1"))
-        see(spoken("Order 27, Ana, to wash, Waiting 25 minutes"))
+        see(spoken("Order 27, Ana, to wash, Wash, Dry, Waiting 25 minutes"))
         see(spoken("Washing, 1"))
-        see(spoken("Order 28, Ben, washing, Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
         gone(spoken("To dry"))
     }
 
@@ -72,9 +86,9 @@ class QueueTest : ScreenTest() {
         see("Changes from other tablets may be missing.")
 
         step("27 is in Washer 1", spoken("Order 27"), button("Put in a washer"), spoken("Washer 1"))
-        see(spoken("Order 27, Ana, washing, Washer 1"))
+        see(spoken("Order 27, Ana, washing, Dry, Wash in Washer 1"))
         step("27 is in Dryer 2", spoken("Order 27"), button("Put in a dryer"), spoken("Dryer 2"))
-        see(spoken("Order 27, Ana, drying, Dryer 2"))
+        see(spoken("Order 27, Ana, drying, Dry in Dryer 2"))
         step("27 is packed", spoken("Order 27"), button("Packed"))
         see(spoken("Order 27, Ana, ready"))
         step("27 is released", spoken("Order 27"), button("Released"))
@@ -95,7 +109,7 @@ class QueueTest : ScreenTest() {
         see(button("Both are in it"))
         tap(button("Ben's clothes were taken out"))
 
-        see(spoken("Order 27, Ana, washing, Washer 2"))
+        see(spoken("Order 27, Ana, washing, Dry, Wash in Washer 2"))
         see(spoken("To fold and pack, 1"))
     }
 
@@ -117,17 +131,17 @@ class QueueTest : ScreenTest() {
         val washes = listOf(Run(MachineKind.Washer, 1), Run(MachineKind.Washer, 2))
         openQueue(
             ben.copy(
-                washes = 2,
+                items = washAndDry(2, 0),
                 entries = washes.map { OrderEntry("e${it.no}", "k${it.no}", QueueStep.PutIn, it, washer2, tsMs = now - 50 * MINUTE) },
                 machines = washes.map { Load(it, "w2", LoadState.Running, sinceMs = now - MINUTE, again = it.no == 1) },
             ),
         )
 
-        see(spoken("Order 28, Ben, washing, Taken out of Washer 2, or still in it?, Washer 2, running"))
+        see(spoken("Order 28, Ben, washing, Taken out of Washer 2, or still in it?, Wash in Washer 2, running"))
         tap(spoken("Order 28"))
         compose.onAllNodes(button("Still in it")).assertCountEquals(1)
-        see(spoken("Taken out, load 2"))
-        gone(spoken("Taken out, load 1"))
+        see(spoken("Taken out, Wash, load 2"))
+        gone(spoken("Taken out, Wash, load 1"))
     }
 
     @Test
@@ -136,9 +150,9 @@ class QueueTest : ScreenTest() {
         shop.cutOff()
         tap(spoken("Order 27"))
         tap(button("Packed"))
-        see("Which washer was order 27 in?")
+        see("Which washer was Wash in?")
         tap(spoken("Washer 1"))
-        see("Which dryer was order 27 in?")
+        see("Which dryer was Dry in?")
         tap(button("It was not dried"))
         see(button("Save")).assertIsNotEnabled()
         type("Reason", "Hung outside")
@@ -150,14 +164,61 @@ class QueueTest : ScreenTest() {
 
     @Test
     fun f014_as2_10_each_load_of_an_order_has_its_own_steps() {
-        openQueue(ana.copy(washes = 2, dries = 2))
+        openQueue(ana.copy(items = washAndDry(2, 2)))
         shop.cutOff()
         tap(spoken("Order 27"))
-        see("Load 1: waiting")
-        tap(spoken("Put in a washer, load 2"))
+        see("Load 1 · Wash, Dry")
+        tap(spoken("Put in a washer, Wash, load 2"))
         tap(spoken("Washer 1"))
 
-        see(spoken("Order 27, Ana, to wash, 1 of 2 washes started, Washer 1"))
+        see(spoken("Order 27, Ana, to wash, Wash, 2 × Dry, 1 of 2 washes started, Wash in Washer 1"))
+    }
+
+    @Test
+    fun f018_as7_1_a_row_names_what_is_left_and_how_many_names_have_no_room() {
+        openQueue(ana.copy(items = (1..9).map { SoldItem(ItemKind.Washer, "Wash for blankets $it", 1) }), ben)
+
+        see(spoken("Order 27, Ana, to wash, Wash for blankets 1, Wash for blankets 2"))
+        val more = compose.onNode(hasText("more", substring = true), useUnmergedTree = true).fetchSemanticsNode()
+        val said = more.config[SemanticsProperties.Text].single().text
+        assertTrue(said, Regex("""\+[1-8] more""").matches(said))
+    }
+
+    @Test
+    fun f018_as7_2_an_order_lists_all_that_was_bought_without_amounts() {
+        openQueue(carla)
+        shop.cutOff()
+        see("Changes from other tablets may be missing.")
+        tap(spoken("Order 33"))
+
+        see(hasText("Bought") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        val lines = listOf("In Full", "1 × Wash", "1 × Dry", "1 × Surf", "1 × Hot wash", "2 × Folding").map { hasText(it) and hasAnyAncestor(isDialog()) }
+        val tops = lines.map { topOf(it) }
+        assertEquals(tops.sorted(), tops)
+        gone(hasText("₱", substring = true) and hasAnyAncestor(isDialog()))
+        see("Load 2 · Hot wash, Dry")
+        see(spoken("Not done, Hot wash, load 2"))
+    }
+
+    @Test
+    fun f018_as7_3_after_a_sale_without_the_server_it_is_asked_which_one_goes_in_at_large_text() {
+        shop.answer("GET catalogue", TestShop.CATALOGUE.replace("""{"items":[""", """{"items":[{"id":"hot","name":"Hot wash","kind":"washer","price_minor":9000},"""))
+        showSmallest { HomeScreen(shop.container) }
+        see(spoken("Hot wash"))
+        shop.cutOff()
+        tap(spoken("Hot wash"))
+        tap(spoken("Regular wash"))
+        tap(button("Pay"))
+        tap(button("Confirm ₱ 150.00"))
+        tap(button("Put in a machine"))
+
+        see(hasText("Which one goes in a washer?") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        see(sheetButton("Hot wash")).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        tap(sheetButton("Regular wash"))
+        see("Put in a washer")
+        tap(spoken("Washer 1"))
+
+        see(spoken("Order 27, to wash, Hot wash, 1 of 2 washes started, Regular wash in Washer 1"))
     }
 
     @Test
@@ -285,7 +346,7 @@ class QueueTest : ScreenTest() {
         tap(button("They are already in it"))
 
         see("27 is in Washer 2")
-        see(spoken("Order 27, Ana, washing, Washer 2"))
+        see(spoken("Order 27, Ana, washing, Dry, Wash in Washer 2"))
     }
 
     @Test
@@ -300,7 +361,7 @@ class QueueTest : ScreenTest() {
         shop.cutOff()
         tap(button("It has stopped, Ben's were taken out"))
 
-        see(spoken("Order 27, Ana, washing, Washer 2"))
+        see(spoken("Order 27, Ana, washing, Dry, Wash in Washer 2"))
         see(spoken("To fold and pack, 1"))
     }
 

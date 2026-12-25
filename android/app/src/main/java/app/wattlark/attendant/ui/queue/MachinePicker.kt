@@ -214,7 +214,7 @@ private fun aboutOthers(taken: Taken): Question {
     }
 }
 
-private val MachineKind.item: ItemKind
+val MachineKind.item: ItemKind
     get() = when (this) {
         MachineKind.Washer -> ItemKind.Washer
         MachineKind.Dryer -> ItemKind.Dryer

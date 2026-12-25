@@ -21,7 +21,7 @@ class PictureTest {
 
     @Test
     fun f016_as5_1_every_icon_is_drawn_in_each_of_the_colours() {
-        assertEquals(26, set.drawings.size)
+        assertEquals(27, set.drawings.size)
         assertEquals(13, set.colours.size)
         for ((icon, pieces) in set.drawings) {
             pieces.forEach { assertTrue("$icon: ${it.d}", PathParser().parsePathString(it.d).toNodes().first() is PathNode.MoveTo) }

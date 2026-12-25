@@ -13,8 +13,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,11 +40,12 @@ fun ListHead(title: String) = Text(
 
 /** Money taken in this shift for an order that an earlier one sold; [waiting] while the tablet still has to send it. */
 @Composable
-fun PaymentRow(payment: LaterPayment, waiting: Boolean, shop: Shop, onMenu: () -> Unit) {
+fun PaymentRow(payment: LaterPayment, waiting: Boolean, shop: Shop, onOpen: () -> Unit, onMenu: () -> Unit) {
     val state = listOfNotNull(R.string.sale_state_waiting.takeIf { waiting }, payment.undo?.label).map { stringResource(it) }
     MoneyRow(
         payment.order,
         formatMoney(payment.amountMinor, shop.currency),
+        onOpen,
         "${formatShopTime(payment.tsMs, shop.timeZone)} · ${paidBy(payment.method, payment.reference)}",
         state.joinToString(" · ").ifEmpty { null },
         onMenu.takeIf { payment.canBeTakenBack || payment.photo.canBeShown },
@@ -54,16 +53,23 @@ fun PaymentRow(payment: LaterPayment, waiting: Boolean, shop: Shop, onMenu: () -
 }
 
 @Composable
-fun UnpaidRow(unpaid: UnpaidOrder, shop: Shop) = MoneyRow(unpaid.order, formatMoney(unpaid.totalMinor, shop.currency))
+fun UnpaidRow(unpaid: UnpaidOrder, shop: Shop, onOpen: () -> Unit) = MoneyRow(unpaid.order, formatMoney(unpaid.totalMinor, shop.currency), onOpen)
 
 @Composable
-private fun MoneyRow(order: OrderRef, amount: String, facts: String? = null, state: String? = null, onMenu: (() -> Unit)? = null) = Row(
+private fun MoneyRow(order: OrderRef, amount: String, onOpen: () -> Unit, facts: String? = null, state: String? = null, onMenu: (() -> Unit)? = null) = Row(
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = ScreenMargin, end = 8.dp, top = 6.dp, bottom = 6.dp),
+    modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
 ) {
     val name = stringResource(R.string.order_spoken, order.number)
     val spoken = listOfNotNull(name, facts, amount, state).joinToString(", ")
-    Column(modifier = Modifier.weight(1f).padding(end = if (onMenu == null) 48.dp else 0.dp).clearAndSetSemantics { contentDescription = spoken }) {
+    Column(
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .weight(1f)
+            .opensSold(spoken, onOpen)
+            .heightIn(min = 56.dp)
+            .padding(start = ScreenMargin, end = if (onMenu == null) 48.dp else 0.dp, top = 6.dp, bottom = 6.dp),
+    ) {
         FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp))
             Text(amount, style = MaterialTheme.typography.titleSmall)

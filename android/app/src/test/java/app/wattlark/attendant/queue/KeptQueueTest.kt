@@ -51,7 +51,7 @@ class KeptQueueTest {
                 )
                 "records" -> {
                     through = 1
-                    val order = """{"id":"o1","number":27,"name":"Ana","sold_ms":1,"washes":1,"dries":0,"machines":[]}"""
+                    val order = """{"id":"o1","number":27,"name":"Ana","sold_ms":1,"items":[{"kind":"washer","name":"Wash","quantity":1}],"machines":[]}"""
                     val key = request.record()["key"]
                     apiResponse(200, """{"results":[{"seq":1,"key":$key,"result":"stored","body":$order}],"through":1}""")
                 }

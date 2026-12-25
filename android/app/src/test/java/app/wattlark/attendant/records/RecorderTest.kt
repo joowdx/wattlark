@@ -17,6 +17,7 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.washAndDry
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -200,7 +201,7 @@ class RecorderTest {
     @Test
     fun f014_a_refused_step_shows_the_order_as_it_is_now() = runTest {
         val recorder = recorder()
-        val order = Order("o1", number = 27, soldMs = 1, washes = 1, dries = 0, machines = emptyList())
+        val order = Order("o1", number = 27, soldMs = 1, items = washAndDry(1, 0), machines = emptyList())
         cache().keep(Answer.InQueue, ApiResult.Ok(Queue(5, listOf(order)), through = 0))
         val now = order.copy(entries = listOf(OrderEntry("e1", "k1", QueueStep.PutIn, Run(MachineKind.Washer, 1), Ref("w2", "Washer 2"), tsMs = 2)))
         server = {

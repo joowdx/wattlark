@@ -5,12 +5,14 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.HOST
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.api.httpsServer
 import app.wattlark.attendant.api.pin
@@ -137,3 +139,7 @@ class TestShop(private val folder: File) : AutoCloseable {
 fun RecordedRequest.record(): JsonObject = json()["records"]!!.jsonArray.single().jsonObject
 
 fun RecordedRequest.json(): JsonObject = ApiJson.parseToJsonElement(body!!.utf8()).jsonObject
+
+/** What an order was sold with, when only how many matters. */
+fun washAndDry(washes: Long, dries: Long) =
+    listOf(SoldItem(ItemKind.Washer, "Wash", washes), SoldItem(ItemKind.Dryer, "Dry", dries)).filter { it.quantity > 0 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.queue.ShownOrder
+import app.wattlark.attendant.queue.nameApart
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.OutlinedPill
@@ -30,16 +31,15 @@ fun PackedSheet(
     problem: String?,
     viewModel: QueueViewModel,
 ) {
+    val name = order.order.nameApart(sheet.asked)
     if (sheet.notDone) {
-        WhyNotDone(sheet.asked.kind, state.busy, problem, onSave = { viewModel.wasNotDone(sheet.asked, it) }, onBack = { viewModel.show(sheet.copy(notDone = false)) })
+        WhyNotDone(name, state.busy, problem, onSave = { viewModel.wasNotDone(sheet.asked, it) }, onBack = { viewModel.show(sheet.copy(notDone = false)) })
         return
     }
     val washer = sheet.asked.kind == MachineKind.Washer
-    val alone = order.now.runs.count { it.run.kind == sheet.asked.kind } == 1
-    val what = if (alone) stringResource(R.string.packed_order, order.order.number) else stringResource(R.string.packed_load, sheet.asked.no)
     AppSheet(viewModel::close) {
         LazyColumn {
-            item { SheetHead(stringResource(if (washer) R.string.packed_which_washer else R.string.packed_which_dryer, what), nameOf(order.label)) }
+            item { SheetHead(stringResource(if (washer) R.string.packed_which_washer else R.string.packed_which_dryer, name), nameOf(order.label)) }
             problem?.let { item { ProblemText(it, Modifier.padding(horizontal = ScreenMargin)) } }
             machines(state, sheet.asked.kind, sheet, states) { viewModel.wasIn(sheet.asked, it.machine) }
             item {
@@ -62,9 +62,10 @@ fun PackedSheet(
     }
 }
 
+/** [name] is of the wash or dry. */
 @Composable
-fun WhyNotDone(kind: MachineKind, busy: Boolean, problem: String?, onSave: (String) -> Unit, onBack: () -> Unit) = ConfirmSheet(
-    title = stringResource(if (kind == MachineKind.Washer) R.string.not_done_why_wash else R.string.not_done_why_dry),
+fun WhyNotDone(name: String, busy: Boolean, problem: String?, onSave: (String) -> Unit, onBack: () -> Unit) = ConfirmSheet(
+    title = stringResource(R.string.not_done_why, name),
     confirmLabel = stringResource(R.string.order_save),
     cancelLabel = stringResource(R.string.order_back),
     reasonLabel = stringResource(R.string.void_reason),

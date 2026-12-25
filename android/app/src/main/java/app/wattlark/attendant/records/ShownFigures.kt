@@ -157,7 +157,7 @@ internal fun Shift.withSale(sale: Sale): Shift {
 /** The money goes with the order's sale when this shift made it. Of two payments the first made counts (014 research R11). */
 internal fun Shift.withPayment(payment: LaterPayment): Shift {
     val sale = sales.firstOrNull { it.order?.id == payment.order.id }
-        ?: return copy(earlier = listOf(payment) + earlier.filterNot { it.id == payment.id })
+        ?: return withEarlier(payment)
     val before = sale.taken?.takeIf { it.undo != UndoState.Undone }
     val paidElsewhere = sale.paid == PaidWhen.Later && sale.taken == null
     if (paidElsewhere || before != null && before.tsMs <= payment.tsMs) return this
@@ -165,6 +165,13 @@ internal fun Shift.withPayment(payment: LaterPayment): Shift {
         sales = sales.map { if (it.id == sale.id) it.copy(paid = PaidWhen.Later, taken = payment) else it },
         notPaid = notPaid.filterNot { it.order.id == payment.order.id },
     )
+}
+
+/** The owner's order was not paid until now, and what was sold is known from there. */
+private fun Shift.withEarlier(payment: LaterPayment): Shift {
+    val (paid, owed) = notPaid.partition { it.order.id == payment.order.id }
+    val sold = payment.copy(sale = payment.sale ?: paid.firstOrNull()?.sale)
+    return copy(earlier = listOf(sold) + earlier.filterNot { it.id == payment.id }, notPaid = owed)
 }
 
 /** Counted until the owner agrees. */

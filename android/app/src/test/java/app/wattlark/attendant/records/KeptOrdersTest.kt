@@ -21,9 +21,11 @@ import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.api.UnpaidOrder
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.washAndDry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -49,7 +51,7 @@ class KeptOrdersTest {
 
     private val wash = Run(MachineKind.Washer, 1)
     private val putIn = OrderEntry("e1", "k1", QueueStep.PutIn, wash, Ref("w2", "Washer 2"), tsMs = 2_000)
-    private val inWasher2 = Order("o1", key = "sale-key", number = 27, soldMs = 1_000, washes = 1, dries = 0, owedMinor = 7_000, entries = listOf(putIn), machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", sinceMs = 2_000, again = false)))
+    private val inWasher2 = Order("o1", key = "sale-key", number = 27, soldMs = 1_000, items = washAndDry(1, 0), owedMinor = 7_000, entries = listOf(putIn), machines = listOf(Load(Run(MachineKind.Washer, 1), "w2", sinceMs = 2_000, again = false)))
     private val released = inWasher2.copy(
         entries = listOf(putIn, OrderEntry("e2", "k2", QueueStep.Packed, tsMs = 3_000), OrderEntry("e3", "k3", QueueStep.Released, tsMs = 4_000, by = "Ana")),
         machines = null,
@@ -89,8 +91,9 @@ class KeptOrdersTest {
 
         val record = include(sold, unpaid)
 
+        val bought = listOf(SoldItem(ItemKind.Washer, "Washer", 2), SoldItem(ItemKind.Dryer, "Dryer", 2), SoldItem(ItemKind.Product, "Product", 1))
         assertEquals(
-            Order("o1", key = record.made.key, number = 27, name = "Ana", soldMs = 1_000, washes = 2, dries = 2, owedMinor = 7_000, machines = emptyList()),
+            Order("o1", key = record.made.key, number = 27, name = "Ana", soldMs = 1_000, items = bought, owedMinor = 7_000, machines = emptyList()),
             queue().single(),
         )
         assertEquals(listOf(28L, 31L), numbers(cache))

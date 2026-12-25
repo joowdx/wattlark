@@ -6,9 +6,11 @@ import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.CodeKind
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaymentCode
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.PaymentMethods
@@ -21,7 +23,9 @@ import app.wattlark.attendant.api.StockEntry
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.api.UnpaidOrder
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.washAndDry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -102,6 +106,29 @@ class ShopCacheTest {
         assertNull(cache().last(Answer.Units))
     }
 
+    /** The version before did not keep what an order was sold as. */
+    @Test
+    fun f018_a_shift_kept_by_the_version_before_is_read() = runTest {
+        val kept = """{"id":"shift1","opened_ms":1,"opened_by":{"id":"u1","name":"Ana"},"float_minor":50000,"sales":[],
+            "earlier":[{"id":"p1","key":"k1","order":{"id":"o1","number":27},"ts_ms":5,"amount_minor":14000}],
+            "not_paid":[{"order":{"id":"o2","number":28},"total_minor":6000}]}"""
+        MemoryRecordStore(disk).keep("open_shift:u1", Cached(kept, 0, 0))
+
+        val read = cache().last(Answer.OpenShift("u1"))?.value
+
+        assertEquals(listOf(LaterPayment("p1", "k1", OrderRef("o1", 27), tsMs = 5, amountMinor = 14_000, sale = null)), read?.earlier)
+        assertEquals(listOf(UnpaidOrder(OrderRef("o2", 28), 6_000, sale = null)), read?.notPaid)
+    }
+
+    /** Its orders only say how many washes and dries they have, so the queue is asked for again. */
+    @Test
+    fun f018_a_queue_kept_by_the_version_before_is_left_out() = runTest {
+        val kept = """{"revision":4,"orders":[{"id":"o1","number":27,"sold_ms":1,"washes":1,"dries":0,"machines":[]}]}"""
+        MemoryRecordStore(disk).keep("queue", Cached(kept, 0, 0))
+
+        assertNull(cache().last(Answer.InQueue))
+    }
+
     @Test
     fun f013_cache_does_not_stop_the_app_when_the_tablet_is_full() = runTest {
         val cache = cache()
@@ -142,7 +169,7 @@ class ShopCacheTest {
     /** The new data has none of the tablet's records, and the server still says that it had them all. */
     @Test
     fun f017_as3_7_after_a_rebuild_the_new_answers_take_the_place_of_the_old_ones() = runTest {
-        val order = Order("o1", number = 27, soldMs = 1_000, washes = 1, dries = 0, machines = emptyList())
+        val order = Order("o1", number = 27, soldMs = 1_000, items = washAndDry(1, 0), machines = emptyList())
         val cache = cache()
         cache.keep(Answer.InQueue, ApiResult.Ok(Queue(revision = 5_000, listOf(order)), through = 21))
         cache.keep(Answer.Units, ApiResult.Ok(soap(onHand = 0), through = 21))
