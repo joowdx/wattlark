@@ -97,15 +97,13 @@ let items=[{c:0,photos:[0,1],alone:true},{c:1,photos:[0],alone:true},{c:2,photos
 const SET=243;
 const of=alone=>items.filter(it=>it.alone===alone);
 const sets=()=>of(false).length/2;
-/* extra photos stop at 20 in a sale; the first of an item is always possible */
-const full=()=>items.reduce((n,it)=>n+it.photos.length,0)>=20;
 const total=()=>of(true).length*PRICE+sets()*SET;
 const label=it=>{const all=of(it.alone);return `Helmet cleaning${all.length>1?' '+(all.indexOf(it)+1):''}${it.alone?'':', Rider set'}`};
 const pic=(it,side)=>helmet(COLOURS[it.c],side%2);
 
 /* mode: 'sell' and 'queue' can change photos, 'read' cannot */
 const rows=(alone,mode)=>{const all=of(alone);return `<ul class="items${alone?'':' deep'}">${all.map((it,i)=>{const at=items.indexOf(it),count=it.photos.length;
- const can=mode!=='read',add=can&&count<MOST&&(!count||!full());
+ const can=mode!=='read',add=can&&count<MOST;
  const out=mode==='sell'&&alone&&all.length>1;
  /* what does not fit on the one line is counted on the last photo */
  const fits=(phone&&at>=0&&!wide?(out?3:4):MOST+1)-(add?1:0);
@@ -133,11 +131,11 @@ function over(){
 let where=0;
 function sell(){
  const lacking=items.find(it=>!it.photos.length);
- return `<div class="head">This sale</div><div class="scroll">${body('sell')}${full()?'<div class="hint">This sale has 20 photos. Only a new item can get one more.</div>':''}</div><div class="foot"><div class="say" role="status">${lacking?`${label(lacking)} needs a photo`:''}</div><button class="pill" ${lacking?'disabled':''}>Confirm ${money(total())}</button></div>
+ return `<div class="head">This sale</div><div class="scroll">${body('sell')}</div><div class="foot"><div class="say" role="status">${lacking?`${label(lacking)} needs a photo`:''}</div><button class="pill" ${lacking?'disabled':''}>Confirm ${money(total())}</button></div>
  ${removed?`<div class="snack" role="status"><span>${removed.text} removed</span><button data-undo>Undo</button></div>`:''}${where===0?over():''}`;
 }
 const shift=()=>`<div class="back">Your shift</div><div class="sheet"><div class="grab"></div><div class="pad"><b>Sale</b><div class="mut">Today, 4:27 AM</div></div>${body('read',true)}<div class="tot"><span>Total</span><span>${money(total())}</span></div><div class="pad"><span class="warn">Not paid</span><div class="mut">Order 253 · Liza</div></div></div>${where===1?over():''}`;
-const queue=()=>`<div class="back">Queue</div><div class="sheet fixed"><div class="grab"></div><div class="pad" style="display:flex;gap:14px;align-items:center"><span class="big">253</span><div><b>Liza</b><div class="mut">Since 4:27 AM</div></div></div><div class="track"><span class="now">To do</span><span ${started?'class="now"':''}>In progress</span><span>Ready</span><span>Released</span></div><div class="scroll">${body(started?'read':'queue')}</div><div class="hint" style="padding-top:10px">${started?'Started. The photos can no longer be changed.':'Photos can be changed until you press Start.'}</div><div class="foot">${started?'<button class="pill" disabled>Done</button>':'<button class="pill" data-start>Start</button>'}</div></div>${started?'<div class="snack" role="status"><span>Order 253 started</span><button data-start>Undo</button></div>':''}${where===2?over():''}`;
+const queue=()=>`<div class="back">Queue</div><div class="sheet fixed"><div class="grab"></div><div class="pad" style="display:flex;gap:14px;align-items:center"><span class="big">253</span><div><b>Liza</b><div class="mut">Since 4:27 AM</div></div></div><div class="track"><span class="now">To do</span><span ${started?'class="now"':''}>In progress</span><span>Ready</span><span>Released</span></div><div class="scroll">${body(started?'read':'queue')}</div><div class="hint" style="padding-top:10px">${started?'Started. The photos can no longer be changed.':'Up to 5 photos each. They can be changed until you press Start.'}</div><div class="foot">${started?'<button class="pill" disabled>Done</button>':'<button class="pill" data-start>Start</button>'}</div></div>${started?'<div class="snack" role="status"><span>Order 253 started</span><button data-start>Undo</button></div>':''}${where===2?over():''}`;
 const web=()=>`<div class="pad"><b style="font-size:20px">Order 253 · Liza</b><div class="mut">Sold by ana, today, 4:27 AM</div></div><div class="scroll" style="padding-top:8px">${body('read',true)}<div class="tot"><span>Total</span><span>${money(total())}</span></div>
  ${log.length?`<div class="pad" style="padding-top:16px"><b>Changed after the sale</b></div>${log.map(l=>`<div class="part" style="padding-left:16px"><span class="ph">${l.pic}</span><div class="t">${l.what}<div class="mut">${l.of} · ana, 4:40 AM</div></div></div>`).join('')}`:''}</div>${where===3?over():''}`;
 
@@ -157,7 +155,7 @@ wall.addEventListener('click',e=>{
  else if('undo'in d){items=removed.was;removed=null}
  else if('cam'in d){camera=+d.cam;removed=null}
  else if('look'in d)look=d.look.split(',').map(Number);
- else if('shoot'in d){const it=items[camera];if(it.photos.length<MOST&&(!it.photos.length||!full())){const side=it.photos.length;it.photos.push(side);note('Photo added',it,side)}}
+ else if('shoot'in d){const it=items[camera];if(it.photos.length<MOST){const side=it.photos.length;it.photos.push(side);note('Photo added',it,side)}}
  else if('done'in d)camera=queued.length?queued.shift():null;
  else if('again'in d){const it=items[look[0]],old=it.photos[look[1]];it.photos[look[1]]=old+1;note('Photo replaced',it,old);look=null}
  else if('drop'in d){const it=items[look[0]],[old]=it.photos.splice(look[1],1);note('Photo removed',it,old);look=null}
