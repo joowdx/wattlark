@@ -8,7 +8,7 @@ import MachineCard from '@/components/MachineCard';
 import PageHeader from '@/components/PageHeader';
 import Problems from '@/components/Problems';
 import SectionHeading from '@/components/SectionHeading';
-import UnassignedMeters from '@/components/UnassignedMeters';
+import MetersWithoutMachine from '@/components/MetersWithoutMachine';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
 import type { MeterLive, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
@@ -30,6 +30,7 @@ export default function Status({
     threshold_ms,
 }: {
     machines: StatusMachine[];
+    /** Every channel without a machine, also of a meter that has one on another channel. */
     unassigned: StatusMeter[];
     server_now_ms: number;
     threshold_ms: number;
@@ -48,18 +49,20 @@ export default function Status({
     );
     const initial = useMemo(() => {
         const statusOf = new Map(
-            machines.flatMap((m) => (m.meter ? [[m.meter.id, m.status]] : [])),
+            machines.flatMap((m) =>
+                m.meter ? [[m.meter.channel_id, m.status]] : [],
+            ),
         );
 
         return Object.fromEntries(
             [...fitted, ...unassigned].map((d): [string, MeterLive] => [
-                d.id,
+                d.channel_id,
                 {
                     state: {
                         state: d.state,
                         gap_cause: d.gap_cause,
                         since_ms: d.since_ms,
-                        status: statusOf.get(d.id),
+                        status: statusOf.get(d.channel_id),
                     },
                     reading: d.last_reading ?? undefined,
                 },
@@ -83,9 +86,9 @@ export default function Status({
         initialMachines,
     });
 
-    /** The live view of a meter: its state and status, and its reading unless old or not recording. */
+    /** The live view of a channel: its state and status, and its reading unless old or not recording. */
     const view = (d: StatusMeter) => {
-        const l = live.meter(d.id);
+        const l = live.meter(d.channel_id);
         const now = d.enabled ? (l.state ?? d) : { ...d, state: 'disabled' };
         const state = now.state;
         const reading = l.reading;
@@ -93,7 +96,7 @@ export default function Status({
             reading &&
             state !== 'gap' &&
             state !== 'disabled' &&
-            !live.isStale(d.id)
+            !live.isStale(d.channel_id)
                 ? reading
                 : null;
 
@@ -103,17 +106,17 @@ export default function Status({
             since_ms: now.since_ms,
             status: l.state?.status ?? null,
             reading: shown,
-            ageMs: shown ? live.ageMs(d.id) : null,
+            ageMs: shown ? live.ageMs(d.channel_id) : null,
         };
     };
     const strip = useStrip(
-        fitted.map((d) => d.id),
+        fitted.map((d) => d.channel_id),
         (id) => {
-            const d = fitted.find((x) => x.id === id);
+            const d = fitted.find((x) => x.channel_id === id);
 
             return d ? (view(d).reading?.power_w ?? null) : null;
         },
-        (id) => fitted.find((d) => d.id === id)?.strip ?? [],
+        (id) => fitted.find((d) => d.channel_id === id)?.strip ?? [],
     );
 
     const now = machines.map((m) => ({
@@ -121,7 +124,13 @@ export default function Status({
         status: (m.meter && view(m.meter).status) || m.status,
         cycles_today: live.machine(m.id).cycles_today,
     }));
-    const spare = unassigned.map((d) => ({ ...d, ...view(d) }));
+    const free = unassigned.map((d) => ({ ...d, ...view(d) }));
+    const spare = free.filter((d) => !fitted.some((f) => f.id === d.id));
+    /** A meter with several machines is where the first of them is. */
+    const anchorOf = ({ id, meter }: StatusMachine) =>
+        meter && machines.find((m) => m.meter?.id === meter.id)?.id === id
+            ? `meter-${meter.id}`
+            : `machine-${id}`;
     const groups = {
         running: now.filter((m) => m.status.code === 'running'),
         ready: now.filter(
@@ -137,7 +146,7 @@ export default function Status({
         return (
             <MachineCard
                 key={m.id}
-                id={m.meter ? `meter-${m.meter.id}` : undefined}
+                id={anchorOf(m)}
                 name={m.name}
                 kind={m.kind}
                 href={machineReadings.index.url(shopId, m.id)}
@@ -149,7 +158,7 @@ export default function Status({
                 ageMs={v?.ageMs}
                 nowMs={live.now}
                 tz={tz}
-                strip={m.meter ? strip(m.meter.id) : []}
+                strip={m.meter ? strip(m.meter.channel_id) : []}
                 cyclesToday={m.cycles_today}
                 load={m.load}
             />
@@ -216,10 +225,11 @@ export default function Status({
                 >
                     <Problems
                         machines={groups.look}
+                        anchorOf={anchorOf}
                         nowMs={live.now}
                         tz={tz}
                         onFit={
-                            spare.length > 0
+                            free.length > 0
                                 ? (m) => setFitting({ machineId: m.id })
                                 : undefined
                         }
@@ -229,16 +239,16 @@ export default function Status({
             {spare.length > 0 && (
                 <Section
                     id="unassigned"
-                    title="Unassigned meters"
+                    title="Meters without a machine"
                     note="No cycles are counted for a meter until it is on a machine."
                 >
-                    <UnassignedMeters
-                        meters={spare}
+                    <MetersWithoutMachine
+                        channels={spare}
                         nowMs={live.now}
                         tz={tz}
                         onFit={
                             machines.length > 0
-                                ? (p) => setFitting({ meterId: p.id })
+                                ? (p) => setFitting({ channelId: p.channel_id })
                                 : undefined
                         }
                     />
@@ -247,7 +257,7 @@ export default function Status({
             {fitting && machines.length > 0 && (
                 <FitMeter
                     from={fitting}
-                    meters={spare}
+                    channels={free}
                     machines={now}
                     onClose={() => setFitting(null)}
                 />

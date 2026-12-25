@@ -8,51 +8,46 @@ import { ShopTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import type { LiveReading } from '@/hooks/useLiveShop';
 import { meterStateText, useLabels } from '@/lib/labels';
+import { modelText } from '@/lib/meters';
 import { electricalText, wattsText } from '@/lib/power';
 import { machines } from '@/lib/routes';
 import type { SharedProps } from '@/types';
 import type { StatusMeter } from '@/types/status';
 
-/** A meter on no machine as it is now: the live state in place of the one the page came with. */
-export type UnassignedMeter = Pick<
+/** A channel on no machine as it is now: the live state in place of the one the page came with. */
+export type FreeChannel = Omit<
     StatusMeter,
-    | 'id'
-    | 'channel_id'
-    | 'mac'
-    | 'model'
-    | 'ip'
-    | 'state'
-    | 'gap_cause'
-    | 'since_ms'
+    'account' | 'enabled' | 'last_reading' | 'strip'
 > & {
     /** What it reads now; `null` when there is nothing to show. */
     reading: LiveReading | null;
 };
 
-/** The meters on no machine, each with the power that tells which one it is (019 AS4-6). */
-export default function UnassignedMeters({
-    meters,
+/** The meters without any machine, each with the power that tells which one it is (019 AS4-6). */
+export default function MetersWithoutMachine({
+    channels,
     nowMs,
     tz,
     onFit,
 }: {
-    meters: UnassignedMeter[];
+    /** All channels of these meters. */
+    channels: FreeChannel[];
     nowMs: number;
     tz: string;
     /** Opens the form that fits a meter; left out when the shop has no machine to fit it to. */
-    onFit?: (meter: UnassignedMeter) => void;
+    onFit?: (channel: FreeChannel) => void;
 }) {
     const { currentShop } = usePage<SharedProps>().props;
     const labels = useLabels();
 
     return (
         <ul className="flex flex-col gap-3">
-            {meters.map((meter) => (
+            {byMeter(channels).map(([meter, ...others]) => (
                 <Row
                     key={meter.id}
                     id={`meter-${meter.id}`}
                     className="scroll-mt-4"
-                    picture={<MeterPicture />}
+                    picture={<MeterPicture kind={meter.kind} />}
                     title={
                         <Marked
                             mark={
@@ -67,7 +62,7 @@ export default function UnassignedMeters({
                                 </span>
                             }
                         >
-                            {meter.model ?? 'Meter'}
+                            {modelText(meter)}
                         </Marked>
                     }
                     actions={
@@ -89,9 +84,20 @@ export default function UnassignedMeters({
                         )
                     }
                 >
-                    <p data-power className="text-foreground tabular-nums">
-                        <Power meter={meter} nowMs={nowMs} tz={tz} />
-                    </p>
+                    {meter.name && (
+                        <p className="wrap-anywhere">{meter.name}</p>
+                    )}
+                    {[meter, ...others].map((channel) => (
+                        <p
+                            key={channel.channel_id}
+                            data-power
+                            className="text-foreground tabular-nums"
+                        >
+                            {channel.channels > 1 &&
+                                `Channel ${channel.channel} · `}
+                            <Power meter={channel} nowMs={nowMs} tz={tz} />
+                        </p>
+                    ))}
                     <p className="flex flex-wrap gap-x-3 tabular-nums">
                         {meter.ip && <span>{meter.ip}</span>}
                         <span>{meter.mac}</span>
@@ -102,13 +108,19 @@ export default function UnassignedMeters({
     );
 }
 
-/** What the meter reads, or why it reads nothing and since when. */
+function byMeter(channels: FreeChannel[]): FreeChannel[][] {
+    return [...new Set(channels.map((c) => c.id))].map((id) =>
+        channels.filter((c) => c.id === id),
+    );
+}
+
+/** What a channel reads, or why it reads nothing and since when. */
 function Power({
     meter: { reading, state, gap_cause, since_ms },
     nowMs,
     tz,
 }: {
-    meter: UnassignedMeter;
+    meter: FreeChannel;
     nowMs: number;
     tz: string;
 }) {

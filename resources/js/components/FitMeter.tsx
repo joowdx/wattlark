@@ -3,25 +3,26 @@ import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
 import { OverlayForm } from '@/components/OverlayForm';
-import type { UnassignedMeter } from '@/components/UnassignedMeters';
+import type { FreeChannel } from '@/components/MetersWithoutMachine';
 import { meterStateText, useLabels } from '@/lib/labels';
+import { channelText } from '@/lib/meters';
 import { wattsText } from '@/lib/power';
 import { machineChannels } from '@/lib/routes';
 import type { StatusMachine } from '@/types/status';
 
-/** What the form was opened from: a machine, or a meter on none. */
-export type Fitting = { machineId?: string; meterId?: string };
+/** What the form was opened from: a machine, or a channel on none. */
+export type Fitting = { machineId?: string; channelId?: string };
 
-/** Puts one of the unassigned meters on a machine, over Status (019 R15). */
+/** Puts one of the free channels on a machine, over Status (019 R15). */
 export default function FitMeter({
     from,
-    meters,
+    channels,
     machines,
     onClose,
 }: {
     from: Fitting;
     /** Those still on no machine, with what they read now. */
-    meters: UnassignedMeter[];
+    channels: FreeChannel[];
     machines: StatusMachine[];
     onClose: () => void;
 }) {
@@ -30,17 +31,18 @@ export default function FitMeter({
         ...machines.filter((m) => !m.meter),
         ...machines.filter((m) => m.meter),
     ];
-    const [meterId, setMeterId] = useState<string | undefined>(
-        from.meterId ?? meters[0]?.id,
+    const [channelId, setChannelId] = useState<string | undefined>(
+        from.channelId ?? channels[0]?.channel_id,
     );
     const [machineId, setMachineId] = useState(from.machineId ?? inOrder[0].id);
     const [replaced, setReplaced] = useState(0);
-    // Either may be gone since it was chosen: another meter or machine takes its place.
-    const meter = meters.find((p) => p.id === meterId) ?? meters[0];
+    // Either may be gone since it was chosen: another channel or machine takes its place.
+    const channel =
+        channels.find((c) => c.channel_id === channelId) ?? channels[0];
     const machine = inOrder.find((m) => m.id === machineId) ?? inOrder[0];
 
-    if (meter?.id !== meterId || machine.id !== machineId) {
-        setMeterId(meter?.id);
+    if (channel?.channel_id !== channelId || machine.id !== machineId) {
+        setChannelId(channel?.channel_id);
         setMachineId(machine.id);
         setReplaced(replaced + 1);
     }
@@ -51,7 +53,7 @@ export default function FitMeter({
                 form={machineChannels.update.form(machine.id)}
                 save="Fit the meter"
                 saving="Fitting…"
-                unchanged={!meter}
+                unchanged={!channel}
                 replaced={replaced}
             >
                 {({ errors }) => (
@@ -65,14 +67,8 @@ export default function FitMeter({
                             <Choice
                                 id="fit-meter"
                                 name="channel_id"
-                                value={meter?.channel_id ?? ''}
-                                onValueChange={(channel) =>
-                                    setMeterId(
-                                        meters.find(
-                                            (p) => p.channel_id === channel,
-                                        )?.id,
-                                    )
-                                }
+                                value={channel?.channel_id ?? ''}
+                                onValueChange={setChannelId}
                                 aria-invalid={
                                     errors.channel_id ? true : undefined
                                 }
@@ -81,17 +77,13 @@ export default function FitMeter({
                                         ? 'fit-meter-error fit-meter-hint'
                                         : 'fit-meter-hint'
                                 }
-                                options={meters.map((p) => ({
-                                    value: p.channel_id ?? '',
-                                    label: [
-                                        p.model,
-                                        p.mac.slice(-5),
-                                        p.reading
-                                            ? wattsText(p.reading.power_w)
-                                            : meterStateText(labels, p),
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · '),
+                                options={channels.map((c) => ({
+                                    value: c.channel_id,
+                                    label: `${channelText(c)} · ${
+                                        c.reading
+                                            ? wattsText(c.reading.power_w)
+                                            : meterStateText(labels, c)
+                                    }`,
                                 }))}
                             />
                         </Field>
@@ -100,7 +92,7 @@ export default function FitMeter({
                             label="Machine"
                             hint={
                                 machine.meter &&
-                                `The meter on ${machine.name} now comes off and is listed as unassigned.`
+                                `${machine.name} is on ${channelText(machine.meter)} now, which comes off.`
                             }
                         >
                             <Choice

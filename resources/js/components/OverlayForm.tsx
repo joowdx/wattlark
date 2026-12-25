@@ -46,10 +46,15 @@ type Question = {
 
 /**
  * The only form of an overlay: its fields scroll, Save and Cancel stay, and saving closes it,
- * unless `onSaved` goes on in another way.
+ * unless `onSaved` goes on in another way. `back` stands in place of Cancel in a form of several steps.
  */
-export function OverlayForm({ onSaved, children, ...part }: Props) {
-    const { busy, close } = useOverlay();
+export function OverlayForm({
+    onSaved,
+    back,
+    children,
+    ...part
+}: Props & { back?: { label: string; onClick: () => void } }) {
+    const { busy, close, leave } = useOverlay();
 
     return (
         <SentForm
@@ -69,9 +74,9 @@ export function OverlayForm({ onSaved, children, ...part }: Props) {
                             type="button"
                             variant="outline"
                             disabled={busy}
-                            onClick={close}
+                            onClick={back ? () => leave(back.onClick) : close}
                         >
-                            Cancel
+                            {back?.label ?? 'Cancel'}
                         </Button>
                     </OverlayFooter>
                 </>

@@ -68,7 +68,7 @@ export default function MachineReadings(props: {
         (): Record<string, MeterLive> =>
             meter
                 ? {
-                      [meter.id]: {
+                      [meter.channel_id]: {
                           state: {
                               state: meter.state,
                               gap_cause: meter.gap_cause,
@@ -101,7 +101,7 @@ export default function MachineReadings(props: {
             cycles: props.cycles_in_window,
         },
         Object.keys(fields).length > 0,
-        meter ? live.meter(meter.id).reading : undefined,
+        meter ? live.meter(meter.channel_id).reading : undefined,
         threshold_ms,
     );
     const open = live.machine(machine.id).cycle;
@@ -119,10 +119,10 @@ export default function MachineReadings(props: {
     const state = !meter
         ? 'unassigned'
         : meter.enabled
-          ? (live.meter(meter.id).state?.state ?? meter.state)
+          ? (live.meter(meter.channel_id).state?.state ?? meter.state)
           : 'disabled';
     const status =
-        (meter && live.meter(meter.id).state?.status) || machine.status;
+        (meter && live.meter(meter.channel_id).state?.status) || machine.status;
     const { fromMs, toMs, onGesture, said } = useShownWindow(
         view.window,
         props.limits,
@@ -178,12 +178,18 @@ export default function MachineReadings(props: {
                                 <span className="phone:basis-full">
                                     <span className="phone:hidden">· </span>
                                     Meter {meter.mac}
+                                    {meter.channels > 1 &&
+                                        ` · Channel ${meter.channel}`}
                                 </span>
                             )}
                         </div>
                         {machine.load && <MachineOrders load={machine.load} />}
                         {meter && needsLook(status) && (
-                            <OfflineDetail status={status} />
+                            <OfflineDetail
+                                status={status}
+                                machine={machine.name}
+                                meter={meter}
+                            />
                         )}
                     </div>
                 </PageHeader>

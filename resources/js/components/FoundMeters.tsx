@@ -1,278 +1,159 @@
-import { usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
-import Empty from '@/components/Empty';
-import FormError from '@/components/FormError';
-import type { FormErrors } from '@/components/FormError';
-import MachineSelect from '@/components/MachineSelect';
-import Marked from '@/components/Marked';
-import {
-    OverlayBody,
-    OverlayDone,
-    OverlayPart,
-} from '@/components/OverlayForm';
+import { useEffect, useRef } from 'react';
 import MeterPicture from '@/components/MeterPicture';
 import Row from '@/components/Row';
-import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { useOverlay } from '@/hooks/useOverlay';
 import { counted } from '@/lib/labels';
-import { meters } from '@/lib/routes';
-import { canTakeMeter } from '@/lib/setup';
-import type {
-    FoundMeter,
-    Machine,
-    MeterRow,
-    ScanResult,
-    SharedProps,
-} from '@/types';
+import { modelText, namesOn } from '@/lib/meters';
+import type { FoundMeter, Machine, MeterRow } from '@/types';
 
-/**
- * The last stage of a scan: each meter found, and the new ones ready to add. What is registered
- * follows the page's own meters, so a meter just added says so (019 data-model.md "A meter found").
- */
-export default function FoundMeters({
-    shopId,
-    scan,
-    meters,
-    machines,
-    onAgain,
-}: {
-    shopId: string;
-    scan: ScanResult;
+type Registered = {
+    /** The shop's own, which follow what is added meanwhile. */
     meters: MeterRow[];
     machines: Machine[];
+};
+
+/** What the scan found and what can be added of it; it has the focus while the network is looked at. */
+export default function FoundMeters({
+    found,
+    looking,
+    focus,
+    onAdd,
+    onAgain,
+    ...registered
+}: Registered & {
+    found?: FoundMeter[];
+    /** The network is being looked at. */
+    looking: boolean;
+    /** The meter that gets the focus. */
+    focus?: { mac: string };
+    onAdd: (meter: FoundMeter) => void;
     onAgain: () => void;
 }) {
-    const tz = usePage<SharedProps>().props.currentShop!.time_zone;
-    const { busy, leave } = useOverlay();
-    /** The machine chosen for each meter, by its MAC address. */
-    const [chosen, setChosen] = useState<Record<string, string>>({});
-    /** Why a meter was not added, by its MAC address. */
-    const [refused, setRefused] = useState<Record<string, FormErrors>>({});
     const summary = useRef<HTMLParagraphElement>(null);
+    const list = useRef<HTMLUListElement>(null);
 
-    const meterOf = ({ mac }: FoundMeter) => meters.find((d) => d.mac === mac);
-    const isRegistered = (f: FoundMeter) =>
-        f.registered || meterOf(f) !== undefined;
-    const fresh = scan.found.filter(
-        (f) => f.driver !== null && !isRegistered(f),
-    );
-    const free = machines.filter(canTakeMeter);
-    /** The machine chosen for a meter, unless it got another meter meanwhile. */
-    const choiceOf = ({ mac }: FoundMeter) =>
-        free.some((m) => m.id === chosen[mac]) ? chosen[mac] : '';
-    const freeFor = (meter: FoundMeter) => {
-        const taken = fresh.filter((f) => f !== meter).map(choiceOf);
-
-        return free.filter((m) => !taken.includes(m.id));
-    };
-
-    // The button that had the focus is gone when the list opens, and when a meter was added.
-    useEffect(
-        () => summary.current?.focus({ preventScroll: true }),
-        [fresh.length],
-    );
+    useEffect(() => {
+        if (looking) {
+            summary.current?.focus({ preventScroll: true });
+        }
+    }, [looking]);
+    useEffect(() => {
+        if (focus) {
+            list.current
+                ?.querySelector<HTMLElement>(`[data-mac="${focus.mac}"]`)
+                ?.focus();
+        }
+    }, [focus]);
 
     return (
         <>
-            <OverlayBody>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
                 <p
                     ref={summary}
                     role="status"
                     tabIndex={-1}
-                    className="text-sm text-muted-foreground outline-none"
+                    className="outline-none"
                 >
-                    {scan.target ?? 'Whole network'} at{' '}
-                    <ShopTime ms={scan.at_ms} tz={tz} />:{' '}
-                    {counted(scan.found.length, 'meter')} found
-                    {fresh.length > 0 && `, ${fresh.length} to add`}.
+                    {looking
+                        ? "Looking on the shop's network…"
+                        : found && summaryOf(found, registered)}
                 </p>
-                {scan.found.length === 0 ? (
-                    <Empty>
-                        <span className="font-semibold text-foreground">
-                            No meters found.
-                        </span>{' '}
-                        A meter on another subnet does not hear a whole-network
-                        scan. Scan it by its IP address, shown in the router or
-                        the Tapo app.
-                    </Empty>
-                ) : (
-                    <>
-                        <ul className="flex flex-col gap-3">
-                            {scan.found.map((f) =>
-                                fresh.includes(f) ? (
-                                    <NewMeter
-                                        key={f.mac}
-                                        meter={f}
-                                        shopId={shopId}
-                                        accountId={scan.account_id}
-                                        machines={freeFor(f)}
-                                        machine={choiceOf(f)}
-                                        onChoose={(id) =>
-                                            setChosen({
-                                                ...chosen,
-                                                [f.mac]: id,
-                                            })
-                                        }
-                                        onRefused={(errors) =>
-                                            setRefused({
-                                                ...refused,
-                                                [f.mac]: errors,
-                                            })
-                                        }
-                                    />
-                                ) : isRegistered(f) ? (
-                                    <RegisteredMeter
-                                        key={f.mac}
-                                        meter={f}
-                                        machine={machines.find(
-                                            (m) =>
-                                                m.id === meterOf(f)?.machine_id,
-                                        )}
-                                        refused={refused[f.mac]}
-                                    />
-                                ) : (
-                                    <UnsupportedMeter key={f.mac} meter={f} />
-                                ),
-                            )}
-                        </ul>
-                        <p className="text-sm text-muted-foreground">
-                            {scan.found.every(isRegistered) &&
-                                'Every meter found is registered. '}
-                            Missing a meter? Scan it by its IP address.
-                        </p>
-                    </>
+                {!looking && (
+                    <Button variant="outline" onClick={onAgain}>
+                        Scan again
+                    </Button>
                 )}
-            </OverlayBody>
-            <OverlayDone>
-                <Button
-                    type="button"
-                    variant={scan.found.length === 0 ? 'default' : 'outline'}
-                    disabled={busy}
-                    onClick={() => leave(onAgain)}
-                >
-                    Scan again
-                </Button>
-            </OverlayDone>
+            </div>
+            {found && found.length > 0 && (
+                <ul ref={list} className="flex flex-col gap-3">
+                    {found.map((f) => (
+                        <Row
+                            key={f.mac}
+                            data-mac={f.mac}
+                            tabIndex={-1}
+                            picture={<MeterPicture kind={f.kind} />}
+                            title={modelText(f)}
+                            actions={
+                                <Standing
+                                    meter={f}
+                                    {...registered}
+                                    onAdd={() => onAdd(f)}
+                                />
+                            }
+                        >
+                            {f.name && (
+                                <p className="wrap-anywhere">{f.name}</p>
+                            )}
+                            <p className="flex flex-wrap gap-x-3 tabular-nums">
+                                <span>{f.ip}</span>
+                                <span>{f.mac}</span>
+                            </p>
+                        </Row>
+                    ))}
+                </ul>
+            )}
         </>
     );
 }
 
-function RegisteredMeter({
-    meter,
-    machine,
-    refused,
-}: {
-    meter: FoundMeter;
-    machine?: Machine;
-    /** It was registered meanwhile, so adding it here was refused. */
-    refused?: FormErrors;
-}) {
-    return (
-        <Row
-            data-mac={meter.mac}
-            picture={<MeterPicture machine={machine} />}
-            title={
-                <Marked mark={<Badge variant="outline">Registered</Badge>}>
-                    {machine?.name ?? 'Not assigned'}
-                </Marked>
-            }
-            below={
-                refused && (
-                    <FormError errors={{ _form: refused.mac, ...refused }} />
-                )
-            }
-        >
-            <Details meter={meter} />
-        </Row>
-    );
+function summaryOf(found: FoundMeter[], { meters }: Registered): string {
+    const toAdd = found.filter((f) => canAdd(f, meters)).length;
+
+    return found.length === 0
+        ? "No meters found. Check that the meter is on and on the shop's network."
+        : `${counted(found.length, 'meter')} found${toAdd > 0 ? `, ${toAdd} to add` : ''}.`;
 }
 
-function UnsupportedMeter({ meter }: { meter: FoundMeter }) {
-    return (
-        <Row
-            data-mac={meter.mac}
-            picture={<MeterPicture />}
-            title="Not registered"
-            below={<p className="text-sm">That meter type is not supported.</p>}
-        >
-            <Details meter={meter} />
-        </Row>
-    );
-}
+const canAdd = (found: FoundMeter, meters: MeterRow[]) =>
+    found.registered === null &&
+    found.support !== 'not_yet' &&
+    !meters.some((m) => m.mac === found.mac);
 
-function NewMeter({
+/** Whether a meter found can be added, or where it is already. */
+function Standing({
     meter,
-    shopId,
-    accountId,
+    meters,
     machines,
-    machine,
-    onChoose,
-    onRefused,
-}: {
-    meter: FoundMeter;
-    shopId: string;
-    accountId: string;
-    machines: Machine[];
-    machine: string;
-    onChoose: (machine: string) => void;
-    onRefused: (errors: FormErrors) => void;
-}) {
-    const sent = {
-        mac: meter.mac,
-        ip: meter.ip,
-        driver: meter.driver ?? '',
-        account_id: accountId,
-    };
+    onAdd,
+}: Registered & { meter: FoundMeter; onAdd: () => void }) {
+    const { registered, support, tried, ip } = meter;
+    const here = meters.find((m) => m.mac === meter.mac);
+
+    if (here || (registered && 'meter_id' in registered)) {
+        const names = here
+            ? namesOn([here], machines)
+            : (registered as { machines: string[] }).machines;
+
+        return (
+            <>
+                <Badge variant="outline">Added</Badge>
+                <span className="text-sm">
+                    {names.join(', ') || 'No machine'}
+                </span>
+            </>
+        );
+    }
+
+    if (registered) {
+        return <Badge variant="secondary">In another shop</Badge>;
+    }
+
+    if (support === 'not_yet') {
+        return <Badge variant="secondary">Not supported yet</Badge>;
+    }
 
     return (
-        <Row
-            data-mac={meter.mac}
-            picture={<MeterPicture />}
-            title={
-                <Marked mark={<Badge variant="secondary">New</Badge>}>
-                    Not registered
-                </Marked>
-            }
-            below={
-                <OverlayPart
-                    form={meters.store.form(shopId)}
-                    save="Add this meter"
-                    saving="Adding…"
-                    onRefused={onRefused}
-                >
-                    {({ errors }) => (
-                        <>
-                            {Object.entries(sent).map(([name, value]) => (
-                                <input
-                                    key={name}
-                                    type="hidden"
-                                    name={name}
-                                    value={value}
-                                />
-                            ))}
-                            <MachineSelect
-                                id={`machine-${meter.mac.replaceAll(':', '')}`}
-                                machines={machines}
-                                value={machine}
-                                onValueChange={onChoose}
-                                error={errors.machine_id}
-                            />
-                        </>
-                    )}
-                </OverlayPart>
-            }
-        >
-            <Details meter={meter} />
-        </Row>
-    );
-}
-
-function Details({ meter }: { meter: FoundMeter }) {
-    return (
-        <p className="wrap-anywhere tabular-nums">
-            {[meter.model, meter.ip, meter.mac].join(' · ')}
-        </p>
+        <>
+            {support === 'supported' && !tried && (
+                <Badge variant="secondary">Not tried yet</Badge>
+            )}
+            <Button
+                aria-label={`Add ${modelText(meter)}, ${ip}`}
+                onClick={onAdd}
+            >
+                Add
+            </Button>
+        </>
     );
 }

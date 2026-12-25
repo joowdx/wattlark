@@ -11,15 +11,23 @@ import {
     OverlayPart,
 } from '@/components/OverlayForm';
 import { Separator } from '@/components/ui/separator';
+import { channelText } from '@/lib/meters';
+import { wattsText } from '@/lib/power';
 import { profileLabel } from '@/lib/profiles';
 import { machineChannels, machines as routes } from '@/lib/routes';
 import type { Machine, ProfileOption, SharedProps } from '@/types';
 
+/** A channel of a meter, as a machine can be put on it. */
 export type MachineChannel = {
-    id: string;
-    channel_id: string | null;
+    channel_id: string;
+    /** Its number, from 1, and how many the meter has. */
+    channel: number;
+    channels: number;
     mac: string;
+    maker: string;
     model: string;
+    /** What it reads now. */
+    power_w: number | null;
     enabled: boolean;
     machine_id: string | null;
 };
@@ -279,9 +287,9 @@ function Meter({
                         aria-invalid={errors.channel_id ? true : undefined}
                         options={[
                             { value: '', label: 'No meter' },
-                            ...meters.map((d) => ({
-                                value: d.channel_id ?? '',
-                                label: meterLabel(d, machine, holderOf(d)),
+                            ...freeFirst(meters, machine.id).map((d) => ({
+                                value: d.channel_id,
+                                label: meterLabel(d, holderOf(d)),
                             })),
                         ]}
                     />
@@ -291,19 +299,21 @@ function Meter({
     );
 }
 
-/** A meter by its MAC, where it is unless that is this machine, and whether it is disabled. */
-function meterLabel(
-    meter: MachineChannel,
-    here: Machine,
-    holder?: Machine,
-): string {
-    const elsewhere = holder ? ` — on ${holder.name}` : ' — on no machine';
+/** The channel of this machine and the free ones, then those that measure another. */
+const freeFirst = (channels: MachineChannel[], machineId: string) => {
+    const isFree = (c: MachineChannel) =>
+        c.machine_id === null || c.machine_id === machineId;
 
-    return [
-        meter.mac,
-        meter.machine_id !== here.id && elsewhere,
-        !meter.enabled && ' (disabled)',
+    return [...channels.filter(isFree), ...channels.filter((c) => !isFree(c))];
+};
+
+/** Maker, model and power now, with its number when there are several, and the machine it measures. */
+const meterLabel = (channel: MachineChannel, holder?: Machine) =>
+    [
+        channelText(channel),
+        channel.power_w !== null && wattsText(channel.power_w),
+        !channel.enabled && 'Disabled',
+        holder?.name,
     ]
         .filter(Boolean)
-        .join('');
-}
+        .join(' · ');
