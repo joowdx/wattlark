@@ -125,13 +125,13 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
 
 /** What is in one: the fixed parts to read, a chip for each choice, and what the owner changed meanwhile. */
 @Composable
-private fun InPackage(line: DraftLine, currency: String, onChoice: (String) -> Unit) {
+private fun InPackage(line: DraftLine, currency: String, onChoice: (Int) -> Unit) {
     val start = if (largeFont()) ScreenMargin else ScreenMargin + 64.dp
-    val (choices, fixed) = line.parts.partition { it.choice != null }
+    val fixed = line.parts.filter { it.choice == null }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = start, end = ScreenMargin, bottom = 10.dp)) {
         if (fixed.isNotEmpty()) Text(contentsText(fixed), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            choices.forEach { PickChip(it, onClick = { onChoice(it.name) }) }
+            line.parts.forEachIndexed { place, part -> if (part.choice != null) PickChip(part, onClick = { onChoice(place) }) }
         }
         if (line.changes.isNotEmpty()) {
             Column { line.changes.forEach { Text(changeText(it, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) } }

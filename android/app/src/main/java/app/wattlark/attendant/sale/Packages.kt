@@ -39,16 +39,23 @@ data class DraftLine(
     /** Since it was added. A pick is the attendant's own change, and a pick that is gone is said by its chip. */
     val changes: List<PackageChange> get() = if (item.kind == ItemKind.Package) priceChange() + partChanges() else emptyList()
 
-    fun picking(choice: String, itemId: String) = copy(parts = parts.map { if (it.choice == choice) it.picking(itemId) else it })
+    /** Another product in the choice at this place among the [parts]; two choices may have the same name. */
+    fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId) else part })
 
     /** As [catalogue] has it now, with the same picks. An item that is gone stays as it was. */
     internal fun of(catalogue: Catalogue): DraftLine {
         val now = catalogue.items.firstOrNull { it.id == item.id } ?: return this
-        val picked = parts.filter { it.choice != null }.associateBy { it.choice }
-        return copy(
-            item = now,
-            parts = catalogue.partsOf(now).map { part -> picked[part.choice]?.let { part.copy(pickedId = it.pickedId) } ?: part },
-        )
+        return copy(item = now, parts = catalogue.partsOf(now).withPicksOf(parts))
+    }
+
+    /** A choice that is new has no pick, so that the attendant sees it. */
+    private fun List<DraftPart>.withPicksOf(before: List<DraftPart>): List<DraftPart> {
+        val picked = before.filter { it.choice != null }
+        val choices = filter { it.choice != null }.mapIndexed { i, choice ->
+            val same = picked.getOrNull(i)?.takeIf { it.choice == choice.choice } ?: picked.firstOrNull { it.choice == choice.choice }
+            choice.copy(pickedId = same?.pickedId)
+        }.iterator()
+        return map { if (it.choice != null) choices.next() else it }
     }
 
     private fun priceChange() = listOfNotNull(PackageChange.Price(item.priceMinor, shownMinor).takeIf { item.priceMinor != shownMinor })

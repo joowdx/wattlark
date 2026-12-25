@@ -19,6 +19,7 @@ import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.formatShopTime
 import app.wattlark.attendant.ui.components.formatShopTimeSince
+import app.wattlark.attendant.ui.components.quantityOf
 import kotlin.time.Duration.Companion.milliseconds
 
 /** One line for the eye, and the same for a screen reader. */
@@ -29,7 +30,7 @@ fun nameOf(order: OrderLabel): String = listOfNotNull(order.number.toString(), o
 
 /** "Hot wash", or "2 × Dry". */
 @Composable
-fun countOf(named: NamedRuns): String = named.runs.size.let { if (it == 1) named.name else stringResource(R.string.sold_quantity, it, named.name) }
+fun countOf(named: NamedRuns): String = quantityOf(named.runs.size.toLong(), named.name)
 
 /** What these runs were sold as, each name once. */
 @Composable

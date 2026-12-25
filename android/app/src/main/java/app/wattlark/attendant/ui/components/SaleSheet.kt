@@ -60,7 +60,7 @@ class SaleSheetActions(
     val onQuantity: (DraftLine, Long) -> Unit,
     val onRemove: (DraftLine) -> Unit,
     /** Opens the products of a choice, by its name. */
-    val onChoice: (DraftLine, String) -> Unit,
+    val onChoice: (DraftLine, Int) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
     val onLater: () -> Unit,

@@ -30,17 +30,17 @@ import app.wattlark.attendant.ui.pay.TakePhoto
 fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, snackbar: SnackbarHostState, camera: TakePhoto) {
     val method = state.payment.method
     if (method == null) {
-        var opened by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+        var opened by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
         val line = state.lines.firstOrNull { it.key == opened?.first }
-        val choice = line?.parts?.firstOrNull { it.choice == opened?.second }
-        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(onChoice = { of, name -> opened = of.key to name }), snackbar)
+        val choice = opened?.let { (_, place) -> line?.parts?.getOrNull(place) }?.takeIf { it.choice != null }
+        SaleSheet(state.sheetModel(shop), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
         if (line != null && choice != null) {
             PickSheet(
                 choice,
                 line.item.name,
                 state.unitsAreOwn,
                 onPick = {
-                    viewModel.pick(line, choice.name, it)
+                    opened?.let { (_, place) -> viewModel.pick(line, place, it) }
                     opened = null
                 },
                 onDismiss = { opened = null },
@@ -121,7 +121,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
         }
     }
 
-private fun SaleViewModel.sheetActions(onChoice: (DraftLine, String) -> Unit) = SaleSheetActions(
+private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = SaleSheetActions(
     onQuantity = ::setQuantity,
     onRemove = ::remove,
     onChoice = onChoice,

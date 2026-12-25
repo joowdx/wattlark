@@ -208,8 +208,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** Another product of a choice, for every package of the line. */
-    fun pick(line: DraftLine, choice: String, itemId: String) = _state.update { state ->
-        if (state.busy) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(choice, itemId) else it }.merged())
+    fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
+        if (state.busy) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
     }
 
     fun remove(line: DraftLine) = _state.update { state ->

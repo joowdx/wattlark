@@ -40,6 +40,12 @@ object PackageShop {
     /** Folding and a sachet in the packages, in place of the wash and the dry. */
     val WITHOUT_MACHINES = CATALOGUE.replace(WASH_AND_DRY, """{"quantity":1,"items":["fold"],"usual":"fold"},{"quantity":1,"items":["ariel"],"usual":"ariel"}""")
 
+    /** Full with two detergents, one of them Surf as usual. */
+    val TWO_DETERGENTS = CATALOGUE.replace("\"Fabcon\",\"items\":[\"del\",\"downy\"],\"usual\":\"downy\"", "\"Detergent\",\"items\":[\"ariel\",\"surf\"],\"usual\":\"surf\"")
+
+    /** Full's detergent is called soap. */
+    val RENAMED = CATALOGUE.replace("\"Detergent\"", "\"Soap\"")
+
     /** Surf is no longer one of Full's detergents. */
     val WITHOUT_SURF = CATALOGUE.replace(""""ariel","surf","tide"""", """"ariel","tide"""")
 }
@@ -60,6 +66,8 @@ suspend fun TestShop.pricesAre(catalogue: String) =
 fun SaleScreenState.item(id: String): CatalogueItem = catalogue!!.items.first { it.id == id }
 
 fun SaleViewModel.tap(id: String) = tap(state.value.item(id))
+
+fun SaleViewModel.pick(line: DraftLine, choice: String, itemId: String) = pick(line, line.parts.indexOfFirst { it.choice == choice }, itemId)
 
 /** What one of the line has, as the attendant reads it. */
 val DraftLine.contents: List<String?> get() = parts.map { it.item?.name }

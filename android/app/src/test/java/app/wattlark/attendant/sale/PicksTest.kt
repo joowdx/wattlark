@@ -135,6 +135,33 @@ class PicksTest {
         assertEquals(mapOf("Detergent" to "Tide", "Fabcon" to "Downy"), sale.line().picks)
     }
 
+    @Test
+    fun f018_as3_6_two_choices_of_the_same_name_keep_their_own_picks() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(PackageShop.TWO_DETERGENTS)
+        sale.tap("full")
+        assertEquals(listOf("Wash", "Dry", "Ariel", "Surf"), sale.line().contents)
+
+        sale.pick(sale.line(), 2, "tide")
+        shop.pricesAre(PackageShop.TWO_DETERGENTS.replace("18000", "18100"))
+        sale.state.first { it.totalMinor == 18_100L }
+
+        assertEquals(listOf("Wash", "Dry", "Tide", "Surf"), sale.line().contents)
+        assertTrue(sale.state.value.canConfirm)
+    }
+
+    @Test
+    fun f018_as2_10_a_choice_with_a_new_name_must_be_picked_again() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling()
+        sale.tap("full")
+        sale.pick(sale.line(), "Detergent", "surf")
+
+        shop.pricesAre(PackageShop.RENAMED)
+        val state = sale.state.first { it.banner == Status.PricesChanged }
+
+        assertEquals("Soap", state.missingPick)
+        assertFalse(state.canConfirm)
+    }
+
     private fun SaleViewModel.line() = state.value.lines.single()
 
     private fun SaleViewModel.detergents() = state.value.lines.map { it.picks["Detergent"] to it.quantity }
