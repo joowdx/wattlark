@@ -18,6 +18,7 @@ import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.asksName
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.merged
@@ -130,25 +131,23 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    fun setQuantity(line: DraftLine, quantity: Long) {
-        if (quantity < 1) return remove(line)
-        _state.update { state -> state.withLines(state.lines.map { if (it.key == line.key) it.copy(quantity = quantity) else it }) }
-    }
+    /** One more of a line: the same as a tap on its item. */
+    fun oneMore(line: DraftLine) = _state.update { if (it.busy || it.photographing != null) it else it.withOneMore(line) }
+
+    /** One less, or the line itself. */
+    fun oneLess(line: DraftLine) = _state.update { it.withOneLess(line) }
+
+    /** This one of several in a line. */
+    fun takeOff(place: PhotoPlace) = _state.update { it.without(place) }
 
     /** Another product of a choice, for every package of the line. */
     fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
         if (state.busy) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
     }
 
-    fun remove(line: DraftLine) = _state.update { state ->
-        val lines = state.lines.filterNot { it.key == line.key }
-        state.withLines(lines).copy(removed = line, sheetOpen = state.sheetOpen && lines.isNotEmpty())
-    }
+    fun remove(line: DraftLine) = _state.update { it.without(line) }
 
-    fun undoRemove() = _state.update { state ->
-        val line = state.removed ?: return@update state
-        state.withLines((state.lines + line).merged()).copy(removed = null).withPricesOfNow()
-    }
+    fun undoRemove() = _state.update { it.withRemoved() }
 
     fun forgetRemoved() = _state.update { it.copy(removed = null) }
 
@@ -253,7 +252,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     private fun SaleScreenState.with(item: CatalogueItem): SaleScreenState {
         val one = catalogue?.lineOf(item)?.copy(id = lines.maxOfOrNull { it.id }?.inc() ?: 0) ?: return this
         val sale = if (lines.isEmpty()) copy(payment = payment.forNextSale(), name = "") else this
-        return sale.withLines((lines + one).merged()).copy(removed = null, recorded = null).photographing(one)
+        return sale.withOneMore(one).copy(recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(

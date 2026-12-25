@@ -5,7 +5,6 @@ import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ErrorCode
-import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.enrolled
 import app.wattlark.attendant.newRecord
 import app.wattlark.attendant.photos.PhotoFiles
@@ -128,48 +127,58 @@ class SaleAsksGeneratedTest {
     }
 
     private fun assertHasWhatItNeeds(sale: Entry.SaleMade) {
-        val asked = sale.lines.flatMap { line ->
-            line.parts.map { Has(it.asksPhoto, it.asksName, it.photos.size, it.noPhoto) }.ifEmpty { listOf(Has(line.asksPhoto, line.asksName, line.photos.size, line.noPhoto)) }
-        }
-        for (has in asked) {
-            when (has.asksPhoto) {
-                Asks.Required -> assertTrue("a photo or a reason, never both: $has", (has.photos > 0) != (has.noPhoto != null))
-                Asks.Optional -> assertNull("$has", has.noPhoto)
-                Asks.No -> assertTrue("$has", has.photos == 0 && has.noPhoto == null)
+        for (part in sale.lines.flatMap { it.contents }) {
+            val pieces = 1..part.quantity.toInt()
+            val withPhotos = part.photos.map { it.piece }.toSet()
+            assertTrue("$part", pieces.toSet().containsAll(withPhotos))
+            val lacks = withPhotos.size < pieces.last
+            when (part.asksPhoto) {
+                Asks.Required -> assertEquals("a reason when one has no photo, and only then: $part", lacks, part.noPhoto != null)
+                Asks.Optional -> assertNull("$part", part.noPhoto)
+                Asks.No -> assertTrue("$part", part.photos.isEmpty() && part.noPhoto == null)
             }
-            if (has.asksName == Asks.Required) assertEquals("Rica", sale.name)
         }
+        if (sale.lines.any { it.asksName == Asks.Required }) assertEquals("Rica", sale.name)
     }
-
-    private data class Has(val asksPhoto: Asks, val asksName: Asks, val photos: Int, val noPhoto: NoPhoto?)
 
     /** An attendant who does anything that the camera allows; it counts what is then missing. */
     private class Selling(private val sale: SaleViewModel, private val random: Random) {
         val tapped = mutableListOf<String>()
-        var lacking = 0
+        val lacking get() = required.values.sumOf { if (it.hasReason) 0 else it.withoutPhoto }
+        private val required = mutableMapOf<String, Required>()
         private var pictures = 0
 
         fun one() {
             val id = ASKING.random(random).also { tapped += it }
+            val item = if (id == "bag" || id == "ironing") null else required.getOrPut(id, ::Required)
+            item?.run { withoutPhoto++ }
             sale.tap(id)
-            var needed = if (id == "bag" || id == "ironing") 0 else 1
             while (true) {
                 val asked = sale.state.value.photographed ?: break
-                val required = asked.item.asksPhoto == Asks.Required
+                val now = item.takeIf { asked.item.asksPhoto == Asks.Required }
                 when (random.nextInt(4)) {
                     0 -> {
                         sale.photos.back()
                         break
                     }
-                    1 -> sale.photos.cameraDoesNotWork()
+                    1 -> {
+                        sale.photos.cameraDoesNotWork()
+                        now?.hasReason = true
+                    }
                     else -> {
                         repeat(random.nextInt(1, 3)) { sale.photos.taken("$id ${tapped.size} ${pictures++} ${random.nextLong()}".toByteArray()) }
                         sale.photos.goOn()
+                        now?.run { withoutPhoto-- }
+                        now?.hasReason = false
                     }
                 }
-                if (required) needed--
             }
-            lacking += needed
+        }
+
+        /** What is known of one thing that needs photos: a reason stands for all of it, until the camera works. */
+        private class Required {
+            var withoutPhoto = 0
+            var hasReason = false
         }
     }
 

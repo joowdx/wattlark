@@ -204,7 +204,7 @@ class ShownQueueTest {
         made(sold(number = 30))
 
         assertEquals(listOf(hot), order(27).order.items)
-        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1, itemId = "wash")), order(30).order.items)
+        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1, itemId = "wash", line = 1)), order(30).order.items)
     }
 
     @Test
@@ -362,11 +362,11 @@ class ShownQueueTest {
     @Test
     fun f021_as4_5_a_sale_on_this_tablet_has_its_photos_and_pictures_at_once() = runTest {
         away.value = true
-        made(sold(number = 30, lines = listOf(shoes.copy(photos = listOf(SoldPhoto("left", 5_000), SoldPhoto("right", 3_000))))))
+        made(sold(number = 30, lines = listOf(shoes.copy(photos = listOf(SoldPhoto(1, "left", 5_000), SoldPhoto(2, "right", 3_000))))))
 
         val item = order(30).order.items.single()
 
-        assertEquals(listOf(ItemPhoto(null, "left", PhotoState.Waiting), ItemPhoto(null, "right", PhotoState.Waiting)), item.photos)
+        assertEquals(listOf(ItemPhoto(null, "left", PhotoState.Waiting), ItemPhoto(null, "right", PhotoState.Waiting, piece = 2)), item.photos)
         assertEquals("the price list has its picture", "shoes", item.itemId)
     }
 

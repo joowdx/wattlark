@@ -64,7 +64,8 @@ data class SaleSheetModel(
 )
 
 class SaleSheetActions(
-    val onQuantity: (DraftLine, Long) -> Unit,
+    val onLess: (DraftLine) -> Unit,
+    val onMore: (DraftLine) -> Unit,
     val onRemove: (DraftLine) -> Unit,
     /** Opens the products of a choice, by its name. */
     val onChoice: (DraftLine, Int) -> Unit,
@@ -86,7 +87,9 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
     val list = rememberLazyListState()
     LaunchedEffect(model.nameNeeded) { if (model.nameNeeded != null) list.animateScrollToItem(1 + model.lines.size) }
     LaunchedEffect(model.photos.needed) {
-        model.photos.needed?.let { needed -> list.animateScrollToItem(1 + model.lines.indexOfFirst { it.id == needed.place.lineId }) }
+        val needed = model.photos.needed ?: return@LaunchedEffect
+        list.animateScrollToItem(1 + model.lines.indexOfFirst { it.id == needed.place.lineId })
+        model.photos.neededRow.bringIntoView()
     }
     Column(modifier = Modifier.fillMaxSize().background(saleBackground(model.lines)).topInset()) {
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)

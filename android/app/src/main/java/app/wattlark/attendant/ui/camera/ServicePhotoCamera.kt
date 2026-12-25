@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import app.wattlark.attendant.R
 import app.wattlark.attendant.photos.smallerPicture
-import app.wattlark.attendant.sale.AskingItem
+import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.ui.components.BackBar
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.NoticeText
@@ -63,9 +62,9 @@ private val FootWidth = 320.dp
 fun BackCamera(enabled: Boolean, onTaking: (Boolean) -> Unit, onTaken: (Bitmap) -> Unit, onRefused: () -> Unit) =
     CameraAllowed(onRefused) { Viewfinder(onTaken, onRefused, enabled, onTaking) }
 
-/** The back camera in full screen for the photos of one [item] of the sale (021 US2). Each picture is made smaller at once. */
+/** The back camera in full screen for the photos of one [item] of the sale (021 US2); [another] of its package follows. Each picture is made smaller at once. */
 @Composable
-fun ServicePhotoCamera(item: AskingItem, canTake: Boolean, photos: SalePhotos, finder: PhotoFinder) {
+fun ServicePhotoCamera(item: SingleItem, canTake: Boolean, another: Boolean, photos: SalePhotos, finder: PhotoFinder) {
     var picture by remember { mutableStateOf<Bitmap?>(null) }
     var taking by remember { mutableStateOf(false) }
     var noCamera by rememberSaveable { mutableStateOf<NoCamera?>(null) }
@@ -87,24 +86,24 @@ fun ServicePhotoCamera(item: AskingItem, canTake: Boolean, photos: SalePhotos, f
         Box(contentAlignment = Alignment.Center, modifier = modifier) {
             val missing = noCamera
             when {
-                !canTake -> NoticeText(stringResource(if (item.photos.areAll) R.string.service_photo_all else R.string.service_photo_sale_full), Modifier.padding(ScreenMargin))
+                !canTake -> NoticeText(stringResource(R.string.service_photo_all), Modifier.padding(ScreenMargin))
                 missing != null -> NoticeText(stringResource(missing.words), Modifier.padding(ScreenMargin))
                 else -> finder(!working, { taking = it }, { picture = it }) { noCamera = if (context.allowsCamera()) NoCamera.Missing else NoCamera.NotAllowed }
             }
         }
     }
     Column(modifier = Modifier.fillMaxSize().background(Color.Black).topInset()) {
-        BackBar(stringResource(R.string.service_photo_title, item.item.name), stringResource(R.string.service_photo_back), back)
+        BackBar(item.label, stringResource(R.string.service_photo_back), back)
         BoxWithConstraints {
             if (maxWidth > maxHeight) {
                 Row {
                     view(Modifier.weight(1f))
-                    Foot(item, working, photos, Modifier.width(FootWidth).verticalScroll(rememberScrollState()))
+                    Foot(item, another, working, photos, Modifier.width(FootWidth).verticalScroll(rememberScrollState()))
                 }
             } else {
                 Column {
                     view(Modifier.weight(1f).fillMaxWidth())
-                    Foot(item, working, photos)
+                    Foot(item, another, working, photos)
                 }
             }
         }
@@ -113,13 +112,13 @@ fun ServicePhotoCamera(item: AskingItem, canTake: Boolean, photos: SalePhotos, f
 
 /** What was taken so far, and the one way on that fits. */
 @Composable
-private fun Foot(item: AskingItem, working: Boolean, photos: SalePhotos, modifier: Modifier = Modifier) {
+private fun Foot(item: SingleItem, another: Boolean, working: Boolean, photos: SalePhotos, modifier: Modifier = Modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { SmallPhotos(item) }
+        SmallPhotos(item)
         when {
-            item.photos.taken.isNotEmpty() -> WideButton(stringResource(R.string.service_photo_done), photos::goOn, busy = working)
-            item.lacksPhoto -> CameraDoesNotWork(photos::cameraDoesNotWork, enabled = !working)
-            item.photos.noPhoto == null -> OutlinedPill(stringResource(R.string.service_photo_skip), photos::goOn, Modifier.fillMaxWidth(), enabled = !working)
+            item.photos.taken.isNotEmpty() -> WideButton(stringResource(if (another) R.string.service_photo_next else R.string.service_photo_done), photos::goOn, busy = working)
+            item.waitsForPhoto -> CameraDoesNotWork(photos::cameraDoesNotWork, enabled = !working)
+            else -> OutlinedPill(stringResource(R.string.service_photo_skip), photos::goOn, Modifier.fillMaxWidth(), enabled = !working)
         }
     }
 }

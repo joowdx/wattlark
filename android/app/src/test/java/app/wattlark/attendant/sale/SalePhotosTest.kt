@@ -5,7 +5,6 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.record
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.sale.SaleProblem
-import app.wattlark.attendant.ui.sale.SaleScreenState
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
@@ -42,29 +41,49 @@ class SalePhotosTest {
     fun tearDown() = shop.close()
 
     @Test
-    fun f021_as2_1_confirm_says_which_item_needs_a_photo_and_leads_to_its_line() = runTest(timeout = 20.seconds) {
+    fun f021_as2_1_confirm_says_which_item_needs_a_photo_and_leads_to_it() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
         sale.tap("ironing")
         sale.tap("shoes")
-        assertEquals("the camera is for it", "Shoe cleaning", sale.camera?.item?.name)
+        assertEquals("the camera is for it", "Shoe cleaning", sale.camera?.label)
         sale.photos.back()
         assertNull(sale.camera)
-        val line = sale.state.value.lines.last()
+        val place = sale.items().single().place
 
         repeat(2) {
             sale.confirm()
 
             val problem = sale.state.value.problem as SaleProblem.PhotoNeeded
-            assertEquals("Shoe cleaning" to PhotoPlace(line.id), problem.item to problem.place)
+            assertEquals("Shoe cleaning" to place, problem.item to problem.place)
             assertFalse(sale.state.value.busy)
         }
         assertTrue(shop.records.records.first().isEmpty())
 
-        sale.photos.open(PhotoPlace(line.id))
+        sale.photos.open(place)
         sale.take("shoe")
         assertNull("it is no longer missing", sale.state.value.problem)
         sale.photos.goOn()
         assertNull(sale.state.value.lack)
+    }
+
+    @Test
+    fun f021_as2_1_confirm_says_the_number_of_the_item_and_leads_to_it() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("shoes", "Ana's")
+        repeat(2) {
+            sale.tap("shoes")
+            sale.photos.back()
+        }
+
+        sale.confirm()
+
+        val problem = sale.state.value.problem as SaleProblem.PhotoNeeded
+        assertEquals("Shoe cleaning 2" to 2, problem.item to problem.place.piece)
+        sale.photos.open(problem.place)
+        sale.take("Ben's")
+        sale.photos.goOn()
+        sale.confirm()
+        assertEquals("Shoe cleaning 3", sale.state.value.photoNeeded?.item)
     }
 
     @Test
@@ -91,7 +110,7 @@ class SalePhotosTest {
         sale.confirm()
         assertTrue(sale.state.value.problem is SaleProblem.PhotoNeeded)
 
-        sale.photos.open(sale.state.value.lines.single().askingItems.single().place)
+        sale.photos.open(sale.items().single().place)
         sale.take("suit")
         sale.photos.goOn()
         sale.confirm()
@@ -126,16 +145,17 @@ class SalePhotosTest {
     fun f021_as2_1_a_package_asks_for_each_item_in_it_that_needs_one() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
         sale.tap("care")
-        val line = sale.state.value.lines.single()
 
-        assertEquals("Shoe cleaning" to PhotoPlace(line.id, part = 1), sale.camera?.run { item.name to place })
+        assertEquals("Shoe cleaning, Full care" to 1, sale.camera?.run { label to place.part })
+        assertTrue("the bag follows", sale.state.value.photographing!!.next.isNotEmpty())
         sale.take("shoe")
         sale.photos.goOn()
-        assertEquals("Bag cleaning" to PhotoPlace(line.id, part = 2), sale.camera?.run { item.name to place })
+        assertEquals("Bag cleaning, Full care" to 2, sale.camera?.run { label to place.part })
+        assertTrue("it is the last", sale.state.value.photographing!!.next.isEmpty())
         sale.photos.goOn()
         assertNull(sale.camera)
 
-        assertEquals(listOf(0, 1, 0), sale.state.value.lines.single().askingItems.map { it.photos.taken.size })
+        assertEquals(listOf(listOf("shoe"), emptyList()), sale.items().map { it.pictures })
         assertNull("the bag's photo is optional", sale.state.value.lack)
     }
 
@@ -149,7 +169,7 @@ class SalePhotosTest {
         sale.confirm()
 
         val problem = sale.state.value.problem as SaleProblem.PhotoNeeded
-        assertEquals("Shoe cleaning" to 1, problem.item to problem.place.part)
+        assertEquals("Shoe cleaning, Full care" to 1, problem.item to problem.place.part)
     }
 
     @Test
@@ -215,35 +235,170 @@ class SalePhotosTest {
     }
 
     @Test
-    fun f021_as2_4_twenty_photos_of_a_sale_at_most() = runTest(timeout = 20.seconds) {
+    fun f021_as2_4_a_sale_has_no_limit_of_its_own() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
-        repeat(4) { line ->
-            sale.tap("shoes")
-            repeat(5) { sale.take("$it of $line") }
-            sale.photos.goOn()
-        }
 
-        sale.tap("shoes")
+        repeat(6) { item -> sale.sell("shoes", *Array(5) { "$it of $item" }) }
 
-        assertFalse(sale.state.value.canTakePhoto)
-        sale.take("one more")
-        assertEquals(20, sale.state.value.servicePhotos.size)
+        assertEquals(30, sale.state.value.servicePhotos.size)
+        assertEquals(List(6) { 5 }, sale.items().map { it.photos.taken.size })
+        assertNull(sale.state.value.lack)
     }
 
     @Test
-    fun f021_as2_5_each_tap_makes_a_new_line_and_the_stepper_keeps_the_photos() = runTest(timeout = 20.seconds) {
+    fun f021_as2_5_a_tap_on_the_item_and_more_on_its_line_do_the_same() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
-        listOf("Ana's", "Ben's").forEach {
-            sale.tap("shoes")
-            sale.take(it)
+        sale.sell("shoes", "Ana's")
+
+        sale.tap("shoes")
+        assertEquals("Shoe cleaning 2", sale.camera?.label)
+        sale.take("Ben's")
+        sale.photos.goOn()
+        sale.oneMore(sale.line())
+        assertEquals("Shoe cleaning 3", sale.camera?.label)
+        sale.take("Carl's")
+        sale.photos.goOn()
+
+        assertEquals(3L, sale.line().quantity)
+        assertEquals(listOf(listOf("Ana's"), listOf("Ben's"), listOf("Carl's")), sale.items().map { it.pictures })
+    }
+
+    @Test
+    fun f021_as2_5_more_under_the_open_camera_counts_nothing() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("shoes", "Ana's")
+
+        repeat(2) { sale.oneMore(sale.line()) }
+
+        assertEquals("one touch, one more", 2L, sale.line().quantity)
+    }
+
+    @Test
+    fun f021_as2_10_two_quick_taps_take_off_no_more_than_there_is() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("shoes", "left")
+        sale.sell("shoes", "right")
+        val before = sale.line()
+        val second = sale.items().last().place
+
+        repeat(2) { sale.takeOff(second) }
+        assertEquals(listOf(listOf("left")), sale.items().map { it.pictures })
+
+        sale.sell("shoes", "sole")
+        repeat(2) { sale.oneLess(before) }
+        assertEquals("both taps count", emptyList<DraftLine>(), sale.state.value.lines)
+    }
+
+    @Test
+    fun f021_as2_10_the_second_goes_and_comes_back_with_its_photos() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        listOf("Ana's", "Ben's", "Carl's").forEach { sale.sell("shoes", it) }
+
+        sale.takeOff(sale.items()[1].place)
+
+        assertEquals(2L, sale.line().quantity)
+        assertEquals("the gap is closed", listOf("Shoe cleaning 1" to listOf("Ana's"), "Shoe cleaning 2" to listOf("Carl's")), sale.items().map { it.label to it.pictures })
+        assertEquals("Shoe cleaning 2", sale.state.value.removed?.name)
+
+        sale.undoRemove()
+        assertEquals(listOf(listOf("Ana's"), listOf("Ben's"), listOf("Carl's")), sale.items().map { it.pictures })
+        assertNull(sale.state.value.removed)
+    }
+
+    @Test
+    fun f021_as2_10_one_less_takes_the_last() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        listOf("Ana's", "Ben's").forEach { sale.sell("shoes", it) }
+
+        sale.oneLess(sale.line())
+        assertEquals("Shoe cleaning 2", sale.state.value.removed?.name)
+        assertEquals(listOf("Shoe cleaning" to listOf("Ana's")), sale.items().map { it.label to it.pictures })
+
+        sale.undoRemove()
+        assertEquals(listOf("Ana's", "Ben's"), sale.pictures())
+
+        repeat(2) { sale.oneLess(sale.line()) }
+        assertEquals("the line itself", "Shoe cleaning", sale.state.value.removed?.name)
+        assertEquals(emptyList<Any>(), sale.state.value.lines)
+        sale.undoRemove()
+        assertEquals(listOf("Ana's"), sale.pictures())
+    }
+
+    @Test
+    fun f021_as2_10_undo_never_takes_a_newer_photo_with_it() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        listOf("Ana's", "Ben's").forEach { sale.sell("shoes", it) }
+        sale.oneLess(sale.line())
+
+        sale.photos.open(sale.items().single().place)
+        assertNull(sale.state.value.removed)
+        sale.take("Ana's, the sole")
+        sale.photos.goOn()
+        sale.undoRemove()
+
+        assertEquals(listOf("Ana's", "Ana's, the sole"), sale.pictures())
+    }
+
+    @Test
+    fun f021_as2_10_less_of_an_item_that_asks_nothing_says_nothing() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        repeat(2) { sale.tap("ironing") }
+
+        sale.oneLess(sale.line())
+
+        assertEquals(1L, sale.line().quantity)
+        assertNull(sale.state.value.removed)
+    }
+
+    @Test
+    fun f021_as2_11_a_package_asks_for_one_after_the_other_and_the_next_goes_on_counting() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("riders", "one")
+        assertEquals("Helmet cleaning 2, Rider set", sale.camera?.label)
+        sale.take("two")
+        sale.photos.goOn()
+        assertNull(sale.camera)
+
+        sale.oneMore(sale.line())
+        assertEquals("Helmet cleaning 3, Rider set", sale.camera?.label)
+        sale.take("three")
+        sale.photos.goOn()
+        sale.photos.back()
+
+        sale.confirm()
+        assertEquals("Helmet cleaning 4, Rider set", sale.state.value.photoNeeded?.item)
+        assertEquals(2L, sale.line().quantity)
+        assertEquals(listOf("one", "two", "three"), sale.pictures())
+    }
+
+    @Test
+    fun f021_as2_11_one_package_less_takes_all_of_its_items() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        repeat(2) { set ->
+            sale.sell("riders", "first of $set")
+            sale.take("second of $set")
             sale.photos.goOn()
         }
 
-        sale.setQuantity(sale.state.value.lines.first(), 3)
+        sale.oneLess(sale.line())
 
-        val lines = sale.state.value.lines
-        assertEquals(listOf(3L to listOf("Ana's"), 1L to listOf("Ben's")), lines.map { it.quantity to it.askingItems.single().pictures })
-        assertEquals("each is a line of its own on screen", 2, lines.map { it.key }.toSet().size)
+        assertEquals("Rider set", sale.state.value.removed?.name)
+        assertEquals(listOf("first of 0", "second of 0"), sale.pictures())
+        sale.undoRemove()
+        assertEquals(4, sale.items().count { it.photos.taken.size == 1 })
+    }
+
+    @Test
+    fun f021_as2_11_fewer_in_the_package_leave_no_photo_without_an_item() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("riders", "one")
+        sale.take("two")
+        sale.photos.goOn()
+
+        shop.pricesAre(SERVICES.replace(""""quantity":2""", """"quantity":1"""))
+        sale.state.first { it.item("riders").parts.single().quantity == 1L }
+
+        assertEquals(listOf("one"), sale.pictures())
     }
 
     @Test
@@ -270,7 +425,7 @@ class SalePhotosTest {
         sale.take("shoe")
         sale.photos.goOn()
 
-        sale.pick(sale.state.value.lines.single(), "Cleaning", "bag")
+        sale.pick(sale.line(), "Cleaning", "bag")
 
         assertEquals(emptyList<String>(), sale.pictures())
     }
@@ -317,7 +472,44 @@ class SalePhotosTest {
         sale.take("shoe")
         sale.photos.goOn()
 
-        assertNull(sale.state.value.lines.single().askingItems.single().photos.noPhoto)
+        assertNull(sale.items().single().noPhoto)
+    }
+
+    @Test
+    fun f021_as2_8_the_reason_is_said_once_for_all_of_the_item() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.tap("riders")
+        sale.take("one")
+        sale.photos.goOn()
+        sale.photos.cameraDoesNotWork()
+        sale.oneMore(sale.line())
+
+        sale.photos.cameraDoesNotWork()
+
+        assertNull("not asked again for the fourth", sale.camera)
+        assertNull(sale.state.value.lack)
+        val photo = sale.state.value.servicePhotos.single().sha256
+        assertSends(
+            sale,
+            """[{"item_id":"riders","quantity":2,"shown_minor":24300,"parts":[{"item_id":"helmet","quantity":2,"asks_photo":"required",
+                "photos":[{"piece":1,"sha256":"$photo","before_ms":0}],"no_photo":"camera"}]}]""",
+        )
+    }
+
+    @Test
+    fun f021_as2_8_the_reason_is_not_sent_when_each_that_is_left_has_a_photo() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.sell("shoes", "shoe")
+        sale.tap("shoes")
+        sale.photos.cameraDoesNotWork()
+
+        sale.takeOff(sale.items().last().place)
+
+        val photo = sale.state.value.servicePhotos.single().sha256
+        assertSends(
+            sale,
+            """[{"item_id":"shoes","quantity":1,"shown_minor":25000,"asks_photo":"required","photos":[{"piece":1,"sha256":"$photo","before_ms":0}]}]""",
+        )
     }
 
     @Test
@@ -327,7 +519,7 @@ class SalePhotosTest {
 
         sale.photos.cameraDoesNotWork()
 
-        assertNull(sale.state.value.lines.single().askingItems.single().photos.noPhoto)
+        assertNull(sale.items().single().noPhoto)
     }
 
     @Test
@@ -345,9 +537,9 @@ class SalePhotosTest {
 
         assertSends(
             sale,
-            """[{"item_id":"shoes","quantity":1,"shown_minor":25000,"asks_photo":"required","photos":[{"sha256":"$shoe","before_ms":5000}]},
+            """[{"item_id":"shoes","quantity":1,"shown_minor":25000,"asks_photo":"required","photos":[{"piece":1,"sha256":"$shoe","before_ms":5000}]},
                 {"item_id":"care","quantity":1,"shown_minor":30000,"parts":[{"item_id":"ironing","quantity":1},
-                    {"item_id":"shoes","quantity":1,"asks_photo":"required","photos":[{"sha256":"$another","before_ms":2000}]},
+                    {"item_id":"shoes","quantity":1,"asks_photo":"required","photos":[{"piece":1,"sha256":"$another","before_ms":2000}]},
                     {"item_id":"bag","quantity":1,"asks_photo":"optional"}]}]""",
         )
         assertEquals("written before the record", 2, files().size)
@@ -391,7 +583,18 @@ class SalePhotosTest {
 
     private fun files() = File(folder.root, "service-photos").list().orEmpty().toList()
 
-    private val SaleViewModel.camera: AskingItem? get() = state.value.photographed
+    private val SaleViewModel.camera: SingleItem? get() = state.value.photographed
+
+    private fun SaleViewModel.line() = state.value.lines.single()
+
+    private fun SaleViewModel.items() = state.value.lines.flatMap { it.singleItems }
+
+    /** One more, with these photos. */
+    private fun SaleViewModel.sell(id: String, vararg pictures: String) {
+        tap(id)
+        pictures.forEach { take(it) }
+        photos.goOn()
+    }
 
     private fun SaleViewModel.take(what: String) = photos.taken(what.toByteArray())
 
@@ -399,7 +602,7 @@ class SalePhotosTest {
 
     private fun SaleViewModel.pictures() = state.value.servicePhotos.map { it.jpeg.decodeToString() }
 
-    private val AskingItem.pictures get() = photos.taken.map { it.jpeg.decodeToString() }
+    private val SingleItem.pictures get() = photos.taken.map { it.jpeg.decodeToString() }
 
     private companion object {
         const val METHODS = """{"revision":2,"methods":[{"id":"card","version_id":"v2","name":"Card","asks_reference":false}]}"""
@@ -412,6 +615,9 @@ class SalePhotosTest {
                 {"quantity":1,"name":"Cleaning","items":["shoes","bag"],"usual":"shoes"}]},
             {"id":"shoes","name":"Shoe cleaning","kind":"service","price_minor":25000,"asks_photo":"required"},
             {"id":"bag","name":"Bag cleaning","kind":"service","price_minor":15000,"asks_photo":"optional"},
+            {"id":"riders","name":"Rider set","kind":"package","price_minor":24300,"parts":[
+                {"quantity":2,"name":null,"items":["helmet"],"usual":"helmet"}]},
+            {"id":"helmet","name":"Helmet cleaning","kind":"service","price_minor":13500,"asks_photo":"required"},
             {"id":"suit","name":"Suit","kind":"service","price_minor":35000,"asks_photo":"required","asks_name":"required"},
             {"id":"ironing","name":"Ironing","kind":"service","price_minor":5000}
         ],"machines":[]}"""

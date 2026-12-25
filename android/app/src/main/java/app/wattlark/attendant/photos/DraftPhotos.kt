@@ -9,8 +9,8 @@ class ServicePhoto(val jpeg: ByteArray, val takenMs: Long) {
     val sha256: String by lazy { sha256Of(jpeg) }
 }
 
-/** The photos of one item of the sale on screen, in memory only until the sale is recorded; [noPhoto] says why a required one is missing. */
-data class DraftPhotos(val taken: List<ServicePhoto> = emptyList(), val noPhoto: NoPhoto? = null) {
+/** The photos of one single item of the sale on screen, in memory only until the sale is recorded. */
+data class DraftPhotos(val taken: List<ServicePhoto> = emptyList()) {
     val areAll: Boolean get() = taken.size >= MOST
 
     /** The same picture counts once, and no more than all are taken. */
@@ -21,15 +21,51 @@ data class DraftPhotos(val taken: List<ServicePhoto> = emptyList(), val noPhoto:
         else -> DraftPhotos(taken + photo)
     }
 
-    fun without(photo: ServicePhoto): DraftPhotos = copy(taken = taken - photo)
-
-    fun withoutCamera(): DraftPhotos = DraftPhotos(noPhoto = NoPhoto.Camera)
-
-    fun sold(nowMs: Long): List<SoldPhoto> = taken.map { SoldPhoto(it.sha256, beforeMs = (nowMs - it.takenMs).coerceIn(0, LONGEST_BEFORE_MS)) }
+    fun without(photo: ServicePhoto): DraftPhotos = DraftPhotos(taken - photo)
 
     private companion object {
-        /** Of one item of a sale (021 FR-005). */
+        /** Of one single item (021 FR-005). */
         const val MOST = 5
+    }
+}
+
+/**
+ * The photos of a line of the sale, or of an item in its packages, by the number of the single item from 1.
+ * [noPhoto] says why a required one is missing, for each that has none.
+ */
+data class NumberedPhotos(private val items: List<DraftPhotos> = emptyList(), val noPhoto: NoPhoto? = null) {
+    operator fun get(piece: Int): DraftPhotos = items.getOrElse(piece - 1) { DraftPhotos() }
+
+    /** A camera that works leaves no reason for the others. */
+    fun with(piece: Int, photo: ServicePhoto, inPlaceOf: ServicePhoto? = null): NumberedPhotos =
+        changing(piece) { with(photo, inPlaceOf) }.copy(noPhoto = null)
+
+    fun without(piece: Int, photo: ServicePhoto): NumberedPhotos = changing(piece) { without(photo) }
+
+    /** Those after [piece] move up by one. */
+    fun withoutItem(piece: Int): NumberedPhotos = copy(items = items.filterIndexed { at, _ -> at != piece - 1 })
+
+    fun ofFirst(items: Int): NumberedPhotos = NumberedPhotos(this.items.take(items), reasonFor(items))
+
+    /** The photos of [other] come [after] so many single items. */
+    fun followedBy(other: NumberedPhotos, after: Int): NumberedPhotos =
+        NumberedPhotos(first(after) + other.items, noPhoto ?: other.noPhoto)
+
+    fun withoutCamera(): NumberedPhotos = copy(noPhoto = NoPhoto.Camera)
+
+    /** None when each of so many [items] has a photo. */
+    fun reasonFor(items: Int): NoPhoto? = noPhoto.takeIf { (1..items).any { this[it].taken.isEmpty() } }
+
+    fun sold(nowMs: Long): List<SoldPhoto> = items.flatMapIndexed { at, photos ->
+        photos.taken.map { SoldPhoto(at + 1, it.sha256, beforeMs = (nowMs - it.takenMs).coerceIn(0, LONGEST_BEFORE_MS)) }
+    }
+
+    private fun changing(piece: Int, change: DraftPhotos.() -> DraftPhotos): NumberedPhotos =
+        copy(items = first(maxOf(piece, items.size)).mapIndexed { at, photos -> if (at == piece - 1) photos.change() else photos })
+
+    private fun first(count: Int) = List(count) { this[it + 1] }
+
+    private companion object {
         val LONGEST_BEFORE_MS = 1.days.inWholeMilliseconds
     }
 }

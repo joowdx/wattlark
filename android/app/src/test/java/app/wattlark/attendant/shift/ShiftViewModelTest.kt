@@ -209,7 +209,7 @@ class ShiftViewModelTest {
         val shift = openShiftOnServerWith()
         shop.taken("/shifts/current")
         val photo = ServicePhoto("shoe".toByteArray(), takenMs = 0)
-        val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 25_000, photos = listOf(SoldPhoto(photo.sha256, beforeMs = 0)))
+        val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 25_000, photos = listOf(SoldPhoto(1, photo.sha256, beforeMs = 0)))
         shop.container.record(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(shoes)), null, listOf(photo))
         shift.state.first { it.photosToSend == 1 }
 

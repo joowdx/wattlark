@@ -194,7 +194,7 @@ class ServicePhotoStoreTest {
     }
 
     private fun sale(photos: List<ServicePhoto>): Entry.SaleMade {
-        val sold = photos.map { SoldPhoto(it.sha256, beforeMs = 5_000) }
+        val sold = photos.map { SoldPhoto(1, it.sha256, beforeMs = 5_000) }
         return Entry.SaleMade(
             Which(id = "shift1"),
             Paid.Cash,

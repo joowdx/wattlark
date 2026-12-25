@@ -143,7 +143,7 @@ sealed interface Entry {
             val asksPhoto: Asks = Asks.No,
             val asksName: Asks = Asks.No,
             val photos: List<SoldPhoto> = emptyList(),
-            /** Why there is none, when one is required. */
+            /** Why a required one is missing. */
             val noPhoto: NoPhoto? = null,
         ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
@@ -151,7 +151,7 @@ sealed interface Entry {
                 get() = if (kind == ItemKind.Package) {
                     parts.map { it.copy(quantity = it.quantity * quantity) }
                 } else {
-                    listOf(Part(item, kind, quantity, tracked = tracked, photos = photos, noPhoto = noPhoto))
+                    listOf(Part(item, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, photos = photos, noPhoto = noPhoto))
                 }
         }
 

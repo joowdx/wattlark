@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.sale
 
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -16,6 +17,7 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.components.LargePhoto
 import app.wattlark.attendant.ui.components.LinePhotos
 import app.wattlark.attendant.ui.components.SaleSheet
@@ -40,17 +42,24 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
         val choice = opened?.let { (_, place) -> line?.parts?.getOrNull(place) }?.takeIf { it.choice != null }
         var photo by remember { mutableStateOf<ServicePhoto?>(null) }
         photo?.let { large ->
-            val item = state.askingItems.firstOrNull { large in it.photos.taken } ?: return@let
+            val item = state.lines.flatMap { it.singleItems }.firstOrNull { large in it.photos.taken } ?: return@let
             LargePhoto(
                 large,
                 item,
+                onOpen = { photo = it },
                 onTakeAgain = { viewModel.photos.again(item.place, large) },
                 onRemove = { viewModel.photos.remove(item.place, large) },
                 onBack = { photo = null },
             )
             return
         }
-        val photos = LinePhotos(state.photoNeeded, state.hasRoomForPhoto, onTake = { viewModel.photos.open(it.place) }, onOpen = { photo = it })
+        val photos = LinePhotos(
+            state.photoNeeded,
+            remember { BringIntoViewRequester() },
+            onTake = { viewModel.photos.open(it.place) },
+            onOpen = { photo = it },
+            onRemove = { viewModel.takeOff(it.place) },
+        )
         SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
         if (line != null && choice != null) {
             PickSheet(
@@ -69,10 +78,10 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
     }
 }
 
-/** The undo message after a line is removed, and the confirmation after a sale without an order is recorded. */
+/** The undo message after something is taken off, and the confirmation after a sale without an order is recorded. */
 @Composable
 fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: String, snackbar: SnackbarHostState) {
-    val removedText = state.removed?.let { stringResource(R.string.sale_removed, it.item.name) }
+    val removedText = state.removed?.let { stringResource(R.string.sale_removed, it.name) }
     val undo = stringResource(R.string.sale_undo)
     LaunchedEffect(state.removed) {
         removedText ?: return@LaunchedEffect
@@ -151,7 +160,8 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
     }
 
 private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = SaleSheetActions(
-    onQuantity = ::setQuantity,
+    onLess = ::oneLess,
+    onMore = ::oneMore,
     onRemove = ::remove,
     onChoice = onChoice,
     onCash = ::payCash,

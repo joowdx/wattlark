@@ -12,6 +12,7 @@ import app.wattlark.attendant.sale.AskingItem
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.Lack
 import app.wattlark.attendant.sale.PhotoPlace
+import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.sale.askingItems
 import app.wattlark.attendant.sale.asksName
 import app.wattlark.attendant.sale.lacking
@@ -19,6 +20,7 @@ import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.missingPick
 import app.wattlark.attendant.sale.packagesChanged
 import app.wattlark.attendant.sale.pricedBy
+import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.components.Status
 
 /** The kind chips: All · Wash · Dry · Packages · Services · Products. */
@@ -40,7 +42,7 @@ sealed interface SaleProblem {
     /** Not one object: each try leads to the name again. */
     class NameNeeded : SaleProblem
 
-    /** As [NameNeeded], to the photo of [item]. */
+    /** As [NameNeeded], to the single item that [item] names. */
     class PhotoNeeded(val place: PhotoPlace, val item: String) : SaleProblem
 
     data class ReferenceUsed(val used: UsedReference) : SaleProblem
@@ -82,7 +84,7 @@ data class SaleScreenState(
     val busy: Boolean = false,
     val banner: Status? = null,
     val problem: SaleProblem? = null,
-    val removed: DraftLine? = null,
+    val removed: Removed? = null,
     val recorded: RecordedSale? = null,
     val photographing: Photographing? = null,
 ) {
@@ -109,7 +111,7 @@ data class SaleScreenState(
     /** The first of what the items ask for and the sale does not have. */
     val lack: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
-            is Lack.Photo -> askingItems[first.at].let { SaleProblem.PhotoNeeded(it.place, it.item.name) }
+            is Lack.Photo -> askingItems[first.at].singleItems[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
             Lack.Name -> SaleProblem.NameNeeded()
             null -> null
         }
@@ -118,11 +120,11 @@ data class SaleScreenState(
     val photoNeeded: SaleProblem.PhotoNeeded? get() = problem as? SaleProblem.PhotoNeeded
 
     /** What the camera is open for. */
-    val photographed: AskingItem? get() = photographing?.let { turn -> askingItems.firstOrNull { it.place == turn.place } }
-    val canTakePhoto: Boolean get() = photographing?.replacing != null || hasRoomForPhoto && photographed?.photos?.areAll == false
-    val hasRoomForPhoto: Boolean get() = servicePhotos.size < MOST_PHOTOS
-    val servicePhotos: List<ServicePhoto> get() = askingItems.flatMap { it.photos.taken }
-    val askingItems: List<AskingItem> get() = lines.flatMap { it.askingItems }
+    val photographed: SingleItem? get() = photographing?.let { turn -> singleItems.firstOrNull { it.place == turn.place } }
+    val canTakePhoto: Boolean get() = photographing?.replacing != null || photographed?.photos?.areAll == false
+    val servicePhotos: List<ServicePhoto> get() = singleItems.flatMap { it.photos.taken }
+    private val singleItems: List<SingleItem> get() = lines.flatMap { it.singleItems }
+    private val askingItems: List<AskingItem> get() = lines.flatMap { it.askingItems }
 
     /** Names in the queue that hold what is typed: a customer who buys one more dry is there already. */
     val offeredNames: List<String>
@@ -136,21 +138,21 @@ data class SaleScreenState(
 
 private const val NAMES_OFFERED = 3
 
-/** Of what is sold in one sale (021 FR-005). */
-private const val MOST_PHOTOS = 20
-
 /** Once a method is chosen the prices stay: the customer may already be paying the total on screen. So does a package under the camera. */
 internal fun SaleScreenState.withPricesOfNow() = if (payment.method == null && photographing == null) withLines(lines.pricedBy(catalogue)) else this
 
-private fun SaleScreenState.lacksPhotoAt(place: PhotoPlace) = askingItems.any { it.place == place && it.lacksPhoto }
+/** By its name too: when others were taken off, another item may have that number, or this one another name. */
+private fun List<DraftLine>.stillLack(needed: SaleProblem.PhotoNeeded) =
+    any { line -> line.singleItems.any { it.place == needed.place && it.label == needed.item && it.lacksPhoto } }
 
-/** A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
+/** Undo goes when its line changes in another way. A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
 internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
     val settled = now.isEmpty() || lines.packagesChanged
     val changed = copy(
         lines = now,
+        removed = removed?.takeIf { gone -> lines.firstOrNull { it.id == gone.line.id } == now.firstOrNull { it.id == gone.line.id } },
         banner = if (now.packagesChanged) Status.PricesChanged else banner.takeUnless { it == Status.PricesChanged && settled },
     )
-    val said = changed.copy(problem = problem.takeUnless { it is SaleProblem.PhotoNeeded && !changed.lacksPhotoAt(it.place) })
+    val said = changed.copy(problem = problem.takeUnless { it is SaleProblem.PhotoNeeded && !now.stillLack(it) })
     return if (payment.isLater && !changed.makesOrder) said.copy(payment = payment.cash()) else said
 }

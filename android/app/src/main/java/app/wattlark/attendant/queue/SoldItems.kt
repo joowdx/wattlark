@@ -19,13 +19,16 @@ val Entry.SaleMade.soldItems: List<SoldItem>
     get() = lines.flatMapIndexed { i, line ->
         val sold = line.takeIf { it.kind == ItemKind.Package }
         val packageLine = sold?.let { PackageLine(lineNo = i + 1, it.item.id, it.quantity) }
-        line.contents.map {
-            SoldItem(it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine, it.tracked, it.photos.shown, it.noPhoto)
+        line.contents.mapIndexed { at, it ->
+            SoldItem(
+                it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine, it.tracked, it.photos.shown, it.noPhoto,
+                line = i + 1, part = sold?.let { at + 1 }, it.asksPhoto,
+            )
         }
     }
 
 /** As the server gives them once it has the sale. */
-val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting) }
+val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting, piece = it.piece) }
 
 /** A name for each wash, or each dry, in the order of their numbers. */
 fun List<SoldItem>.runNames(kind: MachineKind): List<String> =
