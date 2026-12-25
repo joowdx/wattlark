@@ -1,17 +1,20 @@
-# Feature Specification: Setup Pages With One Header, and Accounts Inside Plugs
+# Feature Specification: Setup Pages With One Header, Accounts Inside Plugs, and a Clearer Status
 
 **Feature Branch**: `019-setup-pages`
 
 **Created**: 2026-12-25
 
-**Status**: Approved 2026-12-25
+**Status**: Approved 2026-12-25. User Story 4 (Status) added the same day at the owner's word: "Add to 019"
 
 **Input**: User description: "Don't you think accounts should be under plugs? Or how do we set this up?" Then,
 with pictures of Plugs, Prices and Machines: "And no inline form like that inside PLUGS. We can utilize
 popups-sheets! Another thing is prices and machines have icons, while the rest dont. The tabs don't also
 have same line count description which shifts the whole layout. Shop has 1 line, plugs has 1 line, idk more.
 It looks bad in the eye." Then: "before specifying, make each tab a new icons." And on the headers of the
-mock-up: "All should have descriptive text".
+mock-up: "All should have descriptive text". Then, on Status: "Can you show me those offline and unassigned
+plugs in status page too? that one needs redeisnging as well", "It looks bad. Those OFFLINE and the plugs
+with no machine in it.", and on a running dryer's card: "this general profile looks bad either. not checked
+on this machine?!?".
 
 ## Overview
 
@@ -28,15 +31,27 @@ With this feature every Setup page has the same header: its own picture, its nam
 now and one on what it is for. The tabs stay in one place. Accounts becomes a part of Plugs, and Plugs shows
 what the shop has, with its forms opening over the page as they do everywhere else.
 
-The pictures and the header are in the mock-up:
+Status has a trouble of the same kind. A machine that cannot be read and a plug on no machine are each a
+card like the running ones, mostly empty. Three machines stopped by one password say so three times, with
+the way out as a small link in each. A plug on no machine offers nothing to do. And every cycle counted with
+the general profile carries a long badge, "General profile, not checked on this machine", which runs over the
+picture and reads as if something were wrong. With this feature Status says each trouble once, with one
+button that solves it, lists the plugs on no machine with a way to put them on one, and leaves the profile
+to the pages that are about counting.
+
+The mock-ups:
 
 - [`mockups/setup-icons.html`](mockups/setup-icons.html): the header of all seven tabs, to click through,
   and the seven pictures large and small beside the icons the site already has. The numbers in it are
   examples. It does not show the Plugs page below its tabs.
+- [`mockups/plugs.html`](mockups/plugs.html): the Plugs page with its pop-ups, drawn with the plan.
+- [`mockups/status.html`](mockups/status.html): Status with machines that cannot be read, plugs on no machine
+  and the form that fits a plug, beside Status as it is today.
 
-Out of scope: the sections other than Setup; the "Add a shop" page, which has no tabs; the form on the Shop
-page, which is the page itself and stays; removing an account; accounts of plug makers other than those the
-site knows today; what a scan can find; the attendant app.
+Out of scope: the sections other than Setup and Status; on Status, the cards of running and ready machines
+except the notes on them, and what makes a machine Offline, Switched off or Disabled; the "Add a shop" page,
+which has no tabs; the form on the Shop page, which is the page itself and stays; removing an account;
+accounts of plug makers other than those the site knows today; what a scan can find; the attendant app.
 
 ### Rules this feature changes
 
@@ -50,6 +65,11 @@ site knows today; what a scan can find; the attendant app.
 | Machines and Prices show up to four of the shop's own pictures at the top, and none while the list is empty | Each has one fixed picture, always |
 | The header is purple on Prices and grey on the other Setup pages | Each page has the colour of its picture |
 | The Shop page has the shop's name as its title | Its title is Shop, with the shop's name in the line under it |
+| 011 AS3-1: on Status, each machine that needs a look is a card with its cause and next step | One row for each cause, with the machines it stopped, what to do and one button |
+| A machine with no plug leads from Status to Setup › Machines | Fit a plug opens over Status |
+| Unassigned plugs on Status (005 AS2-4) are cards with their last minute of power, and nothing to press | A row with its power now, its addresses and Choose machine |
+| A running cycle counted with the general profile says so on its card on Status | Not on Status. Setup › Machines, the machine's cycle history and Reconciliation still say it |
+| Notes on a cycle are badges on the card | Plain text under the machine's status |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -157,6 +177,54 @@ that could be done before is missing.
 
 ---
 
+### User Story 4 - What is wrong, once, with the button that solves it (Priority: P2)
+
+Liza looks at Status in the morning. Two washers are Offline because their plugs refused the password. They
+stand together in one row that names the account, with the button New password. Under them Dryer 2 has no
+plug, and a new plug is on no machine. She presses Fit a plug, picks the plug, and Dryer 2 is measured from
+then on. She never left the page.
+
+**Why this priority**: Status is the page the owner opens most, and this is the part of it that asks them to
+act. It uses the links of the stories before it, and is of use without them.
+
+**Independent Test**: In a shop with two machines refused by one account, one whose plug does not answer, one
+without a plug and two plugs on no machine, open Status. There are three rows under Needs a look, each with
+one button that leads to the right place, and two plugs that can each be fitted to a machine without leaving
+the page.
+
+**Acceptance Scenarios**:
+
+1. **AS4-1** **Given** several machines that cannot be read, **When** the owner opens Status, **Then** those
+   stopped by the same thing stand in one row that says once what is wrong and what to do, with at most one
+   button, and each machine in it has its picture, its name, its status and since when, and whether a cycle
+   was running.
+2. **AS4-2** **Given** a machine whose plug does not answer, **When** the owner presses Scan the network on its
+   row, **Then** Plugs opens with the scan form open.
+3. **AS4-3** **Given** machines whose plugs refused an account's password, **When** the owner opens Status,
+   **Then** their row names the account, and New password on it opens Plugs at that account's row.
+4. **AS4-4** **Given** a machine with no plug and a plug on no machine, **When** the owner presses Fit a plug,
+   **Then** a form opens over Status with that machine chosen, and once saved the machine is no longer under
+   Needs a look, the plug no longer under Unassigned plugs, and the page says which machine it was fitted to.
+5. **AS4-5** **Given** a machine with no plug and no plug to spare, **When** the owner presses Fit a plug,
+   **Then** Plugs opens with the scan form open.
+6. **AS4-6** **Given** plugs on no machine, **When** the owner opens Status, **Then** each is a row with its
+   model, its IP and MAC address, whether it is online, and its power, voltage and current as they change; one
+   that cannot be read says why and since when instead.
+7. **AS4-7** **Given** a plug on no machine, **When** the owner presses Choose machine, **Then** the same form
+   opens with that plug chosen and the machines without a plug first in the list, and choosing a machine that
+   has a plug says that its plug comes off.
+8. **AS4-8** **Given** a cycle counted with the general profile, **When** the owner opens Status, **Then**
+   nothing there says so, and Setup › Machines, the machine's cycle history and Reconciliation say it as
+   today.
+9. **AS4-9** **Given** a cycle with a metering gap or another note, **When** its machine is on Status, **Then**
+   the card says it as text that goes on to a second line when it must and covers nothing, from 360 px up.
+10. **AS4-10** **Given** Status is open, **When** a machine stops being read or is read again, **Then** it goes
+    to or leaves its row without a reload, the counts in the header follow, and a screen reader says it once.
+11. **AS4-11** **Given** machines that need a look, **When** the owner presses their count in the header,
+    **Then** the page goes to Needs a look.
+
+---
+
 ### Edge Cases
 
 - A warning, or the message that something was saved, stands above the header: it moves the header and the
@@ -176,6 +244,20 @@ that could be done before is missing.
   others stay as they were.
 - The change history is broken, so changes are refused: the forms say so and why, as today.
 - Something other than an IPv4 address is typed: refused beside the field, and the form stays open.
+- Two accounts are refused at once: each has its own row, with its own button.
+- The server or the router is down: every machine it stopped is in one row without a button, since nothing on
+  the site solves it. The one warning above the page stays (009 FR-006).
+- A plug answers with an error, or a cause has no next step: the row says that reading starts again by itself,
+  without a button.
+- All machines need a look: the header says "Nothing is running" and how many need a look, as today.
+- The shop has a plug but no machine: the plug's row offers Add a machine, which leads to Setup › Machines, in
+  place of Choose machine.
+- The plug was put on another machine meanwhile: the form says on which, stays open, and offers the plugs that
+  are still on none.
+- The machine got a plug meanwhile: that plug comes off, as on Setup › Machines, and is listed as unassigned.
+- A plug on no machine is disabled: its row says so and since when. It can be fitted; the machine is then
+  Disabled, as today.
+- A cycle was running when the plug stopped answering: the machine says so, and shows no count beside it.
 
 ## Requirements *(mandatory)*
 
@@ -241,18 +323,53 @@ that could be done before is missing.
 - **FR-019**: Everything the owner can do with plugs today, and every message, MUST remain: scanning the network
   or one address, the choice of account, adding by hand, enabling and disabling.
 
+**Status**
+
+- **FR-022**: Under Needs a look, Status MUST have one row for each cause, holding every machine that cause
+  stopped; for a refused password, one row for each account. Offline machines MUST come first and machines
+  without a plug last. A row MUST name the cause once, say in one line what to do, and have at most one button.
+- **FR-023**: The rows MUST say and offer:
+
+  | Cause | What to do | Button | Where it leads |
+  |-------|------------|--------|----------------|
+  | The plug does not answer, or restarted | Check that it has power, then scan the network for it. | Scan the network | Plugs, with the scan form open |
+  | The plug refused the password | Enter the new password of the account, named by its login. | New password | the account's row on Plugs |
+  | The server cannot reach the router | Check that the router is on. Reading starts again by itself. | | |
+  | The server lost its network | Check the server's cable or Wi-Fi. Reading starts again by itself. | | |
+  | Any other cause | Reading starts again by itself. | | |
+  | No plug | It is recorded once a plug is fitted. | Fit a plug | the form of FR-026, or Plugs with the scan form open when no plug is to spare |
+
+- **FR-024**: Each machine in a row MUST have its picture, its name, which leads to its page, its status in
+  words with since when, "A cycle was running" or else how many cycles it had today, and its orders. Only the
+  picture of an Offline machine is dimmed (011 AS3-4).
+- **FR-025**: Each plug on no machine MUST be a row with its picture, model, IP and MAC address, its state in
+  words, and its power, voltage and current as they change, or why and since when it cannot be read. Its button
+  is Choose machine.
+- **FR-026**: Fit a plug MUST open over Status, by 016 FR-021 to FR-029. It has the plugs on no machine, each
+  with its power as it changes, and the shop's machines, those without a plug first. It MUST say how to tell
+  plugs apart, and that a machine's present plug comes off. Moving a plug from one machine to another stays on
+  Setup › Machines.
+- **FR-027**: Status MUST NOT say that a cycle was counted with the general profile. The mark MUST stay on the
+  cycle, and Setup › Machines, the machine's cycle history and Reconciliation MUST say it as today.
+- **FR-028**: Every other note on a cycle MUST be shown on its machine's card as text, whole, and MUST NOT
+  cover anything or be covered.
+- **FR-029**: The header of Status MUST say how many machines need a look, and that count MUST lead to them.
+- **FR-030**: Rows, counts and the plugs' power MUST follow what happens without a reload, and a change of a
+  machine's status MUST be announced once, as today (009 FR-011).
+
 **Quality**
 
-- **FR-020**: Every Setup page MUST work from 360 px wide up with no sideways scrolling, by keyboard, touch and
-  screen reader, with text contrast of at least 4.5:1 (3:1 for large text) on every header colour, in both
-  highlight colours.
+- **FR-020**: Every Setup page, and Status, MUST work from 360 px wide up with no sideways scrolling, by
+  keyboard, touch and screen reader, with text contrast of at least 4.5:1 (3:1 for large text) on every header
+  colour, in both highlight colours.
 - **FR-021**: No recorded data MUST change: accounts, plugs, readings and the change history stay as they are,
   and each action is written to the change history as today.
 
 ### Key Entities
 
 No new stored data. **Plug account** (the vendor account of 001 and 005) and **plug** stay as they are; only
-where they are shown changes.
+where they are shown changes. Fitting a plug from Status is the **assignment** of 001, recorded as it is from
+Setup › Machines.
 
 ## Success Criteria *(mandatory)*
 
@@ -268,9 +385,15 @@ where they are shown changes.
   same scroll position after it closes.
 - **SC-005**: Every link and warning that led to Accounts leads to the right account on Plugs; a search of the
   site finds none that leads nowhere.
-- **SC-006**: Every Setup page, and every form of Plugs, passes an automated accessibility check with no
-  serious finding at 360, 768 and 1280 px.
-- **SC-007**: The owner, shown the finished pages beside the mock-up, accepts them as the same design.
+- **SC-006**: Every Setup page, Status, and every form of Plugs and of Status, passes an automated accessibility
+  check with no serious finding at 360, 768 and 1280 px.
+- **SC-007**: The owner, shown the finished pages beside the mock-ups, accepts them as the same design.
+- **SC-008**: In 100% of test cases, whatever number of machines a cause has stopped, Needs a look says that
+  cause once and has at most one button for it.
+- **SC-009**: From Status, a plug on no machine is on a machine after two presses when the machine offered first
+  is the right one, and after four otherwise, without leaving the page.
+- **SC-010**: At 360, 768 and 1280 px, no text on Status covers a picture or other text, whatever notes its
+  cycles have.
 
 ## Assumptions
 
@@ -285,4 +408,9 @@ where they are shown changes.
 - The way forms open, their size, buttons and questions are those of 016, which is built.
 - Nothing has to keep working at the old address of the Accounts page or of the scan results: the server is not
   in use by anyone outside the project.
+- "Those OFFLINE" is read as every machine under Needs a look: Offline, No reading and No plug.
+- The general profile note is taken off Status, not reworded: the owner can do nothing about it there, and the
+  count is right or wrong all the same. It stays where counts are checked.
+- Fitting a plug from Status is new there. It is offered because the row would otherwise only name a trouble and
+  send the owner to another page to solve it.
 - Packages (018) are items of the price list, so Prices counts them as items. Either feature can be built first.

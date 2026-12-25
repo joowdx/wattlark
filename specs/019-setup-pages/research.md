@@ -1,4 +1,4 @@
-# Research: Setup Pages With One Header, and Accounts Inside Plugs
+# Research: Setup Pages With One Header, Accounts Inside Plugs, and a Clearer Status
 
 Everything here was read in the code on `master` at `7f75325`, with features 001 to 016 built. No new
 package, table or setting is needed.
@@ -31,6 +31,19 @@ package, table or setting is needed.
   already `/plugs#scan`. No text in the attendant app leads to either.
 - **The API** has its own `/shops/{shop}/scan` and accounts routes, which answer with JSON. They are not pages and
   are not touched.
+- **Status** draws a machine that needs a look, and a plug on no machine, with `MachineCard`, in looks that nothing else
+  uses. Nothing but Status uses `MachineCard`. The words of an Offline machine (`OfflineDetail`) are also on the
+  machine's own page.
+- **What to do** comes from the server as `next`, a text and an address, for Offline machines only. No plug gets its step
+  from the page, to Setup › Machines. A machine whose server or router is down has none: the banner says what to check.
+- **The account's login** is not in what Status is sent, only its id inside the address of the next step.
+- **`PUT /machines/{machine}/plug`** always returns to Setup › Machines. It already replaces a machine's present plug,
+  writes the change history, and refuses a plug that is on another machine by naming it.
+- **The profile note** is one of the flags that `CycleBadge` draws as badges that do not wrap. On Status it is drawn in
+  a card 168 px wide or more, and it is 300 px long. The machine's cycle history uses the same component, with room.
+  No earlier requirement asks for it on Status.
+- **Script**: Status loads 195.7 KB compressed; Setup › Machines, which has a form with lists like the new one, loads
+  221.9 KB. Together about 227 KB, under the limit of 250 KB (`npm run check:bundle`).
 
 ## Decisions
 
@@ -156,7 +169,10 @@ back. Two copies could disagree.
 | AS1-2, AS1-3, AS1-6 | `resources/js/__tests__/setup-header.test.tsx` and the tests of each form |
 | AS2-1 to AS2-6; SC-005 | `tests/f019_plug_accounts.rs`: props, links and routes; `resources/js/__tests__/plugs.test.tsx`: rows and first step |
 | AS3-1 to AS3-9 | `tests/f019_plug_scans.rs`: flash, redirects and refusals; `tests/browser_plug_scan.rs`: the whole way in the pop-up |
-| SC-002 to SC-004, SC-006 | `tests/browser_plug_scan.rs`; `tests/browser_a11y.rs` gains the forms of Plugs |
+| SC-002 to SC-004, SC-006 | `tests/browser_plug_scan.rs`; `tests/browser_a11y.rs` gains the forms of Plugs, Status with every kind of row, and Fit a plug |
+| AS4-1, AS4-3, AS4-5, AS4-6, AS4-8, AS4-11; SC-008 | `resources/js/__tests__/status.test.tsx`: rows, words, buttons and addresses for each cause |
+| AS4-4, AS4-7 | `tests/f019_status.rs`: props, where the form returns, message and refusal; `tests/browser_status_rows.rs`: the form from both sides |
+| AS4-2, AS4-9, AS4-10; SC-009, SC-010 | `tests/browser_status_rows.rs`: the way to the scan; notes measured at three widths; a plug that stops and starts answering |
 | SC-007 | the owner, listed in `support/parity.rs` |
 
 Tests of 001, 003, 005, 009 and 016 that open the Accounts page, the results page or the forms on Plugs are changed to
@@ -169,3 +185,49 @@ the new places and keep their names, because those ACs still hold in their new f
 
 **Decision**: Either can be built first. Both change `Catalogue.tsx`, `ItemForm.tsx` and `support/parity.rs`. Here those
 changes are a header, a hint and a line in a list, so whichever comes second puts its own beside the other's.
+
+## R13. One row for each cause, grouped in the browser
+
+**Decision**: Status groups the machines that need a look by their cause, and those of a refused password by their
+plug's account too. The rule stands in `Problems`. Offline groups come first, then No reading, then
+No plug; inside that, by the name of the first machine.
+
+**Rationale**: The live stream sends one machine's status at a time, so the groups must be made where it arrives. The
+status itself stays the server's.
+
+**Alternatives**: Groups made by the server: wrong after the first live change, or a new kind of message.
+
+## R14. What to do for a cause is said in one place
+
+**Decision**: `lib/fixes.ts` gives for each cause its advice and the word on its button. Status and `OfflineDetail` on
+the machine's page both use it. The server keeps deciding where a step leads, so `next` keeps its address and loses its
+text. Each plug on Status gains `account: { id, login }`, for the grouping and for "Enter the new password of {login}."
+
+**Rationale**: The row needs a line of advice and a short button, and for every cause, also those without a step. The
+server's one text is a link's text and cannot be both. Leaving it there as well would be two sets of words for one
+thing.
+
+**Alternatives**: The login inside `next`: it would go wherever a status goes, and the live stream does not know it. Words
+for every cause from the server: possible, but the button's word belongs to the page that draws the button.
+
+## R15. Fit a plug uses the route there is
+
+**Decision**: The form sends `PUT /machines/{machine}/plug` with the plug and without `move`. The handler returns to the
+page it came from, as a new password does, and its message names the machine. `FitPlug` offers only unassigned plugs, so
+nothing is ever moved from another machine without the question that Setup › Machines asks.
+
+**Rationale**: One rule for fitting a plug, with its checks and its entry in the change history. Coming back to Status
+brings the new lists, and both rows are gone without a second copy to keep.
+
+**Alternatives**: A new route for Status: the same action twice. Opening the machine's form of Setup › Machines over Status:
+it has the name, kind and profile too, which nobody came for.
+
+## R16. Notes on Status are text, and the profile is not one of them
+
+**Decision**: `MachineCard` writes the cycle's reason and flags, from `cycleFlags`, as wrapping text and leaves out
+`profile_not_validated`. `CycleBadge` stays as it is for the cycle history. The server still sends the flag.
+
+**Rationale**: The badge ran over the picture because a badge does not wrap. Shorter words would only hide that until the
+next long note. The profile says nothing about this cycle or this minute, and there is nothing to do about it on Status.
+
+**Alternatives**: Not sending the flag: the same status is used on other pages, and its words are a matter of the page.

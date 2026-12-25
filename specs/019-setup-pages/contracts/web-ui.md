@@ -1,7 +1,8 @@
 # Contract: Web Pages and Forms
 
-The agreed look: [`mockups/setup-icons.html`](../mockups/setup-icons.html) for the headers and
-[`mockups/plugs.html`](../mockups/plugs.html) for the Plugs page and its forms. Where a mock-up and this page
+The agreed look: [`mockups/setup-icons.html`](../mockups/setup-icons.html) for the headers,
+[`mockups/plugs.html`](../mockups/plugs.html) for the Plugs page and its forms, and
+[`mockups/status.html`](../mockups/status.html) for Status. Where a mock-up and this page
 differ, this page holds. Every control is a shadcn one. How forms open, close, ask and give the focus back is
 016's `FormOverlay` ([016 web-ui.md](../../016-item-icons/contracts/web-ui.md)).
 
@@ -106,9 +107,56 @@ The MAC address has the hint "Printed on the plug and shown in the Tapo app."
 **Opened by `#scan`**: the form is open when the page shows, if the shop has an account. `#scan` leaves the address at
 once. When it closes the focus goes to Scan the network.
 
+## Status
+
+**Header**: as today, "3 running" or "Nothing is running", with "3 ready · 2 need a look" under it. "2 need a look" is a
+link to that section, 44 px high; "1 needs a look" for one.
+
+**Running** and **Ready**: the cards as today. Under the cycles today, what is wrong with the cycle as plain text, one line
+for each: "Incomplete" with its reason, "Metering gap during the cycle", "Boundary with the next cycle unclear". It wraps
+beside the picture of a large card and never runs under it. Nothing about the profile.
+
+**Needs a look**, with "Nothing is recorded for these until they are fixed.": a list of rows (`Problems`), one for each group
+of [data-model.md](../data-model.md).
+
+| Cause | First line | Second line | Button |
+|---|---|---|---|
+| `plug_unreachable`, `plug_restarted` | the cause | Check that it has power, then scan the network for it. | **Scan the network** → `next` |
+| `auth_failed` | the cause | Enter the new password of {login}. | **New password** → `next` |
+| `router_unreachable` | the cause | Check that the router is on. Reading starts again by itself. | none |
+| `server_offline` | the cause | Check the server's cable or Wi-Fi. Reading starts again by itself. | none |
+| any other | the cause, if there is one | Reading starts again by itself. | none |
+| no plug | none: the status says it | It is recorded once a plug is fitted. | Fit a plug |
+
+- Causes are worded as today. The two bold buttons are main buttons; Fit a plug is an outline button.
+- One machine: it stands beside the cause on a wide window, above it on a narrow one. More than one: the cause and its
+  button come first, the machines under them, side by side where they fit.
+- Each machine (`#device-{id}` or `#machine-{id}`): its picture at 64 px, dimmed only when Offline; its name, which leads
+  to its page; its status and since when, as on the cards; "A cycle was running", or else "2 cycles today" when there were
+  any; its orders.
+- The machine's own page says the same words for its cause, with "Enter the new password of its account."
+
+**Unassigned plugs**, with "No cycles are counted for a plug until it is on a machine.": a `Row` for each plug
+(`#device-{id}`): the plug's picture; its model and its state in words (Online, Offline, No reading when the server or router
+is the cause, Switched off, Disabled); "186 W · 229.4 V · 0.81 A", or the reason with "since …"; its IP and MAC address.
+Choose machine, an outline button; Add a machine, which leads to Setup › Machines, when the shop has no machine.
+
+**Fit a plug** (`FitPlug`)
+
+- Plug: "P110M · EE:05 · 186 W", or its state in place of the power. Hint: "Not sure which one? Start the machine and see
+  which plug's power goes up."
+- Machine: "Dryer 2 · no plug", then those with one by their name alone. For one of these the hint is "The plug on
+  Washer 1 now comes off and is listed as unassigned."
+- Fit the plug, "Fitting…" while it is sent; Cancel. Saved, it closes, both rows are gone and the page says "Plug fitted
+  to Dryer 2." The button that opened it is gone too, so the focus goes to the page's name.
+- Refused because the plug is on a machine meanwhile: said beside Plug, and the list has only those still unassigned.
+
+**Changes while it is open**: a machine goes to its row or its card, and its row goes with its last machine. "Dryer 1:
+Offline" is read out once, as today.
+
 ## Limits
 
 - 360 px and wider, no sideways scrolling; everything to press at least 44 px high.
 - Text at least 4.5:1 on every tint (3:1 for the name), measured where the tint is strongest, in both highlight colours.
 - Reduced motion honoured, as in 016.
-- Nothing is loaded from outside the site. Status first load stays within 250 KB: it carries none of this.
+- Nothing is loaded from outside the site. Status first load stays within 250 KB, with Fit a plug.

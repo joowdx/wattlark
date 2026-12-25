@@ -1,4 +1,4 @@
-# Data Model: Setup Pages With One Header, and Accounts Inside Plugs
+# Data Model: Setup Pages With One Header, Accounts Inside Plugs, and a Clearer Status
 
 **Nothing stored changes**: no table, column, setting or change-history entry (FR-021). Plug accounts and plugs are
 those of 001 and 005. This page describes what is held in memory and in the browser.
@@ -65,8 +65,34 @@ A plug goes from New to Registered when the server has added it, never before.
 Held by the pop-up for as long as it is open: the account and address typed, the scan result, and the machine chosen
 for each plug not yet added. Nothing is held when it closes. A password is held only by its field.
 
+## What needs a look (Status)
+
+Machines whose status is Offline, No reading or No plug, as today. Grouped on each draw from the live statuses:
+
+| Group | Key | Order |
+|---|---|---|
+| Offline, password refused | the cause and the plug's account | first |
+| Offline, any other cause | the cause | first |
+| No reading | the cause | then |
+| No plug | the status | last |
+
+A group is gone when its last machine leaves it. Each plug that Status is sent gains `account: { id, login }`; the login
+is shown only in the row of a refused password.
+
+## Fit a plug (Status)
+
+| Choice | Holds | First chosen |
+|---|---|---|
+| Plug | the unassigned plugs, in the order of the page, disabled ones too | the one it was opened from, or the first |
+| Machine | the active machines: those without a plug, then the others, each by name | the one it was opened from, or the first |
+
+Held by the form while it is open. Power beside a plug follows the live readings. A plug that is no longer unassigned
+leaves the list, and the first one left is chosen.
+
 ## Rules
 
+- Fit a plug is offered on a machine without a plug when there is an unassigned plug, and else leads to the scan.
+- Choose machine is offered when the shop has an active machine, and else is Add a machine.
 - A machine can be chosen for a plug found when it is in use, has no plug, and is not chosen for another plug found.
 - The scan and adding by hand are offered only when the shop has an account.
 - The header says "a password is needed" when at least one account's status is `needs_password`.

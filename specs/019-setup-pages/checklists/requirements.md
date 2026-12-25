@@ -1,4 +1,4 @@
-# Specification Quality Checklist: Setup Pages With One Header, and Accounts Inside Plugs
+# Specification Quality Checklist: Setup Pages With One Header, Accounts Inside Plugs, and a Clearer Status
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-25
@@ -33,5 +33,7 @@
 
 - The owner approved the spec on 2026-12-25, told beforehand of two readings under Assumptions: the results of a
   scan stay in the pop-up, and the Shop page's title is Shop.
-- The mock-up shows the header and the pictures only; the Plugs page below its tabs is not drawn.
+- `setup-icons.html` shows the header and the pictures only; the Plugs page is drawn in `plugs.html`.
 - Checked again after every header got a second line, on what the page is for (FR-002, FR-004, AS1-2, AS1-4).
+- Checked again on 2026-12-25 after User Story 4 (Status) was added at the owner's word, from the design in
+  `status.html`: all items still pass.

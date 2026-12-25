@@ -1,4 +1,4 @@
-# Quickstart: Checking the Setup Pages
+# Quickstart: Checking the Setup Pages and Status
 
 Texts are in [contracts/web-ui.md](contracts/web-ui.md), routes and messages in
 [contracts/routes.md](contracts/routes.md).
@@ -50,6 +50,10 @@ They keep their names. Each still shows its AC, at the new place.
 | `f005_machines_accounts.rs` and its folder, `f003_boundaries.rs`, `f005_shared_props_and_errors.rs` | accounts are read on Plugs |
 | `f005_shops_status_events/status.rs`, `f009_machine_states/us2.rs`, `services_live_status.rs`, `actions_machine_statuses.rs` | the two links |
 | `browser_actions.rs`, `browser_forms.rs`, `browser_setup.rs`, `browser_common/tab.rs` | forms of Plugs are opened first; no Accounts tab |
+| `f005_machines_accounts.rs` | a fitted plug's message names the machine |
+| `f009_machine_states/us2.rs`, `services_live_status.rs`, `actions_machine_statuses.rs` | a next step is an address without a text |
+| `browser_common/status.rs`, `browser_states.rs`, `browser_a11y.rs` | a machine that needs a look is in a row; its button is the row's |
+| `status.test.tsx`, `cycles.test.tsx`, `components.test.tsx`, `picture.test.tsx` in `resources/js/__tests__/` | the same; notes on a card are text, without the profile |
 | `resources/js/__tests__/tabs.test.tsx` and tests that replace `SetupTabs` | seven tabs; `SetupHeader` |
 
 ## By hand
@@ -68,12 +72,18 @@ Look at 360, 768 and 1280 px wide.
    and scan again: the address typed is still there.
 7. **The links**: with a refused password, press the warning: it leads to the account's row. On Status, with a machine
    Offline because its plug's address changed, press its next step: the scan form is open. Load the page again: it is not.
-8. **Keyboard**: do step 4 without a mouse.
-9. **On a real phone**: open Scan the network and tap IP address. With the phone's keyboard open, the field and the button
+8. **What needs a look (US4)**: pull a plug from its socket. Its machine goes to a row that says so, with Scan the network.
+   Put it back: the machine returns to Ready by itself.
+9. **Fit a plug (US4)**: take a plug off a machine on Setup › Machines. On Status, press Fit a plug, start another plug's
+   load and see its power change in the list; fit it. Then do the same from Choose machine.
+10. **Notes (US4)**: with a washer running through a pulled plug, read "Metering gap during the cycle" on its card at
+    360 px: whole, beside the picture. Nothing on Status speaks of a profile; the machine's own page still does.
+11. **Keyboard**: do steps 4 and 9 without a mouse.
+12. **On a real phone**: open Scan the network and tap IP address. With the phone's keyboard open, the field and the button
    can both be reached.
 
-Steps 4 to 6 need a real plug on the network, or the test server's made-up ones (`cargo test f019` uses those).
+Steps 4 to 6 and 8 to 10 need a real plug on the network, or the test server's made-up ones (`cargo test f019` uses those).
 
 ## The owner's check
 
-- SC-007: accepts the finished pages beside the two mock-ups as the same design.
+- SC-007: accepts the finished pages beside the three mock-ups as the same design.

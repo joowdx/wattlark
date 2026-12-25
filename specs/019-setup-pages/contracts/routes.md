@@ -15,6 +15,8 @@ Who may use each route stays as it is: the owner, and changes stop while the cha
 | `POST /shops/{shop}/accounts` | redirects to Plugs; same message |
 | `PUT /accounts/{account}/password` | no change: back to the page it came from |
 | `POST /plugs/{plug}/enable`, `/disable` | no change |
+| `PUT /machines/{machine}/plug` | back to the page it came from, Status or Setup › Machines; was always Machines |
+| `GET /shops/{shop}/status` | props below |
 
 Fields and rules of every form are as today.
 
@@ -27,6 +29,16 @@ Fields and rules of every form are as today.
 | `drivers` | unchanged |
 | `vendors` | new here, as Accounts had it |
 | `old` | goes |
+
+## `GET /shops/{shop}/status` → page `Status`
+
+| Prop | Change |
+|---|---|
+| `machines[].device`, `unassigned[]` | gain `account: { id, login }` |
+| `machines[].status.next` | `{ href }`: its `text` goes, here, in the live stream and wherever a status is sent |
+| the rest | unchanged; the flag `profile_not_validated` is still sent, and Status does not show it |
+
+`next` is there for the same causes as before. The attendant app does not read it.
 
 ## Flash `scan`
 
@@ -59,6 +71,9 @@ It never carries a password, a token or an account's name.
 | not an IPv4 address, not a MAC address | today's text | beside the field | same |
 | MAC address taken, by hand | today's text | beside the field | same |
 | MAC address taken, a plug found | today's text | at that plug | same |
+| plug fitted, from Status or Setup › Machines | "Plug fitted to Dryer 2." | above the page | was "Plug assigned." |
+| plug taken off | "Plug taken off." | above the page | same |
+| the plug to fit is on another machine | today's text, which names the machine | beside Plug | same |
 | any other refusal on a field the form does not show | the server's text | in the form | was not always seen |
 
 A message above the page is behind the pop-up while it is open. So the pop-up says the same in its own first line
@@ -71,3 +86,5 @@ A message above the page is behind the pop-up while it is open. So the pop-up sa
 | Banner about a refused password | `/shops/{shop}/accounts#account-{id}` | `/shops/{shop}/plugs#account-{id}` |
 | Offline machine, password refused | the same | the same |
 | Offline machine, scan for its address | `/shops/{shop}/plugs#scan` | unchanged; now opens the form |
+| Status, machine without a plug | `/shops/{shop}/machines` | Fit a plug over Status; `/shops/{shop}/plugs#scan` when no plug is unassigned |
+| Status, unassigned plug | nothing | Fit a plug over Status; `/shops/{shop}/machines` when the shop has no machine |
