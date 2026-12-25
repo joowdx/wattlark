@@ -113,3 +113,15 @@ Never in the shop's own app or on live data.
   says `Full ×2` and adds them up.
 - Unlike the mock-up: `Prices changed — check the sale` stands above Confirm in red, not under the total in amber,
   and the top of Sell is blue, not teal. Both are as they were before this feature.
+
+2026-12-25, the shop (T073), with the owner's yes:
+
+- A copy of the shop's data was rebuilt first: 2.7 seconds. The accounts, machines, plugs, items, prices, payment
+  method, its code and the enrolled tablet were the same before and after; the stock was Ariel 49, Detergent 22 and
+  Downy 48.
+- The tablet connected with nothing waiting. The server was away from 18:47:17 to 18:47:20, and the comparison of the
+  shop's own data gave the same result. Left out: 9 sales, 7 orders (6 in the queue) and the open shift; they are in
+  `data/before-rebuild-20261225-184719/`.
+- App version 7 went over version 6. The tablet stayed enrolled and signed in, and asks for a new shift.
+- The server is this version with the six pretend plugs of the branch `dummy-plugs`, as before. The program and app
+  from before are in `target/live/before-018/`.

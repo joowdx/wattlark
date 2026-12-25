@@ -437,7 +437,7 @@ its order and the stock of the picked product are as if it had been online.
   the whole change by a fresh reader against constitution II, III and VII and the contracts, and fix what it finds
 - [X] T072 Do M2, M3 and steps 1 to 12 of `specs/018-packages/quickstart.md` by hand on a check server with a
   tablet, compare every screen with the mock-ups, and write the results into that file. Needs T071
-- [ ] T073 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
+- [X] T073 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 7 over
   the old one. If 017 is not in the shop yet, both go at once. Write what was compared into
   `specs/018-packages/quickstart.md`. Needs T069, T072
