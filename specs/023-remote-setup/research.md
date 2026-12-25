@@ -49,7 +49,8 @@ password fields by itself. The browser keeps the typed code in the form, so the 
 ## R5. Order of the checks
 
 **Decision**: `503 audit_broken` → `400` field rules → `409 already_set_up` → `429 rate_limited` → `403 bad_setup_code` → hash the
-password → `409 already_set_up` again, inside the transaction. The action `setup::complete` holds everything after the field rules, for
+password → `409 already_set_up` again, inside the transaction. On the page `setup_pending` (R7) runs before the field rules, so there the first
+`409` comes before the `400`. The action `setup::complete` holds everything after the field rules, for
 the page and the API.
 
 **Rationale**: field rules before the code cost nothing in safety, since they say nothing about it, and AS1-3 needs them. The owner check
@@ -88,7 +89,7 @@ codes need an owner, and the TLS port opens only with an owner. `/up` and `/api/
 Tracking). `loopback_only` guards only the two setup routes, so it is deleted.
 
 An address typed as a name is refused by `shop_hosts` unless it is the host of `APP_URL`; README therefore tells the person to use
-the IP address.
+the IP address, and so do the printed text and the spec.
 
 ## R9. Documents to correct
 
@@ -99,6 +100,7 @@ the IP address.
 | `specs/001-metering-core/spec.md` FR-028; `contracts/http-api.md` setup row; `quickstart.md` section 1 | any machine, with the code |
 | `specs/005-owner-admin-ui/spec.md` US1 text, AS1-1, AS1-2, FR-002, FR-020; `contracts/ui-routes.md`; `quickstart.md` | the same form everywhere |
 | `specs/007-laravel-rust/spec.md` FR-006; `contracts/compat.md` §5 and §6; `contracts/ui-pages.md`; `contracts/cli.md`; `test-map.md` | the new order, field and output |
+| `PRODUCT.md`, "First run" | from any machine, with the code |
 | `README.md` "Docker" and "Using the screens"; `compose.yaml`; `.env.example`; comments in `build/systemd` and `build/launchd` | how to read the code |
 
 005 AS1-2 keeps its number with a new meaning ("another machine gets the same form"), so its test is rewritten and `tests/parity.rs`
@@ -108,6 +110,7 @@ stays complete.
 
 **Decision**: `f010_tls::the_app_sees_the_phone_not_the_front` uses `not_local` to prove that the app sees the tablet's own address. It
 will use the throttle: five wrong codes through the front from the LAN address, then `429` there and `403` from loopback.
+The test sends username `x` and password `y` today; it must send fields that pass the rules, or the code is never looked at.
 
 `tests/f001_api_common` swaps in a `SetupCode` that the tests know. `create_owner` stays public for the many tests that only need an
 owner; the handlers call `complete`.

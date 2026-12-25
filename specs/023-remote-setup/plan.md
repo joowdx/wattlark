@@ -32,7 +32,7 @@ vitest for the page.
 control on the page is a shadcn component.
 
 **Scale/Scope**: 15 acceptance scenarios; 1 new field on 2 existing routes; 1 service, 1 support module; 1 middleware removed; about
-12 existing test files and 14 documents corrected.
+8 existing test files and 15 documents corrected.
 
 ## Constitution Check
 
@@ -99,21 +99,21 @@ src/
 resources/js/pages/Setup.tsx        # + the field, - the explanation
 
 tests/
-├── f023_setup_from_another_machine.rs   # US1, US3, SC-002, SC-003
-├── f023_setup_code.rs                   # US2 over HTTP, SC-004
+├── f023_setup_from_another_machine.rs   # US1, US3, SC-002, SC-003, SC-004
+├── f023_setup_code.rs                   # US2 over HTTP: AS2-2, AS2-3
 ├── f023_setup_code_output.rs            # US2 with the real program: AS2-1, AS2-4, AS2-5, AS2-6
-├── browser_setup.rs                     # AS1-1 and AS1-2 in a browser
-└── (changed) f001_api_{common,auth,guards}, f005_{setup_and_session,server_validation,system,shared_props_and_errors},
-    f010_tls, browser_{setup,look,a11y}, actions_setup, parity
+├── browser_setup.rs                     # AS1-3 in a browser; its setups fill in the code
+└── (changed) f001_api_{common,auth,guards}, f005_{setup_and_session,server_validation},
+    f010_tls, browser_setup, parity; resources/js/__tests__/{setup (new),shop-icon}.test.tsx
 ```
 
 **Structure Decision**: the existing application. Setup keeps its handlers, page and routes; only the code is new.
 
-The documents of FR-009, README, `compose.yaml` and `.env.example` are corrected in the same change; the list is in
+The documents of FR-009, `compose.yaml` and `.env.example` are corrected in the same change; the list is in
 [research R9](research.md).
 
 ## Complexity Tracking
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |---|---|---|
-| Before an owner exists, `/up` and `/api/health` answer other machines, although the constitution allows nothing but setup | They say that the server runs, how much space is left and whether the history verified: no shop data, nothing to change (AS3-4). They help to check a server without a display. | Closing them needs one more middleware for `/api/health` and cannot be done for `/up`, which the framework answers before any middleware. |
+| Before an owner exists, `/up` and `/api/health` answer other machines (the exception in FR-005), although the constitution allows nothing but setup | They say that the server runs, how much space is left and whether the history verified: no shop data, nothing to change (AS3-4). They help to check a server without a display. | Closing them needs one more middleware for `/api/health` and cannot be done for `/up`, which the framework answers before any middleware. |

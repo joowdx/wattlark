@@ -14,15 +14,15 @@ All pass. `f023_setup_code_output` starts the real program in a folder of its ow
 
 ## By hand, on one computer
 
-1. Start with an empty data folder, on free ports:
+1. Start with an empty data folder, on free ports (never 8720, 8721 or 8730):
 
    ```bash
-   D=$(mktemp -d) && export DATABASE_URL="sqlite://$D/w.db?mode=rwc" WATTLARK_DATA="$D" WATTLARK_KEY="$D/master.key" WATTLARK_LOCK="$D/w.lock" WATTLARK_TLS_PORT=8731 && cargo run -- migrate --force && cargo run -- serve --port 8730
+   D=$(mktemp -d) && export DATABASE_URL="sqlite://$D/w.db?mode=rwc" WATTLARK_DATA="$D" WATTLARK_KEY="$D/master.key" WATTLARK_LOCK="$D/w.lock" WATTLARK_TLS_PORT=8751 && cargo run -- migrate --force && cargo run -- serve --port 8750
    ```
 
    The output shows `SETUP CODE:` and what it is for (AS2-1).
 2. Stop it and start it again: another code (AS2-4).
-3. On a phone on the same network, open `http://<this computer's IP address>:8730/`. The setup form is there, code field first (AS1-1).
+3. On a phone on the same network, open `http://<this computer's IP address>:8750/`. The setup form is there, code field first (AS1-1).
 4. Send it with the old code: "This code is wrong…" (AS2-2). Send it with different passwords and the new code: the passwords are
    corrected, the code is still filled in (AS1-3).
 5. Send it with the new code in small letters: signed in (AS1-2).
@@ -41,7 +41,8 @@ Then make the owner account from a laptop. It takes under 2 minutes, counted fro
 ## Documents (SC-005)
 
 ```bash
-git grep -n -i "not_local\|loopback_only\|on the server machine\|only the server machine\|answers only loopback" -- . ':!specs/*/tasks.md' ':!specs/*/research.md' ':!specs/006*' ':!specs/023*'
+git grep -n -i "not_local\|loopback\|server machine\|localhost.only\|localhost:8720/api/setup\|only from the machine\|listens only on" -- . ':!specs/*/tasks.md' ':!specs/*/research.md' ':!specs/*/plan.md' ':!specs/*/mockups' ':!specs/006*' ':!specs/023*'
 ```
 
-What it still finds describes something other than setup, or records a finished feature (a `plan.md`).
+Read each line it still finds: none may limit setup, or the server before an owner exists, to its own machine. The rest is about other things
+(the TLS front, tests on loopback, the machine the server runs on).

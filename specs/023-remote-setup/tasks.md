@@ -25,8 +25,8 @@
 
 - [ ] T001 Make the worktree `.claude/worktrees/023-remote-setup` with branch `023-remote-setup` from `master`, with its own build folder for
   test runs (`CARGO_BUILD_BUILD_DIR=$PWD/target/own-build`), and write down what is red before this feature
-- [ ] T002 [P] Add `("023", "023")` to `SPECS` in `src/support/parity.rs`, SC-001 and SC-005 to its `OWNER_GATES` (quickstart, "The owner's
-  check" and "Documents"), and the 023 check in `tests/parity.rs`
+- [ ] T002 Add `("023", "023")` to `SPECS` in `src/support/parity.rs`, SC-001 and SC-005 to its `OWNER_GATES` (quickstart, "The owner's
+  check" and "Documents"), and the 023 check in `tests/parity.rs`. Needs T001
 
 **Checkpoint**: all green except the parity check.
 
@@ -56,11 +56,12 @@
 - [ ] T006 [P] [US2] `tests/f023_setup_code.rs`, over HTTP for the page and the API, from loopback addresses: `f023_as2_2_…` no code and a wrong code
   make no account and answer `bad_setup_code` under `setup_code`, with the contract's text; small letters, spaces, a dash and O for 0
   are accepted. `f023_as2_3_…` after 5 wrong codes the right one is refused with `rate_limited`, page and API count together, another address is not affected, and
-  a minute later (`app.travel`) it works. `f023_as2_5_…` a server that made no code accepts none. Also the order of the contract's
-  table up to 5, and that neither the code nor what was typed is in an answer, the `sessions` table or the history entry (FR-004)
+  a minute later (`app.travel`) it works. `a_server_that_made_no_code_accepts_none`. Also the order of the contract's
+  table up to 5, with the page's one difference, and that neither the code nor what was typed is in an answer, the `sessions` table or the history entry (FR-004)
 - [ ] T007 [P] [US2] `tests/f023_setup_code_output.rs` runs the real program (`CARGO_BIN_EXE_wattlark`) in a folder of its own, on a free
   port, with `WATTLARK_TLS_PORT=0`, and stops it afterwards also when a test fails. `f023_as2_1_…` the output has the code and says it belongs on the setup page, also
-  with `LOG_LEVEL=off`. `f023_as2_4_…` a second start prints another code; the old one is refused, the new one makes the account.
+  with `LOG_LEVEL=off`. The output goes to a file, as with launchd: `f023_as2_5_…` read again later,
+  it still has the code that works, and after a restart the last code in it is the new one. `f023_as2_4_…` a second start prints another code; the old one is refused, the new one makes the account.
   `f023_as2_6_…` the next start, with an owner, prints none; nor does `migrate`
 - [ ] T008 [P] [US2] `resources/js/__tests__/setup.test.tsx`: `f023 AS2-2` the refusal stands under the Setup code field, and the hint
   says where the code is found
@@ -93,7 +94,8 @@
 - [ ] T014 [P] [US1] `tests/f023_setup_from_another_machine.rs`, from a LAN address: `f023_as1_1_…` an owner page leads to `Setup`. `f023_as1_2_…` the right
   code makes the owner and signs in, by page and API. `f023_as1_3_…` different passwords and a broken rule say what to correct, make no
   account, do not count as wrong codes, and the same code works afterwards. `f023_as1_4_…` loopback gives the same answers.
-  `f023_sc004_…` no request without the right code makes an account, from either address
+  `f023_sc004_…` no request without the right code makes an account, from either address. With a broken change history setup is refused from
+  the LAN address too, with the right code (Edge Cases)
 - [ ] T015 [P] [US1] `resources/js/__tests__/setup.test.tsx`: `f023 AS1-1` the four fields in the contract's order, and `f023 AS1-5` no words about the
   server machine; `resources/js/__tests__/shop-icon.test.tsx` renders `Setup` without a prop
 - [ ] T016 [P] [US1] `tests/browser_setup.rs`: `f023_as1_3_…` in the browser, after different passwords the code is still in its field
@@ -101,7 +103,7 @@
 - [ ] T017 [P] [US1] Change the tests that expect the old rule: `f005_as1_1_the_server_machine_gets_the_setup_form` loses the prop;
   `f005_as1_2_…` becomes "another machine gets the same form"; `setup_only_from_loopback` in `tests/f001_api_auth.rs` and
   `setup_is_refused_from_another_machine` in `tests/f001_api_guards.rs` expect the code instead of the address; `tests/f010_tls.rs` proves the tablet's
-  address by the throttle (research R10)
+  address by the throttle, with fields that pass the rules (research R10)
 
 ### Implementation
 
@@ -124,8 +126,8 @@
   `f023_sc003_…` a request with the right, a wrong and no code is refused with `already_set_up`, and the account and history stay as they were.
   `f023_as3_3_…` a form sent too late ends on the sign-in page with "The owner is already set up. Sign in instead."
   `f023_sc002_…` 20 requests at once from different addresses with the right code: one `201`, 19 `409 already_set_up`, one user, one history entry
-- [ ] T021 [P] [US3] The same file: `f023_as3_4_…` every registered route except setup, asked from a LAN address without an owner, leads to setup, asks for
-  a sign-in or refuses; only `/up` and `/api/health` answer, without shop data. A route added later must be covered by itself
+- [ ] T021 [US3] The same file, `tests/f023_setup_from_another_machine.rs`: `f023_as3_4_…` every registered route except setup, asked from a LAN address without an owner, leads to setup, asks for
+  a sign-in or refuses; only `/up` and `/api/health` answer, without shop data (FR-005). A route added later must be covered by itself
 
 ### Implementation
 
@@ -140,7 +142,7 @@
 - [ ] T024 [P] `specs/005-owner-admin-ui`: `spec.md` US1, AS1-1, AS1-2, FR-002 and FR-020, `contracts/ui-routes.md`, `quickstart.md`
 - [ ] T025 [P] `specs/007-laravel-rust`: `spec.md` FR-006, `contracts/compat.md` §5 and §6, `contracts/ui-pages.md`, `contracts/cli.md`, and the
   setup rows of `test-map.md` with the new test names
-- [ ] T026 [P] `README.md`, "Docker" and "Using the screens": start over SSH, read the code (`docker compose logs wattlark`,
+- [ ] T026 [P] `PRODUCT.md`, "First run". `README.md`, "Docker" and "Using the screens": start over SSH, read the code (`docker compose logs wattlark`,
   `journalctl -u wattlark`, or launchd's log file), open the server's IP address on another machine. The comments in `compose.yaml`, `.env.example`,
   `build/systemd/wattlark.service` and `build/launchd/com.wattlark.serve.plist`
 - [ ] T027 Run the search of `specs/023-remote-setup/quickstart.md`, "Documents", and correct what it still finds about setup (SC-005). Needs T018,
@@ -162,10 +164,10 @@ Phase 1 → Phase 2 → US2 (T006–T013) → US1 (T014–T019) → US3 (T020–
 
 ## Parallel Work
 
-- Phase 1 and 2: T002 beside T001; T003 beside T005.
+- Phase 2: T003 beside T005.
 - US2: T006, T007 and T008 together; then the server (T009 to T011) beside the page (T012).
 - US1: T014 to T017 together, each in its own files.
-- US3: T020 and T021 are in one file but apart; one person writes both.
+- US3: nothing; T020 and T021 are in one file.
 - Documents: T023 to T026 together, beside US1 and US3.
 
 ## Implementation Strategy

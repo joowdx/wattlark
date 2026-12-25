@@ -10,12 +10,13 @@ Replaces the setup rows of 001 `http-api.md`, 005 `ui-routes.md` and 007 `compat
 
   SETUP CODE: 7K3M-Q2XD
 
-  This server has no owner yet. Open its address in a browser on any machine of the shop's network
-  and enter this code on the setup page. Each start makes a new code; only the newest one works.
+  This server has no owner yet. Open http://<its IP address>:8720/ in a browser on any machine of
+  the shop's network and enter this code on the setup page. Each start makes a new code; only the newest one works.
 
 ```
 
-With an owner, or for any other command, nothing is written.
+The port is the one the server listens on. `<its IP address>` is printed as it stands here: a machine can have several, and the server
+does not guess. With an owner, or for any other command, nothing is written.
 
 ## Page
 
@@ -48,4 +49,7 @@ in its output when it starts. Read it over SSH." The code stays in the form afte
 | 5 | 403 | `bad_setup_code`, field `setup_code` | the code is missing or wrong |
 | 6 | 409 | `already_set_up` | another request made the owner in the meantime |
 
-`403 not_local` no longer exists. The page follows the same order.
+`403 not_local` no longer exists.
+
+The page has the same order with one difference: `already_set_up` (3) comes before the field rules (2), because the route itself is closed
+once an owner exists.

@@ -129,11 +129,12 @@ from the server machine.
   - is never part of a page, of an answer to a request, or of the change history;
   - stops working when the owner account is made or the server stops;
   - is short enough to be copied by hand, and has no characters that are easily confused.
-- **FR-005**: While no owner exists, the server MUST give other machines nothing but setup and what its page needs to be shown.
+- **FR-005**: While no owner exists, the server MUST give other machines nothing but setup and what its page needs to be shown. The
+  one exception is the check that the server runs: it MAY also tell how much space is left and whether the change history verified.
 - **FR-006**: The rules of FR-001 to FR-005 and FR-010 MUST hold for every way of doing setup, not only for the page.
 - **FR-007**: The message that setup must be done on the server machine MUST be removed everywhere it is shown.
 - **FR-008**: The installation instructions MUST describe setup on a server without a display: start it over SSH, read
-  the setup code in its output (also when it runs in Docker), then open its network address in a browser on another machine.
+  the setup code in its output (also when it runs in Docker), then open its IP address in a browser on another machine.
 - **FR-009**: Every document in force that limits setup or the server to its own machine until an owner exists MUST be changed
   to agree with this specification:
 
@@ -144,6 +145,7 @@ from the server machine.
   | 005 AS1-1, AS1-2, FR-002, FR-020, and its routes and quickstart | Setup in a browser on the server machine; others see an explanation |
   | 007 FR-006, and its contracts for compatibility, pages and commands | Localhost only until an owner exists |
   | README, "Docker" and "Using the screens" | Setup answers only the server machine |
+  | PRODUCT.md, the first run | Setup only from the server machine |
 
   006 was superseded by 007 and stays as it is.
 
@@ -168,7 +170,8 @@ from the server machine.
 
 ## Assumptions
 
-- The owner knows the server's network address, because it is the one they use for SSH.
+- The owner knows the server's IP address or can read it over SSH. The browser needs the IP address: a name that works for SSH,
+  such as `minipc.local`, is refused unless it is the configured one, as on every page.
 - Whoever can read the server's output over SSH is trusted to be the installer.
 - The server is on the shop's own network and is not reachable from the internet.
 - The password travels over the network the same way as it does at every later sign-in on the web. Making the web pages use an
