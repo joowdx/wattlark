@@ -14,8 +14,9 @@ import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
+import { counted } from '@/lib/labels';
 import { attendantPasswords, attendants as routes } from '@/lib/routes';
-import { counted, setupLayout } from '@/lib/setup';
+import { setupLayout } from '@/lib/setup';
 import type { Attendant, SharedProps } from '@/types';
 
 const ADD = 'Add attendant';

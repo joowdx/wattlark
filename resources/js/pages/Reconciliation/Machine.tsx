@@ -2,10 +2,9 @@ import { Link, usePage } from '@inertiajs/react';
 import CountedTogether from '@/components/CountedTogether';
 import Empty from '@/components/Empty';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import { NotPaidYet, notesOf } from '@/components/ReconciliationRows';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import StretchList from '@/components/StretchList';
@@ -232,14 +231,13 @@ export default function ReconciliationMachine({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="machines"
                 title={machine.name}
                 picture={<Picture kind={machine.kind} />}
-            >
-                {describe(period)}
-            </PageHeader>
-            <SalesTabs current="machines" />
+                now={describe(period)}
+                about="Cycles sold and counted on this machine."
+            />
             <Link
                 href={back(period, shop_id)}
                 className="inline-flex min-h-11 items-center self-start underline underline-offset-4"

@@ -14,8 +14,9 @@ import ScanPlugs from '@/components/ScanPlugs';
 import SectionHeading from '@/components/SectionHeading';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
+import { counted } from '@/lib/labels';
 import { plugEnablements } from '@/lib/routes';
-import { counted, SCAN, setupLayout } from '@/lib/setup';
+import { SCAN, setupLayout } from '@/lib/setup';
 import type { Account, Machine, PlugRow, SharedProps } from '@/types';
 
 /** The shop's plugs and the accounts they answer to (005 AS1-6 to AS1-9, 019 US2 and US3). */

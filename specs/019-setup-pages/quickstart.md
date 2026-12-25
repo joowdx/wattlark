@@ -104,3 +104,5 @@ Steps 4 to 6 and 8 to 10 need a real plug on the network, or the test server's m
 ## The owner's check
 
 - SC-007: accepts the finished pages beside the three mock-ups as the same design.
+
+**Result (2026-12-25)**: the owner looked at the finished pages in a test shop and approved them.

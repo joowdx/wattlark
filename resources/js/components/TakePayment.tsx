@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useSubmitKey } from '@/hooks/useSubmitKey';
 import { orderText } from '@/lib/queue';
 import { laterPayments } from '@/lib/routes';
-import { intoShift } from '@/lib/till';
+import { intoShift, otherShifts } from '@/lib/till';
 import type { OrderRow, Till } from '@/types';
 
 type Paid = Pick<OrderRow, 'id' | 'number' | 'name' | 'owed'>;
@@ -59,7 +59,7 @@ export default function TakePayment({
                             {owed?.text}
                         </p>
                         <p className="mt-1 text-muted-foreground">
-                            {intoShift(open_shift)}
+                            {intoShift(open_shift)} {otherShifts(open_shift)}
                         </p>
                     </div>
                     {/* The overlay asks before a choice is thrown away. */}

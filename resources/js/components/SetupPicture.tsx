@@ -1,23 +1,11 @@
-import { Drawing } from '@/components/ItemPicture';
-import type { Piece, Shades } from '@/components/ItemPicture';
-import { ground } from '@/components/Picture';
+import StillPicture from '@/components/StillPicture';
+import type { PagePicture } from '@/components/StillPicture';
 import type { SetupPage } from '@/lib/setup';
 import pictures from '@/lib/setup-pictures.json';
 
-const PICTURES = pictures as Record<SetupPage, Shades & { pieces: Piece[] }>;
+const PICTURES = pictures as Record<SetupPage, PagePicture>;
 
-/** What stands for a page of Setup; its name is beside it, so a screen reader is not told. */
+/** What stands for a page of Setup. */
 export default function SetupPicture({ page }: { page: SetupPage }) {
-    const { pieces, ...shades } = PICTURES[page];
-
-    return (
-        <div
-            aria-hidden="true"
-            data-setup-picture={page}
-            style={ground(shades)}
-            className="relative aspect-square w-full overflow-hidden rounded-md"
-        >
-            <Drawing shades={shades} pieces={pieces} />
-        </div>
-    );
+    return <StillPicture of={PICTURES[page]} data-setup-picture={page} />;
 }

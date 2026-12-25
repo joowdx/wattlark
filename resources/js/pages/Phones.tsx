@@ -14,9 +14,10 @@ import {
     CollapsibleContent,
     CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import { counted } from '@/lib/labels';
 import { fingerprintGroups } from '@/lib/fingerprint';
 import { phones as routes } from '@/lib/routes';
-import { counted, setupLayout } from '@/lib/setup';
+import { setupLayout } from '@/lib/setup';
 import type { MissingRecords, PhoneRow, SharedProps } from '@/types';
 
 const ADD = 'Enrol a device';

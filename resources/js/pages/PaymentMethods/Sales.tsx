@@ -4,9 +4,9 @@ import type { Column } from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
-import PageHeader from '@/components/PageHeader';
 import SaleMarks from '@/components/SaleMarks';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
+import SetupPicture from '@/components/SetupPicture';
 import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { withDevice } from '@/lib/labels';
@@ -40,10 +40,13 @@ export default function MethodSales({
 
     return (
         <>
-            <PageHeader label="Sales" title={`${method.name} sales`}>
-                {withinText(filters, attendant)} Voided sales are left out.
-            </PageHeader>
-            <SalesTabs current="shifts" />
+            <SalesHeader
+                current="shifts"
+                title={`${method.name} sales`}
+                picture={<SetupPicture page="payment-methods" />}
+                now={withinText(filters, attendant)}
+                about={daysText(filters)}
+            />
             {at_closing && at_closing.minor !== total.minor && (
                 <p>
                     The total was {at_closing.text} at closing. Sales arrived or
@@ -65,30 +68,28 @@ MethodSales.layout = {
     tint: '#4B2A86',
 };
 
-function withinText(filters: MethodSalesFilters, attendant: string | null) {
-    const { shift, day, from, to } = filters;
-
-    if (shift) {
-        return `In ${attendant}'s shift.`;
-    }
-
+function withinText(
+    { shift, day }: MethodSalesFilters,
+    attendant: string | null,
+): string {
     if (day) {
-        return `With no shift, ${day}.`;
+        return 'With no shift';
     }
 
-    const shifts = attendant
-        ? `In ${attendant}'s shifts`
-        : 'In all shifts and without one';
+    if (!attendant) {
+        return 'In all shifts and without one';
+    }
 
-    return `${[shifts, daysText(from, to)].filter(Boolean).join(', ')}.`;
+    return `In ${attendant}'s ${shift ? 'shift' : 'shifts'}`;
 }
 
-function daysText(from: string | null, to: string | null): string | null {
-    if (from && to) {
-        return `${from} to ${to}`;
-    }
+/** The days on a line of their own: nothing else on the page says them. */
+function daysText({ day, from, to }: MethodSalesFilters): string {
+    const between = from && to && `${from} to ${to}`;
+    const days =
+        day ?? (between || (from && `From ${from}`) || (to && `Until ${to}`));
 
-    return from ? `from ${from}` : to && `until ${to}`;
+    return days ? `${days}, without voids.` : 'Voided sales are left out.';
 }
 
 function SalesTable({

@@ -11,9 +11,9 @@ import Row from '@/components/Row';
 import SetupHeader from '@/components/SetupHeader';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { accountText, paidBy } from '@/lib/labels';
+import { accountText, counted, paidBy } from '@/lib/labels';
 import { paymentMethods as routes } from '@/lib/routes';
-import { counted, setupLayout } from '@/lib/setup';
+import { setupLayout } from '@/lib/setup';
 import { dayText, zone } from '@/lib/time';
 import type { MethodCode, PaymentMethodRow, SharedProps } from '@/types';
 

@@ -9,21 +9,20 @@ import Field from '@/components/Field';
 import Filters from '@/components/Filters';
 import Initial from '@/components/Initial';
 import { MethodFigure, ofMethod, tookText } from '@/components/MethodTotals';
-import Mosaic from '@/components/Mosaic';
+import Mosaic, { ONE_OF_EACH } from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import ShiftNotes from '@/components/ShiftNotes';
 import { ShiftLateTimes } from '@/components/ShiftSummary';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { counted } from '@/lib/labels';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
 import type {
-    ItemKind,
     MethodSalesFilters,
     MethodTotal,
     Money,
@@ -80,15 +79,13 @@ export default function ShiftsIndex({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="shifts"
                 title="Shifts"
-                picture={<Mosaic of={COVER} />}
-            >
-                {shifts.length === 1 ? '1 shift' : `${shifts.length} shifts`} ·
-                newest first
-            </PageHeader>
-            <SalesTabs current="shifts" />
+                picture={<Mosaic of={ONE_OF_EACH} />}
+                now={`${counted(shifts.length, 'shift')} · newest first`}
+                about="What each attendant took, shift by shift."
+            />
             <FilterForm
                 key={JSON.stringify(filters)}
                 shopId={shop.id}
@@ -114,14 +111,6 @@ export default function ShiftsIndex({
 }
 
 ShiftsIndex.layout = { title: 'Shifts', section: 'sales', tint: '#4B2A86' };
-
-/** What a shift is made of: washes, dries, services and products. */
-const COVER: { kind: ItemKind }[] = [
-    { kind: 'washer' },
-    { kind: 'dryer' },
-    { kind: 'product' },
-    { kind: 'service' },
-];
 
 function FilterForm({
     shopId,

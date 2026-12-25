@@ -2,6 +2,14 @@ import Picture from '@/components/Picture';
 import type { PictureProps } from '@/components/Picture';
 import { cn } from '@/lib/utils';
 
+/** What a shop sells: washes, dries, products and services. */
+export const ONE_OF_EACH: Pick<PictureProps, 'kind'>[] = [
+    { kind: 'washer' },
+    { kind: 'dryer' },
+    { kind: 'product' },
+    { kind: 'service' },
+];
+
 /** Which picture goes in each square; two or three fill the four by coming round again. */
 const SQUARES = [[], [0], [0, 1, 1, 0], [0, 1, 2, 0], [0, 1, 2, 3]];
 

@@ -371,6 +371,12 @@ the page.
   status, and wider than 820 px so MUST everything below them: running, offline with its cause and advice,
   with no plug, with orders in it or not.
 
+**The tabs of Sales**
+
+- **FR-033**: Every page of Sales, also one opened from a tab's page, MUST have a picture and two lines under its
+  name, what it has now and what it is for, each on one line. The tabs MUST stand at the same place on all of
+  them, in a shop that sold nothing too. A name that people gave may be cut off with "…".
+
 **Quality**
 
 - **FR-020**: Every Setup page, and Status, MUST work from 360 px wide up with no sideways scrolling, by

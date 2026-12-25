@@ -2,9 +2,9 @@
 
 use app::models::{PaymentMethodVersion, Phone, Shop, User};
 use laravel::str::Uuid;
-use serde_json::{Value, json};
+use serde_json::json;
 
-use super::{Api, Fixture, Tab, price_list, records, seed};
+use super::{Api, Fixture, price_list, records, seed};
 
 /// Each page's name on its tab, in their order, and its address.
 pub fn setup_pages(shop: Uuid) -> [(&'static str, String); 7] {
@@ -61,15 +61,4 @@ pub async fn rename_shop(t: &Api, shop: Uuid, name: &str) {
     t.patch(&format!("/api/shops/{shop}"), json!({ "name": name }))
         .await
         .assert_ok();
-}
-
-/// Where each tab of Setup stands on the open page: its name, then left, top, width and height.
-pub async fn where_the_tabs_stand(tab: &Tab) -> Value {
-    tab.js(
-        "[...document.querySelectorAll('nav[aria-label=Setup] a')].map(a => {
-            const { x, y, width, height } = a.getBoundingClientRect();
-            return [a.textContent, x, y + a.closest('main').scrollTop, width, height];
-        })",
-    )
-    .await
 }

@@ -3,11 +3,10 @@ import CountedTogether from '@/components/CountedTogether';
 import Empty from '@/components/Empty';
 import Mosaic from '@/components/Mosaic';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import ReconciliationFilter from '@/components/ReconciliationFilter';
 import type { ReconciliationFilters } from '@/components/ReconciliationFilter';
 import ReconciliationRows from '@/components/ReconciliationRows';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import SoldLoads from '@/components/SoldLoads';
@@ -28,6 +27,42 @@ function title(period: ReconciliationPeriod): string {
     return period.kind === 'shift' ? `${period.attendant}'s shift` : 'Machines';
 }
 
+/** What the header says under the title. */
+function lines(
+    period: ReconciliationPeriod,
+    totals: ReconciliationTotals,
+    tz: string,
+) {
+    if (period.kind !== 'shift') {
+        return {
+            now: `${totals.sold} sold · ${countedText(totals)} counted`,
+            about: 'Cycles sold and counted, by machine.',
+        };
+    }
+
+    const { opened_ms, closed_ms } = period;
+
+    return {
+        now: (
+            <>
+                Opened <DayTime ms={opened_ms} tz={tz} />
+            </>
+        ),
+        about:
+            closed_ms === null ? (
+                'Still open'
+            ) : (
+                <>
+                    Closed <DayTime ms={closed_ms} tz={tz} />
+                </>
+            ),
+    };
+}
+
+function countedText({ at_least, counted }: ReconciliationTotals): string {
+    return at_least ? `at least ${counted}` : `${counted}`;
+}
+
 function Totals({ totals }: { totals: ReconciliationTotals }) {
     const mismatched =
         totals.by_verdict.more_counted + totals.by_verdict.more_sold;
@@ -35,14 +70,7 @@ function Totals({ totals }: { totals: ReconciliationTotals }) {
     return (
         <dl className="grid grid-cols-3 gap-3 phone:grid-cols-2">
             <StatTile label="Sold" value={totals.sold} />
-            <StatTile
-                label="Counted"
-                value={
-                    totals.at_least
-                        ? `at least ${totals.counted}`
-                        : totals.counted
-                }
-            />
+            <StatTile label="Counted" value={countedText(totals)} />
             <StatTile label="Do not match" value={mismatched} />
         </dl>
     );
@@ -86,31 +114,20 @@ export default function ReconciliationIndex({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="machines"
                 title={title(period)}
                 picture={
-                    machines.length > 0 && (
-                        <Mosaic of={machines.map((r) => r.machine)} />
-                    )
+                    <Mosaic
+                        of={
+                            machines.length > 0
+                                ? machines.map((r) => r.machine)
+                                : [{ kind: 'washer' }, { kind: 'dryer' }]
+                        }
+                    />
                 }
-            >
-                {period.kind === 'shift' ? (
-                    <>
-                        Opened <DayTime ms={period.opened_ms} tz={tz} />
-                        {period.closed_ms !== null && (
-                            <>
-                                , closed{' '}
-                                <DayTime ms={period.closed_ms} tz={tz} />
-                            </>
-                        )}
-                        .
-                    </>
-                ) : (
-                    'Cycles sold and cycles counted, machine by machine.'
-                )}
-            </PageHeader>
-            <SalesTabs current="machines" />
+                {...lines(period, totals, tz)}
+            />
             {filters && (
                 <ReconciliationFilter
                     shopId={shop_id}

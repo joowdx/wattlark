@@ -1,18 +1,21 @@
 import type { OpenShift } from '@/types';
 
-/** Which shift the owner's money goes into, and with two open that it is the first one (013 AS6-3). */
+/** Which shift the owner's money goes into. */
 export function intoShift(shift: OpenShift | null): string {
     if (!shift) {
         return 'No shift open. It goes under your name.';
     }
 
-    const { attendant, others } = shift;
+    return `Goes into ${shift.attendant}'s open shift.`;
+}
 
-    if (others.length === 0) {
-        return `Goes into ${attendant}'s open shift.`;
+/** With more than one shift open, that `intoShift` names the first of them (013 AS6-3). */
+export function otherShifts(shift: OpenShift | null): string | null {
+    if (!shift || shift.others.length === 0) {
+        return null;
     }
 
-    const also = others.map((o) => `${o}'s`).join(', ');
+    const others = shift.others.map((o) => `${o}'s`).join(', ');
 
-    return `Goes into ${attendant}'s open shift, the first opened. Also open: ${also}.`;
+    return `The first opened. Also open: ${others}.`;
 }

@@ -12,17 +12,10 @@ use laravel::testing::prelude::*;
 
 const SIZES: [(i64, i64); 3] = [PHONE, TABLET, DESKTOP];
 
-/// Opens each page of Setup and says where its tabs stand; they must stand the same on all seven.
+/// Where the tabs stand on all seven pages of Setup.
 async fn same_tabs(tab: &Tab, shop: Uuid, when: &str) -> serde_json::Value {
-    let mut first = None;
-    for (name, path) in setup_pages(shop) {
-        tab.open(&path).await;
-        let here = where_the_tabs_stand(tab).await;
-        assert_ne!(here, json!([]), "{name} has no tabs, {when}");
-        let first = first.get_or_insert_with(|| here.clone());
-        assert_eq!(&here, first, "the tabs moved on {name}, {when}");
-    }
-    first.expect("seven pages")
+    let pages = setup_pages(shop).map(|(_, path)| path);
+    browser_common::same_tabs(tab, "Setup", &pages, when).await
 }
 
 /// AS1-1 and AS1-3, SC-001: the tabs stand at the same pixel and in the same order on every page, in
@@ -123,16 +116,14 @@ async fn f019_as1_4_each_line_is_one_line_on_a_phone(app: Application) {
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in(&format!("/shops/{}/machines", f.shop)).await;
 
-    // Per line: how many lines it takes, and whether it is cut off with "…".
-    let lines = "[...document.querySelectorAll('[data-part=header] h1 ~ div p')].map(p => {
-        const style = getComputedStyle(p);
-        return [Math.round(p.offsetHeight / parseFloat(style.lineHeight)),
-                p.scrollWidth > p.clientWidth && style.textOverflow === 'ellipsis'];
-    })";
     for (name, path) in setup_pages(f.shop) {
         tab.open(&path).await;
         let cut = name == "Shop";
-        assert_eq!(tab.js(lines).await, json!([[1, cut], [1, false]]), "{name}");
+        assert_eq!(
+            header_lines(&tab).await,
+            json!([[1, cut], [1, false]]),
+            "{name}"
+        );
         tab.fits(&path, PHONE.0).await;
     }
     chrome.close().await;

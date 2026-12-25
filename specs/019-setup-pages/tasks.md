@@ -325,14 +325,17 @@ to the right place, and two plugs that can each be fitted to a machine without l
 - [X] T057 Do steps 1 to 11 of `specs/019-setup-pages/quickstart.md` by hand on `wattlark-check`, and write the
   results into it. Step 12 needs a real phone: ask the owner for it. Needs T056. Done: 1, 2, 3, 5 and part of 7 by
   hand; the others need a plug, and the browser tests do them with made-up ones
-- [ ] T058 The owner's check, SC-007 of `specs/019-setup-pages/quickstart.md`: the pages beside the three mock-ups.
-  Needs T057
+- [X] T058 The owner's check, SC-007 of `specs/019-setup-pages/quickstart.md`: the pages beside the three mock-ups.
+  Needs T057. Approved by the owner on 2026-12-25
 - [X] T059 Washers first, then dryers, each A to Z, in every list of machines (FR-031, asked by the owner while
   looking): `Machine::listed` and `MachineKind::place` in `src/models/machine.rs`, tests in
   `tests/f019_machine_order.rs`.
 - [X] T060 A machine's page stays in place whatever its status (FR-032, asked by the owner while looking at the
   pages): test first in `tests/browser_readings.rs`, then `resources/js/pages/MachineReadings.tsx`, `PageHeader.tsx`,
   `MachineStatusBadge.tsx` and `ReadingStats.tsx` in `resources/js/components/`
+- [X] T061 The tabs of Sales stay in place (FR-033, asked by the owner while looking): test first in
+  `tests/browser_sales_header.rs`, then `TabbedHeader.tsx`, which Setup's header uses too, `SalesHeader.tsx` and
+  `SalesPicture.tsx` in `resources/js/components/`, with the drawings in `resources/js/lib/sales-pictures.json`
 
 ## Dependencies
 

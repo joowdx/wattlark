@@ -16,8 +16,9 @@ import { ShopTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useOverlay } from '@/hooks/useOverlay';
+import { counted } from '@/lib/labels';
 import { plugs } from '@/lib/routes';
-import { canTakePlug, counted } from '@/lib/setup';
+import { canTakePlug } from '@/lib/setup';
 import type {
     FoundPlug,
     Machine,

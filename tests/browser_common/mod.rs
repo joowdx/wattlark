@@ -13,14 +13,17 @@ mod overlay;
 mod owner_forms;
 mod price_list;
 mod records;
+mod sales_pages;
 mod setup_pages;
 mod status;
 mod tab;
+mod tabbed_header;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::time::Duration;
 
+use app::models::User;
 use app::support::fake::ManualClock;
 use chromiumoxide::browser::{Browser, BrowserConfig};
 use chromiumoxide::cdp::browser_protocol::target::CreateTargetParams;
@@ -39,9 +42,11 @@ pub use overlay::{OVERLAY, QUESTION};
 pub use owner_forms::*;
 pub use price_list::*;
 pub use records::*;
+pub use sales_pages::*;
 pub use setup_pages::*;
 pub use status::*;
 pub use tab::Tab;
+pub use tabbed_header::*;
 
 pub const WAIT: Duration = Duration::from_secs(5);
 /// The test shop's gap threshold: the smallest allowed, to keep the tests short.
@@ -179,9 +184,10 @@ const PICTURES: [&str; 3] = ["/receipt-photo", "/code", "/code-trial"];
 pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
     let shift = a_closed_shift(f.shop).await;
     let product = a_product(f.shop).await;
-    let method = a_method_with_a_sale(f.shop).await;
+    let owner = User::factory().create().await.unwrap();
+    let method = a_method_with_a_sale(f.shop, &owner).await;
     let order = an_order_with_steps(f.shop, f.machine).await;
-    let date = a_no_shift_day(f.shop).await;
+    let date = a_no_shift_day(f.shop, &owner).await;
     a_tablet_that_is_away(f.shop).await;
     let mut pages: Vec<String> = app
         .routes()
@@ -210,7 +216,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
 
 /// A shift an attendant of `shop` opened and closed, for the shift page.
 async fn a_closed_shift(shop: Uuid) -> Uuid {
-    use app::models::{Shift, Shop, User};
+    use app::models::{Shift, Shop};
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
     let attendant = User::factory().attendant(shop.id).create().await.unwrap();
     Shift::factory()
@@ -223,21 +229,20 @@ async fn a_closed_shift(shop: Uuid) -> Uuid {
         .id
 }
 
-/// A payment method of `shop` that a sale was paid by.
-async fn a_method_with_a_sale(shop: Uuid) -> Uuid {
-    use app::models::{PaymentMethodVersion, Sale, Shop, User};
+/// A payment method of `shop` that a sale of `owner` was paid by.
+async fn a_method_with_a_sale(shop: Uuid, owner: &User) -> Uuid {
+    use app::models::{PaymentMethodVersion, Sale, Shop};
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
-    let owner = User::factory().create().await.unwrap();
     let version = PaymentMethodVersion::factory()
         .recycle(&shop)
-        .recycle(&owner)
+        .recycle(owner)
         .named("BPI")
         .create()
         .await
         .unwrap();
     Sale::factory()
         .recycle(&shop)
-        .recycle(&owner)
+        .recycle(owner)
         .no_shift()
         .paid_by(&version, "BPI0001")
         .create()
@@ -246,14 +251,13 @@ async fn a_method_with_a_sale(shop: Uuid) -> Uuid {
     version.method_id
 }
 
-/// Today in `shop`, with an owner's sale made while no shift was open.
-async fn a_no_shift_day(shop: Uuid) -> String {
-    use app::models::{Sale, Shop, User};
+/// Today in `shop`, with a sale `owner` made while no shift was open.
+async fn a_no_shift_day(shop: Uuid, owner: &User) -> String {
+    use app::models::{Sale, Shop};
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
-    let owner = User::factory().create().await.unwrap();
     let sale = Sale::factory()
         .recycle(&shop)
-        .recycle(&owner)
+        .recycle(owner)
         .no_shift()
         .create()
         .await
@@ -265,7 +269,7 @@ async fn a_no_shift_day(shop: Uuid) -> String {
 /// the held records and for the line about sales that may be missing.
 async fn a_tablet_that_is_away(shop: Uuid) {
     use app::models::{
-        HeldDecision, HeldReason, Phone, PhoneRecord, PhoneSignIn, RecordKind, Shop, User,
+        HeldDecision, HeldReason, Phone, PhoneRecord, PhoneSignIn, RecordKind, Shop,
     };
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
     let attendant = User::factory().attendant(shop.id).create().await.unwrap();
@@ -322,7 +326,7 @@ async fn a_tablet_that_is_away(shop: Uuid) {
 }
 
 async fn a_product(shop: Uuid) -> Uuid {
-    use app::models::{CatalogueItem, Shop, User};
+    use app::models::{CatalogueItem, Shop};
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
     let by = User::factory().attendant(shop.id).create().await.unwrap();
     CatalogueItem::factory()
@@ -395,14 +399,14 @@ pub async fn chrome(test: &str) -> Option<Chrome> {
 
 impl Chrome {
     pub async fn tab(&self, server: &Server, size: (i64, i64)) -> Tab {
-        self.show(CreateTargetParams::new("about:blank"), server, size)
+        self.show(CreateTargetParams::new(first_page(server)), server, size)
             .await
     }
 
     /// A window of its own: the tab open before stays in view and goes on drawing.
     pub async fn window(&self, server: &Server, size: (i64, i64)) -> Tab {
         let window = CreateTargetParams::builder()
-            .url("about:blank")
+            .url(first_page(server))
             .new_window(true)
             .build()
             .unwrap();
@@ -417,6 +421,8 @@ impl Chrome {
     ) -> Tab {
         let page = self.browser.new_page(target).await.expect("tab");
         let tab = Tab::new(page, &server.url).await;
+        tab.must("location.pathname === '/robots.txt'", "no first page")
+            .await;
         tab.resize(width, height).await;
         tab
     }
@@ -425,6 +431,12 @@ impl Chrome {
         let _ = self.browser.close().await;
         let _ = self.browser.wait().await;
     }
+}
+
+/// A small file of the server itself: from `about:blank` the browser takes `Tab::open` for another
+/// site's link and does not send the sign-in cookie.
+fn first_page(server: &Server) -> String {
+    format!("{}/robots.txt", server.url)
 }
 
 /// axe-core from npm, else the copy vendored for the reference browser tests.

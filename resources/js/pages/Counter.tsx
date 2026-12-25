@@ -1,12 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import { AlertCircle } from 'lucide-react';
-import PageHeader from '@/components/PageHeader';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { intoShift } from '@/lib/till';
+import { intoShift, otherShifts } from '@/lib/till';
 import type { CounterItem, Sale, SharedProps, Till } from '@/types';
 
 type Props = Till & {
@@ -35,10 +35,16 @@ export default function Counter({
 
     return (
         <>
-            <PageHeader label="Sales" title="New sale">
-                {intoShift(open_shift)}
-            </PageHeader>
-            <SalesTabs current="counter" />
+            <SalesHeader
+                current="counter"
+                title="New sale"
+                picture={<SalesPicture page="counter" />}
+                now={intoShift(open_shift)}
+                about={
+                    otherShifts(open_shift) ??
+                    'What you sell at the counter yourself.'
+                }
+            />
             {recording_stopped && (
                 <Alert variant="destructive">
                     <AlertCircle />

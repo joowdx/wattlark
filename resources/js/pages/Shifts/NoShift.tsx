@@ -2,10 +2,10 @@ import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { MethodFigure } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
 import { EarlierOrders } from '@/components/ShiftOrders';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import StatTile from '@/components/StatTile';
 import type {
     EarlierPayment,
@@ -53,12 +53,17 @@ export default function NoShiftSales({
 
     return (
         <>
-            <PageHeader label="Sales" title="Sales with no shift">
-                {sold_by
-                    ? `${date}, sold by ${sold_by}. None of this money went into a shift's drawer.`
-                    : date}
-            </PageHeader>
-            <SalesTabs current="shifts" />
+            <SalesHeader
+                current="shifts"
+                title="Sales with no shift"
+                picture={<SalesPicture page="counter" />}
+                now={sold_by ? `${date}, sold by ${sold_by}` : date}
+                about={
+                    sold_by
+                        ? "None of this money went into a shift's drawer."
+                        : 'Nothing sold without a shift.'
+                }
+            />
             <OfflineNotice lastDay={date} />
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
                 {amounts.map(([label, amount], i) => (

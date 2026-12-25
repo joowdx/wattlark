@@ -7,10 +7,9 @@ import FormOverlay from '@/components/FormOverlay';
 import LateTimes from '@/components/LateTimes';
 import OfflineNotice from '@/components/OfflineNotice';
 import { OverlayForm } from '@/components/OverlayForm';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import StockRangeForm from '@/components/StockRangeForm';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
@@ -68,8 +67,8 @@ export default function StockShow({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="stock"
                 title={item.name}
                 picture={
                     <Picture
@@ -78,10 +77,9 @@ export default function StockShow({
                         colour={item.colour}
                     />
                 }
-            >
-                {`Stock${item.unit ? ` in ${item.unit} units` : ''} by the shop's calendar days.`}
-            </PageHeader>
-            <SalesTabs current="stock" />
+                now={item.unit ? `Stock in ${item.unit} units` : 'Stock'}
+                about="What came in, went out and was counted."
+            />
             <Link
                 href={stock.index.url(shop.id)}
                 className="inline-flex min-h-11 items-center self-start underline-offset-4 hover:underline"

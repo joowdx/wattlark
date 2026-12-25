@@ -1,7 +1,7 @@
 import Empty from '@/components/Empty';
 import HeldRecordCard from '@/components/HeldRecordCard';
-import PageHeader from '@/components/PageHeader';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import SectionHeading from '@/components/SectionHeading';
 import type { HeldRecordRow } from '@/types';
 
@@ -15,14 +15,13 @@ export default function HeldRecords({
 }) {
     return (
         <>
-            <PageHeader label="Sales" title="Held records">
-                <p>{open.length || 'None'} waiting for your answer</p>
-                <p className="mt-1 max-w-2xl text-sm">
-                    A device sent these, and the server could not count them by
-                    itself. Accept one to store it, or refuse it.
-                </p>
-            </PageHeader>
-            <SalesTabs current="held" />
+            <SalesHeader
+                current="held"
+                title="Held records"
+                picture={<SalesPicture page="held" />}
+                now={`${open.length || 'None'} waiting for your answer`}
+                about="Records from a device to accept or refuse."
+            />
             {open.length === 0 ? (
                 <Empty>No records are waiting for you.</Empty>
             ) : (

@@ -8,13 +8,13 @@ import FormError from '@/components/FormError';
 import Mosaic from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
 import StockRangeForm from '@/components/StockRangeForm';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
+import { counted } from '@/lib/labels';
 import { stock, stockEntries } from '@/lib/routes';
 import { PANEL } from '@/lib/look';
 import { newKey } from '@/lib/submitKey';
@@ -65,18 +65,19 @@ export default function StockIndex({
 }) {
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="stock"
                 title="Stock"
-                picture={rows.length > 0 && <Mosaic of={rows.map(pictureOf)} />}
-            >
-                <p>{summary(rows)}</p>
-                <p className="mt-1 max-w-2xl text-sm">
-                    Units on hand for each product, and what went missing or
-                    turned up over the shop's calendar days.
-                </p>
-            </PageHeader>
-            <SalesTabs current="stock" />
+                picture={
+                    rows.length > 0 ? (
+                        <Mosaic of={rows.map(pictureOf)} />
+                    ) : (
+                        <Picture kind="product" />
+                    )
+                }
+                now={summary(rows)}
+                about="Units on hand, and any missing or extra."
+            />
             <OfflineNotice lastDay={filters.to} />
             <StockRangeForm
                 action={stock.index.url(shop.id)}
@@ -118,7 +119,7 @@ function summary(rows: StockRow[]): string {
     const low = rows.filter((r) => r.item.low && !r.item.below_zero).length;
 
     return [
-        rows.length === 1 ? '1 product' : `${rows.length} products`,
+        counted(rows.length, 'product'),
         low > 0 && `${low} low`,
         below > 0 && `${below} below zero`,
     ]

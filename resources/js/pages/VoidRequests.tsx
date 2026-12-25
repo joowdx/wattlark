@@ -5,11 +5,11 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
-import PageHeader from '@/components/PageHeader';
 import Row from '@/components/Row';
 import { PaymentLine } from '@/components/LaterPayments';
 import { payText, SalePicture } from '@/components/SaleList';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
+import SalesPicture from '@/components/SalesPicture';
 import { VoidNote } from '@/components/SaleVoid';
 import SaleMarks from '@/components/SaleMarks';
 import SectionHeading from '@/components/SectionHeading';
@@ -51,10 +51,13 @@ export default function VoidRequests({
 
     return (
         <>
-            <PageHeader label="Sales" title="Voids">
-                {pending.length || 'None'} waiting for your answer
-            </PageHeader>
-            <SalesTabs current="voids" />
+            <SalesHeader
+                current="voids"
+                title="Voids"
+                picture={<SalesPicture page="voids" />}
+                now={`${pending.length || 'None'} waiting for your answer`}
+                about="Sales to cancel and payments to undo."
+            />
             <section
                 aria-labelledby="voids-pending"
                 className="flex flex-col gap-4"

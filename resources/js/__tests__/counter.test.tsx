@@ -493,10 +493,9 @@ describe('Counter', () => {
 
     it('f013 AS6-3 names the shift it uses when two are open', () => {
         render(counter({ ...juns, others: ['ana'] }));
+        expect(screen.getByText("Goes into jun's open shift.")).toBeTruthy();
         expect(
-            screen.getByText(
-                "Goes into jun's open shift, the first opened. Also open: ana's.",
-            ),
+            screen.getByText("The first opened. Also open: ana's."),
         ).toBeTruthy();
     });
 

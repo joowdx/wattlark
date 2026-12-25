@@ -8,8 +8,9 @@ import RetireItem from '@/components/RetireItem';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
+import { counted } from '@/lib/labels';
 import { catalogueItems as routes } from '@/lib/routes';
-import { counted, setupLayout } from '@/lib/setup';
+import { setupLayout } from '@/lib/setup';
 import type {
     CatalogueItem,
     ItemKind,

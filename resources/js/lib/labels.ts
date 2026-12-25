@@ -54,8 +54,12 @@ export function cycleText(labels: Labels, code: string): string {
     return labels.cycles?.[code] ?? `Other (${code})`;
 }
 
+/** "1 plug", "6 plugs". */
+export const counted = (count: number, one: string, many = `${one}s`) =>
+    `${count} ${count === 1 ? one : many}`;
+
 export const cyclesTodayText = (count: number) =>
-    count === 1 ? '1 cycle today' : `${count} cycles today`;
+    `${counted(count, 'cycle')} today`;
 
 /** The flag codes a cycle carries, in reading order. */
 export function cycleFlags(cycle: {

@@ -10,7 +10,7 @@ use chromiumoxide::cdp::browser_protocol::page::{
     AddScriptToEvaluateOnNewDocumentParams, CaptureScreenshotFormat,
 };
 use futures::StreamExt;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use super::{OWNER_PASSWORD, OWNER_USERNAME, Task, WAIT};
 
@@ -110,12 +110,14 @@ impl Tab {
         }
     }
 
-    /// Opens `path` and waits for the page to render.
+    /// Opens `path` and waits for the page to render. Not with `goto`, which now and then misses that
+    /// the page has loaded and then waits until it times out.
     pub async fn open(&self, path: &str) {
-        self.page
-            .goto(format!("{}{path}", self.base))
-            .await
-            .unwrap_or_else(|e| panic!("open {path}: {e}"));
+        let url = json!(format!("{}{path}", self.base));
+        self.js(format!("window.isLeaving = true; location.href = {url}"))
+            .await;
+        self.must("!window.isLeaving", &format!("{path} did not open"))
+            .await;
         self.rendered(path).await;
     }
 
@@ -178,7 +180,7 @@ impl Tab {
             r["checked"].as_u64().unwrap_or(0) > 0,
             "{path}: axe ran no rules: {r}"
         );
-        assert_eq!(r["bad"], serde_json::json!([]), "{path}: axe at {r}");
+        assert_eq!(r["bad"], json!([]), "{path}: axe at {r}");
     }
 
     /// `el` as it looks in shades of grey.

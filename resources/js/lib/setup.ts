@@ -72,7 +72,3 @@ export const scanUrl = (shopId: string) => plugs.index.url(shopId) + SCAN;
 /** Whether a new plug can go on a machine: it is in use and has none. */
 export const canTakePlug = (machine: Machine) =>
     machine.active && machine.device_id === null;
-
-/** "1 plug", "6 plugs". */
-export const counted = (count: number, one: string, many = `${one}s`) =>
-    `${count} ${count === 1 ? one : many}`;

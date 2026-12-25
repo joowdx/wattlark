@@ -144,22 +144,23 @@ describe('PaymentMethods/Sales', () => {
         };
 
         expect(description({ shift: 'shift-2' }, 'ana')).toContain(
-            "In ana's shift. Voided sales are left out.",
+            "In ana's shift",
         );
+        expect(screen.getByText('Voided sales are left out.')).toBeTruthy();
         expect(description({ day: '2026-12-01' }, null)).toContain(
-            'With no shift, 2026-12-01.',
+            '2026-12-01, without voids.',
         );
         expect(description({}, null)).toContain(
-            'In all shifts and without one.',
+            'In all shifts and without one',
         );
         expect(
             description({ from: '2026-12-01', to: '2026-12-03' }, null),
-        ).toContain('In all shifts and without one, 2026-12-01 to 2026-12-03.');
+        ).toContain('2026-12-01 to 2026-12-03, without voids.');
         expect(
             description({ from: '2026-12-01', attendant: 'u-ana' }, 'ana'),
-        ).toContain("In ana's shifts, from 2026-12-01.");
+        ).toContain('From 2026-12-01, without voids.');
         expect(description({ to: '2026-12-03' }, null)).toContain(
-            'until 2026-12-03.',
+            'Until 2026-12-03, without voids.',
         );
     });
 

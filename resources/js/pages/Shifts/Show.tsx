@@ -3,9 +3,8 @@ import CloseShift from '@/components/CloseShift';
 import Initial from '@/components/Initial';
 import { tookText } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import SaleList from '@/components/SaleList';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { EarlierOrders, NotPaidOrders } from '@/components/ShiftOrders';
 import ShiftNotes from '@/components/ShiftNotes';
@@ -53,8 +52,8 @@ export default function ShiftShow({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="shifts"
                 title={`${shift.attendant}'s shift`}
                 picture={
                     <Initial
@@ -62,12 +61,17 @@ export default function ShiftShow({
                         className="aspect-square size-auto w-full text-7xl"
                     />
                 }
-            >
-                {open
-                    ? 'Still open. Sales rung up at the counter appear here.'
-                    : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}.`}
-            </PageHeader>
-            <SalesTabs current="shifts" />
+                now={
+                    open
+                        ? 'Still open'
+                        : `Closed by ${withDevice(shift.closed_by ?? '', shift.closed_device)}`
+                }
+                about={
+                    open
+                        ? 'Sales rung up at the counter appear here.'
+                        : 'What sold, and the cash counted.'
+                }
+            />
             <OfflineNotice endMs={shift.closed_ms} />
             <ShiftNotes shift={shift} tz={tz} />
             {shift.clock_flag && (

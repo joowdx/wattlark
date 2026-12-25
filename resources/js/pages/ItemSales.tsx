@@ -4,14 +4,13 @@ import DateField from '@/components/DateField';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Filters from '@/components/Filters';
-import Mosaic from '@/components/Mosaic';
+import Mosaic, { ONE_OF_EACH } from '@/components/Mosaic';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
-import PageHeader from '@/components/PageHeader';
 import Picture from '@/components/Picture';
-import SalesTabs from '@/components/SalesTabs';
+import SalesHeader from '@/components/SalesHeader';
 import { Button } from '@/components/ui/button';
-import { ITEM_KINDS } from '@/lib/labels';
+import { ITEM_KINDS, counted } from '@/lib/labels';
 import { itemSales } from '@/lib/routes';
 import type { ItemKind, Money, SharedProps } from '@/types';
 
@@ -51,15 +50,13 @@ export default function ItemSales({
 
     return (
         <>
-            <PageHeader
-                label="Sales"
+            <SalesHeader
+                current="items"
                 title="Item totals"
-                picture={rows.length > 0 && <Mosaic of={rows} />}
-            >
-                How many of each item sold and for how much, by the shop's
-                calendar days. Voided sales are left out.
-            </PageHeader>
-            <SalesTabs current="items" />
+                picture={<Mosaic of={rows.length > 0 ? rows : ONE_OF_EACH} />}
+                now={`${counted(rows.length, 'item')} · ${total.text}`}
+                about="What sold and for how much, without voids."
+            />
             <OfflineNotice lastDay={filters.to} />
             <Filters
                 action={action}
