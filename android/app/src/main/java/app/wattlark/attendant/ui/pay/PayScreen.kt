@@ -7,9 +7,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +56,7 @@ import app.wattlark.attendant.ui.components.rememberPicture
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.sale.TakenReceipt
 import app.wattlark.attendant.ui.theme.AppColors
+import kotlinx.coroutines.delay
 
 /** The code with its white edge (015 research R9): large enough to scan from 30 cm. */
 private val PHONE_CODE = 360.dp
@@ -58,6 +66,7 @@ private val TABLET = 600.dp
 
 /** Of the height on a wide screen; the texts of the card have the rest. */
 private const val CODE_HEIGHT = 0.7f
+private const val SECOND_TAP_MS = 500L
 
 /** What the payment screen needs; the view model owns all of it. */
 data class PayModel(
@@ -130,11 +139,17 @@ fun PayScreen(model: PayModel, actions: PayActions, camera: TakePhoto) {
 
 @Composable
 private fun Payment(model: PayModel, actions: PayActions, cameraRefused: Boolean, onTakePhoto: () -> Unit) {
+    // The button is where "Use this number" was: the second tap of two must not record.
+    var settled by remember { mutableStateOf(model.receipt == null) }
+    LaunchedEffect(Unit) {
+        delay(SECOND_TAP_MS)
+        settled = true
+    }
     BackHandler(onBack = actions.onBack)
     Column(modifier = Modifier.fillMaxSize().background(AppColors.SaleFoot).topInset()) {
         BackBar(stringResource(R.string.pay_with, model.method.name), model.back, actions.onBack)
         BoxWithConstraints {
-            val wide = maxWidth > maxHeight
+            val wide = isWide()
             val side = if (wide) {
                 (maxHeight * CODE_HEIGHT).coerceIn(minOf(maxHeight, SMALLEST_CODE), TABLET_CODE)
             } else {
@@ -144,13 +159,20 @@ private fun Payment(model: PayModel, actions: PayActions, cameraRefused: Boolean
                 wide = wide,
                 first = { Card(model, side) },
                 rest = { Rest(model, actions, cameraRefused, onTakePhoto) },
-                foot = { WideButton(model.record, actions.onRecord, FootPadding, enabled = model.canRecord, busy = model.busy) },
+                foot = { WideButton(model.record, actions.onRecord, FootPadding, enabled = model.canRecord && settled, busy = model.busy) },
             )
         }
     }
 }
 
 internal val FootPadding = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp, bottom = 12.dp)
+
+/** Without the keyboard, which would make a short screen wide: its field would be made anew and close the keyboard. */
+@Composable
+internal fun BoxWithConstraintsScope.isWide(): Boolean {
+    val keyboard = WindowInsets.ime.exclude(WindowInsets.navigationBars).asPaddingValues().calculateBottomPadding()
+    return maxWidth > maxHeight + keyboard
+}
 
 /** On a [wide] screen [first] left and the rest right, else one under the other; only [foot] stays in place. */
 @Composable

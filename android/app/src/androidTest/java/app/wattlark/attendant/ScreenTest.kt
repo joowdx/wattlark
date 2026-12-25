@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -95,6 +96,9 @@ abstract class ScreenTest(enrolled: Boolean = true) {
     }
 
     protected fun button(label: String) = hasClickAction() and hasText(label, substring = true)
+
+    /** Once it can be pressed: a button that records waits a moment after the screen before. */
+    protected fun readyButton(label: String) = button(label) and isEnabled()
 
     /** The button of an open sheet, when the screen behind it has one with the same words. */
     protected fun sheetButton(label: String) = button(label) and hasAnyAncestor(isDialog())

@@ -98,7 +98,7 @@ fun CheckNumberScreen(receipt: TakenReceipt, model: PayModel, actions: PayAction
     Column(modifier = Modifier.fillMaxSize().background(AppColors.SaleFoot).topInset()) {
         BackBar(stringResource(R.string.pay_check_number), stringResource(R.string.pay_photo_back), actions.onDropReceipt)
         BoxWithConstraints {
-            val wide = maxWidth > maxHeight
+            val wide = isWide()
             val height = if (wide) maxHeight else maxHeight * PHOTO_HEIGHT
             BesideOrBelow(
                 wide = wide,

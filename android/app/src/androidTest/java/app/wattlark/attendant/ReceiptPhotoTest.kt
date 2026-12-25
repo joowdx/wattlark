@@ -3,22 +3,32 @@ package app.wattlark.attendant
 import android.Manifest
 import android.graphics.Bitmap
 import android.graphics.Color
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pinch
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.PaymentReference
@@ -31,6 +41,7 @@ import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.ui.home.HomeScreen
 import app.wattlark.attendant.ui.pay.Enlarged
+import app.wattlark.attendant.ui.pay.ReceiptCamera
 import app.wattlark.attendant.ui.pay.TakePhoto
 import java.io.ByteArrayOutputStream
 import kotlinx.coroutines.runBlocking
@@ -105,12 +116,13 @@ class ReceiptPhotoTest : ScreenTest() {
         gone(button("Record"))
 
         tap(button("Use this number"))
+        see(button("Record")).assertIsNotEnabled()
         see(field("Reference number")).assertTextEquals(NUMBER)
         see(PHOTO)
         see(button("Take again"))
         assertEquals("nothing is recorded before the attendant confirms", 0, shop.count("POST records/sale"))
 
-        tap(button("Record ₱ 15.00"))
+        tap(readyButton("Record ₱ 15.00"))
         sent("POST receipt-photos")
         val sale = shop.sent("POST records/sale")
         assertEquals("""{"number":"$NUMBER","source":"read"}""", sale["reference"].toString())
@@ -131,19 +143,29 @@ class ReceiptPhotoTest : ScreenTest() {
     }
 
     @Test
-    fun f015_as8_3_without_a_number_another_photo_is_taken_or_the_number_typed() {
-        payByGCash(madeUpReceipt("Thank you"), madeUpReceipt("Thank you", "Hello"))
+    fun f015_as8_3_without_a_number_another_photo_is_taken() {
+        payByGCash(madeUpReceipt("Thank you"), madeUpReceipt("Ref No. $NUMBER"))
+        tap(button("Take photo"))
+        see("No number found.")
+
+        tap(button("Take again"))
+
+        see("Compare it with the customer's phone.")
+        see(field("Reference number")).assertTextEquals(NUMBER)
+    }
+
+    @Test
+    fun f015_as8_3_without_a_number_it_is_typed() {
+        payByGCash(madeUpReceipt("Thank you"))
         tap(button("Take photo"))
         see("No number found.")
         see(PHOTO)
         see(button("Use this number")).assertIsNotEnabled()
 
-        tap(button("Take again"))
-        see("No number found.")
         type("Reference number", NUMBER)
         tap(button("Use this number"))
 
-        see(button("Record")).assertIsEnabled()
+        see(readyButton("Record"))
         see(PHOTO)
     }
 
@@ -155,7 +177,7 @@ class ReceiptPhotoTest : ScreenTest() {
 
         tap(button("Use this number"))
         see("The receipt says ₱ 104.00. This sale is ₱ 15.00.")
-        see(button("Record")).assertIsEnabled()
+        see(readyButton("Record"))
     }
 
     @Test
@@ -166,7 +188,7 @@ class ReceiptPhotoTest : ScreenTest() {
         tap(button("Take photo"))
         see(field("Reference number")).assertTextEquals(NUMBER)
         tap(button("Use this number"))
-        tap(button("Record"))
+        tap(readyButton("Record"))
         see("Saved on this tablet")
         assertEquals(0, shop.count("POST receipt-photos"))
 
@@ -194,6 +216,46 @@ class ReceiptPhotoTest : ScreenTest() {
 
         sent("POST records/sale")
         assertEquals("typed", shop.sent("POST records/sale")["reference"]!!.jsonObject["source"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun f015_a_screen_made_anew_does_not_ask_for_the_camera_again() {
+        val asked = mutableListOf<Any?>()
+        val registry = AskedOf(asked)
+        val screen = StateRestorationTester(compose)
+        screen.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides registry) { ReceiptCamera(onTaken = {}, onRefused = {}, onBack = {}) }
+        }
+        compose.waitForIdle()
+
+        screen.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+
+        assertEquals(listOf<Any?>(Manifest.permission.CAMERA), asked)
+    }
+
+    @OptIn(ExperimentalLayoutApi::class)
+    @Test
+    fun f015_as8_4_the_number_can_be_corrected_on_a_short_screen() {
+        var keyboard = false
+        showAt(DpSize(360.dp, 640.dp)) {
+            // As in the app: the keyboard covers the window instead of making it smaller.
+            val activity = LocalActivity.current as ComponentActivity
+            LaunchedEffect(Unit) { activity.enableEdgeToEdge() }
+            keyboard = WindowInsets.isImeVisible
+            HomeScreen(shop.container, inTurn(madeUpReceipt("Ref No. $NUMBER")))
+        }
+        payByGCash()
+        tap(button("Take photo"))
+
+        tap(field("Reference number"))
+        compose.waitUntil(WAIT_MS) { keyboard }
+        // The keyboard moves in real time.
+        Thread.sleep(1_000)
+        compose.waitForIdle()
+
+        see(field("Reference number")).assertIsFocused()
+        assertTrue("the keyboard stays", keyboard)
     }
 
     @Test
@@ -252,7 +314,7 @@ class ReceiptPhotoTest : ScreenTest() {
         tap(button("Take photo"))
         see("The receipt says ₱ 100.00. This sale is ₱ 140.00.")
         tap(button("Use this number"))
-        tap(button("Take ₱ 140.00"))
+        tap(readyButton("Take ₱ 140.00"))
 
         sent("POST receipt-photos")
         val payment = shop.sent("POST records/payment")
@@ -277,7 +339,7 @@ class ReceiptPhotoTest : ScreenTest() {
 
         see(PHOTO).performScrollTo().assertIsDisplayed()
         see(button("Take again")).performScrollTo().assertIsDisplayed()
-        see(button("Record")).assertIsDisplayed().assertIsEnabled()
+        see(readyButton("Record")).assertIsDisplayed()
     }
 
     private fun payByGCash(vararg receipts: Bitmap) {

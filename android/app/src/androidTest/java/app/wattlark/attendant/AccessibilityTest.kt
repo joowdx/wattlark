@@ -110,7 +110,7 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
-    fun f015_sc009_photographing_a_receipt_and_checking_its_number() {
+    fun f015_photographing_a_receipt_and_checking_its_number() {
         large { HomeScreen(shop.container, camera = { onTaken, _, _ -> LaunchedEffect(Unit) { onTaken(madeUpReceipt("Amount PHP 104.00", "Trace No. 111222", "Ref No. 7012345678901")) } }) }
         find(spoken("Detergent"))
         tap(spoken("Detergent"))
@@ -128,7 +128,7 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
-    fun f015_sc009_the_camera() {
+    fun f015_the_camera() {
         val device = InstrumentationRegistry.getInstrumentation().uiAutomation
         device.adoptShellPermissionIdentity(Manifest.permission.CAMERA)
         try {

@@ -41,6 +41,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,7 +87,14 @@ fun ReceiptCamera(onTaken: (Bitmap) -> Unit, onRefused: () -> Unit, onBack: () -
         granted = allowed
         if (!allowed) onRefused()
     }
-    LaunchedEffect(Unit) { if (!granted) permission.launch(Manifest.permission.CAMERA) }
+    // A screen made anew while the tablet asks still gets that answer; asking again would count as refused.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!granted && !asked) {
+            asked = true
+            permission.launch(Manifest.permission.CAMERA)
+        }
+    }
 
     BackHandler(onBack = onBack)
     Column(modifier = Modifier.fillMaxSize().background(Color.Black).topInset()) {
