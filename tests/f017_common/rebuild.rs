@@ -120,8 +120,12 @@ async fn make_older(computer: &Computer) {
         .unwrap();
     let mut copy = tables.concat();
     copy += &format!("ATTACH '{}' AS new;", computer.database().display());
-    raw_sql(AssertSqlSafe(copy)).execute(&mut file).await.unwrap();
-    let names = "SELECT name FROM main.sqlite_schema WHERE type = 'table' AND name <> 'sqlite_sequence'";
+    raw_sql(AssertSqlSafe(copy))
+        .execute(&mut file)
+        .await
+        .unwrap();
+    let names =
+        "SELECT name FROM main.sqlite_schema WHERE type = 'table' AND name <> 'sqlite_sequence'";
     let names: Vec<String> = query_scalar(names).fetch_all(&mut file).await.unwrap();
     let mut copy = String::new();
     for table in names {
@@ -135,7 +139,10 @@ async fn make_older(computer: &Computer) {
     }
     copy += "DETACH new;";
     copy += &others.concat();
-    raw_sql(AssertSqlSafe(copy)).execute(&mut file).await.unwrap();
+    raw_sql(AssertSqlSafe(copy))
+        .execute(&mut file)
+        .await
+        .unwrap();
     drop(file);
     std::fs::rename(old, computer.database()).unwrap();
 }

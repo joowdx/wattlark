@@ -7,7 +7,8 @@ use app::actions::sales::NewLine;
 use app::actions::{enrolments, payment_undos, phones, void_decisions};
 use app::models::{
     Account, ApplianceProfile, Assignment, CatalogueItem, ItemKind, Machine, MachineKind, Outcome,
-    PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch, Plug, Shift, VoidRequest,
+    PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch, Plug, Shift, Shop, User,
+    VoidRequest,
 };
 use app::services::{Secret, SecretBox};
 use app::support::{Money, now_ms};
@@ -23,7 +24,7 @@ use super::tablet::f013::{
     MINUTE, Signed, by_gcash, closing, contact, hour_of_two, key, opening, outcomes,
     owner_sells_line, sachets, stock_in, void_of,
 };
-use super::tablet::{laundry, marks, paid, put_in, unpaid};
+use super::tablet::{because, laundry, marks, paid, put_in, unpaid};
 use super::{Computer, Files, count, files, photos, run};
 
 /// The token of a tablet that the owner removed while records waited on it.
@@ -68,6 +69,7 @@ const OLD_PROFILE: &str = r#"{ "key": "old-dryer", "version": 1, "kind": "dryer"
 async fn set_up(kit: &Kit) {
     let (owner, now) = (kit.pos.owner.id, now_ms());
     machines(kit, now).await;
+    other_shop(&kit.pos.owner, &kit.pos.other_shop).await;
     let item = async |item: &CatalogueItem, changes| {
         let done = catalogue_items::update(owner, item, changes, now).await;
         done.unwrap();
@@ -81,7 +83,11 @@ async fn set_up(kit: &Kit) {
         active: Some(false),
         ..Default::default()
     };
-    item(&product(kit, "Softener", 7).await, retired).await;
+    item(
+        &product(&kit.pos.owner, &kit.pos.shop, "Softener", 7).await,
+        retired,
+    )
+    .await;
 
     let maya = NewCode::new(example(BUSINESS).content, Some("Made Up Laundry"));
     method(kit, "Maya", Some(maya), None).await;
@@ -95,6 +101,16 @@ async fn set_up(kit: &Kit) {
     let mistake = method(kit, "Mistake", None, Some("0099999999")).await;
     let done = payment_methods::delete(owner, &mistake, now + 1).await;
     done.unwrap();
+}
+
+async fn other_shop(owner: &User, shop: &Shop) {
+    product(owner, shop, "Starch", 4).await;
+    Machine::factory()
+        .recycle(shop)
+        .state(|m, _| m.name("Washer 9"))
+        .create()
+        .await
+        .unwrap();
 }
 
 /// Washer 1 on its second plug, Dryer 2 on an old profile, and a plug that is on no machine.
@@ -146,7 +162,7 @@ async fn machines(kit: &Kit, now: i64) {
     }
 }
 
-async fn product(kit: &Kit, name: &str, opening: i64) -> CatalogueItem {
+async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> CatalogueItem {
     let new = NewItem {
         name: name.to_owned(),
         kind: ItemKind::Product,
@@ -157,7 +173,7 @@ async fn product(kit: &Kit, name: &str, opening: i64) -> CatalogueItem {
         icon: None,
         colour: None,
     };
-    catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms())
+    catalogue_items::create(owner.id, shop.id, new, now_ms())
         .await
         .unwrap()
 }
@@ -182,7 +198,8 @@ async fn method(
         .unwrap()
 }
 
-/// Two shifts of ana on the tablet, the second still open. Record 15 never arrives.
+/// Two shifts of ana on the tablet, the second still open. Record 15 never arrives. Of the five
+/// orders one is released and one is voided before anything was done to it.
 async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
     let photo = photos::photo(1);
     let at = |seq: i64| from + seq * MINUTE;
@@ -199,6 +216,8 @@ async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
     let with_photo = photos::read_from(kit, &kit.pos.gcash, &photo);
     let wash = put_in("washer", 1, kit.pos.washer.id);
     let undo = json!({ "payment": { "key": key(6) }, "reason": "Wrong order" });
+    let released = because("released", "In a hurry");
+    let back = json!({ "step": "undo", "undoes": { "key": key(18) }, "reason": "Wrong order" });
     let sent = [
         record(1, "shift_open", opening()),
         named(record(2, "sale", laundry(kit, 1, 1, 1, 1)), "Mrs. Reyes"),
@@ -215,8 +234,13 @@ async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
         named(record(13, "sale", gcash(4)), "Mr. Cruz"),
         record(14, "sale", gcash(5)),
         record(16, "sale", sachets(kit, 11)),
+        record(17, "queue", marks(12, std::slice::from_ref(&released))),
+        record(18, "queue", marks(5, &[released])),
+        record(19, "queue", marks(5, &[back])),
+        record(20, "sale", laundry(kit, 11, 6, 1, 0)),
+        record(21, "void_request", void_of(20)),
     ];
-    let mut expected = ["stored"; 15];
+    let mut expected = ["stored"; 20];
     expected[12] = "reference_used";
     expected[13] = "reference_used";
     assert_eq!(outcomes(app, &sent).await, expected);
@@ -227,10 +251,11 @@ async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
 /// The owner answers all but one of what waits, and sells more bleach than there is.
 async fn decide(app: &Application, kit: &Kit) {
     let (owner, now) = (&kit.pos.owner, now_ms());
-    let void = VoidRequest::query().first_or_fail().await.unwrap();
-    void_decisions::decide(owner, &void, Outcome::Approve, None, now)
-        .await
-        .unwrap();
+    for void in VoidRequest::query().get().await.unwrap() {
+        void_decisions::decide(owner, &void, Outcome::Approve, None, now)
+            .await
+            .unwrap();
+    }
     let undo = PaymentUndoRequest::query().first_or_fail().await.unwrap();
     payment_undos::decide(owner, &undo, Outcome::Reject, None, now)
         .await
@@ -243,7 +268,7 @@ async fn decide(app: &Application, kit: &Kit) {
         .await
         .assert_redirect();
     let bleach = NewLine {
-        item_id: product(kit, "Bleach", 1).await.id,
+        item_id: product(owner, &kit.pos.shop, "Bleach", 1).await.id,
         quantity: 3,
         shown_minor: 1_000,
     };

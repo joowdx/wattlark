@@ -198,11 +198,11 @@ anything up.
   `tests/f017_common/before_017.sql`, the tables of `master` before T004. Needs T003, T005
 - [X] T035 [P] [US3] The lists of `data-model.md` "Carried over" and "Left out" in `src/actions/rebuild/carried.rs`,
   with a test in `tests/f017_rebuild_tables.rs` that every table of the migrations is in exactly one. Needs T005
-- [ ] T036 [US3] Tests in `tests/f017_rebuild_survey.rs`: `f017_as3_4_…` a device with records waiting stops it, named
+- [X] T036 [US3] Tests in `tests/f017_rebuild_survey.rs`: `f017_as3_4_…` a device with records waiting stops it, named
   with the number and the time, and a removed one does not; the counts, the open shift, orders in the queue, records
   to check, stock below zero, and when each device was last seen; the file of before 017 passes, and one with a changed
   history entry stops it. Needs T034
-- [ ] T037 [US3] `src/actions/rebuild/survey.rs`: read the old file, stop or give what is kept and left out. It reads
+- [X] T037 [US3] `src/actions/rebuild/survey.rs`: read the old file, stop or give what is kept and left out. It reads
   by the columns that exist and checks only the chain of the history, because the old file can be of an older version
   (research R7). Needs T035, T036
 - [ ] T038 [US3] Tests in `tests/f017_rebuild_copy.rs`: `f017_as3_5_…` database, key, certificate and receipt photos

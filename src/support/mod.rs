@@ -1,4 +1,5 @@
 pub mod account_number;
+pub mod data_file;
 pub mod disk_free_space;
 pub mod fake;
 pub mod instance_lock;

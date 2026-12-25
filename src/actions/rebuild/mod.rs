@@ -2,3 +2,4 @@
 //! goes on, everything that happened stays in a copy.
 
 pub mod carried;
+pub mod survey;
