@@ -34,3 +34,4 @@
 - The owner has not yet confirmed two readings, both under Assumptions: the results of a scan stay in the
   pop-up, and the Shop page's title is Shop.
 - The mock-up shows the header and the pictures only; the Plugs page below its tabs is not drawn.
+- Checked again after every header got a second line, on what the page is for (FR-002, FR-004, AS1-2, AS1-4).

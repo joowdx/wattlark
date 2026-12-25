@@ -12,15 +12,15 @@ import './app.css';
 type Page = keyof typeof drawings;
 type Piece = { d: string; fill?: string; stroke?: string; width?: number; opacity?: number; evenOdd?: boolean };
 
-/** Each page's name, its one line, and the wash of colour behind its header. */
-const PAGES: Record<Page, { title: string; line: string; tint: string }> = {
-    machines: { title: 'Machines', line: '6 in use', tint: '#14566b' },
-    plugs: { title: 'Plugs', line: '6 plugs · 1 account', tint: '#6b4f14' },
-    prices: { title: 'Prices', line: '6 items · in PHP', tint: '#4B2A86' },
-    payments: { title: 'Payments', line: '3 ways to pay', tint: '#14604f' },
-    attendants: { title: 'Attendants', line: '3 attendants · 1 with a shift open', tint: '#7a2447' },
-    devices: { title: 'Devices', line: '2 devices · 1 online', tint: '#38388f' },
-    shop: { title: 'Shop', line: 'Name, time zone and currency', tint: '#853b1e' },
+/** Each page's name, what it has now, what it is for, and the wash of colour behind its header. */
+const PAGES: Record<Page, { title: string; now: string; about: string; tint: string }> = {
+    machines: { title: 'Machines', now: '6 in use', about: 'The washers and dryers in your shop.', tint: '#14566b' },
+    plugs: { title: 'Plugs', now: '6 plugs · 1 account', about: 'Smart plugs that tell when a machine runs.', tint: '#6b4f14' },
+    prices: { title: 'Prices', now: '6 items · in PHP', about: 'What the counter sells, and for how much.', tint: '#4B2A86' },
+    payments: { title: 'Payments', now: '3 ways to pay', about: 'How customers can pay.', tint: '#14604f' },
+    attendants: { title: 'Attendants', now: '3 attendants · 1 with a shift open', about: 'The people who work at your counter.', tint: '#7a2447' },
+    devices: { title: 'Devices', now: '2 devices · 1 online', about: 'Where attendants use the Wattlark app.', tint: '#38388f' },
+    shop: { title: 'Shop', now: 'Liza’s Laundry · PHP', about: 'The shop’s name, time zone and currency.', tint: '#853b1e' },
 };
 const NAMES = Object.keys(PAGES) as Page[];
 
@@ -55,7 +55,7 @@ function PagePicture({ page, size }: { page: Page; size?: number }) {
 
 function App() {
     const [page, setPage] = useState<Page>('plugs');
-    const { title, line, tint } = PAGES[page];
+    const { title, now, about, tint } = PAGES[page];
 
     return (
         <main className="mx-auto flex max-w-300 flex-col gap-8 p-2 pb-12 phone:p-0 phone:pb-8">
@@ -67,7 +67,10 @@ function App() {
                 <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-105 bg-linear-to-b from-(--tint) to-card opacity-80" />
                 <div className="flex flex-col gap-4">
                     <PageHeader label="Setup" title={title} picture={<PagePicture page={page} />}>
-                        {line}
+                        <p className="truncate">{now}</p>
+                        <p data-about className="mt-1 truncate text-sm">
+                            {about}
+                        </p>
                     </PageHeader>
                     <nav aria-label="Setup" className="flex flex-wrap gap-2 phone:gap-1.5">
                         {NAMES.map((name) => (

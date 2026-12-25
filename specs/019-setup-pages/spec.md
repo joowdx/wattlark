@@ -10,7 +10,8 @@
 with pictures of Plugs, Prices and Machines: "And no inline form like that inside PLUGS. We can utilize
 popups-sheets! Another thing is prices and machines have icons, while the rest dont. The tabs don't also
 have same line count description which shifts the whole layout. Shop has 1 line, plugs has 1 line, idk more.
-It looks bad in the eye." Then: "before specifying, make each tab a new icons."
+It looks bad in the eye." Then: "before specifying, make each tab a new icons." And on the headers of the
+mock-up: "All should have descriptive text".
 
 ## Overview
 
@@ -23,9 +24,9 @@ tab stands beside Attendants, as if it were a login for people. An owner who ope
 add an account and is given no button to do it. And Plugs itself is mostly forms: the scan and "Add a plug
 by hand" are always open on the page, above and below the plugs the owner came to see.
 
-With this feature every Setup page has the same header: its own picture, its name and one line. The tabs
-stay in one place. Accounts becomes a part of Plugs, and Plugs shows what the shop has, with its forms
-opening over the page as they do everywhere else.
+With this feature every Setup page has the same header: its own picture, its name, one line on what it has
+now and one on what it is for. The tabs stay in one place. Accounts becomes a part of Plugs, and Plugs shows
+what the shop has, with its forms opening over the page as they do everywhere else.
 
 The pictures and the header are in the mock-up:
 
@@ -48,7 +49,7 @@ site knows today; what a scan can find; the attendant app.
 | 005 AS2-5 and 009's next step: the warning about a refused password leads to Accounts | It leads to the account's row on Plugs |
 | Machines and Prices show up to four of the shop's own pictures at the top, and none while the list is empty | Each has one fixed picture, always |
 | The header is purple on Prices and grey on the other Setup pages | Each page has the colour of its picture |
-| The Shop page has the shop's name as its title | Its title is Shop |
+| The Shop page has the shop's name as its title | Its title is Shop, with the shop's name in the line under it |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -62,25 +63,26 @@ way.
 even if nothing else here is built.
 
 **Independent Test**: Open each Setup tab in turn at 360, 768 and 1280 px, with full lists and with empty
-ones. The row of tabs is at the same height every time, and every page has its picture and one line.
+ones. The row of tabs is at the same height every time, and every page has its picture and both lines.
 
 **Acceptance Scenarios**:
 
 1. **AS1-1** **Given** any Setup page, **When** the owner opens another by its tab, **Then** the tabs are at
    the same height and in the same order as before.
 2. **AS1-2** **Given** the seven Setup pages, **When** each is opened, **Then** its header has the page's own
-   picture from the mock-up, the word Setup, the page's name and one line of text.
+   picture from the mock-up, the word Setup, the page's name, a line on what it has now and a line on what
+   it is for.
 3. **AS1-3** **Given** a shop with no machines, plugs, items, attendants or devices, **When** each page is
    opened, **Then** its header has the same picture and the same height as with a full list.
-4. **AS1-4** **Given** a phone 360 px wide, **When** each page is opened, **Then** its line of text stays on
-   one line and the tabs are at the same height on all seven.
+4. **AS1-4** **Given** a phone 360 px wide, **When** each page is opened, **Then** each of its two
+   lines stays on one line and the tabs are at the same height on all seven.
 5. **AS1-5** **Given** a Setup page, **When** it is shown, **Then** the colour at its top is that of its
    picture, and the text on it is easy to read.
 6. **AS1-6** **Given** a page that explained itself at the top before, such as "A new price applies to sales
    from then on", **When** the owner opens the form that the explanation is about, **Then** the explanation
    is there.
 7. **AS1-7** **Given** a screen reader, **When** a Setup page is opened, **Then** it reads the page's name and
-   line and does not mention the picture.
+   both lines and does not mention the picture.
 
 ---
 
@@ -107,8 +109,8 @@ Then have the plugs refuse the password, follow the warning, and enter the new o
 4. **AS2-4** **Given** Add account or New password, **When** the owner presses it, **Then** the form opens
    over Plugs, and once saved the account is listed there and its password is never shown.
 5. **AS2-5** **Given** an account whose password the plugs refused, **When** the owner opens Plugs, **Then**
-   the account's row says so and makes New password its main button, and the line in the header says that a
-   password is needed.
+   the account's row says so and makes New password its main button, and the first line in
+   the header says that a password is needed.
 6. **AS2-6** **Given** the warning above a page, or an Offline machine's next step, about a refused password,
    **When** the owner presses it, **Then** Plugs opens at that account's row.
 
@@ -159,10 +161,10 @@ that could be done before is missing.
 
 - A warning, or the message that something was saved, stands above the header: it moves the header and the
   tabs together, on that page as on any other. The header itself keeps its height.
-- A line would be too long at 360 px, as with a large number of attendants: it stays on one line and its end
-  is cut off with "…". What it counts can still be seen in the list.
-- A shop has several accounts and one is refused: only that row says so; the header's line says a password is
-  needed.
+- The first line would be too long at 360 px, as with a long shop name: it stays on one line and its end
+  is cut off with "…". All of it can still be seen on the page.
+- A shop has several accounts and one is refused: only that row says so; the header's first line says a
+  password is needed.
 - The pop-up is closed while a scan runs: it cannot be, as when any form is being saved (016). The scan ends
   by itself as today.
 - A scan is started while another runs for the same shop: the owner is told so in the form, and no second one
@@ -184,19 +186,19 @@ that could be done before is missing.
 - **FR-001**: The Setup tabs MUST be Machines, Plugs, Prices, Payments, Attendants, Devices and Shop, in that
   order.
 - **FR-002**: Every page with the Setup tabs MUST have the same header: the page's picture, the word Setup,
-  the page's name as on its tab, and one line of text.
+  the page's name as on its tab, a line on what the page has now, and a line on what it is for.
 - **FR-003**: At any one width the header MUST be equally tall on all seven pages, whatever the shop has in it.
-- **FR-004**: The line MUST NOT take a second line at 360 px or wider, and MUST say:
+- **FR-004**: Neither line MUST take a second line at 360 px or wider. They MUST say:
 
-  | Page | The line says | Added when it applies |
-  |------|---------------|-----------------------|
-  | Machines | how many are in use | how many have no plug |
-  | Plugs | how many plugs | how many accounts, or that a password is needed |
-  | Prices | how many items | the currency |
-  | Payments | how many ways to pay are offered, cash included | |
-  | Attendants | how many attendants | how many have a shift open |
-  | Devices | how many devices | how many are online |
-  | Shop | "Name, time zone and currency" | |
+  | Page | What it has now | Added when it applies | What it is for |
+  |------|-----------------|-----------------------|----------------|
+  | Machines | how many are in use | how many have no plug | The washers and dryers in your shop. |
+  | Plugs | how many plugs | how many accounts, or that a password is needed | Smart plugs that tell when a machine runs. |
+  | Prices | how many items | the currency | What the counter sells, and for how much. |
+  | Payments | how many ways to pay are offered, cash included | | How customers can pay. |
+  | Attendants | how many attendants | how many have a shift open | The people who work at your counter. |
+  | Devices | how many devices | how many are online | Where attendants use the Wattlark app. |
+  | Shop | the shop's name and its currency | | The shop's name, time zone and currency. |
 
 - **FR-005**: What a header explained before and no longer does MUST be said in the form or beside the button
   it is about: when a new price or a change to a payment method applies; that passwords are never shown; what
@@ -278,7 +280,7 @@ where they are shown changes.
   tabs themselves stay words.
 - The results of a scan are shown in the pop-up because a separate page would again be a page of forms, with a
   header of its own.
-- The Shop page's name is on its tab and the shop's own name is in the side panel, so its header says Shop.
+- The Shop page is titled Shop, as on its tab; the shop's own name is in the line under it.
 - The form on the Shop page stays on the page: it is all that page has, and the owner's remark was about Plugs.
 - The way forms open, their size, buttons and questions are those of 016, which is built.
 - Nothing has to keep working at the old address of the Accounts page or of the scan results: the server is not
