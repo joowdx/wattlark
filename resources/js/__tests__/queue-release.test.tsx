@@ -10,6 +10,8 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
 import type { OrderRow, RunRow, StepSent } from '@/types';
+import { bought, laundryOnly } from './queueRows';
+import type { LaundryRow } from './queueRows';
 
 // Releasing an order and finding it again (014 US3, contracts/owner-web.md and app-ui.md
 // "Release").
@@ -62,25 +64,23 @@ const run = (kind: RunRow['kind'], no: number, state: RunRow['state']) => ({
     old_run_until_ms: null,
     reason: null,
 });
-const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
-    id: `o${number}`,
-    number,
-    name: null,
-    stage: 'to_dry',
-    since_ms: NOW,
-    sold_ms: NOW - DAY,
-    last_entry: 'e9',
-    undoes_next: 'e9',
-    items: [
-        { kind: 'washer', name: 'Wash', quantity: 1, package: null },
-        { kind: 'dryer', name: 'Dry', quantity: 1, package: null },
-    ],
-    runs: [run('washer', 1, 'out'), run('dryer', 1, 'waiting')],
-    void: null,
-    owed: null,
-    released: null,
-    ...more,
-});
+const order = (number: number, more: Partial<LaundryRow> = {}): OrderRow =>
+    laundryOnly({
+        id: `o${number}`,
+        number,
+        name: null,
+        stage: 'to_dry',
+        since_ms: NOW,
+        sold_ms: NOW - DAY,
+        last_entry: 'e9',
+        undoes_next: 'e9',
+        items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
+        runs: [run('washer', 1, 'out'), run('dryer', 1, 'waiting')],
+        void: null,
+        owed: null,
+        released: null,
+        ...more,
+    });
 const released = (number: number, more: Partial<OrderRow> = {}) =>
     order(number, {
         stage: 'released',
@@ -96,6 +96,8 @@ const released = (number: number, more: Partial<OrderRow> = {}) =>
 
 const queue = (orders: OrderRow[], back?: OrderRow[]) => (
     <Queue
+        released_today={[]}
+        has_services={false}
         to_check={[]}
         orders={orders}
         released={back}
@@ -289,7 +291,7 @@ describe('the search', () => {
         expect(rows()).toEqual([27, 20, 12]);
         expect(row(12).textContent).toContain('Released Jan 14, 2:05 PM');
         expect(row(12).querySelector('.sr-only')!.textContent).toBe(
-            'Order 12, Ana Reyes, released Jan 14, 2:05 PM',
+            'Order 12, Ana Reyes, released Jan 14, 2:05 PM, by ana',
         );
 
         search(' 2');

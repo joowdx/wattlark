@@ -17,6 +17,8 @@ import type {
     Sale,
     SoldItem,
 } from '@/types';
+import { bought as soldItem, laundryOnly } from './queueRows';
+import type { LaundryRow } from './queueRows';
 
 // The owner's queue names what was bought (018 US7, contracts/owner-web.md "Queue").
 
@@ -70,23 +72,24 @@ const sold = (
     name: string,
     quantity = 1,
     from: string | null = null,
-): SoldItem => ({ kind, name, quantity, package: from });
-const order = (runs: RunRow[], more: Partial<OrderRow> = {}): OrderRow => ({
-    id: 'o27',
-    number: 27,
-    name: 'Ana',
-    stage: 'to_wash',
-    since_ms: NOW - 25 * MIN,
-    sold_ms: NOW - 60 * MIN,
-    last_entry: null,
-    undoes_next: null,
-    items: [],
-    runs,
-    void: null,
-    owed: null,
-    released: null,
-    ...more,
-});
+): SoldItem => soldItem(kind, name, { quantity, package: from });
+const order = (runs: RunRow[], more: Partial<LaundryRow> = {}): OrderRow =>
+    laundryOnly({
+        id: 'o27',
+        number: 27,
+        name: 'Ana',
+        stage: 'to_wash',
+        since_ms: NOW - 25 * MIN,
+        sold_ms: NOW - 60 * MIN,
+        last_entry: null,
+        undoes_next: null,
+        items: [],
+        runs,
+        void: null,
+        owed: null,
+        released: null,
+        ...more,
+    });
 const MACHINES = [
     {
         id: 'w1',
@@ -101,6 +104,8 @@ const till = { open_shift: null, methods: [] };
 const show = (of: OrderRow) =>
     render(
         <Queue
+            released_today={[]}
+            has_services={false}
             to_check={[]}
             orders={[of]}
             machines={MACHINES}

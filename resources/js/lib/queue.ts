@@ -1,5 +1,5 @@
 import { queues } from '@/lib/routes';
-import { statusText } from '@/lib/labels';
+import { counted, statusText } from '@/lib/labels';
 import { spokenMoney } from '@/lib/money';
 import {
     dayText,
@@ -11,21 +11,25 @@ import {
 import type {
     Labels,
     OrderRow,
+    PartNow,
     QueueMachine,
     RunKind,
     RunRow,
     RunSent,
+    ServicePhoto,
     SoldItem,
     Stage,
 } from '@/types';
 
-/** The groups of the queue, in the order the clothes go through them. */
+/** The groups of the queue, in the order an order goes through them. */
 const GROUPS: [Stage, string][] = [
     ['to_wash', 'To wash'],
     ['washing', 'Washing'],
     ['to_dry', 'To dry'],
     ['drying', 'Drying'],
     ['to_fold', 'To fold and pack'],
+    ['to_do', 'To do'],
+    ['in_progress', 'In progress'],
     ['ready', 'Ready'],
     ['released', 'Released'],
 ];
@@ -33,23 +37,48 @@ const NAMES = Object.fromEntries(GROUPS) as Record<Stage, string>;
 
 export const stageText = (stage: Stage) => NAMES[stage];
 
+/** The two sides of the queue; an order can be on both (021 AS4-3). */
+export type Part = 'laundry' | 'services';
+export const PARTS: Record<Part, string> = {
+    laundry: 'Laundry',
+    services: 'Services',
+};
+
+export const partsOf = (order: OrderRow) =>
+    (['laundry', 'services'] as const).filter((part) => order[part] !== null);
+
+/** The part an order stands for where both are together: the one that its stage is of. */
+export const mainPart = ({ stage, laundry, services }: OrderRow): Part =>
+    services === null || laundry?.stage === stage ? 'laundry' : 'services';
+
+/** What an undo takes back of an order that is over, whichever part it had. */
+export const undoesNext = ({ laundry, services }: OrderRow) =>
+    laundry?.undoes_next ?? services?.undoes_next ?? null;
+
 export type QueueGroup = { stage: Stage; name: string; orders: OrderRow[] };
 
 /**
- * The queue by stage, the longest waiting first; a stage with no order is left out. Of released
- * orders the last one is first.
+ * The queue by the stage of one part, or without one by that of the whole order, the longest waiting
+ * first; a stage with no order is left out. Of released orders the last one is first.
  */
-export function queueGroups(orders: OrderRow[]): QueueGroup[] {
+export function queueGroups(orders: OrderRow[], part?: Part): QueueGroup[] {
+    const placed = orders.flatMap((order) => {
+        const at = part ? order[part] : order;
+
+        return at ? [{ order, stage: at.stage, since_ms: at.since_ms }] : [];
+    });
+
     return GROUPS.map(([stage, name]) => ({
         stage,
         name,
-        orders: orders
-            .filter((o) => o.stage === stage)
+        orders: placed
+            .filter((p) => p.stage === stage)
             .toSorted((a, b) =>
                 stage === 'released'
                     ? b.since_ms - a.since_ms
                     : a.since_ms - b.since_ms,
-            ),
+            )
+            .map(({ order }) => order),
     })).filter((group) => group.orders.length > 0);
 }
 
@@ -121,6 +150,7 @@ export function boughtTogether(items: SoldItem[]): SoldItem[][] {
 
         if (same) {
             same.quantity += item.quantity;
+            same.photos = [...same.photos, ...item.photos];
         } else if (group) {
             group.push({ ...item });
         } else {
@@ -129,6 +159,72 @@ export function boughtTogether(items: SoldItem[]): SoldItem[][] {
     }
 
     return groups;
+}
+
+/** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
+export function servicesText({ items }: Pick<OrderRow, 'items'>): string {
+    const tracked = items.filter((item) => item.tracked);
+
+    return [...new Set(tracked.map(({ name }) => name))]
+        .map((name) => {
+            const n = tracked
+                .filter((item) => item.name === name)
+                .reduce((sum, item) => sum + item.quantity, 0);
+
+            return n === 1 ? name : `${n} × ${name}`;
+        })
+        .join(', ');
+}
+
+/** The photos of an order's services that can be seen. */
+export const servicePhotosOf = ({ items }: OrderRow): ServicePhoto[] =>
+    items
+        .filter((item) => item.tracked)
+        .flatMap((item) => item.photos)
+        .filter(({ state }) => state === 'here' || state === 'changed');
+
+/** Nothing of the laundry waits for a machine: what is left is to pack it. */
+export const isDone = ({ stage }: PartNow) =>
+    stage === 'drying' || stage === 'to_fold';
+
+/** How the other part of an order stands, for the row of this one. */
+export function otherPartText(order: OrderRow, part: Part): string | null {
+    const { laundry, services, released } = order;
+
+    if (!laundry || !services || released) {
+        return null;
+    }
+
+    if (part === 'laundry') {
+        return `${servicesText(order)} · ${stageText(services.stage)}`;
+    }
+
+    return laundry.stage === 'ready'
+        ? 'Laundry is ready'
+        : 'Laundry is not ready yet';
+}
+
+/** Where an order is, of each part that it has: `Drying. Services: to do`. */
+export function whereText({ stage, laundry, services }: OrderRow): string {
+    return laundry && services
+        ? `${stageText(laundry.stage)}. Services: ${stageText(services.stage).toLowerCase()}`
+        : stageText(stage);
+}
+
+/** What of an order is not done, before it is released all the same. */
+export function unfinishedText(order: OrderRow): string {
+    const { laundry, services } = order;
+    const runs = unmarkedRuns(order);
+    const washing =
+        runs.length > 0
+            ? `Not done yet: ${soldText(runs)}.`
+            : laundry && laundry.stage !== 'ready' && 'Not packed yet.';
+    const serving =
+        services &&
+        services.stage !== 'ready' &&
+        `Not finished yet: ${servicesText(order)}.`;
+
+    return [washing, serving].filter(Boolean).join(' ');
 }
 
 /** The queue with this order's sheet open. */
@@ -247,9 +343,29 @@ function startedLine(runs: RunRow[], kind: RunKind, plural: string) {
         : [];
 }
 
-/** What the steps and the machines say of an order, one line each, for the eye and for a screen reader. */
+/** Since when the services of an order are where they are: `Started 1:30 PM`. */
+function serviceLine({ stage, since_ms }: PartNow, now: number, tz: string) {
+    const isToday = localDate(since_ms, tz) === localDate(now, tz);
+    const time = timeOfDay(since_ms, tz, false);
+    const at = isToday ? time : `${dayText(since_ms, tz)}, ${time}`;
+
+    switch (stage) {
+        case 'in_progress':
+            return same(`Started ${at}`);
+        case 'ready':
+            return same(`Ready since ${at}`);
+        default:
+            return same(`Since ${at}`);
+    }
+}
+
+/**
+ * What the steps and the machines say of one part of an order, one line each, for the eye and for a
+ * screen reader.
+ */
 export function statusLines(
     order: OrderRow,
+    part: Part,
     machines: QueueMachine[],
     labels: Labels,
     now: number,
@@ -258,11 +374,22 @@ export function statusLines(
     if (order.released) {
         const at = momentText(order.released.ms, now, tz);
 
-        return [{ shown: `Released ${at}`, spoken: `released ${at}` }];
+        const by = order.released.by;
+
+        return [
+            {
+                shown: `Released ${at}, by ${by}`,
+                spoken: `released ${at}, by ${by}`,
+            },
+        ];
+    }
+
+    if (part === 'services') {
+        return order.services ? [serviceLine(order.services, now, tz)] : [];
     }
 
     const inside = order.runs.filter((r) => r.state === 'in');
-    const waited = now - order.since_ms;
+    const waited = now - (order.laundry ?? order).since_ms;
 
     return [
         ...startedLine(order.runs, 'washer', 'washes'),
@@ -281,16 +408,28 @@ export function statusLines(
 
 export const VOID_TEXT = { requested: 'Void requested', voided: 'Voided' };
 
-/** The whole row as one item for a screen reader. */
-export function spokenOrder(order: OrderRow, lines: Said[]): string {
-    const waiting = !order.released && soldText(unmarkedRuns(order));
+/** The whole row as one item for a screen reader; `more` is what only the row's place says. */
+export function spokenOrder(
+    order: OrderRow,
+    part: Part,
+    lines: Said[],
+    more: (string | null)[] = [],
+): string {
+    const services = part === 'services';
+    const waiting =
+        !order.released &&
+        (services ? servicesText(order) : soldText(unmarkedRuns(order)));
+    const photos = services ? servicePhotosOf(order).length : 0;
 
     return [
         `Order ${order.number}`,
         order.name,
-        !order.released && stageText(order.stage).toLowerCase(),
+        !order.released &&
+            stageText((order[part] ?? order).stage).toLowerCase(),
         waiting,
         ...lines.map((line) => line.spoken),
+        ...more,
+        photos > 0 && counted(photos, 'photo'),
         order.owed && `not paid ${spokenMoney(order.owed)}`,
         order.void && VOID_TEXT[order.void].toLowerCase(),
     ]

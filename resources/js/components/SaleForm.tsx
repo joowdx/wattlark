@@ -58,7 +58,8 @@ export default function SaleForm({
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
     // Without an order there is nothing to find the money by later (014 AS8-2).
-    const payBy = data.pay_by === LATER && !sale.laundry ? CASH : data.pay_by;
+    const payBy =
+        data.pay_by === LATER && !sale.makesOrder ? CASH : data.pay_by;
     const method = methods.find((m) => m.id === payBy);
     const removeLine = (key: number) => {
         sale.remove(key);
@@ -183,7 +184,7 @@ export default function SaleForm({
                         )}
                         <PaymentChoice
                             methods={methods}
-                            later={sale.laundry}
+                            later={sale.makesOrder}
                             payBy={payBy}
                             onPayBy={(v) => form.setData('pay_by', v)}
                             reference={data.reference}

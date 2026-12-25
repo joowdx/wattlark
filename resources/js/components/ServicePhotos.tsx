@@ -97,7 +97,7 @@ function OnePhoto({
             <SheetTrigger asChild>
                 <Button
                     variant="ghost"
-                    className="size-16 overflow-hidden p-0"
+                    className="size-16 overflow-hidden rounded-[8px] p-0"
                     aria-label={`Open photo ${place}, ${item}`}
                 >
                     <img

@@ -186,8 +186,11 @@ export function useSaleLines(items: CounterItem[]) {
 
     return {
         lines,
-        /** Only a wash or a dry makes an order. */
-        laundry: sold.some(({ kind }) => kind === 'washer' || kind === 'dryer'),
+        /** A wash, a dry or a tracked service makes an order. */
+        makesOrder: sold.some(
+            ({ kind, tracked }) =>
+                kind === 'washer' || kind === 'dryer' || tracked,
+        ),
         /** One name is asked for the whole sale, by the strictest of what is in it (021 AS3-4). */
         asksName: strictest(sold.map((item) => item.asks_name)),
         /** Every choice has its pick. */

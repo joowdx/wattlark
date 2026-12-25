@@ -10,19 +10,22 @@ import MachinePicker from '@/components/MachinePicker';
 import type { Doubt } from '@/components/MachinePicker';
 import NameForm from '@/components/NameForm';
 import NotReached from '@/components/NotReached';
+import OrderStages from '@/components/OrderStages';
+import OrderEnd from '@/components/OrderEnd';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
 import { OwedBadge, VoidBadge } from '@/components/OrderRow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
 import ReleasedOrder from '@/components/ReleasedOrder';
 import ReleaseForm from '@/components/ReleaseForm';
+import ServiceSteps from '@/components/ServiceSteps';
+import type { StartWith } from '@/components/ServiceButton';
 import SheetView from '@/components/SheetView';
-import StageSign from '@/components/StageSign';
 import TakePayment from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
-import { runName, runOf, stageText, unmarkedRuns } from '@/lib/queue';
+import { runName, runOf, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
 import type { OrderRow as Order, QueueMachine, StepSent, Till } from '@/types';
 
@@ -44,7 +47,13 @@ export default function OrderSheet({
     order,
     onClose,
     ...queue
-}: Queue & { order: Order; till: Till; onClose: () => void }) {
+}: Queue & {
+    order: Order;
+    till: Till;
+    /** What it asks first; without it, it shows the order. */
+    startWith?: StartWith;
+    onClose: () => void;
+}) {
     return (
         <FormOverlay title={`Order ${order.number}`} onClose={onClose}>
             <Steps order={order} {...queue} />
@@ -55,11 +64,12 @@ export default function OrderSheet({
 function Steps({
     order,
     till,
+    startWith,
     ...queue
-}: Queue & { order: Order; till: Till }) {
+}: Queue & { order: Order; till: Till; startWith?: StartWith }) {
     const { close, setBusy } = useOverlay();
     const boughtId = useId();
-    const [view, setView] = useState<View>(null);
+    const [view, setView] = useState<View>(() => startView(startWith));
     const { mark, errors, unreached, sending } = useMarkStep(order.id, {
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
@@ -77,6 +87,10 @@ function Steps({
         setView((v) => (v?.ask === 'machine' ? { ...v, doubt } : v));
     const send = (...steps: StepSent[]) => mark(steps, order.last_entry);
     const back = () => setView(null);
+    const packed = () =>
+        unmarkedRuns(order).length > 0
+            ? setView({ ask: 'packed' })
+            : send({ step: 'packed' });
 
     if (view?.ask === 'name') {
         return <NameForm order={order} known={queue.orders} />;
@@ -102,7 +116,11 @@ function Steps({
                             <h3 id={boughtId} className="mb-1 font-bold">
                                 Bought
                             </h3>
-                            <Bought items={order.items} labelledBy={boughtId} />
+                            <Bought
+                                items={order.items}
+                                labelledBy={boughtId}
+                                tz={queue.tz}
+                            />
                         </section>
                         {order.released && (
                             <ReleasedOrder
@@ -121,22 +139,39 @@ function Steps({
                     </>
                 )}
                 {view === null && !order.released && (
-                    <LoadSteps
-                        order={order}
-                        machines={queue.machines}
-                        now={queue.now}
-                        tz={queue.tz}
-                        disabled={sending}
-                        onAsk={setView}
-                        onStep={send}
-                        onPacked={() =>
-                            unmarkedRuns(order).length > 0
-                                ? setView({ ask: 'packed' })
-                                : send({ step: 'packed' })
-                        }
-                        onRelease={() => setView({ ask: 'release' })}
-                        onPay={(release) => setView({ ask: 'pay', release })}
-                    />
+                    <>
+                        {order.laundry && (
+                            <LoadSteps
+                                order={order}
+                                machines={queue.machines}
+                                now={queue.now}
+                                tz={queue.tz}
+                                disabled={sending}
+                                onAsk={setView}
+                                onStep={send}
+                                onPacked={packed}
+                            />
+                        )}
+                        {order.services && (
+                            <ServiceSteps
+                                order={order}
+                                now={queue.now}
+                                tz={queue.tz}
+                                disabled={sending}
+                                onStep={send}
+                            />
+                        )}
+                        <OrderEnd
+                            order={order}
+                            disabled={sending}
+                            onStep={send}
+                            onPacked={packed}
+                            onRelease={() => setView({ ask: 'release' })}
+                            onPay={(release) =>
+                                setView({ ask: 'pay', release })
+                            }
+                        />
+                    </>
                 )}
                 {view?.ask === 'machine' && (
                     <MachinePicker
@@ -212,6 +247,17 @@ function Steps({
     );
 }
 
+function startView(startWith?: StartWith): View {
+    switch (startWith) {
+        case 'release':
+            return { ask: 'release' };
+        case 'pay':
+            return { ask: 'pay', release: true };
+        default:
+            return null;
+    }
+}
+
 function Heading({
     order,
     disabled,
@@ -235,10 +281,7 @@ function Heading({
                         <span className="text-muted-foreground">No name</span>
                     )}
                 </p>
-                <p className="flex items-center gap-2 text-muted-foreground">
-                    <StageSign stage={order.stage} />
-                    {stageText(order.stage)}
-                </p>
+                <OrderStages order={order} />
                 {order.owed && <OwedBadge owed={order.owed} />}
                 {order.void && <VoidBadge state={order.void} />}
                 <Link

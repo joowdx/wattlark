@@ -31,6 +31,8 @@ import type {
     Till,
     UnpaidRow,
 } from '@/types';
+import { bought, laundryOnly } from './queueRows';
+import type { LaundryRow } from './queueRows';
 
 // Paying at pick-up (014 US8, contracts/owner-web.md): the sale, the queue, the list of what is
 // owed, and taking the money.
@@ -149,25 +151,23 @@ const run = (kind: RunRow['kind'], state: RunRow['state']): RunRow => ({
     old_run_until_ms: null,
     reason: null,
 });
-const order = (stage: Stage, more: Partial<OrderRow> = {}): OrderRow => ({
-    id: 'o27',
-    number: 27,
-    name: 'Ana',
-    stage,
-    since_ms: NOW,
-    sold_ms: NOW - 3 * HOUR,
-    last_entry: 'e9',
-    undoes_next: 'e9',
-    items: [
-        { kind: 'washer', name: 'Wash', quantity: 1, package: null },
-        { kind: 'dryer', name: 'Dry', quantity: 1, package: null },
-    ],
-    runs: [run('washer', 'out'), run('dryer', 'out')],
-    void: null,
-    owed: money(14_000),
-    released: null,
-    ...more,
-});
+const order = (stage: Stage, more: Partial<LaundryRow> = {}): OrderRow =>
+    laundryOnly({
+        id: 'o27',
+        number: 27,
+        name: 'Ana',
+        stage,
+        since_ms: NOW,
+        sold_ms: NOW - 3 * HOUR,
+        last_entry: 'e9',
+        undoes_next: 'e9',
+        items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
+        runs: [run('washer', 'out'), run('dryer', 'out')],
+        void: null,
+        owed: money(14_000),
+        released: null,
+        ...more,
+    });
 const released: OrderRow['released'] = {
     ms: NOW - HOUR,
     by: 'jude',
@@ -183,6 +183,8 @@ const submit = () => fireEvent.submit(sheet().querySelector('form')!);
 const openOrder = (of: OrderRow) => {
     render(
         <Queue
+            released_today={[]}
+            has_services={false}
             orders={[of]}
             machines={[]}
             to_check={[]}
@@ -245,7 +247,7 @@ describe('a sale to be paid later', () => {
         );
     const later = () => screen.queryByRole('radio', { name: 'Pay later' });
 
-    it('f014 AS8-2 is offered only with a wash or a dry', () => {
+    it('f014 AS8-2 is offered only with a wash, a dry or a tracked service', () => {
         show();
         add('Detergent');
         expect(later()).toBeNull();
@@ -298,6 +300,8 @@ describe('an order that is not paid', () => {
         ];
         render(
             <Queue
+                released_today={[]}
+                has_services={false}
                 to_check={[]}
                 orders={stages.map((stage, i) =>
                     order(stage, { id: stage, number: i + 1 }),

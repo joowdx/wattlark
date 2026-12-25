@@ -342,30 +342,30 @@ Services, start it, finish it and release it, and see it on top of Released.
 
 ### Server
 
-- [ ] T060 [P] [US4] Tests in `tests/f021_queue.rs`: `f021_as4_1_…` one order with a number; `f021_as4_2_…` each step
+- [X] T060 [P] [US4] Tests in `tests/f021_queue.rs`: `f021_as4_1_…` one order with a number; `f021_as4_2_…` each step
   and its undo, with who and when; `f021_as4_3_…` one order for a wash and shoes; `f021_as4_4_…` a release needs a
   reason while a part is not ready; `f021_as4_6_…` no order for services that are not tracked; `f021_as4_7_…` paid
   later; `f021_as4_12_…` Not released; `f021_as1_8_…` tracking turned off; a step that is not possible; a tracked item
   in a package; an order with a step is not dropped as untouched; such an order is not in sold against counted, and
   never reads as "To fold"
-- [ ] T061 [US4] Cases with services alone and with both parts in `tests/fixtures/queue_orders.json`: each step, each
+- [X] T061 [US4] Cases with services alone and with both parts in `tests/fixtures/queue_orders.json`: each step, each
   undo, a release first, an early release, and steps without an effect; then the two steps in
   `src/models/queue_entry.rs`, per `data-model.md` `queue_entries.step`, `src/services/order_replay/services.rs` and
   `src/services/order_replay.rs` (research R14). Needs T008, T060
-- [ ] T062 [US4] An order of something to do: `src/actions/orders.rs`, the rule for `number` in
+- [X] T062 [US4] An order of something to do: `src/actions/orders.rs`, the rule for `number` in
   `src/http/requests/records/sales.rs`, Pay later in `src/actions/sales.rs`, and the web's own number. The tests of 014
   that say services make no order now say it of services that are not tracked. The replay knows services first, or such
   an order would read as "To fold". Needs T024, T060, T061
-- [ ] T063 [US4] Record the steps `started` and `finished`, per `data-model.md` `queue_entries.step`:
+- [X] T063 [US4] Record the steps `started` and `finished`, per `data-model.md` `queue_entries.step`:
   `src/actions/queue_steps/` (`checks.rs`, `loading.rs`, `mod.rs`), `src/http/requests/records/queue.rs`,
   `src/http/requests/orders.rs`, and their words in the history. Needs T061, T062
-- [ ] T064 [US4] Both parts for the readers: `src/services/order_states.rs`, `src/services/queue_ledger.rs`,
+- [X] T064 [US4] Both parts for the readers: `src/services/order_states.rs`, `src/services/queue_ledger.rs`,
   `src/services/queue_checks.rs`, and `src/models/reconciliation/queue.rs`, which leaves an order without laundry out.
   Needs T063
-- [ ] T065 [P] [US4] Tests in `tests/f021_shapes.rs` for `GET /queue`, `GET /released-orders` and each answer with a
+- [X] T065 [P] [US4] Tests in `tests/f021_shapes.rs` for `GET /queue`, `GET /released-orders` and each answer with a
   sale: the fields of `contracts/attendant-api.md`; an arrival and an erasing raise the revision; `f021_as4_5_…` both
   sizes for any attendant of the shop, with or without a shift, `404` for all else, and not counted as use
-- [ ] T066 [US4] Give them out: `src/http/resources/app_orders.rs` and `src/http/resources/app_sales.rs` (both near 300
+- [X] T066 [US4] Give them out: `src/http/resources/app_orders.rs` and `src/http/resources/app_sales.rs` (both near 300
   lines, so photos go to `src/http/resources/app_photos.rs`), `src/services/queue_news.rs`,
   `src/services/queue_view/watching.rs`, and `show` with its routes in
   `src/http/handlers/api/attendant/service_photos.rs` and `src/routes/api.rs`, for `WatchingTokens`. Needs T054, T064,
@@ -373,22 +373,22 @@ Services, start it, finish it and release it, and see it on top of Released.
 
 ### Web
 
-- [ ] T067 [P] [US4] Tests in `tests/f021_queue_pages.rs`: `f021_as4_9_…` when the choice is there; `f021_as4_10_…`
+- [X] T067 [P] [US4] Tests in `tests/f021_queue_pages.rs`: `f021_as4_9_…` when the choice is there; `f021_as4_10_…`
   `released_today` by the shop's day, last first; `f021_as4_11_…` the 30 days; the search over both parts and Released.
   And vitest in `resources/js/__tests__/queue-parts.test.tsx`: `f021 AS4-3` an order in both counts once, `f021 AS4-5`
   the photo or the item's picture, and `f021 AS4-9` to `f021 AS4-11`; which part a found order is in; Not paid and the
   release form for services alone, for both parts and for laundry alone, which stays as it is
-- [ ] T068 [US4] The page's data: `src/http/handlers/queues.rs`, `src/http/resources/orders.rs`,
+- [X] T068 [US4] The page's data: `src/http/handlers/queues.rs`, `src/http/resources/orders.rs`,
   `src/http/resources/unpaid_orders.rs`, `src/services/queue_view.rs`, `src/http/handlers/order_steps.rs`; types in
   `resources/js/types/queue.ts`; stages and parts in `resources/js/lib/queue.ts` and `resources/js/lib/queueSteps.ts`.
   Needs T066, T067
-- [ ] T069 [US4] `resources/js/components/QueueParts.tsx` (shadcn `Tabs`, in the address as `?part=services`) and
+- [X] T069 [US4] `resources/js/components/QueueParts.tsx` (shadcn `Tabs`, in the address as `?part=services`) and
   `ReleasedGroup.tsx` in `resources/js/pages/Queue/Index.tsx` and `QueueGroups.tsx`; the row, its button and the line
   about the other part in `OrderRow.tsx`, `OrderSheet.tsx`, `OrderSteps.tsx` and `StageSign.tsx`, as in
   `specs/021-service-photos/mockups/queue.html`. Also what says or asks a stage elsewhere: `LoadSteps.tsx` (the
   laundry's stage), `ReleaseForm.tsx` and `resources/js/pages/Queue/Unpaid.tsx`, as in `contracts/owner-web.md` "The
   Queue". Needs T058, T068
-- [ ] T070 [US4] A browser test in `tests/browser_queue_services.rs`: Start, Done and Release with an undo, Show
+- [X] T070 [US4] A browser test in `tests/browser_queue_services.rs`: Start, Done and Release with an undo, Show
   earlier, the page without a tracked service is as before, axe finds nothing, at 360 pixels too. Needs T069
 
 ### Tablet

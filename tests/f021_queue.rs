@@ -159,7 +159,7 @@ async fn f021_as4_2_each_step_can_be_undone_the_last_one_first(app: Application)
     let done = ["started", "finished", "released"].map(step);
     let marked: Vec<_> = (3..)
         .zip(&done)
-        .map(|(n, s)| t.marks(n, &[s.clone()]))
+        .map(|(n, s)| t.marks(n, std::slice::from_ref(s)))
         .collect();
     t.sent(&app, &marked).await;
     let back = [Stage::Ready, Stage::InProgress, Stage::ToDo];

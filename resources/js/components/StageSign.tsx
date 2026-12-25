@@ -53,6 +53,26 @@ const SIGNS: Record<Stage, { ground: string; drawing: ReactNode }> = {
             </>
         ),
     },
+    // A list to work through.
+    to_do: {
+        ground: '#3a3a3a',
+        drawing: (
+            <>
+                <path d="M9 7h14a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" />
+                <path d="M12 4h8v5h-8zM12 15h8M12 20h5" />
+            </>
+        ),
+    },
+    // A shoe being cleaned.
+    in_progress: {
+        ground: '#6b3a7a',
+        drawing: (
+            <>
+                <path d="M4 23c0-5 0-9 1-11l5 3 4-4c3 5 8 7 12 8c2 1 2 3 2 5H4zM4 20h24" />
+                <path d="M22 5v6M19 8h6" />
+            </>
+        ),
+    },
     // A tied bag with a check mark.
     ready: {
         ground: '#0f5c2c',

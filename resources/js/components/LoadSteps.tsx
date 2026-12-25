@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
 import {
     currentRun,
+    isDone,
     loadsOf,
     loadText,
     runInMachine,
@@ -28,7 +29,7 @@ type Does = {
 };
 
 /**
- * What an order's bags can do next: one main button, or a line with its own button for each when
+ * What the bags of an order's laundry can do next: one main button, or a line with its own button for each when
  * there are several (014 AS2-10).
  */
 export default function LoadSteps({
@@ -37,8 +38,6 @@ export default function LoadSteps({
     now,
     tz,
     onPacked,
-    onRelease,
-    onPay,
     ...does
 }: Does & {
     order: Order;
@@ -46,25 +45,11 @@ export default function LoadSteps({
     now: number;
     tz: string;
     onPacked: () => void;
-    /** Asks why, for an order that is not ready or not paid. */
-    onRelease: () => void;
-    /** Takes what is owed, and releases it in one go. */
-    onPay: (release: boolean) => void;
 }) {
-    const { disabled, onStep } = does;
-    const lines = statusLines(order, machines, useLabels(), now, tz);
+    const lines = statusLines(order, 'laundry', machines, useLabels(), now, tz);
     const loads = loadsOf(order);
-    const done = order.stage === 'drying' || order.stage === 'to_fold';
-    const packed = order.stage !== 'ready' && (
-        <Button
-            variant={done ? 'default' : 'outline'}
-            disabled={disabled}
-            onClick={onPacked}
-        >
-            Packed
-        </Button>
-    );
-    const main = done || order.stage === 'ready';
+    const ready = order.laundry?.stage === 'ready';
+    const done = order.laundry !== null && isDone(order.laundry);
 
     return (
         <>
@@ -83,23 +68,14 @@ export default function LoadSteps({
                         {...does}
                     />
                 ))}
-            {done && packed}
-            {order.stage === 'ready' && order.owed && (
-                <Button disabled={disabled} onClick={() => onPay(true)}>
-                    Take payment
+            {done && (
+                <Button disabled={does.disabled} onClick={onPacked}>
+                    Packed
                 </Button>
             )}
-            {order.stage === 'ready' && !order.owed && (
-                <Button
-                    disabled={disabled}
-                    onClick={() => onStep({ step: 'released' })}
-                >
-                    Released
-                </Button>
-            )}
-            {order.stage !== 'ready' &&
+            {!ready &&
                 (loads.length === 1 ? (
-                    <LoadButtons load={loads[0]} main={!main} {...does} />
+                    <LoadButtons load={loads[0]} main={!done} {...does} />
                 ) : (
                     <ul className="flex flex-col divide-y">
                         {loads.map((load) => (
@@ -119,43 +95,6 @@ export default function LoadSteps({
                         ))}
                     </ul>
                 ))}
-            <div className="flex flex-wrap gap-2">
-                {!done && packed}
-                {order.stage !== 'ready' && order.owed && (
-                    <Button
-                        variant="outline"
-                        disabled={disabled}
-                        onClick={() => onPay(false)}
-                    >
-                        Take payment
-                    </Button>
-                )}
-                {order.undoes_next && (
-                    <Button
-                        variant="outline"
-                        disabled={disabled}
-                        onClick={() =>
-                            onStep({
-                                step: 'undo',
-                                undoes: order.undoes_next!,
-                            })
-                        }
-                    >
-                        Undo last step
-                    </Button>
-                )}
-                {(order.stage !== 'ready' || order.owed) && (
-                    <Button
-                        variant="outline"
-                        disabled={disabled}
-                        onClick={onRelease}
-                    >
-                        {order.stage === 'ready'
-                            ? 'Release without payment'
-                            : 'Release now'}
-                    </Button>
-                )}
-            </div>
         </>
     );
 }

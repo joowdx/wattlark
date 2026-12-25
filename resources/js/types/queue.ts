@@ -1,4 +1,10 @@
-import type { ItemKind, MachineStatus, Money, Till } from './index';
+import type {
+    ItemKind,
+    MachineStatus,
+    Money,
+    ServicePhoto,
+    Till,
+} from './index';
 
 // The queue page's props (014 contracts/owner-web.md), as src/http/resources/orders.rs sends them.
 
@@ -8,6 +14,8 @@ export type Stage =
     | 'to_dry'
     | 'drying'
     | 'to_fold'
+    | 'to_do'
+    | 'in_progress'
     | 'ready'
     | 'released';
 
@@ -39,17 +47,35 @@ export type SoldItem = {
     quantity: number;
     /** The name of the package it was in. */
     package: string | null;
+    /** A service that the queue follows. */
+    tracked: boolean;
+    icon: string | null;
+    colour: number | null;
+    /** In the order taken. */
+    photos: ServicePhoto[];
+};
+
+/** How far the laundry or the services of an order are (021 research R13). */
+export type PartNow = {
+    stage: Stage;
+    since_ms: number;
+    /** Its last step, which an undo takes back. */
+    undoes_next: string | null;
 };
 
 export type OrderRow = {
     id: string;
     number: number;
     name: string | null;
+    /** That of the laundry while it has something to do, else that of the services. */
     stage: Stage;
     since_ms: number;
     sold_ms: number;
     last_entry: string | null;
-    undoes_next: string | null;
+    /** Null when it has no wash and no dry. */
+    laundry: PartNow | null;
+    /** Null when it has no tracked service. */
+    services: PartNow | null;
     /** In the order of the sale. */
     items: SoldItem[];
     runs: RunRow[];
@@ -79,6 +105,10 @@ export type QueueMachine = {
 
 export type QueuePage = {
     orders: OrderRow[];
+    /** The last one first. */
+    released_today: OrderRow[];
+    /** Whether there is a choice between laundry and services. */
+    has_services: boolean;
     machines: QueueMachine[];
     server_now_ms: number;
     till: Till;
@@ -119,7 +149,11 @@ export type NoEffect =
     | 'packed'
     | 'released'
     | 'not_last'
-    | 'no_such_run';
+    | 'no_such_run'
+    | 'no_service'
+    | 'already_started'
+    | 'not_started'
+    | 'already_finished';
 
 /** A step on the order's own page, as src/http/resources/order_pages.rs sends it. */
 export type OrderStep = {
@@ -131,6 +165,8 @@ export type OrderStep = {
         | 'still_in'
         | 'not_done'
         | 'packed'
+        | 'started'
+        | 'finished'
         | 'released'
         | 'named'
         | 'undo';
@@ -182,6 +218,6 @@ export type StepSent =
     | ({ step: 'put_in' | 'move'; run: RunSent; machine_id: string } & Said)
     | { step: 'take_out' | 'still_in'; run: RunSent }
     | { step: 'not_done'; run: RunSent; reason: string }
-    | { step: 'packed' }
+    | { step: 'packed' | 'started' | 'finished' }
     | { step: 'released'; reason?: string }
     | { step: 'undo'; undoes: string; reason?: string };

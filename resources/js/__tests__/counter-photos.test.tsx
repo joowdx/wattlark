@@ -152,8 +152,10 @@ const choose = async (at: number, chosen: File) => {
 };
 /** Chooses a file, which the server gives back as `content`. */
 const photo = async (at: number, content: string) => {
+    const before = small(at).length;
     answers.push(smaller(content));
     await choose(at, file(`${content}.jpg`));
+    await waitFor(() => expect(small(at)).toHaveLength(before + 1));
 };
 const small = (at = 0) => line(at).queryAllByRole('button', { name: /^Look/ });
 const button = () =>

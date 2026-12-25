@@ -526,7 +526,7 @@ export type SalePayment = {
 
 export type Sale = SalePayment & {
     id: string;
-    /** Its order, when it sold a wash or a dry (014). */
+    /** Its order, when it sold a wash, a dry or a tracked service (014, 021). */
     order: OrderMade | null;
     /** The customer's name of a sale without an order, until it is erased (021). */
     name: string | null;

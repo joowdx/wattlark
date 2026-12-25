@@ -9,7 +9,7 @@ import StatTile from '@/components/StatTile';
 import { TakePaymentButton } from '@/components/TakePayment';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
-import { stageText } from '@/lib/queue';
+import { whereText } from '@/lib/queue';
 import { shortSpanText } from '@/lib/time';
 import type { Money, Till, UnpaidRow } from '@/types';
 
@@ -59,10 +59,12 @@ export default function Unpaid({
             key: 'stage',
             label: 'Where it is',
             long: true,
-            cell: ({ stage, released, void: voided }) => (
+            cell: (order) => (
                 <span className="flex flex-wrap items-center gap-2">
-                    {released ? 'Released without payment' : stageText(stage)}
-                    {voided && <VoidBadge state={voided} />}
+                    {order.released
+                        ? 'Released without payment'
+                        : whereText(order)}
+                    {order.void && <VoidBadge state={order.void} />}
                 </span>
             ),
         },
