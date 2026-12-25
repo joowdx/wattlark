@@ -84,6 +84,8 @@ data class PayModel(
     val receipt: TakenReceipt?,
     /** The receipt's amount, when it is not [amount]. */
     val otherAmount: String?,
+    /** What the owner changed in the packages of the sale, under [problem]. */
+    val changes: List<String> = emptyList(),
 )
 
 class PayActions(
@@ -217,15 +219,21 @@ private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, o
                     Image(it, stringResource(R.string.photo_title), Modifier.size(54.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
                 }
             }
-            model.problem?.let { ProblemText(it) }
+            Problem(model)
             OtherAmount(model)
             val takePhoto = stringResource(if (model.receipt == null) R.string.pay_take_photo else R.string.pay_take_again)
             OutlinedPill(takePhoto, onTakePhoto, Modifier.align(Alignment.CenterHorizontally), enabled = !model.busy)
             if (cameraRefused) NoticeText(stringResource(R.string.pay_type_instead))
         } else {
-            model.problem?.let { ProblemText(it) }
+            Problem(model)
         }
     }
+}
+
+@Composable
+private fun Problem(model: PayModel) {
+    model.problem?.let { ProblemText(it) }
+    model.changes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.Warning) }
 }
 
 /** On one line while it fits; a long number in large text goes on in the next. */

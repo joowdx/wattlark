@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.api.SaleLineRequest
+import app.wattlark.attendant.api.SalePartRequest
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import java.util.UUID
@@ -120,7 +121,15 @@ sealed interface Entry {
         val name: String? = null,
     ) : Entry {
         @Serializable
-        data class Line(val item: Ref, val kind: ItemKind, val quantity: Long, val priceMinor: Long)
+        data class Line(val item: Ref, val kind: ItemKind, val quantity: Long, val priceMinor: Long, val parts: List<Part> = emptyList()) {
+            /** Everything that was sold with it: what is in all its packages, or the item itself. */
+            val contents: List<Part>
+                get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity))
+        }
+
+        /** What is in one package. */
+        @Serializable
+        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null)
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }
@@ -197,7 +206,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
         }
         is Entry.SaleMade -> {
             set("shift", Which.serializer(), entry.shift)
-            put("lines", ApiJson.encodeToJsonElement(entry.lines.map { SaleLineRequest(it.item.id, it.quantity, it.priceMinor) }))
+            put("lines", ApiJson.encodeToJsonElement(entry.lines.map { it.request() }))
             pay(entry.paid)
             entry.number?.let { put("order_number", it) }
         }
@@ -271,3 +280,6 @@ fun KeptRecord.entry(): Entry? = try {
 } catch (_: SerializationException) {
     null
 }
+
+private fun Entry.SaleMade.Line.request() =
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { SalePartRequest(it.item.id, it.quantity) })

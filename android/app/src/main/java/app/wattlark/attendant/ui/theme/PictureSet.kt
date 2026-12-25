@@ -65,7 +65,11 @@ class PictureSet(items: String, colours: String) {
     companion object {
         private class Plain(val icon: String, val colour: Int)
 
-        private val plain = mapOf(ItemKind.Service to Plain("stars", 12), ItemKind.Product to Plain("sachet", 0))
+        private val plain = mapOf(
+            ItemKind.Service to Plain("stars", 12),
+            ItemKind.Product to Plain("sachet", 0),
+            ItemKind.Package to Plain("package", 7),
+        )
 
         fun read(assets: AssetManager): PictureSet {
             fun text(name: String) = assets.open(name).bufferedReader().use { it.readText() }

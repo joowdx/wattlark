@@ -17,7 +17,7 @@ import org.junit.Test
 
 class PictureTest {
     private val set = websitePictures
-    private val kinds = listOf(ItemKind.Service, ItemKind.Product)
+    private val kinds = listOf(ItemKind.Service, ItemKind.Product, ItemKind.Package)
 
     @Test
     fun f016_as5_1_every_icon_is_drawn_in_each_of_the_colours() {
@@ -44,7 +44,7 @@ class PictureTest {
 
     @Test
     fun f016_as5_4_an_unknown_or_missing_icon_is_the_plain_one_in_the_chosen_colour() {
-        for ((kind, plain) in mapOf(ItemKind.Service to "stars", ItemKind.Product to "sachet")) for (icon in listOf("from-a-newer-server", null)) {
+        for ((kind, plain) in mapOf(ItemKind.Service to "stars", ItemKind.Product to "sachet", ItemKind.Package to "package")) for (icon in listOf("from-a-newer-server", null)) {
             assertEquals(set.drawings[plain], set.drawing(ItemPicture(kind, icon, colour = 4)))
             assertEquals(set.colours[4], set.colors(ItemPicture(kind, icon, colour = 4)))
         }
@@ -52,7 +52,7 @@ class PictureTest {
 
     @Test
     fun f016_as5_4_an_unknown_or_missing_colour_is_the_plain_one_of_the_kind() {
-        for ((kind, plain) in mapOf(ItemKind.Service to 12, ItemKind.Product to 0)) for (colour in listOf(13, -1, null)) {
+        for ((kind, plain) in mapOf(ItemKind.Service to 12, ItemKind.Product to 0, ItemKind.Package to 7)) for (colour in listOf(13, -1, null)) {
             assertEquals(set.colours[plain], set.colors(ItemPicture(kind, "shoe", colour)))
         }
     }

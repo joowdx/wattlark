@@ -143,6 +143,36 @@ class EntryTest {
         assertEquals(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, emptyList()), ApiJson.decodeFromString(Entry.serializer(), kept))
     }
 
+    /** What an app of version 6 kept has no parts, and is sent as it was. */
+    @Test
+    fun f018_as7_5_record_of_a_sale_made_before_the_update_is_sent_unchanged() {
+        val kept = """{"type":"sale_made","shift":{"id":"shift1"},"paid":{"type":"cash"},"number":27,
+            "lines":[{"item":{"id":"wash","name":"Wash"},"kind":"washer","quantity":2,"priceMinor":7000}]}"""
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[{"item_id":"wash","quantity":2,"shown_minor":7000}],"payment":"cash","order_number":27}""",
+            ApiJson.decodeFromString(Entry.serializer(), kept),
+        )
+    }
+
+    @Test
+    fun f018_as2_2_record_of_a_package_has_its_parts_and_keeps_their_names() {
+        val parts = listOf(
+            Entry.SaleMade.Part(Ref("wash", "Wash"), ItemKind.Washer, quantity = 1),
+            Entry.SaleMade.Part(Ref("surf", "Surf"), ItemKind.Product, quantity = 2, choice = "Detergent"),
+        )
+        val sale = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(Entry.SaleMade.Line(Ref("full", "Full"), ItemKind.Package, 3, 18_000, parts)), number = 27)
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[{"item_id":"full","quantity":3,"shown_minor":18000,
+                "parts":[{"item_id":"wash","quantity":1},{"item_id":"surf","quantity":2}]}],"payment":"cash","order_number":27}""",
+            sale,
+        )
+        assertEquals(sale, ApiJson.decodeFromString(Entry.serializer(), ApiJson.encodeToString(Entry.serializer(), sale)))
+    }
+
     private fun assertSends(kind: RecordKind, data: String, entry: Entry) {
         val request = entry.request()
         assertEquals(kind, request.kind)

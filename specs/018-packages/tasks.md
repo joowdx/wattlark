@@ -309,31 +309,31 @@ order with one wash and one dry is in the queue.
 
 ### The app
 
-- [ ] T047 [P] [US2] Unit tests in `$UNIT/sale/PackageSaleTest.kt`: `f018_as2_1_…` packages first, their chip only
+- [X] T047 [P] [US2] Unit tests in `$UNIT/sale/PackageSaleTest.kt`: `f018_as2_1_…` packages first, their chip only
   when there are some; `f018_as2_2_…` one line with contents; `f018_as2_3_…` nothing to change in it; `f018_as2_6_…`
   with the only wash in a package, a name and Pay later are offered and an order number is needed; `f018_as2_10_…`
   the changes of price and parts, and what is sent after `Confirm`; `f018_sc002_…` one tap adds it. In
   `$UNIT/records/EntryTest.kt`: a sale kept by version 6 is read and sent unchanged, and one with a package has its
   parts with their names
-- [ ] T048 [US2] Kind and `parts` in `$APP/api/Dto.kt`; parts of a line in `$APP/records/Entry.kt`,
+- [X] T048 [US2] Kind and `parts` in `$APP/api/Dto.kt`; parts of a line in `$APP/records/Entry.kt`,
   `$APP/records/ShownFigures.kt` and what is sent; `$APP/queue/SoldItems.kt` multiplies them; the spoken word `package`
   in `$APP/ui/components/ItemCard.kt` (`spokenName`) and `$WORDS`, and the kind in `plain` of
   `$APP/ui/theme/PictureSet.kt`, `package` in colour 7, tested in `$UNIT/ui/components/PictureTest.kt`. Needs T022,
   T032, T043, T047
-- [ ] T049 [US2] `$APP/sale/Packages.kt`: usual picks, same picks, what changed. `$APP/ui/sale/SaleViewModel.kt`, over
+- [X] T049 [US2] `$APP/sale/Packages.kt`: usual picks, same picks, what changed. `$APP/ui/sale/SaleViewModel.kt`, over
   300 lines, hands its lines to it, and `makesOrder` and `canAdd` look inside packages. `withPricesOfNow` and
   `pricesRefused` in `SaleViewModel.kt` put the new item in the line without keeping the old one: a package's line also
   keeps the price and parts it was shown with, until the sale is recorded, and both show the banner `PricesChanged` when
   they differ. Needs T048
-- [ ] T050 [US2] `$APP/ui/components/PackageCard.kt` as `.pk` in the mock-up: the framed `Picture` on `AppColors.Sheet`,
+- [X] T050 [US2] `$APP/ui/components/PackageCard.kt` as `.pk` in the mock-up: the framed `Picture` on `AppColors.Sheet`,
   name and price without `maxLines`; press, count badge and TalkBack label as in `MachineServiceCard.kt`. The chip:
   `KindFilter.Packages` after `All` in `$APP/ui/sale/SaleViewModel.kt`, its header colour in
   `$APP/ui/sale/SaleScreen.kt`, and `KindChips.kt` takes the filters to show. The section in `SaleScreen.kt`; contents
   and changes in `$APP/ui/components/SaleLine.kt` and `SaleSheet.kt`, and the changes on the payment screen in
   `$APP/ui/pay/PayScreen.kt` and `$APP/ui/sale/SaleOverScreen.kt`; the words in `$WORDS`. Needs T032, T049
-- [ ] T051 [US2] Contents under a package in `$APP/ui/shift/SoldSheet.kt`, `In Full` in `$APP/ui/queue/OrderSheet.kt`,
+- [X] T051 [US2] Contents under a package in `$APP/ui/shift/SoldSheet.kt`, `In Full` in `$APP/ui/queue/OrderSheet.kt`,
   and only the package's name in a row of the Shift tab. Needs T048
-- [ ] T052 [US2] Device tests in `$DEVICE/PackageSaleTest.kt`: from the card to the order; two cards in a row, one from
+- [X] T052 [US2] Device tests in `$DEVICE/PackageSaleTest.kt`: from the card to the order; two cards in a row, one from
   150 % font size; name and price never cut; TalkBack's labels. Needs T050, T051
 
 **Checkpoint**: quickstart steps 7 and 11 work, and step 4 for a package without a choice.
@@ -360,15 +360,15 @@ product is one lower, and both sales have the same price.
 - [X] T056 [US3] A choice in `resources/js/components/PackageFields.tsx`; the picks as `Select` in
   `resources/js/components/SaleLineFields.tsx`; `Sale, in Full` in `resources/js/pages/Stock/Show.tsx`. Extend
   `tests/browser_packages.rs` with a choice and a pick, by keyboard and at 360 px. Needs T045, T054, T055
-- [ ] T057 [P] [US3] Unit tests in `$UNIT/sale/PicksTest.kt`: `f018_as3_3_…` the usual ones are picked and named;
+- [X] T057 [P] [US3] Unit tests in `$UNIT/sale/PicksTest.kt`: `f018_as3_3_…` the usual ones are picked and named;
   `f018_as3_4_…` the products with their units on hand, and a pick keeps the price; `f018_as3_6_…` tap, pick, tap gives
   two lines, and the same picks make one; `f018_as3_7_…` none on hand; `f018_sc002_…` two taps change it; a pick that
   is gone. In `$UNIT/shift/SoldSheetTest.kt`: `f018_as4_2_…` contents with the picks, without amounts
-- [ ] T058 [US3] Picks in `$APP/sale/Packages.kt` and `$APP/ui/sale/SaleViewModel.kt`; the chips in
+- [X] T058 [US3] Picks in `$APP/sale/Packages.kt` and `$APP/ui/sale/SaleViewModel.kt`; the chips in
   `$APP/ui/components/SaleLine.kt`; `$APP/ui/sale/PickSheet.kt`; `$APP/ui/components/SaleSheet.kt` and
   `$APP/ui/sale/SaleOverScreen.kt` pass the tap on and open it; `canConfirm` is false while a pick is missing; the words
   in `$WORDS`. Needs T050, T054, T057
-- [ ] T059 [US3] Device tests in `$DEVICE/PackageSaleTest.kt`: the pick at large text, 48 dp, TalkBack's labels. Needs
+- [X] T059 [US3] Device tests in `$DEVICE/PackageSaleTest.kt`: the pick at large text, 48 dp, TalkBack's labels. Needs
   T058
 
 **Checkpoint**: quickstart steps 2, 4 and 5 work. Packages can be used.
@@ -413,7 +413,7 @@ its order and the stock of the picked product are as if it had been online.
   `src/http/resources/held_records.rs` (`wrong_parts`). Needs T041, T064
 - [X] T066 [US6] Vitest in `resources/js/__tests__/late-records.test.tsx`: the reason and that it can be accepted; then
   `resources/js/types/held.ts` and `resources/js/components/HeldRecordCard.tsx`. Needs T046, T065
-- [ ] T067 [US6] Unit tests in `$UNIT/records/ShownFiguresTest.kt` and `$UNIT/sale/PackageSaleTest.kt`:
+- [X] T067 [US6] Unit tests in `$UNIT/records/ShownFiguresTest.kt` and `$UNIT/sale/PackageSaleTest.kt`:
   `f018_as6_1_…` a package is sold offline with a pick, units on hand go down, the order is in the queue with its
   names, and the sheet shows it; fix what they find in `$APP/records/` and `$APP/queue/`. Needs T058
 

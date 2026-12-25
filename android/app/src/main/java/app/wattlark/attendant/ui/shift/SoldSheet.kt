@@ -84,6 +84,7 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
     Column(modifier = Modifier.weight(1f)) {
         TextAndAmount(line.itemName, formatMoney(line.lineTotalMinor, currency), Modifier.fillMaxWidth())
         Fact(stringResource(R.string.sold_quantity, line.quantity, formatMoney(line.unitPriceMinor, currency)))
+        line.parts.forEach { Fact(stringResource(R.string.sold_quantity, it.quantity, it.itemName)) }
     }
 }
 

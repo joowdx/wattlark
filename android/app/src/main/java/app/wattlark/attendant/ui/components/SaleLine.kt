@@ -1,9 +1,12 @@
 package app.wattlark.attendant.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -23,17 +27,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
-import app.wattlark.attendant.ui.sale.DraftLine
+import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.DraftPart
+import app.wattlark.attendant.sale.PackageChange
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.PillShape
 import app.wattlark.attendant.ui.theme.picture
 import kotlin.math.roundToInt
 
@@ -49,7 +60,10 @@ fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) 
         onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) actions.onRemove(line) },
         backgroundContent = { if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) Uncovered(swipe) },
     ) {
-        LineRow(line, currency, actions)
+        Column {
+            LineRow(line, currency, actions)
+            if (line.parts.isNotEmpty()) InPackage(line, currency, onChoice = { actions.onChoice(line, it) })
+        }
     }
 }
 
@@ -107,4 +121,54 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
             )
         }
     }
+}
+
+/** What is in one: the fixed parts to read, a chip for each choice, and what the owner changed meanwhile. */
+@Composable
+private fun InPackage(line: DraftLine, currency: String, onChoice: (String) -> Unit) {
+    val start = if (largeFont()) ScreenMargin else ScreenMargin + 64.dp
+    val (choices, fixed) = line.parts.partition { it.choice != null }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = start, end = ScreenMargin, bottom = 10.dp)) {
+        if (fixed.isNotEmpty()) Text(contentsText(fixed), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            choices.forEach { PickChip(it, onClick = { onChoice(it.name) }) }
+        }
+        if (line.changes.isNotEmpty()) {
+            Column { line.changes.forEach { Text(changeText(it, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) } }
+        }
+    }
+}
+
+/** The picked product, or an outline that asks for one when it is gone. */
+@Composable
+private fun PickChip(choice: DraftPart, onClick: () -> Unit) {
+    val picked = choice.item?.let { quantityOf(choice.quantity, it.name) }
+    val label = picked ?: stringResource(R.string.pick_choose, choice.name.lowercase())
+    val spoken = picked?.let { stringResource(R.string.pick_change, choice.name, it) } ?: label
+    val color = if (picked == null) AppColors.Warning else AppColors.Text
+    val shape = if (picked == null) Modifier.border(2.dp, AppColors.Warning, PillShape) else Modifier.background(PickedChip)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .clip(PillShape)
+            .then(shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken }
+            .heightIn(min = 48.dp)
+            .padding(start = 16.dp, end = 14.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
+        Icon(painterResource(R.drawable.ic_down), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+    }
+}
+
+private val PickedChip = Color.White.copy(alpha = 0.14f)
+
+@Composable
+fun changeText(change: PackageChange, currency: String): String = when (change) {
+    is PackageChange.Price -> stringResource(R.string.package_now_price, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
+    is PackageChange.NowWith -> stringResource(R.string.package_now_with, quantityOf(change.quantity, change.name))
+    is PackageChange.NoLongerWith -> stringResource(R.string.package_no_longer_with, change.name)
+    is PackageChange.NowSoMany -> stringResource(R.string.package_now_so_many, change.quantity, change.name)
 }

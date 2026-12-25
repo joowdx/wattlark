@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -41,11 +42,13 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.ItemCard
 import app.wattlark.attendant.ui.components.KindChips
 import app.wattlark.attendant.ui.components.MachineServiceCard
 import app.wattlark.attendant.ui.components.OutlinedPill
+import app.wattlark.attendant.ui.components.PackageCard
 import app.wattlark.attendant.ui.components.SaleBar
 import app.wattlark.attendant.ui.components.ScreenHeader
 import app.wattlark.attendant.ui.components.ScreenMargin
@@ -65,7 +68,7 @@ import app.wattlark.attendant.ui.theme.MOTION_MS
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 
-/** The Sell tab: chips, the washer and dryer cards, products and services, and the sale bar. */
+/** The Sell tab: chips, the packages, the washer and dryer cards, products and services, and the sale bar. */
 @Composable
 fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -113,18 +116,19 @@ private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) =
 private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
     val items = state.items.filter { it.kind == kind }
     if (items.isEmpty()) return
-    wide(kind.name) {
-        Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-    }
+    wide(kind.name) { SectionTitle(title) }
     items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, onClick = { viewModel.tap(item) }) }
 }
+
+@Composable
+private fun SectionTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 
 @Composable
 private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, shop: Shop, account: Account) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(state.filter.headerColor, bleed = ScreenMargin).topInset()) {
         Column {
             ScreenHeader(stringResource(R.string.sale_title), account = account)
-            KindChips(state.filter, viewModel::filter)
+            KindChips(state.filters, state.filter, viewModel::filter)
         }
         state.pricesFromMs?.let { PricesFrom(it, viewModel, shop.timeZone) }
         state.banner?.let { StatusBanner(it) }
@@ -135,7 +139,10 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
             }
             state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
-            else -> ServiceCards(state, states, viewModel, shop.currency)
+            else -> {
+                PackageCards(state, viewModel, shop.currency)
+                ServiceCards(state, states, viewModel, shop.currency)
+            }
         }
     }
 }
@@ -156,23 +163,39 @@ private fun PricesFrom(receivedMs: Long, viewModel: SaleViewModel, timeZone: Str
     )
 }
 
-/** Two side by side, or one under the other from 150 % font size. */
+@Composable
+private fun PackageCards(state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
+    val packages = state.items.filter { it.kind == ItemKind.Package }
+    if (packages.isEmpty()) return
+    SectionTitle(R.string.kind_packages)
+    TwoInARow(packages) { item, modifier ->
+        val parts = remember(state.catalogue, item) { state.catalogue?.lineOf(item)?.parts.orEmpty() }
+        PackageCard(item, parts, currency, state.inSale(item), onClick = { viewModel.tap(item) }, modifier)
+    }
+}
+
 @Composable
 private fun ServiceCards(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, currency: String) {
     val cards = state.items.filter { it.kind == ItemKind.Washer || it.kind == ItemKind.Dryer }
-    cards.chunked(if (largeFont()) 1 else 2).forEach { row ->
+    TwoInARow(cards) { item, modifier ->
+        MachineServiceCard(
+            item,
+            currency,
+            state.inSale(item),
+            state.machinesFor(item),
+            states,
+            onClick = { viewModel.tap(item) },
+            modifier = modifier,
+        )
+    }
+}
+
+/** Two side by side, or one under the other from 150 % font size. */
+@Composable
+private fun TwoInARow(items: List<CatalogueItem>, card: @Composable (CatalogueItem, Modifier) -> Unit) {
+    items.chunked(if (largeFont()) 1 else 2).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.height(IntrinsicSize.Max)) {
-            row.forEach { item ->
-                MachineServiceCard(
-                    item,
-                    currency,
-                    state.inSale(item),
-                    state.machinesFor(item),
-                    states,
-                    onClick = { viewModel.tap(item) },
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                )
-            }
+            row.forEach { item -> card(item, Modifier.weight(1f).fillMaxHeight()) }
         }
     }
 }
@@ -182,6 +205,7 @@ private fun SaleScreenState.inSale(item: CatalogueItem): Long = lines.filter { i
 private val KindFilter.headerColor: Color
     @Composable get() = when (this) {
         KindFilter.All -> HeaderColors.Sell
+        KindFilter.Packages -> plainColor(ItemKind.Package)
         KindFilter.Wash -> plainColor(ItemKind.Washer)
         KindFilter.Dry -> plainColor(ItemKind.Dryer)
         KindFilter.Products -> plainColor(ItemKind.Product)

@@ -72,7 +72,7 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Bool
 }
 
 @Composable
-private fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {
+fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {
     val flag = stockFlag(item.low, item.belowZero)
     val text = when (flag) {
         null -> stringResource(R.string.item_on_hand, onHand, item.unit.orEmpty())
@@ -139,4 +139,5 @@ val ItemKind.spokenName: Int
         ItemKind.Dryer -> R.string.kind_dryer
         ItemKind.Product -> R.string.kind_product
         ItemKind.Service -> R.string.kind_service
+        ItemKind.Package -> R.string.kind_package
     }

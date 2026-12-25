@@ -15,6 +15,7 @@ import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLine
+import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
@@ -70,6 +71,17 @@ class SoldSheetTest {
 
         assertEquals(listOf(Triple("Hot wash", 1L, 9_000L), Triple("Surf", 2L, 2_400L)), sold.lines?.map { Triple(it.itemName, it.quantity, it.lineTotalMinor) })
         assertEquals(sold.totalMinor, sold.lines?.sumOf { it.lineTotalMinor })
+    }
+
+    @Test
+    fun f018_as4_2_a_package_says_what_was_in_it_as_it_was_picked() = runTest(timeout = 20.seconds) {
+        val parts = listOf(SalePart("wash", "Wash", ItemKind.Washer, 1), SalePart("surf", "Surf", ItemKind.Product, 2, choice = "Detergent"))
+        val full = SaleLine("full", "Full", ItemKind.Package, 1, unitPriceMinor = 18_000, lineTotalMinor = 18_000, parts)
+
+        val sold = soldOf(WASHED.copy(lines = listOf(full), totalMinor = 18_000))
+
+        assertEquals(listOf("Wash" to 1L, "Surf" to 2L), sold.lines!!.single().parts.map { it.itemName to it.quantity })
+        assertEquals("only the package has an amount", sold.totalMinor, sold.lines.sumOf { it.lineTotalMinor })
     }
 
     @Test

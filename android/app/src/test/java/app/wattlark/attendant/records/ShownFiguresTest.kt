@@ -140,6 +140,24 @@ class ShownFiguresTest {
     }
 
     @Test
+    fun f018_as6_1_what_is_in_packages_sold_offline_leaves_the_stock() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(prices(onHand = 10), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        val parts = listOf(
+            Entry.SaleMade.Part(Ref("wash", "Wash"), ItemKind.Washer, 1),
+            Entry.SaleMade.Part(Ref("soap", "Detergent"), ItemKind.Product, 2, choice = "Detergent"),
+        )
+        val packages = Entry.SaleMade.Line(Ref("full", "Full"), ItemKind.Package, quantity = 3, 18_000, parts)
+        val beside = Entry.SaleMade.Line(Ref("soap", "Detergent"), ItemKind.Product, quantity = 1, 2_000)
+
+        made(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(packages, beside), number = 27))
+
+        assertEquals(3L, figures.prices.first()!!.value.items.single().onHand)
+        assertEquals(3L, figures.units.first()!!.value.items.single().onHand)
+        assertTrue(figures.prices.first()!!.own && figures.units.first()!!.own)
+    }
+
+    @Test
     fun f013_stock_entries_change_the_units_in_the_order_made() = runTest {
         cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
         made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 5))))

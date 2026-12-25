@@ -40,6 +40,17 @@ class SoldSheetTest : ScreenTest() {
     }
 
     @Test
+    fun f018_as4_2_a_package_has_its_contents_under_it() {
+        shop.answer("GET shifts/current", PACKAGE)
+        showHome()
+        openTab("Shift")
+
+        tap(spoken("Full,"))
+
+        listOf("Full", "1 × Wash", "2 × Surf").forEach { see(inSheet(it)) }
+    }
+
+    @Test
     fun f018_as4_6_an_order_of_an_earlier_shift_and_one_that_is_not_paid() {
         shop.answer("GET shifts/current", PayLaterTest.SHIFT)
         showHome()
@@ -79,6 +90,11 @@ class SoldSheetTest : ScreenTest() {
             {"id":"sale1","ts_ms":1765801000000,"payment":"later","paid":"later","total_minor":6000,"state":"recorded","order":{"id":"o28","number":28},
              "taken":{"id":"pay1","key":"pay-key","order":{"id":"o28","number":28},"ts_ms":1765803000000,"amount_minor":6000,"photo":"here"},
              "lines":[{"item_id":"wash","item_name":"Regular wash","item_kind":"washer","quantity":1,"unit_price_minor":6000,"line_total_minor":6000}]}]}"""
+        const val PACKAGE = """{$SHIFT,"sales":[
+            {"id":"sale1","ts_ms":1765801000000,"payment":"cash","total_minor":18000,"state":"recorded","lines":[
+                {"item_id":"full","item_name":"Full","item_kind":"package","quantity":1,"unit_price_minor":18000,"line_total_minor":18000,"parts":[
+                    {"item_id":"wash","item_name":"Wash","item_kind":"washer","quantity":1},
+                    {"item_id":"surf","item_name":"Surf","item_kind":"product","quantity":2,"choice":"Detergent"}]}]}]}"""
         val LINES = (1..20).joinToString(",") {
             """{"item_id":"i$it","item_name":"Item $it","item_kind":"service","quantity":1,"unit_price_minor":123456,"line_total_minor":123456}"""
         }

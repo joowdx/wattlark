@@ -110,6 +110,7 @@
 
 
     <string name="kind_all">All</string>
+    <string name="kind_packages">Packages</string>
     <string name="kind_wash">Wash</string>
     <string name="kind_dry">Dry</string>
     <string name="kind_products">Products</string>
@@ -118,6 +119,7 @@
     <string name="kind_dryer">drying</string>
     <string name="kind_product">product</string>
     <string name="kind_service">service</string>
+    <string name="kind_package">package</string>
     <string name="item_on_hand">%1$d on hand · %2$s</string>
     <string name="item_on_hand_spoken">%1$d on hand, %2$s</string>
     <string name="units_this_tablet">%1$s · this tablet</string>
@@ -157,6 +159,15 @@
     <string name="sale_quantity_less">One less %1$s</string>
     <string name="sale_quantity_more">One more %1$s</string>
     <string name="sale_removed">%1$s removed</string>
+    <string name="package_now_price">Now %1$s, was %2$s</string>
+    <string name="package_now_with">Now with %1$s</string>
+    <string name="package_no_longer_with">No longer with %1$s</string>
+    <string name="package_now_so_many">Now %1$d × %2$s</string>
+    <string name="package_changed">%1$s: %2$s</string>
+    <string name="pick_change">%1$s: %2$s, change</string>
+    <string name="pick_choose">Choose %1$s</string>
+    <string name="pick_none_on_hand">None on hand</string>
+    <string name="pay_choose_first">Prices changed — go back and choose %1$s</string>
     <string name="sale_undo">Undo</string>
     <string name="sale_recorded">Sale recorded · %1$s</string>
     <string name="sale_problem_no_open_shift">There is no open shift. Open one on the Shift tab.</string>

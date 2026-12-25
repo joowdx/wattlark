@@ -67,6 +67,29 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f018_sc009_a_package_and_its_picks() {
+        shop.answer("GET catalogue", PackageSaleTest.CATALOGUE)
+        home()
+        see(spoken("Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy"))
+        check()
+        tap(spoken("Full, package"))
+        shop.answer("GET catalogue", PackageSaleTest.CHANGED)
+        pullDown()
+        see(spoken("Full, package, ₱ 190.00"))
+        tap(button("Pay"))
+        find(hasContentDescription("Choose detergent"))
+        check()
+        tap(hasContentDescription("Fabcon: Downy, change"))
+        see(spoken("Softener, 3 on hand"))
+        check()
+        goBackFrom(spoken("Softener, 3 on hand"))
+        find(button("GCash"))
+        tap(button("GCash"))
+        see("go back and choose detergent")
+        check()
+    }
+
+    @Test
     fun sc009_the_account_sheet() {
         home()
         tap(spoken("Account, Ana"))

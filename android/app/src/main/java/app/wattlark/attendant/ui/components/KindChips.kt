@@ -12,9 +12,9 @@ import app.wattlark.attendant.ui.sale.KindFilter
 
 /** One selected at a time; filters the cards without a server call. Wraps rather than scrolls. */
 @Composable
-fun KindChips(selected: KindFilter, onSelect: (KindFilter) -> Unit, modifier: Modifier = Modifier) {
+fun KindChips(filters: List<KindFilter>, selected: KindFilter, onSelect: (KindFilter) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(modifier = modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-        KindFilter.entries.forEach { filter ->
+        filters.forEach { filter ->
             ChoiceChip(stringResource(filter.label), selected = filter == selected, onSelect = { onSelect(filter) })
         }
     }
@@ -23,6 +23,7 @@ fun KindChips(selected: KindFilter, onSelect: (KindFilter) -> Unit, modifier: Mo
 private val KindFilter.label: Int
     get() = when (this) {
         KindFilter.All -> R.string.kind_all
+        KindFilter.Packages -> R.string.kind_packages
         KindFilter.Wash -> R.string.kind_wash
         KindFilter.Dry -> R.string.kind_dry
         KindFilter.Products -> R.string.kind_products

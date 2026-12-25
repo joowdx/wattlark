@@ -10,10 +10,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -35,7 +37,8 @@ fun pictureMoves(running: Boolean, motionAllowed: Boolean) = running && motionAl
 
 /**
  * The drawing of an item or machine. It has no meaning for screen readers: the text beside it names
- * the item. [framed] adds the coloured square; without it only the object is drawn.
+ * the item. [framed] adds the coloured square; without it only the object is drawn. A [frameRatio] over 1
+ * makes the frame wider than the object, which stays in the middle.
  */
 @Composable
 fun Picture(
@@ -43,15 +46,16 @@ fun Picture(
     modifier: Modifier = Modifier,
     running: Boolean = false,
     framed: Boolean = true,
+    frameRatio: Float = 1f,
 ) {
     val kind = picture.kind
     val set = LocalPictureSet.current
     val colors = set.colors(picture)
     val moves = pictureMoves(running, LocalMotionAllowed.current) && kind in setOf(ItemKind.Washer, ItemKind.Dryer)
     val frame = if (framed) Modifier.clip(PictureShape).gradient(colors) else Modifier
-    Box(modifier = modifier.aspectRatio(1f).then(frame)) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier.aspectRatio(frameRatio).then(frame)) {
         if (!moves) {
-            Spacer(Modifier.fillMaxSize().pieces { set.drawing(picture)?.map { it.piece(colors) } ?: stillMachine(kind, colors) })
+            Spacer(Modifier.fillMaxHeight().aspectRatio(1f).pieces { set.drawing(picture)?.map { it.piece(colors) } ?: stillMachine(kind, colors) })
             return@Box
         }
         Spacer(Modifier.fillMaxSize().pieces { door(colors) })

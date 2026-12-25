@@ -25,16 +25,17 @@ class SoldItemsTest {
     private data class Example(val name: String, val lines: List<Line>, val sold: List<SoldItem>, val washes: List<String>, val dries: List<String>)
 
     @Serializable
-    private data class Line(val name: String, val kind: String, val quantity: Long)
+    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList())
+
+    @Serializable
+    private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null)
 
     private val examples = ApiJson.decodeFromString<Examples>(File("../../tests/fixtures/sold_items.json").readText()).cases
 
     @Test
     fun f018_as7_5_the_lines_of_a_waiting_sale_are_what_was_sold() {
-        val ofItemsAlone = examples.filter { example -> example.lines.none { it.kind == "package" } }
-
-        assertTrue(ofItemsAlone.isNotEmpty())
-        ofItemsAlone.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems) }
+        assertTrue(examples.any { example -> example.lines.any { it.kind == ItemKind.Package } })
+        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems) }
     }
 
     @Test
@@ -63,7 +64,10 @@ class SoldItemsTest {
     private fun sale(lines: List<Line>) = Entry.SaleMade(
         Which(id = "shift1"),
         Paid.Cash,
-        lines.map { line -> Entry.SaleMade.Line(Ref("i-${line.name}", line.name), ItemKind.entries.first { it.name.lowercase() == line.kind }, line.quantity, priceMinor = 100) },
+        lines.map { line ->
+            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice) }
+            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts)
+        },
         number = 27,
         name = null,
     )

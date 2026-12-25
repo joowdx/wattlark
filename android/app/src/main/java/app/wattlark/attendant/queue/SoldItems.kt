@@ -1,5 +1,6 @@
 package app.wattlark.attendant.queue
 
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.Run
@@ -10,7 +11,11 @@ import app.wattlark.attendant.records.Entry
 // What was sold with an order (018 research R1). The server works out the same from the same lines, and
 // both are tested over tests/fixtures/sold_items.json.
 
-val Entry.SaleMade.soldItems: List<SoldItem> get() = lines.map { SoldItem(it.kind, it.item.name, it.quantity) }
+val Entry.SaleMade.soldItems: List<SoldItem>
+    get() = lines.flatMap { line ->
+        val inPackage = line.item.name.takeIf { line.kind == ItemKind.Package }
+        line.contents.map { SoldItem(it.kind, it.item.name, it.quantity, inPackage) }
+    }
 
 /** A name for each wash, or each dry, in the order of their numbers. */
 fun List<SoldItem>.runNames(kind: MachineKind): List<String> =
