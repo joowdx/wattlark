@@ -1,0 +1,98 @@
+{
+  "shelly": {
+    "name": "Panel",
+    "id": "shellyproem50-aabbcc000105",
+    "mac": "AABBCC000105",
+    "slot": 0,
+    "model": "SPEM-002CEBEU50",
+    "gen": 2,
+    "fw_id": "20250101-120000/1.7.6-g0000000",
+    "ver": "1.7.6",
+    "app": "ProEM50",
+    "auth_en": true,
+    "auth_domain": "shellyproem50-aabbcc000105"
+  },
+  "status": {
+    "ble": {},
+    "cloud": {
+      "connected": false
+    },
+    "em1:0": {
+      "id": 0,
+      "current": 4.029,
+      "voltage": 236.1,
+      "act_power": 951.2,
+      "aprt_power": 951.9,
+      "pf": 1.0,
+      "freq": 60.0,
+      "calibration": "factory"
+    },
+    "em1:1": {
+      "id": 1,
+      "current": 0.21,
+      "voltage": 236.1,
+      "act_power": -40.5,
+      "aprt_power": 951.9,
+      "pf": 1.0,
+      "freq": 60.0,
+      "calibration": "factory",
+      "errors": [
+        "out_of_range:aprt_power"
+      ],
+      "flags": [
+        "count_disabled"
+      ]
+    },
+    "em1data:0": {
+      "id": 0,
+      "total_act_energy": 2776175.11,
+      "total_act_ret_energy": 571584.87
+    },
+    "em1data:1": {
+      "id": 1,
+      "total_act_energy": 2776175.11,
+      "total_act_ret_energy": 571584.87
+    },
+    "eth": {
+      "ip": null
+    },
+    "mqtt": {
+      "connected": false
+    },
+    "switch:0": {
+      "id": 0,
+      "source": "init",
+      "output": false,
+      "temperature": {
+        "tC": 41.0,
+        "tF": 105.8
+      }
+    },
+    "sys": {
+      "mac": "AABBCC000105",
+      "restart_required": false,
+      "time": "16:06",
+      "unixtime": 1766736360,
+      "last_sync_ts": 1766736300,
+      "uptime": 11081,
+      "ram_size": 254744,
+      "ram_free": 151560,
+      "fs_size": 458752,
+      "fs_free": 180224,
+      "cfg_rev": 26,
+      "kvs_rev": 0,
+      "schedule_rev": 0,
+      "webhook_rev": 0,
+      "available_updates": {}
+    },
+    "wifi": {
+      "sta_ip": "10.0.0.5",
+      "status": "got ip",
+      "ssid": "Example",
+      "rssi": -58
+    },
+    "ws": {
+      "connected": false
+    }
+  }
+}

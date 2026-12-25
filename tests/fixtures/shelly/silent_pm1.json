@@ -1,0 +1,80 @@
+{
+  "shelly": {
+    "name": null,
+    "id": "shellypmmini-aabbcc00010a",
+    "mac": "AABBCC00010A",
+    "slot": 0,
+    "model": "SNPM-001PCEU16",
+    "gen": 2,
+    "fw_id": "20250101-120000/1.7.6-g0000000",
+    "ver": "1.7.6",
+    "app": "PlusPMMini",
+    "auth_en": true,
+    "auth_domain": "shellypmmini-aabbcc00010a"
+  },
+  "status": {
+    "ble": {},
+    "cloud": {
+      "connected": false
+    },
+    "mqtt": {
+      "connected": false
+    },
+    "pm1:0": {
+      "id": 0,
+      "voltage": 0.0,
+      "current": 0.0,
+      "apower": 0.0,
+      "freq": 60.0,
+      "aenergy": {
+        "total": 11.679,
+        "by_minute": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "minute_ts": 1766736360
+      },
+      "ret_aenergy": {
+        "total": 4.126,
+        "by_minute": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "minute_ts": 1766736360
+      },
+      "errors": [
+        "power_meter_failure",
+        "out_of_range:voltage",
+        "out_of_range:current"
+      ]
+    },
+    "sys": {
+      "mac": "AABBCC00010A",
+      "restart_required": false,
+      "time": "16:06",
+      "unixtime": 1766736360,
+      "last_sync_ts": 1766736300,
+      "uptime": 11081,
+      "ram_size": 254744,
+      "ram_free": 151560,
+      "fs_size": 458752,
+      "fs_free": 180224,
+      "cfg_rev": 26,
+      "kvs_rev": 0,
+      "schedule_rev": 0,
+      "webhook_rev": 0,
+      "available_updates": {}
+    },
+    "wifi": {
+      "sta_ip": "10.0.0.5",
+      "status": "got ip",
+      "ssid": "Example",
+      "rssi": -58
+    },
+    "ws": {
+      "connected": false
+    }
+  }
+}
