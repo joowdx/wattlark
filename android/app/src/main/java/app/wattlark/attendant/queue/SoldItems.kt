@@ -42,11 +42,11 @@ val ShownOrder.nextByName: List<NamedRuns>
         return order.byName(waiting.filter { it.kind == waiting.first().kind })
     }
 
-/** Things that were bought in one package, or without one. */
+/** Things that were bought in packages of one name, or without one; the same thing is one of them, with how many. */
 data class Bought(val inPackage: String?, val items: List<SoldItem>)
 
 val List<SoldItem>.boughtTogether: List<Bought>
-    get() = fold(emptyList()) { all, item ->
-        val last = all.lastOrNull()?.takeIf { it.inPackage == item.inPackage }
-        if (last == null) all + Bought(item.inPackage, listOf(item)) else all.dropLast(1) + last.copy(items = last.items + item)
+    get() = groupBy { it.inPackage }.map { (inPackage, items) ->
+        val same = items.groupBy { it.kind to it.name }.values
+        Bought(inPackage, same.map { it.first().copy(quantity = it.sumOf(SoldItem::quantity)) })
     }

@@ -127,9 +127,10 @@ private fun SalePicture(sale: Sale, pictures: PriceListPictures, modifier: Modif
     sale.lines.firstOrNull()?.let { Picture(pictures.of(it.itemId, it.itemKind), modifier) }
 }
 
-/** "Wash, Dry, Detergent ×2" */
-private val Sale.words: String
-    get() = lines.joinToString { if (it.quantity > 1) "${it.itemName} ×${it.quantity}" else it.itemName }
+/** "Wash, Dry, Detergent ×2"; packages with different things picked are told apart in the sheet. */
+internal val Sale.words: String
+    get() = lines.groupBy { it.itemName }.map { (name, same) -> name to same.sumOf { it.quantity } }
+        .joinToString { (name, count) -> if (count > 1) "$name ×$count" else name }
 
 /** Who sold it when that is the owner. */
 internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }

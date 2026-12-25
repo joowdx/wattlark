@@ -31,6 +31,7 @@ import app.wattlark.attendant.ui.shift.ShiftSheet
 import app.wattlark.attendant.ui.shift.ShiftView
 import app.wattlark.attendant.ui.shift.ShiftViewModel
 import app.wattlark.attendant.ui.shift.SoldSale
+import app.wattlark.attendant.ui.shift.words
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -64,6 +65,13 @@ class SoldSheetTest {
 
     @After
     fun tearDown() = shop.close()
+
+    @Test
+    fun f018_as4_1_a_row_counts_the_packages_of_one_name_together() {
+        val full = SaleLine("full", "Full", ItemKind.Package, 1, 18_000, 18_000)
+
+        assertEquals("Full ×2, Surf ×2", WASHED.copy(lines = listOf(full, WASHED.lines.last(), full)).words)
+    }
 
     @Test
     fun f018_as4_1_a_line_for_each_item_and_the_total() = runTest(timeout = 20.seconds) {

@@ -61,6 +61,18 @@ class SoldItemsTest {
         assertEquals("Hot wash", order.nameApart(wash(2)))
     }
 
+    @Test
+    fun f018_as7_2_the_things_of_two_of_one_package_are_added_up() {
+        val full = { picked: String -> listOf(SoldItem(ItemKind.Washer, "Wash", 1, "Full"), SoldItem(ItemKind.Product, picked, 1, "Full")) }
+
+        val bought = (full("Surf") + SoldItem(ItemKind.Washer, "Wash", 1) + full("Ariel")).boughtTogether
+
+        assertEquals(
+            listOf("Full" to listOf("Wash" to 2L, "Surf" to 1L, "Ariel" to 1L), null to listOf("Wash" to 1L)),
+            bought.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } },
+        )
+    }
+
     private fun sale(lines: List<Line>) = Entry.SaleMade(
         Which(id = "shift1"),
         Paid.Cash,

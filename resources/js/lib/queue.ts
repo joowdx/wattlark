@@ -109,17 +109,22 @@ export function runName({ item, no }: RunRow, runs: RunRow[]): string {
         : item;
 }
 
-/** What was bought, a package's things together. */
+/** What was bought, a package's things together; the same thing is one of them, with how many. */
 export function boughtTogether(items: SoldItem[]): SoldItem[][] {
     const groups: SoldItem[][] = [];
 
     for (const item of items) {
-        const group = groups.at(-1);
+        const group = groups.find((g) => g[0].package === item.package);
+        const same = group?.find(
+            (i) => i.kind === item.kind && i.name === item.name,
+        );
 
-        if (group && group[0].package === item.package) {
-            group.push(item);
+        if (same) {
+            same.quantity += item.quantity;
+        } else if (group) {
+            group.push({ ...item });
         } else {
-            groups.push([item]);
+            groups.push([{ ...item }]);
         }
     }
 

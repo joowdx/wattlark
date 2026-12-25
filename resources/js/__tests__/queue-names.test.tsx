@@ -250,6 +250,22 @@ describe('an order', () => {
         expect(sheet().textContent).not.toContain('₱');
     });
 
+    it('f018 AS7-7 adds up the things of two of one package', () => {
+        const full = (picked: string) => [
+            sold('washer', 'Wash', 1, 'Full'),
+            sold('product', picked, 1, 'Full'),
+        ];
+        const items = [...full('Surf'), ...full('Ariel')];
+        open(order(HOT_AND_WASH, { items }));
+
+        expect(bought(sheet())).toEqual([
+            'In Full',
+            '2 × Wash',
+            '1 × Surf',
+            '1 × Ariel',
+        ]);
+    });
+
     it('f018 AS7-7 lists the same on its page', () => {
         page(order(HOT_AND_WASH, { items: FULL_AND_HOT }));
 
