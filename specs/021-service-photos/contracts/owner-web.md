@@ -47,7 +47,8 @@ Queue" or "no longer tracked in the Queue".
 
 | Refused file | Words |
 |---|---|
-| over 10 MB, over 50 megapixels, broken, or not a picture | those of the shop icon (020) |
+| over 10 MB, over 50 megapixels, or broken | those of the shop icon (020) |
+| not a picture | "This kind of file cannot be used. Choose a JPEG, PNG, WebP or AVIF." |
 | SVG | "Choose a photo. An SVG is a drawing." |
 
 A refused file is named with its reason on the line. The rest of the sale stays as it was.

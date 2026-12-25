@@ -41,4 +41,9 @@ impl Wattlark {
     pub fn photos_dir(&self) -> PathBuf {
         Path::new(&self.data_dir).join("receipt-photos")
     }
+
+    /// Photos of what customers left, one folder for each shop (021).
+    pub fn service_photos_dir(&self) -> PathBuf {
+        Path::new(&self.data_dir).join("service-photos")
+    }
 }
