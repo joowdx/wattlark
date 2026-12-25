@@ -444,8 +444,12 @@ export type SalePart = {
     item_id: string;
     item_name: string;
     item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
     /** In one package. */
     quantity: number;
+    /** What one costs by itself. */
+    unit_price: Money;
     /** The name of the choice it was picked in. */
     choice: string | null;
 };

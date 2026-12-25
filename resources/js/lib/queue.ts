@@ -16,6 +16,7 @@ import type {
     RunRow,
     RunSent,
     SoldItem,
+    SoldPackage,
     Stage,
 } from '@/types';
 
@@ -109,26 +110,49 @@ export function runName({ item, no }: RunRow, runs: RunRow[]): string {
         : item;
 }
 
-/** What was bought, a package's things together; the same thing is one of them, with how many. */
-export function boughtTogether(items: SoldItem[]): SoldItem[][] {
-    const groups: SoldItem[][] = [];
+/** What was bought in a package, or outside one. */
+export type Bought = { package: SoldPackage | null; items: SoldItem[] };
+
+/**
+ * What was bought, a package's things together: two lines of one package are one with how many there
+ * were, and the same thing is one of them.
+ */
+export function boughtTogether(items: SoldItem[]): Bought[] {
+    const names = [...new Set(items.map((item) => item.package?.name))];
+
+    return names.map((name) => {
+        const inIt = items.filter((item) => item.package?.name === name);
+
+        return { package: allOf(inIt), items: added(inIt) };
+    });
+}
+
+function allOf(items: SoldItem[]): SoldPackage | null {
+    const lines = new Map(
+        items.flatMap((i) =>
+            i.package ? [[i.package.line_no, i.package]] : [],
+        ),
+    );
+    const [first, ...rest] = lines.values();
+
+    return first
+        ? {
+              ...first,
+              quantity: rest.reduce((n, l) => n + l.quantity, first.quantity),
+          }
+        : null;
+}
+
+function added(items: SoldItem[]): SoldItem[] {
+    const things = new Map<string, SoldItem>();
 
     for (const item of items) {
-        const group = groups.find((g) => g[0].package === item.package);
-        const same = group?.find(
-            (i) => i.kind === item.kind && i.name === item.name,
-        );
-
-        if (same) {
-            same.quantity += item.quantity;
-        } else if (group) {
-            group.push({ ...item });
-        } else {
-            groups.push([{ ...item }]);
-        }
+        const key = `${item.kind} ${item.name}`;
+        const quantity = (things.get(key)?.quantity ?? 0) + item.quantity;
+        things.set(key, { ...(things.get(key) ?? item), quantity });
     }
 
-    return groups;
+    return [...things.values()];
 }
 
 /** The queue with this order's sheet open. */

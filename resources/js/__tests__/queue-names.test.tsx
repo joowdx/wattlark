@@ -16,6 +16,7 @@ import type {
     RunRow,
     Sale,
     SoldItem,
+    SoldPackage,
 } from '@/types';
 
 // The owner's queue names what was bought (018 US7, contracts/owner-web.md "Queue").
@@ -69,8 +70,22 @@ const sold = (
     kind: SoldItem['kind'],
     name: string,
     quantity = 1,
-    from: string | null = null,
-): SoldItem => ({ kind, name, quantity, package: from });
+    from: SoldPackage | null = null,
+): SoldItem => ({
+    kind,
+    name,
+    icon: null,
+    colour: null,
+    quantity,
+    package: from,
+});
+const full = (line_no = 1, quantity = 1): SoldPackage => ({
+    line_no,
+    name: 'Full',
+    icon: null,
+    colour: null,
+    quantity,
+});
 const order = (runs: RunRow[], more: Partial<OrderRow> = {}): OrderRow => ({
     id: 'o27',
     number: 27,
@@ -143,7 +158,7 @@ const bought = (within_: HTMLElement) =>
     [
         ...within(within_)
             .getByRole('list', { name: 'Bought' })
-            .querySelectorAll('span, li:not(:has(li))'),
+            .querySelectorAll('li > div'),
     ].map((e) => e.textContent);
 
 const HOT_AND_WASH = [
@@ -153,17 +168,17 @@ const HOT_AND_WASH = [
     run('dryer', 2, 'Dry'),
 ];
 const FULL_AND_HOT = [
-    sold('washer', 'Wash', 1, 'Full'),
-    sold('product', 'Surf', 2, 'Full'),
+    sold('washer', 'Wash', 1, full()),
+    sold('product', 'Surf', 2, full()),
     sold('washer', 'Hot wash'),
     sold('service', 'Folding'),
 ];
 const FULL_AND_HOT_TEXT = [
-    'In Full',
-    '1 × Wash',
-    '2 × Surf',
-    '1 × Hot wash',
-    '1 × Folding',
+    'Full× 1',
+    'Wash× 1',
+    'Surf× 2',
+    'Hot wash× 1',
+    'Folding× 1',
 ];
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
@@ -251,18 +266,19 @@ describe('an order', () => {
     });
 
     it('f018 AS7-7 adds up the things of two of one package', () => {
-        const full = (picked: string) => [
-            sold('washer', 'Wash', 1, 'Full'),
-            sold('product', picked, 1, 'Full'),
+        const items = [
+            sold('washer', 'Wash', 2, full(1, 2)),
+            sold('product', 'Surf', 2, full(1, 2)),
+            sold('washer', 'Wash', 1, full(3)),
+            sold('product', 'Ariel', 1, full(3)),
         ];
-        const items = [...full('Surf'), ...full('Ariel')];
         open(order(HOT_AND_WASH, { items }));
 
         expect(bought(sheet())).toEqual([
-            'In Full',
-            '2 × Wash',
-            '1 × Surf',
-            '1 × Ariel',
+            'Full× 3',
+            'Wash× 3',
+            'Surf× 2',
+            'Ariel× 1',
         ]);
     });
 

@@ -4,11 +4,11 @@ import LaterPayments from '@/components/LaterPayments';
 import LateTimes from '@/components/LateTimes';
 import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
-import { SoldContents } from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import SaleMarks from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
+import SoldParts from '@/components/SoldParts';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
@@ -46,6 +46,7 @@ export default function SaleList({
             {sales.map((sale) => (
                 <Row
                     key={sale.id}
+                    className="[&>div]:items-start"
                     picture={<SalePicture lines={sale.lines} />}
                     title={
                         <span className="flex flex-wrap items-center gap-2">
@@ -100,7 +101,7 @@ export default function SaleList({
                             <li key={i}>
                                 {line.quantity} × {line.item_name},{' '}
                                 {line.line_total.text}
-                                <SoldContents parts={line.parts} />
+                                <SoldParts line={line} />
                             </li>
                         ))}
                     </ul>

@@ -137,20 +137,22 @@ const STANDARD = packaged('standard', 'Standard', 130, [
     one('dry'),
 ]);
 const SOAPS = packaged('soaps', 'Soaps', 40, [one('ariel'), one('surf')]);
-const ALONE = [
+const MACHINES = [
     sold('wash', 'washer', 'Wash', 60),
     sold('dry', 'dryer', 'Dry', 60),
+];
+const OTHERS = [
     sold('folding', 'service', 'Folding', 30),
     product('ariel', 'Ariel', 20),
     product('surf', 'Surf', 12),
 ];
 
-// As the server sends them: packages first, by name.
+// As the server sends them: packages after washing and drying, by name.
 const form = (...packages: CounterItem[]) => (
     <SaleForm
         shopId="shop-1"
         shiftId="s1"
-        items={[...packages, ...ALONE]}
+        items={[...MACHINES, ...packages, ...OTHERS]}
         currency="PHP"
         methods={[]}
         names={[]}
@@ -176,13 +178,15 @@ const record = () => {
 };
 
 describe('packages at the Counter', () => {
-    it('f018 AS2-1 come first, by name, each with its price and what is in it', () => {
+    it('f018 AS2-1 come after washing and drying, by name, each with its price and what is in it', () => {
         counter();
-        expect(cards().slice(0, 4).map(text)).toEqual([
+        expect(cards().slice(0, 6).map(text)).toEqual([
+            'Wash₱60.00',
+            'Dry₱60.00',
             'Full₱180.002 × Wash, Dry, Surf',
             'Soaps₱40.00Ariel, Surf',
             'Standard₱130.00Wash, Dry',
-            'Wash₱60.00',
+            'Folding₱30.00',
         ]);
     });
 
@@ -193,7 +197,7 @@ describe('packages at the Counter', () => {
         expect(lines()).toHaveLength(1);
         expect(text(lines()[0])).toContain('Full₱360.00');
         expect(text(lines()[0])).toContain('2 × Wash, Dry');
-        expect(text(cards()[0])).toContain('2 in this sale');
+        expect(text(cards()[2])).toContain('2 in this sale');
         expect(text(screen.getByRole('status'))).toContain('₱360.00');
     });
 
@@ -322,7 +326,10 @@ const part = (
     item_id: item_name.toLowerCase(),
     item_name,
     item_kind,
+    icon: null,
+    colour: null,
     quantity: 1,
+    unit_price: money(6_000),
     choice,
 });
 const IN_FULL = [
@@ -378,16 +385,40 @@ const SALE: Sale = {
 };
 
 describe('what was in the packages of a sale', () => {
-    it('f018 AS5-6 is under the line of each', () => {
+    const inside = (name: string) => {
+        const list = screen.getByRole('list', { name });
+
+        return {
+            said: within(list).getAllByRole('listitem').map(text),
+            drawn: [
+                ...list.querySelectorAll<HTMLElement>('[data-picture]'),
+            ].map((picture) => picture.dataset.picture),
+        };
+    };
+
+    it('f018 AS5-6 is a list under the line of each, with their pictures', () => {
         render(<SaleList sales={[SALE]} tz="Asia/Manila" />);
-        const said = screen
-            .getAllByRole('listitem')
-            .map(text)
-            .filter((li) => li.startsWith('1 ×'));
-        expect(said).toEqual([
-            '1 × Full, ₱180.001 × Wash, 1 × Dry, 1 × Surf',
-            '1 × Folding, ₱30.00',
-            '1 × Standard, ₱130.001 × Wash, 1 × Dry',
+        expect(inside('In Full')).toEqual({
+            said: ['Wash× 1', 'Dry× 1', 'Surf× 1'],
+            drawn: ['washer', 'dryer', 'product'],
+        });
+        expect(inside('In Standard').said).toEqual(['Wash× 1', 'Dry× 1']);
+        expect(screen.queryByRole('list', { name: 'In Folding' })).toBeNull();
+    });
+
+    it('f018 AS5-6 says that it is of each when there were more of one', () => {
+        const two = {
+            ...line('Full', 'package', 18_000, IN_FULL),
+            quantity: 2,
+        };
+        render(
+            <SaleList sales={[{ ...SALE, lines: [two] }]} tz="Asia/Manila" />,
+        );
+        expect(inside('In each Full').said).toEqual([
+            'In each',
+            'Wash× 1',
+            'Dry× 1',
+            'Surf× 1',
         ]);
     });
 

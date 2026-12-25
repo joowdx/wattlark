@@ -36,9 +36,19 @@ export type SoldItem = {
     kind: ItemKind;
     /** As it was sold. */
     name: string;
+    icon: string | null;
+    colour: number | null;
     quantity: number;
-    /** The name of the package it was in. */
-    package: string | null;
+    package: SoldPackage | null;
+};
+
+/** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
+export type SoldPackage = {
+    line_no: number;
+    name: string;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
 };
 
 export type OrderRow = {

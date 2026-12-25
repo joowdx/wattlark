@@ -68,8 +68,22 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
     last_entry: 'e1',
     undoes_next: 'e1',
     items: [
-        { kind: 'washer', name: 'Wash', quantity: 1, package: null },
-        { kind: 'dryer', name: 'Dry', quantity: 1, package: null },
+        {
+            kind: 'washer',
+            name: 'Wash',
+            icon: null,
+            colour: null,
+            quantity: 1,
+            package: null,
+        },
+        {
+            kind: 'dryer',
+            name: 'Dry',
+            icon: null,
+            colour: null,
+            quantity: 1,
+            package: null,
+        },
     ],
     runs: [
         run('washer', 1, {
