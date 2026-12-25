@@ -36,7 +36,8 @@ type Row = {
 type Shown = Row & { inside?: string };
 
 /** Packages as they were sold, or broken down into their items. */
-type View = 'sold' | 'items';
+const VIEWS = { sold: 'As sold', items: 'By item' };
+type View = keyof typeof VIEWS;
 
 /**
  * What each item sold over the shop's days, voided sales left out (003 AS4-5), with packages in one
@@ -154,12 +155,15 @@ export default function ItemSales({
                     onValueChange={(v) => v && showView(v as View)}
                     className="col-span-2"
                 >
-                    <ToggleGroupItem value="sold" className="h-11 px-4">
-                        As sold
-                    </ToggleGroupItem>
-                    <ToggleGroupItem value="items" className="h-11 px-4">
-                        By item
-                    </ToggleGroupItem>
+                    {Object.entries(VIEWS).map(([value, name]) => (
+                        <ToggleGroupItem
+                            key={value}
+                            value={value}
+                            className="h-11 px-4 data-[state=on]:text-primary data-[state=on]:inset-ring-2 data-[state=on]:inset-ring-primary"
+                        >
+                            {name}
+                        </ToggleGroupItem>
+                    ))}
                 </ToggleGroup>
             </Filters>
             {rows.length === 0 ? (
