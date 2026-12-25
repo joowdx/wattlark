@@ -1,0 +1,77 @@
+# Quickstart: Checking Packages
+
+Contracts: [attendant-api](contracts/attendant-api.md), [app-ui](contracts/app-ui.md),
+[owner-web](contracts/owner-web.md). Data: [data-model](data-model.md).
+Mock-ups: [web](mockups/web.html), [app](mockups/app.html).
+
+## Automated checks
+
+```bash
+cargo fmt --check && cargo clippy --all-targets
+```
+
+The browser tests need the built pages:
+
+```bash
+npm run build
+```
+
+```bash
+cargo test f018
+```
+
+```bash
+cargo test --test parity
+```
+
+```bash
+npm run types && npm run lint && npm run format:check && npx vitest run
+```
+
+```bash
+cd android && ./gradlew lint testDebugUnitTest
+```
+
+Expected: all pass, and parity names a test for each of the 52 scenarios. The whole suites run before a merge.
+
+Generated cases, in `cargo test f018`:
+
+| | What | Expected |
+|---|---|---|
+| SC-003 | sales and voids of packages with random parts and picks | units on hand equal the stock record |
+| SC-004 | the same runs sold in packages and alone | the same check |
+| SC-005 | random packages, prices and unpaid sales | both views have the same total, to the centavo |
+| SC-006 | packages and items changed, retired, renamed after sales | sales, totals and stock as before |
+
+## Measure
+
+| | How | Limit |
+|---|---|---|
+| M1 | The owner sets up Full: wash, dry, one of three detergents | under 2 minutes, no help (SC-001) |
+| M2 | Taps to change the detergent, with the sale open | 2 (SC-002) |
+| M3 | A shift with 200 sales on an emulator: tap one, read a price | under 5 seconds, also offline (SC-007) |
+
+## By hand
+
+On a check server with its own data and an emulator.
+
+1. Prices, `Add item`, `Package`: add Wash and Dry. The price fills in. Type 130, add Folding: it stays 130 and says
+   how much the items cost. `Use …` brings the sum back. (AS1-1 to AS1-4)
+2. Add a choice Detergent with three products. Save as Full. Prices shows its contents and the separate cost. (AS1-9,
+   AS3-1)
+3. Retire Wash: refused, naming Full. (AS1-8)
+4. App, Sell: Full is first. Tap it, tap Ariel, pick Surf, tap Full again: two lines. Record. (AS2-1, AS3-3 to AS3-6)
+5. The order has two washes and two dries, and names what was bought. Surf and Ariel are one lower each. (AS2-5,
+   AS3-5, AS7-2)
+6. Shift: tap the sale. Lines, contents, total and payment are right. Its menu still works. (AS4-1 to AS4-3, AS4-7)
+7. Put Full in a sale, change its price and parts on the web, record: the app shows both changes first. (AS2-10)
+8. Switch the emulator offline. Sell Full with Tide, open the sale's sheet and the order. Change Full on the web. Go
+   online: the sale is stored as it was sold. (AS4-5, AS6-1, AS6-2)
+9. Sell a Wash and a Hot wash together, then `Put in a machine`: it asks which. Two of the same: it does not. (AS7-3,
+   AS7-4)
+10. Item totals: open Full's row, switch to By item. The totals are the same. (AS5-1 to AS5-4)
+11. Approve the void of a sale with a package: its products are back. (AS2-9)
+12. The form, the Counter, the pick and the sheet at 360 px and 200 % font size, by keyboard, VoiceOver and TalkBack.
+    (FR-028)
+
+Never on the shop's tablet or live data.

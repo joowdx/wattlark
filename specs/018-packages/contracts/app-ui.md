@@ -1,0 +1,70 @@
+# App UI Contract: Packages, a Sale's Sheet and the Queue
+
+Changes to 010, 013 and 014. Drawn in [app.html](../mockups/app.html). Words are fixed here; looks are the theme's.
+
+## Sell
+
+- Heading `Packages`, first, then the cards of washing and drying, then services and products. Chip `Packages` after
+  `All`. Both are missing when the shop has none.
+- Card: name, price, contents in at most two lines (`Wash, Dry, Ariel, Downy`), picture, count in the sale. Two in a
+  row; one from 150 % font size. The name and the price are never cut.
+- Contents name the usual product. A quantity above 1 comes first: `2 × Wash`.
+- TalkBack: `Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy, 1 in this sale`.
+- A tap adds one with the usual products.
+
+## The sale before it is recorded
+
+A package's line has its picture, name, amount and stepper, as any line, and under them its contents:
+
+- fixed parts as text: `Wash, Dry`;
+- each choice as a chip with the picked product and an arrow. TalkBack: `Detergent: Ariel, change`. 48 dp high.
+
+There is no control for a fixed part or the price (AS2-3). For a line of two packages, contents say what is in one.
+
+**The pick**: a sheet with the choice's name and `In Full`. One row for each product: picture, name, units on hand as
+on Sell, a check on the picked one. A tap picks and closes. None on hand can be picked: `None on hand`. No prices.
+
+**Same package, same picks**: the two lines become one.
+
+**Something changed** (AS2-10): the message at the top of the sale is today's for prices, and under each changed line:
+
+| Change | Text |
+|---|---|
+| price | `Now ₱ 190.00, was ₱ 180.00` |
+| parts | `Now with Folding`, `No longer with Dry`, `Now 2 × Wash` |
+| a pick that is gone | the chip `Choose detergent`, in the warning colour; `Confirm` is off until one is picked |
+
+`Confirm` then sends the new price and parts.
+
+## Shift
+
+Tapping a row opens the sheet; the menu button is where it was. TalkBack: the row is a button, `Show what was sold`.
+
+**The sheet**, title `Sale`:
+
+1. Time and state: `Today, 2:41 PM`, with `Waiting to send`, `Void requested`, `Voided` or `Void rejected`.
+2. One row for each line: picture, name, `2 × ₱ 12.00`, amount at the end. For a package its contents under it, one
+   line each, `1 × Surf`, without amounts.
+3. `Total` and the amount.
+4. How it was paid, `Cash` or `GCash · 1234567`, or `Not paid`; `Order 28 · Ana`; `Sold by Rosa (owner)`.
+
+It is only for reading. It scrolls when long. `Not paid` and `Paid from earlier shifts` rows open the same one.
+
+Without the lines: `This needs the connection. The sale was made in an earlier shift.`
+
+## Queue
+
+**A row** gets one line under the name: the washes and dries that are not done, as sold: `Hot wash, 2 × Dry`. At most
+two lines, then `+3 more`. In a machine: `Hot wash in Washer 1 · running`.
+
+**An order** gets `Bought` above its steps: one line each, `1 × Hot wash`, and for things in a package `In Full`
+above them. No amounts; what is owed is where it was.
+
+**Loads**: `Load 1 · Hot wash, Dry`, then where it is. Buttons are read with it: `Put in a washer, Hot wash`.
+Questions of `Packed` and `Not done` name the wash or dry too.
+
+**Which one**: only after a sale, from `Put in a machine`, and only if the waiting washes have different names.
+Title `Which one goes in a washer?`, a row for each name, `2 × Wash` when there are more. A tap opens the list of
+machines. With no wash waiting, the same for dries.
+
+Everything above is the same without the connection, from what the tablet has.

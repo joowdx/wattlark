@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-25
 
-**Status**: Draft
+**Status**: Approved 2026-12-25
 
 **Input**: User description: "can we have like a kind which is a package? [...] we select which products or
 services are included in it? let's say we have standard package like 1 wash 1 dry. and if we add another
