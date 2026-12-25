@@ -327,6 +327,7 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
    state that was read, and a machine can still be chosen.
 9. **AS8-9** **Given** a machine that says "Running", **When** the attendant chooses it for a sale,
    **Then** it is added like any other; the state never stops a sale.
+   *Changed by 017: the app asks whether the load is already in it or the machine has stopped; both are saved.*
 10. **AS8-10** **Given** an attendant's session left untouched on Sell while the app keeps reading
     the machines' states, **When** the idle limit passes, **Then** the session ends as in AS1-9.
     *Changed by 013: the app locks and the session goes on.*

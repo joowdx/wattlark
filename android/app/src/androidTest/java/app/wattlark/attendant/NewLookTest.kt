@@ -110,9 +110,10 @@ class NewLookTest : ScreenTest() {
     }
 
     @Test
-    fun as8_9_a_running_machine_is_picked_like_any_other() {
+    fun as8_9_a_running_machine_can_be_picked() {
         openWashers()
         tap(spoken("Washer 2, Running"))
+        tap(button("They are already in it"))
         sent("POST records/queue")
         assertEquals("w2", shop.sent("POST records/queue")["steps"]!!.jsonArray.single().jsonObject["machine_id"]!!.jsonPrimitive.content)
     }

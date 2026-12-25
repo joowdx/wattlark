@@ -6,9 +6,9 @@ use app::actions::payment_methods::{self, MethodChanges, NewMethod};
 use app::actions::sales::NewLine;
 use app::actions::{enrolments, payment_undos, phones, void_decisions};
 use app::models::{
-    Account, ApplianceProfile, Assignment, CatalogueItem, ItemKind, Machine, MachineKind, Outcome,
-    PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch, Plug, Shift, Shop, User,
-    VoidRequest,
+    Account, ApplianceProfile, Assignment, CatalogueItem, Event, EventKind, ItemKind, Machine,
+    MachineKind, Outcome, PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch,
+    Plug, Shift, Shop, User, VoidRequest,
 };
 use app::services::{Secret, SecretBox};
 use app::support::{Money, now_ms};
@@ -113,7 +113,8 @@ async fn other_shop(owner: &User, shop: &Shop) {
         .unwrap();
 }
 
-/// Washer 1 on its second plug, Dryer 2 on an old profile, and a plug that is on no machine.
+/// Washer 1 on its second plug, Dryer 1 on one the owner disabled twice, Dryer 2 on an old profile,
+/// and a plug that is on no machine.
 async fn machines(kit: &Kit, now: i64) {
     let shop = &kit.pos.shop;
     let account = Account::factory().recycle(shop).create().await.unwrap();
@@ -138,16 +139,37 @@ async fn machines(kit: &Kit, now: i64) {
         .await
         .unwrap();
     let hour_ago = now - 60 * MINUTE;
-    for (machine, from_ms, to_ms) in [
-        (Some(&kit.pos.washer), hour_ago, Some(hour_ago + MINUTE)),
-        (Some(&kit.pos.washer), hour_ago + MINUTE, None),
-        (Some(&dryer2), hour_ago, None),
-        (None, 0, None),
+    let twice = [hour_ago + 5 * MINUTE, hour_ago + 10 * MINUTE];
+    for (machine, from_ms, to_ms, disabled) in [
+        (
+            Some(&kit.pos.washer),
+            hour_ago,
+            Some(hour_ago + MINUTE),
+            &[][..],
+        ),
+        (Some(&kit.pos.washer), hour_ago + MINUTE, None, &[]),
+        (Some(&kit.pos.dryer), hour_ago, None, &twice),
+        (Some(&dryer2), hour_ago, None, &[]),
+        (None, 0, None, &twice[1..]),
     ] {
         let plug = Plug::factory().recycle(shop).recycle(&account);
-        let fitted = machine.is_some();
-        let plug = plug.state(move |p, _| p.enabled(fitted));
+        let enabled = disabled.is_empty();
+        let plug = plug.state(move |p, _| p.enabled(enabled));
         let plug = plug.create().await.unwrap();
+        for at in disabled {
+            create!(Event {
+                shop_id: shop.id,
+                device_id: Some(plug.id),
+                machine_id: machine.map(|m| m.id),
+                kind: EventKind::DeviceDisabled,
+                started_ms: *at,
+                ended_ms: Some(*at),
+                detail: "disabled by the owner".to_owned(),
+                actor_user_id: Some(kit.pos.owner.id),
+            })
+            .await
+            .unwrap();
+        }
         if let Some(machine) = machine {
             create!(Assignment {
                 shop_id: shop.id,

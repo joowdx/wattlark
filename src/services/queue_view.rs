@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::{ApplianceProfile, Cycle};
+use crate::models::{ApplianceProfile, Cycle, Running};
 use crate::services::order_replay::{Run, RunNow, RunState};
 use crate::services::order_states::{self, OrderState};
 
@@ -83,6 +83,8 @@ struct Watched {
     run: Run,
     machine: Uuid,
     since_ms: i64,
+    /// When it went in with the run that was going.
+    in_it_ms: Option<i64>,
     stopped: Option<Stopped>,
 }
 
@@ -100,12 +102,16 @@ fn watched(order: &OrderState, quiet: &HashMap<Uuid, i64>) -> impl Iterator<Item
     runs.filter_map(move |now: &RunNow| {
         let machine = now.machine.filter(|_| now.state == RunState::In)?;
         let quiet_ms = quiet.get(&machine).copied().unwrap_or_default();
+        let said = |running| Some(now.said.filter(|said| said.running == running)?.ms);
+        let in_it_ms = said(Running::InIt);
         Some(Watched {
             order: id,
             run: now.run,
             machine,
-            since_ms: now.watched_ms?,
-            stopped: now.stopped_ms.map(|ms| Stopped {
+            // That run can turn out to have ended up to so long before.
+            since_ms: in_it_ms.map(|ms| ms - quiet_ms).or(now.watched_ms)?,
+            in_it_ms,
+            stopped: said(Running::Stopped).map(|ms| Stopped {
                 ms,
                 quiet_by_ms: ms + quiet_ms,
             }),
@@ -117,7 +123,12 @@ impl Watched {
     /// The first cycle that had not ended yet is the work on this run; another one is not.
     fn work(&self, cycles: &[Cycle]) -> Work {
         let own = |c: &&Cycle| c.machine_id == self.machine && self.owns(c);
-        let later = cycles.iter().filter(own);
+        let own = cycles.iter().filter(own);
+        let joined_ms = self.in_it_ms.and_then(|ms| {
+            let started = own.clone().map(|c| c.started_ms);
+            started.filter(|started_ms| *started_ms <= ms).max()
+        });
+        let later = own.filter(|c| joined_ms.is_none_or(|ms| c.started_ms >= ms));
         let first = later.clone().min_by_key(|c| c.started_ms);
         let old = first
             .filter(|c| c.ended_ms.is_none())

@@ -90,6 +90,13 @@ pub const CARRIED: &[Carried] = &[
         )],
         ..all("order_numbers")
     },
+    // Since when a disabled plug is: sold against counted knows it only from there (004 FR-013).
+    some(
+        "events",
+        "o.id = (SELECT e.id FROM old.events e JOIN old.devices d ON d.id = e.device_id
+                 WHERE d.id = o.device_id AND NOT d.enabled AND e.kind = 'device_disabled'
+                 ORDER BY e.started_ms DESC, e.id DESC LIMIT 1)",
+    ),
     // Written new: the stock on hand as one opening entry for each counted product.
     some("stock_entries", "0"),
 ];
@@ -117,7 +124,6 @@ pub const LEFT_OUT: &[&str] = &[
     "cycles",
     "cycle_gaps",
     "unrecognised_activity",
-    "events",
     "server_runs",
     "audit_log",
     "enrolment_codes",

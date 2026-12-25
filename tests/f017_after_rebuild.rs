@@ -270,6 +270,31 @@ async fn f017_as3_3_the_shift_from_before_is_gone_and_a_new_one_sells() {
     after.stop().await;
 }
 
+/// Nobody can count on a machine whose plug the owner disabled (004 FR-013).
+#[tokio::test(flavor = "multi_thread")]
+async fn f017_as3_2_a_machine_whose_plug_was_disabled_is_still_not_metered() {
+    let shop = busy_shop().await;
+    let ana = ana_at(&shop).await;
+    rebuild(&shop);
+
+    let after = shop.start(0).await;
+    let opened = ana.record(NEXT, "shift_open", now(&after).await, opening());
+    assert_eq!(sent(&after, &ana, true, opened).await["result"], "stored");
+    let shift = id(&shop, "SELECT id FROM shifts").await;
+    let owner = id(&shop, OWNER).await;
+    let owner = after
+        .app
+        .scope(async || User::find_or_fail(owner).await)
+        .await;
+    let page = after.app.get(format!("/shifts/{shift}/reconciliation"));
+    let page = page.acting_as(&owner.unwrap()).await.assert_inertia();
+    let rows = page.prop("rows").and_then(Value::as_array).unwrap();
+    let dryer1 = rows.iter().find(|row| row["machine"]["name"] == "Dryer 1");
+    let dryer1 = dryer1.unwrap_or_else(|| panic!("{rows:?}"));
+    assert_eq!(dryer1["verdict"], "not_metered", "{dryer1}");
+    after.stop().await;
+}
+
 /// It asks only when the number is another than the one it has, which may be any from before: a
 /// tablet that missed the last changes must not take its old payment codes for the present ones.
 #[tokio::test(flavor = "multi_thread")]

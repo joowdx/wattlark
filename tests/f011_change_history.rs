@@ -3,6 +3,7 @@
 
 mod f003_common;
 
+use app::models::{QueueStep, Running};
 use f003_common::{Pos, open_shift, phone, pos, queue, sell, voids};
 use laravel::testing::prelude::*;
 
@@ -54,5 +55,33 @@ async fn f005_as5_3_the_history_reads_in_the_owners_words(app: Application) {
         assert_eq!(who, if i == 0 { "owner" } else { "ana" });
         assert!(what.starts_with(starts[i]), "{what}");
         assert!(what.ends_with(says[i]), "{what}");
+    }
+}
+
+/// What was said about a machine that ran (017), in the words of the question.
+#[laravel::test]
+async fn f017_fr009_a_step_on_a_running_machine_reads_in_the_owners_words(app: Application) {
+    let p = pos().await;
+    let shift = open_shift(&app, &p.ana, &p).await;
+    let lines = [p.line(&p.wash, 2).await];
+    let sale = sell(&app, &p.ana, &p, &shift, None, &lines).await;
+    let order = queue::order_of(&sale).await;
+    for (no, running) in [(1, Running::InIt), (2, Running::Stopped)] {
+        let step = queue::Step {
+            run: Some((p.washer.kind, no)),
+            machine: Some(p.washer.id),
+            running: Some(running),
+            ..queue::Step::new(QueueStep::PutIn)
+        };
+        step.save(&sale, &order, app::support::now_ms()).await;
+    }
+
+    let rows = history(&app, &p).await;
+    let says = [
+        "recorded — machine: washer; number: 2; said: it has stopped; step: put in",
+        "recorded — machine: washer; number: 1; said: already in it; step: put in",
+    ];
+    for ((_, what), says) in rows.iter().zip(says) {
+        assert!(what.ends_with(says), "{what}");
     }
 }

@@ -1,5 +1,7 @@
 //! The words of the change history (005 AS5-3).
 
+use crate::models::Running;
+
 pub fn audit_entity(e: &str) -> &'static str {
     match e {
         "shop" => "Shop",
@@ -58,6 +60,14 @@ pub fn audit_action(a: &str) -> &'static str {
     }
 }
 
+/// What was said about a machine that ran when a run was put in it (017).
+pub fn said_of_running(stored: &str) -> Option<&'static str> {
+    match serde_json::from_value(stored.into()).ok()? {
+        Running::InIt => Some("already in it"),
+        Running::Stopped => Some("it has stopped"),
+    }
+}
+
 /// The name of a field an entry holds.
 pub fn audit_field(key: &str) -> String {
     match key {
@@ -73,6 +83,7 @@ pub fn audit_field(key: &str) -> String {
         "held_reason" => "why held".into(),
         "run_kind" => "machine".into(),
         "run_no" => "number".into(),
+        "running" => "said".into(),
         "gap_threshold_s" => "seconds to a gap".into(),
         other => other.trim_end_matches("_minor").replace('_', " "),
     }

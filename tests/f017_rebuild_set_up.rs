@@ -221,6 +221,28 @@ async fn can_get_in() {
     assert_eq!(opened.expose(), ACCOUNT_PASSWORD);
 }
 
+/// The check of sold against counted knows a disabled plug only by this event (004 FR-013).
+#[tokio::test]
+async fn f017_as3_2_since_when_a_plug_is_disabled_is_kept() {
+    let kept =
+        "SELECT json_array(e.id, e.device_id, e.machine_id, e.kind, e.started_ms, e.ended_ms,
+                                  e.actor_user_id, m.name)
+                FROM events e LEFT JOIN machines m ON m.id = e.machine_id";
+    let order = "ORDER BY m.name";
+    let last = "WHERE e.kind = 'device_disabled' AND e.started_ms =
+                  (SELECT max(started_ms) FROM events WHERE device_id = e.device_id)";
+    for shop in [busy_shop().await, older_shop().await] {
+        let r = rebuild(shop).await.unwrap();
+        let before = texts(&r.old, &format!("{kept} {last} {order}")).await;
+        assert_eq!(before.len(), 2, "{before:?}");
+        assert!(before[1].contains("Dryer 1"), "{before:?}");
+        assert_eq!(texts(&r.new, &format!("{kept} {order}")).await, before);
+
+        let r = again(r).await;
+        assert_eq!(texts(&r.new, &format!("{kept} {order}")).await, before);
+    }
+}
+
 /// 014: number 4 is on a bag whose sale waits for the owner.
 #[tokio::test]
 async fn f017_as3_2_no_two_bags_get_one_number() {

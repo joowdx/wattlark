@@ -68,7 +68,9 @@ this time as `old_run_until_ms`. Until then both clients show only the machine's
 - A new cycle starts: it is this order's at once, as in 014.
 - The machine was started again so soon that the start joined the old cycle: its end is after the step, so it is
   this order's when it finishes. While it goes on past `old_run_until_ms` it shows as running.
-- After `in_it`, the open cycle is this order's, as in 014.
+- After `in_it`, the open cycle is this order's, as in 014. It also is when it turns out to have ended before the
+  step: a machine still looks like running for `abandon_quiet_ms` after its end, and the end is dated back. `still
+  in it` ends this: from then on only a cycle that had not ended by that step is the order's.
 
 **Rationale**: A machine that really stopped cannot show an open cycle after that time, so one that does has been
 running since. The plug decides, not the attendant (principle III). A time instead of a message means no client

@@ -30,7 +30,8 @@ and order 29.`, `All are in it`, `It has stopped, theirs were taken out`.
 
 - `Back` returns to the list and records nothing (AS1-8).
 - A state that changes while the question is open does not close it.
-- A refusal `machine_running` opens this question with what the server said (AS1-7).
+- A refusal `machine_running` opens this question with what the server said (AS1-7): it names another order only when
+  the server did, whatever the app last heard.
 - `Move to another machine` works the same (AS1-9). `Packed` does not ask (014).
 
 ## An order

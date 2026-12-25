@@ -121,6 +121,13 @@ pub struct PutIn {
     pub ms: i64,
 }
 
+/// The answer about a machine that ran, and when it was given.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Said {
+    pub running: Running,
+    pub ms: i64,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunNow {
     pub run: Run,
@@ -129,8 +136,8 @@ pub struct RunNow {
     pub put_in: Option<PutIn>,
     /// From when its machine's cycles are watched: put in, or said to be still in it (R5).
     pub watched_ms: Option<i64>,
-    /// When it went in a machine that was said to have stopped (017 research R4).
-    pub stopped_ms: Option<i64>,
+    /// What was said of its machine when it went in (017 research R4).
+    pub said: Option<Said>,
     pub reason: Option<String>,
 }
 

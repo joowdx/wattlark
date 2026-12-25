@@ -286,7 +286,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
                 copy(sheet = picking.copy(taken = Taken(picked, listOf(other), runs = picking.taken?.runs == true)))
             // It started after the list was read.
             why.code == ErrorCode.MachineRunning && picking != null && picked != null ->
-                copy(sheet = picking.copy(taken = Taken(picked, othersIn(picked.id, of).ifEmpty { listOfNotNull(other) }, runs = true)))
+                copy(sheet = picking.copy(taken = Taken(picked, othersNow(picked.id, of, other), runs = true)))
             why.code == ErrorCode.AlreadyReleased && released != null -> copy(sheet = QueueSheet.Steps(of), problem = released.already())
             why.code == ErrorCode.AlreadyPaid -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.AlreadyPaid)
             else -> copy(
@@ -295,6 +295,12 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
             )
         }
     }
+}
+
+/** The server names one order that is in the machine now, or none: what this app last heard can be older than that. */
+private fun QueueScreenState.othersNow(machineId: String, of: Which, named: OrderLabel?): List<OrderLabel> {
+    val known = othersIn(machineId, of)
+    return if (known.any { it.number == named?.number }) known else listOfNotNull(named)
 }
 
 private val Machine.ref get() = Ref(id, name)

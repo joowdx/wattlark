@@ -77,6 +77,7 @@ made in between and send after it is stored.
 | `appliance_profiles` | first those the new version ships, as a server start puts them in; then the others |
 | `machines`, `devices`, `vendor_accounts` | all; accounts stay encrypted, their key is outside the database |
 | `machine_devices` | the open ones, from the time of the rebuild |
+| `events` | for each plug that is disabled, when it was: the sold-against-counted check knows it only from there (004 FR-013) |
 | `catalogue_items` | all, retired ones too |
 | `item_prices` | the current one of each item |
 | `payment_methods` | all |
@@ -97,7 +98,7 @@ the program. PINs are only on the tablets.
 ## Left out, and named before the start
 
 Sales and voids, payments and receipt photos, orders and their queue, customers' names, shifts, stock entries, records
-of tablets and what is held for the owner, readings, cycles, plug events, times the server ran, the change history,
+of tablets and what is held for the owner, readings, cycles, the other plug events, times the server ran, the change history,
 unused codes for enrolling, web sign-ins.
 
 A table that is in neither list stops the command and a test: a table added later has to be put in one of them.

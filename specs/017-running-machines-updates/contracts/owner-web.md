@@ -23,3 +23,5 @@ After a rebuild the list is as before. `Last seen` is the time before the rebuil
 
 The first row after a rebuild: `Set-up carried over from the data before`, with when, by whom, and the name of the copy.
 After it, one row for each thing carried: `Carried over`, with its kind and name as in every other row.
+
+A step on a machine that ran also says what was said: `said: already in it` or `said: it has stopped`.

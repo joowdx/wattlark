@@ -149,7 +149,8 @@ Amounts use the shop's currency from `GET /me`; ₱ is an example.
 - Only machines move. Pictures of the item (sheet head, sale lines, sale bar, Shift, Stock, sign-in)
   are always still.
 - The state is information only. A running machine can be chosen like any other (AS8-9). Since 014 it is chosen
-  in the queue, where each row also names the order in the machine.
+  in the queue, where each row also names the order in the machine. Since 017 a running machine is asked about
+  first; no answer is refused.
 
 ## Screens
 

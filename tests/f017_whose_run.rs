@@ -113,6 +113,23 @@ async fn f017_as1_6_already_in_it_keeps_the_run_that_was_going(app: Application)
     shows(&l.page().await, Some(l.f.now()), false, None);
 }
 
+/// The clothes had just finished, and the plug tells so only after it was quiet for a while.
+#[laravel::test]
+async fn f017_as1_6_already_in_it_is_also_the_run_that_had_just_ended(app: Application) {
+    let l = Load::after(&app, "in_it").await;
+    l.f.wait(4 * MIN);
+    let ended = l.put_in_ms - MIN;
+    l.on.ends(l.old, ended).await;
+    shows(&l.page().await, Some(ended), false, None);
+    l.on.starts(l.f.now()).await;
+    shows(&l.page().await, Some(ended), true, None);
+
+    // Then it was put on once more for the same clothes.
+    l.f.wait(MIN);
+    l.f.marked(&l.order, &[on("still_in", wash(1))]).await;
+    shows(&l.page().await, None, false, None);
+}
+
 #[laravel::test]
 async fn f017_as1_6_still_in_it_does_not_extend_the_time(app: Application) {
     let l = Load::after(&app, "stopped").await;
@@ -163,4 +180,25 @@ async fn f017_as1_9_a_move_into_its_own_run_keeps_that_run(app: Application) {
     f.wait(30 * MIN);
     on.ends(own, f.now()).await;
     shows(&f.page().await, Some(f.now()), false, None);
+}
+
+#[laravel::test]
+async fn f017_as1_9_a_move_into_its_own_run_that_had_just_ended_keeps_that_run(app: Application) {
+    let f = floor(&app).await;
+    let (on, old) = f.running(&f.washer2).await;
+    let order = f.sell(1, 0, None).await;
+    f.marked(&order, &[put_in(wash(1), &f.p.washer)]).await;
+    f.wait(MIN);
+    on.ends(old, f.now()).await;
+    f.wait(MIN);
+    let own = on.starts(f.now()).await;
+    f.wait(5 * MIN);
+    let ended = f.now() - MIN;
+    f.marked(&order, &[said(moved(wash(1), &f.washer2), "in_it")])
+        .await;
+    f.wait(4 * MIN);
+    on.ends(own, ended).await;
+    shows(&f.page().await, Some(ended), false, None);
+    on.starts(f.now()).await;
+    shows(&f.page().await, Some(ended), true, None);
 }

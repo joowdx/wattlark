@@ -2,7 +2,7 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Sold, Stage, Step};
+use super::{Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Step};
 use crate::models::{MachineKind, Running};
 
 /// The runs of an order while its standing steps are applied one after the other.
@@ -25,7 +25,7 @@ impl Replay {
                 machine: None,
                 put_in: None,
                 watched_ms: None,
-                stopped_ms: None,
+                said: None,
                 reason: None,
             })
         };
@@ -79,13 +79,18 @@ impl Replay {
                 let now = self.run(*run)?;
                 now.put_in.ok_or(NoEffect::NotPutIn)?;
                 now.machine = Some(*machine);
-                now.stopped_ms = stopped_ms(entry, *running);
+                now.said = said(entry, *running);
                 if running.is_some() {
                     now.watched_ms = Some(entry.ts_ms);
                 }
             }
             Step::TakeOut { run } => self.in_machine(*run)?.state = RunState::Out,
-            Step::StillIn { run } => self.in_machine(*run)?.watched_ms = Some(entry.ts_ms),
+            Step::StillIn { run } => {
+                let now = self.in_machine(*run)?;
+                now.watched_ms = Some(entry.ts_ms);
+                // Its work is what comes now, no longer the run it was put in.
+                now.said = now.said.filter(|said| said.running == Running::Stopped);
+            }
             Step::NotDone { run, reason } => {
                 let now = self.run(*run)?;
                 if now.state != RunState::Waiting {
@@ -138,7 +143,7 @@ impl Replay {
                 ms: entry.ts_ms,
             }),
             watched_ms: Some(entry.ts_ms),
-            stopped_ms: stopped_ms(entry, running),
+            said: said(entry, running),
             reason: None,
         };
         self.handled = true;
@@ -208,6 +213,7 @@ impl Replay {
     }
 }
 
-fn stopped_ms(entry: &Entry, running: Option<Running>) -> Option<i64> {
-    (running == Some(Running::Stopped)).then_some(entry.ts_ms)
+fn said(entry: &Entry, running: Option<Running>) -> Option<Said> {
+    let ms = entry.ts_ms;
+    running.map(|running| Said { running, ms })
 }
