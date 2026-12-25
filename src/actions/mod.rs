@@ -35,6 +35,7 @@ mod queue_entries;
 pub mod queue_steps;
 pub mod reading_series;
 pub mod readings;
+pub mod rebuild;
 pub mod receipt_photos;
 pub mod reconciliations;
 mod refusal;

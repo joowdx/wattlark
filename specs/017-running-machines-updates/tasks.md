@@ -191,12 +191,12 @@ anything up.
 
 ### The rebuild
 
-- [ ] T034 [US3] `tests/f017_common/rebuild.rs`: a file database in a folder of its own, with every kind of set-up and
+- [X] T034 [US3] `tests/f017_common/rebuild.rs`: a file database in a folder of its own, with every kind of set-up and
   history, a second shop, a removed device, a retired item, stock below zero, numbers given to a tablet, one of them
   on a sale that waits for the owner, an open shift, a machine without a plug, a machine on a profile that is no longer
   shipped, receipt photos, a master key and a certificate. The same shop also in a file of before 017, made with
   `tests/f017_common/before_017.sql`, the tables of `master` before T004. Needs T003, T005
-- [ ] T035 [P] [US3] The lists of `data-model.md` "Carried over" and "Left out" in `src/actions/rebuild/carried.rs`,
+- [X] T035 [P] [US3] The lists of `data-model.md` "Carried over" and "Left out" in `src/actions/rebuild/carried.rs`,
   with a test in `tests/f017_rebuild_tables.rs` that every table of the migrations is in exactly one. Needs T005
 - [ ] T036 [US3] Tests in `tests/f017_rebuild_survey.rs`: `f017_as3_4_…` a device with records waiting stops it, named
   with the number and the time, and a removed one does not; the counts, the open shift, orders in the queue, records

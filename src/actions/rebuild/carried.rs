@@ -1,0 +1,139 @@
+//! What a rebuild does with each table (017 data-model.md). A table added later goes in one of the
+//! two lists; until then the command stops at it, and so does a test.
+
+/// Rows of the data before (`old`) that go on, under the same ids.
+pub struct Carried {
+    pub table: &'static str,
+    /// Which rows: a condition on `o`, a row of the table in the data before.
+    pub rows: &'static str,
+    /// Columns that do not keep their value, each with what it gets.
+    pub set: &'static [(&'static str, &'static str)],
+}
+
+/// Stands for the time of the rebuild in [`Carried::set`].
+pub const NOW: &str = "{now}";
+
+const fn all(table: &'static str) -> Carried {
+    some(table, "1")
+}
+
+const fn some(table: &'static str, rows: &'static str) -> Carried {
+    Carried {
+        table,
+        rows,
+        set: &[],
+    }
+}
+
+/// Numbers that a tablet may still give: without an order, and not on a sale that waits for the
+/// owner (`order_numbers::give`).
+macro_rules! may_be_given {
+    () => {
+        "(o.phone_id IS NOT NULL
+          AND NOT EXISTS (SELECT 1 FROM old.orders r WHERE r.number_id = o.id)
+          AND NOT EXISTS (
+              SELECT 1 FROM old.phone_records r
+              WHERE r.phone_id = o.phone_id AND r.kind = 'sale' AND r.outcome = 'held'
+                AND json_extract(r.payload, '$.data.order_number') = o.number
+                AND NOT EXISTS (SELECT 1 FROM old.held_decisions d WHERE d.record_id = r.id)))"
+    };
+}
+
+/// In an order that has each row after those it names.
+pub const CARRIED: &[Carried] = &[
+    all("shops"),
+    Carried {
+        // Signing in on the web again is left to each person, as `sessions` are left out.
+        set: &[("remember_token", "NULL")],
+        ..all("users")
+    },
+    // Those the program ships are there already.
+    some(
+        "appliance_profiles",
+        "o.id NOT IN (SELECT id FROM main.appliance_profiles)",
+    ),
+    all("machines"),
+    all("vendor_accounts"),
+    all("devices"),
+    Carried {
+        set: &[("from_ms", NOW)],
+        ..some("machine_devices", "o.to_ms IS NULL")
+    },
+    all("catalogue_items"),
+    some(
+        "item_prices",
+        "o.id = (SELECT p.id FROM old.item_prices p WHERE p.item_id = o.item_id
+                 ORDER BY p.from_ms DESC, p.id DESC LIMIT 1)",
+    ),
+    all("payment_methods"),
+    some(
+        "payment_codes",
+        "o.id IN (SELECT v.code_id FROM old.payment_method_versions v
+                  WHERE v.superseded_ms IS NULL)",
+    ),
+    some("payment_method_versions", "o.superseded_ms IS NULL"),
+    all("phones"),
+    all("phone_sign_ins"),
+    all("phone_sessions"),
+    Carried {
+        // The last one given is always there, so that the next new number follows it.
+        rows: concat!(
+            may_be_given!(),
+            " OR o.id = (SELECT n.id FROM old.order_numbers n WHERE n.shop_id = o.shop_id
+                         ORDER BY n.given_ms DESC, n.number DESC LIMIT 1)"
+        ),
+        set: &[(
+            "phone_id",
+            concat!("CASE WHEN ", may_be_given!(), " THEN o.phone_id END"),
+        )],
+        ..all("order_numbers")
+    },
+    // Written new: the stock on hand as one opening entry for each counted product.
+    some("stock_entries", "0"),
+];
+
+pub const LEFT_OUT: &[&str] = &[
+    "sales",
+    "sale_lines",
+    "void_requests",
+    "void_decisions",
+    "later_payments",
+    "payment_undo_requests",
+    "payment_undo_decisions",
+    "receipt_photos",
+    "orders",
+    "queue_entries",
+    "order_names",
+    "held_names",
+    "shifts",
+    "shift_method_totals",
+    "phone_records",
+    "held_decisions",
+    "phone_stretches",
+    "readings",
+    "readings_minute",
+    "cycles",
+    "cycle_gaps",
+    "unrecognised_activity",
+    "events",
+    "server_runs",
+    "audit_log",
+    "enrolment_codes",
+    "sessions",
+    "cache",
+    "cache_locks",
+];
+
+/// The database's own.
+pub const OWN: &[&str] = &["migrations", "sqlite_sequence"];
+
+/// Those of `tables` that are in neither list.
+pub fn unlisted(tables: &[String]) -> Vec<&str> {
+    let listed = |table: &str| {
+        CARRIED.iter().any(|c| c.table == table)
+            || LEFT_OUT.contains(&table)
+            || OWN.contains(&table)
+    };
+    let tables = tables.iter().map(String::as_str);
+    tables.filter(|t| !listed(t)).collect()
+}

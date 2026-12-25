@@ -1,0 +1,305 @@
+//! How the shop came to have some of everything, through what the owner and the tablets do.
+
+use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::payment_codes::NewCode;
+use app::actions::payment_methods::{self, MethodChanges, NewMethod};
+use app::actions::sales::NewLine;
+use app::actions::{enrolments, payment_undos, phones, void_decisions};
+use app::models::{
+    Account, ApplianceProfile, Assignment, CatalogueItem, ItemKind, Machine, MachineKind, Outcome,
+    PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord, PhoneStretch, Plug, Shift, VoidRequest,
+};
+use app::services::{Secret, SecretBox};
+use app::support::{Money, now_ms};
+use laravel::model::{create, update};
+use laravel::testing::prelude::*;
+use laravel::time::ToSpan;
+use serde_json::{Value, json};
+
+use super::codes::{BUSINESS, example};
+use super::tablet::f013::f010::f003::ledger::{audit_catalogue, audit_stock};
+use super::tablet::f013::f010::{Kit, PHONE_TOKEN};
+use super::tablet::f013::{
+    MINUTE, Signed, by_gcash, closing, contact, hour_of_two, key, opening, outcomes,
+    owner_sells_line, sachets, stock_in, void_of,
+};
+use super::tablet::{laundry, marks, paid, put_in, unpaid};
+use super::{Computer, Files, count, files, photos, run};
+
+/// The token of a tablet that the owner removed while records waited on it.
+pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
+pub const ACCOUNT_PASSWORD: &str = "the plugs' password";
+
+pub async fn build() -> Files {
+    let computer = Computer::new();
+    let app = computer.app();
+    let happened = async || {
+        ApplianceProfile::sync(&[OLD_PROFILE]).await.unwrap();
+        ApplianceProfile::sync_shipped().await.unwrap();
+        // The hour of the fixture and an hour since, so that all of it is past by now.
+        app.travel_to(laravel::now().checked_sub(2.hours()).unwrap());
+        let (kit, ana, _, from) = hour_of_two(&app, "ben").await;
+        audit_catalogue(&kit.pos.owner, &kit.pos.shop).await;
+        audit_stock(&kit.pos.owner, &kit.pos.shop).await;
+        set_up(&kit).await;
+        sell(&app, &kit, &ana, from).await;
+        decide(&app, &kit).await;
+        devices(&app, &kit, &ana).await;
+        now_ms()
+    };
+    let at = app.scope(happened).await;
+    drop(app);
+    run(&computer.database(), &machines_ran(at)).await;
+    // The server starts on it, which makes the certificate and checks the whole history.
+    computer.start(0).await.stop().await;
+    for table in app::actions::rebuild::carried::LEFT_OUT {
+        let rows = count(&computer.database(), table).await;
+        assert!(rows > 0, "the shop has nothing in {table}");
+    }
+    run(&computer.database(), "PRAGMA wal_checkpoint(TRUNCATE);").await;
+    files(computer.data())
+}
+
+/// A profile that the program does not ship any more.
+const OLD_PROFILE: &str = r#"{ "key": "old-dryer", "version": 1, "kind": "dryer",
+    "name": "Old dryer", "validated": true, "standby_w": 12, "abandon_quiet_ms": 600000,
+    "run_w": 150, "off_w": 20, "off_confirm_ms": 3000, "run_min_readings": 3 }"#;
+
+async fn set_up(kit: &Kit) {
+    let (owner, now) = (kit.pos.owner.id, now_ms());
+    machines(kit, now).await;
+    let item = async |item: &CatalogueItem, changes| {
+        let done = catalogue_items::update(owner, item, changes, now).await;
+        done.unwrap();
+    };
+    let dearer = ItemChanges {
+        price: Some(Money(6_500)),
+        ..Default::default()
+    };
+    item(&kit.pos.wash, dearer).await;
+    let retired = ItemChanges {
+        active: Some(false),
+        ..Default::default()
+    };
+    item(&product(kit, "Softener", 7).await, retired).await;
+
+    let maya = NewCode::new(example(BUSINESS).content, Some("Made Up Laundry"));
+    method(kit, "Maya", Some(maya), None).await;
+    let bank = method(kit, "Bank", None, Some("0012345678")).await;
+    let renamed = MethodChanges {
+        name: Some("BPI".to_owned()),
+        ..Default::default()
+    };
+    let done = payment_methods::update(owner, &bank, renamed, now + 1).await;
+    done.unwrap();
+    let mistake = method(kit, "Mistake", None, Some("0099999999")).await;
+    let done = payment_methods::delete(owner, &mistake, now + 1).await;
+    done.unwrap();
+}
+
+/// Washer 1 on its second plug, Dryer 2 on an old profile, and a plug that is on no machine.
+async fn machines(kit: &Kit, now: i64) {
+    let shop = &kit.pos.shop;
+    let account = Account::factory().recycle(shop).create().await.unwrap();
+    let secrets = laravel::resolve::<SecretBox>().await.unwrap();
+    let sealed = secrets.seal(account.id, &Secret::new(ACCOUNT_PASSWORD.to_owned()));
+    update!(Account::query().filter(Account::id.eq(account.id)) {
+        password_ct: sealed.ciphertext,
+        password_nonce: sealed.nonce.to_vec(),
+    })
+    .await
+    .unwrap();
+    let old = ApplianceProfile::shipped_id("old-dryer", 1);
+    let dryer2 = Machine::factory()
+        .recycle(shop)
+        .state(move |m, _| {
+            m.name("Dryer 2")
+                .kind(MachineKind::Dryer)
+                .profile_id(old)
+                .active(false)
+        })
+        .create()
+        .await
+        .unwrap();
+    let hour_ago = now - 60 * MINUTE;
+    for (machine, from_ms, to_ms) in [
+        (Some(&kit.pos.washer), hour_ago, Some(hour_ago + MINUTE)),
+        (Some(&kit.pos.washer), hour_ago + MINUTE, None),
+        (Some(&dryer2), hour_ago, None),
+        (None, 0, None),
+    ] {
+        let plug = Plug::factory().recycle(shop).recycle(&account);
+        let fitted = machine.is_some();
+        let plug = plug.state(move |p, _| p.enabled(fitted));
+        let plug = plug.create().await.unwrap();
+        if let Some(machine) = machine {
+            create!(Assignment {
+                shop_id: shop.id,
+                machine_id: machine.id,
+                device_id: plug.id,
+                from_ms,
+                to_ms,
+            })
+            .await
+            .unwrap();
+        }
+    }
+}
+
+async fn product(kit: &Kit, name: &str, opening: i64) -> CatalogueItem {
+    let new = NewItem {
+        name: name.to_owned(),
+        kind: ItemKind::Product,
+        price: Money(1_000),
+        unit: Some("sachet".to_owned()),
+        opening: Some(opening),
+        low_stock: Some(5),
+        icon: None,
+        colour: None,
+    };
+    catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms())
+        .await
+        .unwrap()
+}
+
+async fn method(
+    kit: &Kit,
+    name: &str,
+    code: Option<NewCode>,
+    number: Option<&str>,
+) -> PaymentMethod {
+    let new = NewMethod {
+        name: name.to_owned(),
+        asks_reference: true,
+        number: number.map(str::to_owned),
+        code,
+    };
+    let version = payment_methods::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms())
+        .await
+        .unwrap();
+    PaymentMethod::find_or_fail(version.method_id)
+        .await
+        .unwrap()
+}
+
+/// Two shifts of ana on the tablet, the second still open. Record 15 never arrives.
+async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
+    let photo = photos::photo(1);
+    let at = |seq: i64| from + seq * MINUTE;
+    let record = |seq, kind, data| ana.record(seq, kind, at(seq), data);
+    let named = |mut record: Value, name: &str| {
+        record["name"] = json!(name);
+        record
+    };
+    let gcash = |number| {
+        let mut sale = laundry(kit, 11, number, 1, 0);
+        by_gcash(kit, &mut sale, "998877665544");
+        sale
+    };
+    let with_photo = photos::read_from(kit, &kit.pos.gcash, &photo);
+    let wash = put_in("washer", 1, kit.pos.washer.id);
+    let undo = json!({ "payment": { "key": key(6) }, "reason": "Wrong order" });
+    let sent = [
+        record(1, "shift_open", opening()),
+        named(record(2, "sale", laundry(kit, 1, 1, 1, 1)), "Mrs. Reyes"),
+        record(3, "queue", marks(2, &[wash])),
+        record(4, "sale", with_photo),
+        record(5, "sale", unpaid(kit, 1, 2)),
+        record(6, "payment", paid(5, 1)),
+        record(7, "payment_undo", undo),
+        record(8, "void_request", void_of(4)),
+        record(9, "stock", stock_in(kit)),
+        record(10, "shift_close", closing(1)),
+        record(11, "shift_open", opening()),
+        record(12, "sale", gcash(3)),
+        named(record(13, "sale", gcash(4)), "Mr. Cruz"),
+        record(14, "sale", gcash(5)),
+        record(16, "sale", sachets(kit, 11)),
+    ];
+    let mut expected = ["stored"; 15];
+    expected[12] = "reference_used";
+    expected[13] = "reference_used";
+    assert_eq!(outcomes(app, &sent).await, expected);
+    let delivered = photos::deliver(app, PHONE_TOKEN, 4, &photo).await;
+    delivered.assert_successful();
+}
+
+/// The owner answers all but one of what waits, and sells more bleach than there is.
+async fn decide(app: &Application, kit: &Kit) {
+    let (owner, now) = (&kit.pos.owner, now_ms());
+    let void = VoidRequest::query().first_or_fail().await.unwrap();
+    void_decisions::decide(owner, &void, Outcome::Approve, None, now)
+        .await
+        .unwrap();
+    let undo = PaymentUndoRequest::query().first_or_fail().await.unwrap();
+    payment_undos::decide(owner, &undo, Outcome::Reject, None, now)
+        .await
+        .unwrap();
+    let held = PhoneRecord::query().filter(PhoneRecord::record_key.eq(key(14)));
+    let held = held.first_or_fail().await.unwrap();
+    app.post(format!("/held-records/{}/decision", held.id))
+        .acting_as(owner)
+        .form([("outcome", "refuse"), ("reason", "Sold twice")])
+        .await
+        .assert_redirect();
+    let bleach = NewLine {
+        item_id: product(kit, "Bleach", 1).await.id,
+        quantity: 3,
+        shown_minor: 1_000,
+    };
+    let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
+    owner_sells_line(kit, open.as_ref(), bleach).await;
+}
+
+/// The tablets say how they stand, one is removed, and a new one has a code but did not use it.
+async fn devices(app: &Application, kit: &Kit, ana: &Signed) {
+    let (owner, shop, now) = (kit.pos.owner.id, &kit.pos.shop, now_ms());
+    contact(app, true, 0, Some(ana.sign_in)).await.assert_ok();
+    PhoneStretch::factory()
+        .recycle(shop)
+        .recycle(&kit.phone)
+        .create()
+        .await
+        .unwrap();
+    let lost = Phone::factory()
+        .recycle(shop)
+        .recycle(&kit.pos.owner)
+        .token(LOST_TOKEN)
+        .state(|p, _| p.name("Lost tablet").waiting(2))
+        .create()
+        .await
+        .unwrap();
+    phones::revoke(owner, &lost, now).await.unwrap();
+    enrolments::create(owner, shop.id, "New tablet", now)
+        .await
+        .unwrap();
+}
+
+/// What the server writes down while plugs are read and pages are open.
+fn machines_ran(at: i64) -> String {
+    let minute = at - at % MINUTE;
+    let (start, end) = (at - 30 * MINUTE, at - MINUTE);
+    format!(
+        "CREATE TEMP TABLE ran AS
+           SELECT m.id AS machine, m.shop_id AS shop, m.profile_id AS profile, f.device_id AS plug
+           FROM machines m JOIN machine_devices f ON f.machine_id = m.id AND f.to_ms IS NULL
+           WHERE m.name = 'Washer 1';
+         INSERT INTO readings SELECT plug, {at}, shop, machine, 300, 230, 1.4, 1 FROM ran;
+         INSERT INTO readings_minute
+           SELECT plug, {minute}, shop, machine, 30, 300, 290, 310, 230, 1.4, 5, 0 FROM ran;
+         INSERT INTO events (id, shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
+           SELECT 'a-gap', shop, plug, machine, 'gap', 'plug_unreachable', {start}, {end} FROM ran;
+         INSERT INTO cycles (id, shop_id, machine_id, device_id, profile_id, started_ms, ended_ms,
+                             status, spans_gap, profile_not_validated, energy_wh, peak_w, created_ms)
+           SELECT 'a-cycle', shop, machine, plug, profile, {start}, {end}, 'complete', 1, 0, 100,
+                  300, {start} FROM ran;
+         INSERT INTO cycle_gaps VALUES ('a-cycle', 'a-gap');
+         INSERT INTO unrecognised_activity
+           SELECT 'a-bump', shop, machine, plug, profile, {start}, {end}, 1, 20, {start} FROM ran;
+         INSERT INTO server_runs VALUES ('a-run', {start}, {end}, '1');
+         INSERT INTO sessions VALUES ('a-session', NULL, NULL, NULL, '', {at});
+         INSERT INTO cache VALUES ('a-key', '1', {at});
+         INSERT INTO cache_locks VALUES ('a-lock', 'someone', {at});
+         DROP TABLE ran;"
+    )
+}
