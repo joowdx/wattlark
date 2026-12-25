@@ -56,7 +56,7 @@ export function Form({
                 }
             }}
         >
-            {isShop && <IconField key={icons[currentId]} />}
+            {isShop && <IconField key={icons[currentId]?.picture} />}
             {children({ errors: {}, processing: false })}
         </form>
     );

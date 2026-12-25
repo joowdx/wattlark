@@ -13,7 +13,8 @@ we do not just use the uploaded image directly. it makes loading slow and its he
 webp or av1(?) from png/jpg. svg stays as is as it is already optimized a vector." Before it: "what I need is
 for us to be able to change the shop settings with this spec", and that there is one server per shop. Then, with
 a picture of the bolt beside "Fresh Bubbles" at the top of the side panel: "icon of shop should be displayed here
-replacing wattlark icon. If no shop icon we use wattlarks icon."
+replacing wattlark icon. If no shop icon we use wattlarks icon." And after the
+mock-up: "Black white or transparent should be configurable in settings as well."
 
 ## Overview
 
@@ -47,7 +48,7 @@ every size, so it is kept as it is.
 | Rule today | With this feature |
 |------------|-------------------|
 | 011 FR-016: the site draws every picture; "the owner uploads nothing" | The shop's icon is the one picture the owner uploads. Machines and items stay as they are |
-| 005: the Shop page has a name, a time zone, a gap threshold and a currency | It has an icon too, above the name |
+| 005: the Shop page has a name, a time zone, a gap threshold and a currency | It has an icon too, above the name, and what stands behind the icon: white, black or nothing |
 
 Out of scope: icons for attendants, machines, items or payment methods; drawing, cropping or turning a
 picture in the site; colours or a theme taken from the icon; changing Wattlark's own mark or name; the shop's
@@ -89,6 +90,11 @@ Change it, then remove it.
    **Then** it says which of these was done, when and by whom.
 9. **AS1-9** **Given** a shop with an icon, **When** the owner looks at the side panel, **Then** Wattlark's mark
    and name stand at its foot.
+10. **AS1-10** **Given** a shop with an icon, saved or just chosen, **When** the owner picks White, Black or
+    Transparent as its background, **Then** the form shows the icon that way at once, and after saving it stands
+    that way in every place.
+11. **AS1-11** **Given** the background is Transparent, **When** the owner looks at the form, **Then** it shows the
+    icon both on the dark of the site and on the white of the payment card.
 
 ---
 
@@ -116,8 +122,8 @@ every phone in the shop.
    stands upright.
 6. **AS2-6** **Given** a photo that says where it was taken, **When** it is saved, **Then** the kept picture
    does not say it, nor anything else about the camera or the person.
-7. **AS2-7** **Given** a picture with a see-through background, **When** it is shown, **Then** it stands on
-   white and its edges are clean.
+7. **AS2-7** **Given** a picture with a see-through background, **When** it is shown, **Then** what is
+   behind it is the background the owner picked, and its edges are clean.
 8. **AS2-8** **Given** a picture that is not square, **When** it is shown, **Then** all of it is seen, centred
    in the square, neither cut nor stretched.
 9. **AS2-9** **Given** an SVG with a script in it or a link to something on another site, **When** the icon is
@@ -184,7 +190,9 @@ the tablet has lost its connection.
 - An SVG over its limit usually has a photo inside: refused, "This SVG is too heavy, usually because it has a
   photo in it. Export it as PNG instead."
 - A moving picture: its first frame is kept, still.
-- A white logo on a see-through background cannot be seen on white: the preview shows this before it is saved.
+- A logo that cannot be seen on its background, such as a white one on White, or a white one on Transparent on the
+  payment card: the preview shows this before it is saved, and the owner picks another background.
+- A picture with nothing see-through in it: the background is seen only beside it, where the picture is not square.
 - A very wide logo with small letters: shown whole, so it is small. The preview at the smallest size shows it.
 - The connection drops during the upload: nothing is changed, and the owner can save again.
 - The icon cannot be loaded by a page: the shop's name is still there and nothing else on the page moves.
@@ -205,11 +213,16 @@ the tablet has lost its connection.
 - **FR-003**: A PNG, JPEG, WebP or AVIF MUST be taken up to 10 MB and 50 megapixels, and an SVG up to 200 KB. The
   form MUST say the kinds and the sizes before a file is chosen.
 - **FR-004**: The form MUST show the chosen picture before it is saved, at the largest and the smallest size at
-  which the site shows it, on the same background.
+  which the site shows it, on the background picked. With Transparent it MUST show the icon on the dark of the site
+  and on the white of the payment card.
 - **FR-005**: A refusal MUST stand beside the field, say the reason and what to do, and leave the present icon and
   everything typed in the form as they were.
 - **FR-006**: Only the owner MUST be able to change the icon.
-- **FR-007**: Adding, changing and removing the icon MUST each be recorded in the change history.
+- **FR-007**: Adding, changing and removing the icon, and changing its background, MUST each be recorded in the
+  change history.
+- **FR-024**: The owner MUST be able to pick the background of the shop's icon, White, Black or Transparent, in the
+  same form and saved with it. It MUST be White until the owner picks another, and MUST stay when the picture is
+  replaced. Without an icon the form MUST NOT ask for it.
 
 **Keeping it light**
 
@@ -233,8 +246,8 @@ the tablet has lost its connection.
 - **FR-016**: The icon MUST be shown in the places of "Where each brand stands" and in no other. It MUST always
   stand with the shop's name, except in the narrow side panel, where the name is given to screen readers and as
   a tooltip.
-- **FR-017**: The icon MUST be shown whole and centred in a square with rounded corners, on white, neither cut nor
-  stretched, and the same way in every place.
+- **FR-017**: The icon MUST be shown whole and centred in a square with rounded corners, on the background picked
+  (FR-024), neither cut nor stretched, and the same way in every place.
 - **FR-018**: The place of the icon MUST be held while it loads, so that nothing on the page moves.
 - **FR-019**: Without an icon, Wattlark's mark MUST stand beside the shop's name in the side panel and in the menu
   of shops. Every other place MUST look as it does today, except the sign-in page (AS3-2).
@@ -245,13 +258,13 @@ the tablet has lost its connection.
 - **FR-022**: The sign-in page MUST show the shop's icon and name when the server has exactly one shop, and
   nothing else about it.
 - **FR-023**: The attendant app MUST get the icon with the price list, keep it for use without a connection, and
-  show an SVG as the site does.
+  show an SVG and the background as the site does.
 
 ### Key Entities
 
 - **Shop**: gains at most one icon.
 - **Shop icon**: belongs to one shop: the picture as it is shown, whether it is a drawing (SVG) or a made WebP
-  picture, and when it was set. The file it was made from is not part of it.
+  picture, its background, and when it was set. The file it was made from is not part of it.
 
 ## Success Criteria *(mandatory)*
 
@@ -284,13 +297,15 @@ the tablet has lost its connection.
 - There is one server per shop, so the sign-in page can greet with the shop. The software still allows several
   shops on a server; then no single one can be named there.
 - The shop's name and icon may be seen by anyone on the shop's network, as they are on the sign outside.
-- White is the background of every icon, because most logos are made for paper. An owner who wants another colour
-  uploads a picture that has it.
+- White is the background until the owner picks another, because most logos are made for paper. An owner who wants
+  another colour uploads a picture that has it.
+- Transparent means that the icon stands on whatever the page has there: dark on the site and in the attendant app,
+  white on the payment card.
 - "We keep wattlark" is read as: the software's brand stays in sight. So when the shop's icon takes the place of
   Wattlark's mark, that mark and the name move to the foot of the side panel.
 - The old icon is not kept when it is replaced; the owner has the file.
 - The website comes first (US1 to US3). The attendant app (US4) can follow on its own.
 - The form is built on the Shop page as [019](../019-setup-pages/spec.md) leaves it, so 019 comes first.
 - The server is not deployed and holds no old data, so no shop needs converting.
-- [mockups/brand.html](mockups/brand.html) shows the Shop page, the side panel and the sign-in page, with a switch for
-  each choice the owner has still to make.
+- [mockups/brand.html](mockups/brand.html) shows the Shop page, the side panel and the sign-in page, with the
+  background as a setting and a switch for the other choices.
