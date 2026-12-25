@@ -5,10 +5,10 @@ use std::sync::{Arc, OnceLock};
 
 use image::ImageFormat;
 use resvg::tiny_skia::{Pixmap, Transform};
-use resvg::usvg::roxmltree::{Document, ParsingOptions};
+use resvg::usvg::roxmltree::{Document, Node, ParsingOptions};
 use resvg::usvg::{ImageHrefResolver, ImageKind, Options, Tree};
 
-use super::PictureRefusal::{self, HeavySvg, SvgText, Unreadable};
+use super::PictureRefusal::{self, HeavySvg, SvgSize, SvgText, Unreadable};
 use super::{Kind, raster, svg_limits};
 
 const MAX_BYTES: usize = 200 * 1024;
@@ -60,6 +60,27 @@ pub(super) fn drawn(file: &[u8]) -> Result<Vec<u8>, PictureRefusal> {
     raster::encoded(picture.ok_or(Unreadable)?)
 }
 
+/// By a box to draw in, or else by both sides. Without them a browser draws at a size of its own and
+/// cuts what does not fit, and `usvg` measures the drawing instead.
+fn says_its_size(root: Node) -> bool {
+    let has_box = root.attribute("viewBox").is_some_and(|sides| {
+        let sides = sides.split([' ', ',', '\t', '\r', '\n']);
+        let sides: Result<Vec<f32>, _> = sides
+            .filter(|side| !side.is_empty())
+            .map(str::parse)
+            .collect();
+        matches!(sides.as_deref(), Ok([_, _, width, height]) if *width > 0.0 && *height > 0.0)
+    });
+    let is_length = |side| {
+        root.attribute(side).is_some_and(|length| {
+            let length = length.trim();
+            length.starts_with(|first: char| first.is_ascii_digit() || matches!(first, '.' | '+'))
+                && !length.ends_with('%')
+        })
+    };
+    has_box || (is_length("width") && is_length("height"))
+}
+
 /// What was met so far of the pictures inside a drawing, which the reader asks for one by one.
 #[derive(Default)]
 struct Inside {
@@ -85,6 +106,9 @@ impl Inside {
             element.has_tag_name(words("text")) || element.has_tag_name(words("foreignObject"))
         }) {
             return Err(SvgText);
+        }
+        if !says_its_size(document.root_element()) {
+            return Err(SvgSize);
         }
         svg_limits::check_copies(&document)?;
         let options = Options {

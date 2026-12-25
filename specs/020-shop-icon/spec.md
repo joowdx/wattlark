@@ -231,6 +231,8 @@ on the device's home screen.
 - An SVG with text that is not turned into shapes: refused, because each device would show it in another font. The
   owner turns the text into shapes in their drawing program, or exports the logo as PNG. (Added by the plan,
   research R5; the owner has not confirmed it yet.)
+- An SVG that says neither its size nor its view box: refused, because a browser would cut it where the tablet shows it
+  whole. (Added by the final review, for FR-017 and AS4-5.)
 - A moving picture: its first frame is kept, still.
 - A device that was just enrolled has not had the price list yet, so its first sign-in shows the shop's name alone.
 - A logo that cannot be seen on its background, such as a white one on White, or a white one on Transparent on the

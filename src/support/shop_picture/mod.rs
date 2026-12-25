@@ -47,6 +47,10 @@ pub enum PictureRefusal {
         "This SVG has text that is not turned into shapes, so each device would show it in another font. Turn it into shapes, or export it as PNG."
     )]
     SvgText,
+    #[error(
+        "This SVG does not say how large it is, so a browser would cut it. Export it with a width and a height, or export it as PNG."
+    )]
+    SvgSize,
 }
 
 static TURN: Semaphore = Semaphore::const_new(1);

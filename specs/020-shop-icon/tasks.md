@@ -222,8 +222,11 @@ own commit.
   connection or a file (FR-013), and look for code that nothing uses any more. Needs T048
 - [ ] T052 Run every automated check of `specs/020-shop-icon/quickstart.md`, with nothing skipped, the image too. Then a review of the
   whole change by a fresh reader against `.specify/memory/constitution.md` and the contracts, and fix what it finds. Needs T049,
-  T050, T051
-- [ ] T053 Do steps 1 to 7 of `specs/020-shop-icon/quickstart.md` by hand on `wattlark-check`, and write the results into it. Needs T052
+  T050, T051. *Still open*: the image for linux/amd64 (with T010). Everything else is run and the review is done. Its one important finding is
+  fixed: an SVG that does not say its size is refused. Left as they are, all rare: the words when the disk is full; an SVG with colours for
+  light and dark, or one that moves, looks different on the tablet; the memory a 50,000,000 × 1 PNG takes; the words for an Illustrator SVG
+  with editing data; no test says which of two saves at the same moment counts
+- [x] T053 Do steps 1 to 7 of `specs/020-shop-icon/quickstart.md` by hand on `wattlark-check`, and write the results into it. Needs T052
 - [ ] T054 The owner's checks, SC-001, SC-003 and SC-008 of `specs/020-shop-icon/quickstart.md`. Needs T053
 
 ## Dependencies

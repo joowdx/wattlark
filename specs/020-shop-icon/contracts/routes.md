@@ -48,6 +48,7 @@ them, only `shop` on the sign-in page.
 | Over 50 megapixels, also a picture inside an SVG | This picture is over 50 megapixels. Export a smaller one. |
 | SVG over 200 KB | This SVG is too heavy, usually because it has a photo in it. Export it as PNG instead. |
 | SVG with text | This SVG has text that is not turned into shapes, so each device would show it in another font. Turn it into shapes, or export it as PNG. |
+| SVG without a view box and without a width and a height | This SVG does not say how large it is, so a browser would cut it. Export it with a width and a height, or export it as PNG. |
 | Disk full | The picture could not be kept: the server's disk is full. The icon is as it was. |
 
 After a save: "Settings saved.", as today.
