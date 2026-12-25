@@ -17,6 +17,8 @@ struct Example {
     what: String,
     washes: i64,
     dries: i64,
+    #[serde(default)]
+    tracked: bool,
     sold_ms: i64,
     entries: Vec<ExampleEntry>,
     runs: Value,
@@ -73,6 +75,8 @@ impl ExampleEntry {
                 reason: self.reason.clone().unwrap(),
             },
             "packed" => Step::Packed,
+            "started" => Step::Started,
+            "finished" => Step::Finished,
             "released" => Step::Released {
                 reason: self.reason.clone(),
             },
@@ -146,6 +150,7 @@ fn f014_as2_10_each_order_is_in_the_stage_its_steps_say() {
         let sold = Sold {
             washes: example.washes,
             dries: example.dries,
+            tracked: example.tracked,
             ms: example.sold_ms,
         };
         let entries: Vec<_> = example
@@ -193,6 +198,7 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
     let sold = Sold {
         washes: 1,
         dries: 0,
+        tracked: false,
         ms: 0,
     };
     let machine = Uuid::from_u128(9);
@@ -222,6 +228,7 @@ fn f014_as2_3_a_run_that_was_not_sold_is_no_run_of_the_order() {
     let sold = Sold {
         washes: 1,
         dries: 1,
+        tracked: false,
         ms: 0,
     };
     let machine = Uuid::from_u128(9);

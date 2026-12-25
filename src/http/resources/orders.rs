@@ -6,16 +6,16 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
-use super::sold_items::SoldItemResource;
+use super::sold_items::{Bought, SoldItemResource};
+use super::{MoneyResource, ServicePhotoResource};
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::plug_states;
-use crate::models::{Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
+use crate::models::{CatalogueItem, Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
 use crate::services::PlugLive;
-use crate::services::order_replay::{RunNow, RunState, Stage};
+use crate::services::order_replay::{PartNow, RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
-use crate::support::Money;
+use crate::support::{Money, shop_time};
 
 /// How long a released order can be found (014 FR-017).
 pub(super) const FOUND_MS: i64 = 30 * 86_400_000;
@@ -23,6 +23,10 @@ pub(super) const FOUND_MS: i64 = 30 * 86_400_000;
 #[derive(Debug, Serialize)]
 pub struct QueuePage {
     pub orders: Vec<OrderRow>,
+    /// Those released since the shop's midnight, the last one first (021 FR-032).
+    pub released_today: Vec<OrderRow>,
+    /// Whether there is a choice between laundry and services (021 AS4-9).
+    pub has_services: bool,
     pub machines: Vec<QueueMachine>,
     pub server_now_ms: i64,
 }
@@ -32,15 +36,17 @@ pub struct OrderRow {
     pub id: Uuid,
     pub number: i64,
     pub name: Option<String>,
+    /// Of the whole order.
     pub stage: Stage,
     /// When it came to its stage.
     pub since_ms: i64,
     pub sold_ms: i64,
     /// What a step sends as `after`.
     pub last_entry: Option<Uuid>,
-    /// What an undo takes back.
-    pub undoes_next: Option<Uuid>,
-    pub items: Vec<SoldItemResource>,
+    /// Each part has its own stage and its own last step to take back (021 research R13).
+    pub laundry: Option<PartNow>,
+    pub services: Option<PartNow>,
+    pub items: Vec<SoldItemResource<ServicePhotoResource>>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
     /// What the customer still has to pay (014 FR-031).
@@ -110,9 +116,14 @@ impl QueuePage {
     ) -> laravel::Result<Self> {
         let view = QueueView::of(shop.id).await?;
         let machines = machines_of(shop, live, &view, now_ms).await?;
-        let orders = OrderRow::many(shop, &view).await?;
+        let has_services = CatalogueItem::any_tracked(shop.id).await?
+            || view.orders.iter().any(|o| o.now.services.is_some())
+            || order_states::released_services(shop.id, now_ms - FOUND_MS).await?;
+        let today_ms = shop_time::day_start_ms(now_ms, &shop.time_zone)?;
         Ok(Self {
-            orders,
+            orders: OrderRow::many(shop, &view).await?,
+            released_today: OrderRow::released(shop, today_ms).await?,
+            has_services,
             machines,
             server_now_ms: now_ms,
         })
@@ -146,15 +157,20 @@ async fn machines_of(
 }
 
 impl OrderRow {
-    /// Those released in the last 30 days, the last one first.
-    pub async fn released(shop: &Shop, now_ms: i64) -> laravel::Result<Vec<Self>> {
-        let orders = order_states::released(shop.id, now_ms - FOUND_MS, i64::MAX).await?;
+    /// Those that can be found, the last one first.
+    pub async fn found(shop: &Shop, now_ms: i64) -> laravel::Result<Vec<Self>> {
+        Self::released(shop, now_ms - FOUND_MS).await
+    }
+
+    async fn released(shop: &Shop, from_ms: i64) -> laravel::Result<Vec<Self>> {
+        let orders = order_states::released(shop.id, from_ms, i64::MAX).await?;
         Self::many(shop, &QueueView::beside(orders)).await
     }
 
     /// Every order of `view`, in its order.
     pub async fn many(shop: &Shop, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
+        let mut bought = Bought::of(&view.orders).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
         let people = User::names(releases.clone().map(|e| e.user_id)).await?;
@@ -171,8 +187,9 @@ impl OrderRow {
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,
             last_entry: state.entries.last().map(|e| e.id),
-            undoes_next: state.now.laundry.as_ref().and_then(|l| l.undoes_next),
-            items: SoldItemResource::list(&state.bought),
+            laundry: state.now.laundry.clone(),
+            services: state.now.services.clone(),
+            items: bought.take(state),
             runs: state
                 .now
                 .runs

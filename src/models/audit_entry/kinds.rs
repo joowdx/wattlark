@@ -22,7 +22,7 @@ pub enum AuditEntity {
     /// What a phone sent after waiting (spec 013); only a held one has entries of its own.
     PhoneRecord,
     PaymentMethod,
-    /// What a sale of a wash or a dry made (spec 014).
+    /// What a sale of a wash, a dry or a tracked service made (specs 014, 021).
     Order,
     QueueEntry,
     /// A payment of a sale to be paid later.

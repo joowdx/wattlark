@@ -3,6 +3,7 @@
 mod accounts;
 mod app_orders;
 mod app_payments;
+mod app_photos;
 mod app_sales;
 mod app_shapes;
 mod audit_entries;
@@ -60,6 +61,7 @@ mod void_requests;
 pub use accounts::AccountResource;
 pub use app_orders::{AppOrder, AppQueue, AppReader, AppReleasedOrders};
 pub use app_payments::{AppOrdersMoney, AppPayment, AppPaymentUndo, AppUnpaid};
+pub use app_photos::{AppPhoto, AppPhotoState};
 pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShiftSales};
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;

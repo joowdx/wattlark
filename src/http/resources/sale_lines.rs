@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::service_photos::PhotosBySold;
-use super::{MoneyResource, ServicePhotoResource};
+use super::{AppPhoto, MoneyResource, ServicePhotoResource};
 use crate::models::{CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
 use crate::support::Money;
 
@@ -21,6 +21,8 @@ pub struct SaleLineResource {
     pub quantity: i64,
     pub unit_price: MoneyResource,
     pub line_total: MoneyResource,
+    /// Whether it was a service that the queue follows (021).
+    pub tracked: bool,
     /// Why it has no photo although one was required (021).
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<ServicePhotoResource>,
@@ -37,6 +39,7 @@ pub struct SalePartResource {
     pub quantity: i64,
     /// The name of the choice it was picked in.
     pub choice: Option<String>,
+    pub tracked: bool,
     pub no_photo: Option<NoPhoto>,
     pub photos: Vec<ServicePhotoResource>,
 }
@@ -49,7 +52,9 @@ pub struct AppSalePart {
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub choice: Option<String>,
+    pub tracked: bool,
     pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<AppPhoto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -60,7 +65,9 @@ pub struct AppSaleLine {
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
+    pub tracked: bool,
     pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<AppPhoto>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<AppSalePart>,
 }
@@ -98,6 +105,7 @@ impl SaleLineResource {
                 quantity: line.quantity,
                 unit_price: money(line.unit_price_minor),
                 line_total: money(line.line_total_minor),
+                tracked: line.tracked,
                 no_photo: line.no_photo,
                 photos: photos.take(line.id),
                 parts,
@@ -115,6 +123,7 @@ impl SalePartResource {
             item_kind: part.item_kind,
             quantity: part.quantity,
             choice: part.choice_name,
+            tracked: part.tracked,
             no_photo: part.no_photo,
             photos,
         }
@@ -129,7 +138,9 @@ impl From<SalePartResource> for AppSalePart {
             item_kind: part.item_kind,
             quantity: part.quantity,
             choice: part.choice,
+            tracked: part.tracked,
             no_photo: part.no_photo,
+            photos: part.photos.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -143,7 +154,9 @@ impl From<SaleLineResource> for AppSaleLine {
             quantity: line.quantity,
             unit_price_minor: line.unit_price.minor,
             line_total_minor: line.line_total.minor,
+            tracked: line.tracked,
             no_photo: line.no_photo,
+            photos: line.photos.into_iter().map(Into::into).collect(),
             parts: line.parts.into_iter().map(Into::into).collect(),
         }
     }

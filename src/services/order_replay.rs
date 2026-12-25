@@ -2,6 +2,7 @@
 //! same from the same entries, and both are tested over `tests/fixtures/queue_orders.json`.
 
 mod applying;
+mod services;
 
 use std::collections::HashMap;
 
@@ -44,6 +45,9 @@ pub enum Step {
         reason: String,
     },
     Packed,
+    /// The tracked services of the order, together (021 research R14).
+    Started,
+    Finished,
     Released {
         reason: Option<String>,
     },
@@ -64,11 +68,12 @@ pub struct Entry {
     pub arrived_ms: i64,
 }
 
-/// What was sold: how many washes and dries, and when.
+/// What was sold: how many washes and dries, whether a tracked service, and when.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sold {
     pub washes: i64,
     pub dries: i64,
+    pub tracked: bool,
     pub ms: i64,
 }
 
@@ -89,6 +94,8 @@ pub enum Stage {
     ToDry,
     Drying,
     ToFold,
+    ToDo,
+    InProgress,
     Ready,
     Released,
 }
@@ -106,6 +113,11 @@ pub enum NoEffect {
     Released,
     NotLast,
     NoSuchRun,
+    /// No tracked service was sold.
+    NoService,
+    AlreadyStarted,
+    NotStarted,
+    AlreadyFinished,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -160,7 +172,7 @@ pub struct RunNow {
 }
 
 /// How far the laundry or the services of an order are (021 research R13).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PartNow {
     pub stage: Stage,
     pub since_ms: i64,
@@ -174,12 +186,12 @@ pub struct OrderNow {
     pub laundry: Option<PartNow>,
     /// None when no tracked service was sold.
     pub services: Option<PartNow>,
-    /// That of the part with the most left to do.
+    /// That of the laundry while it has something to do, else that of the services.
     pub stage: Stage,
     pub since_ms: i64,
     /// Washes first, by number.
     pub runs: Vec<RunNow>,
-    /// A run was put in or the order was packed, and that was not taken back.
+    /// A run was put in, or the order was packed or its services started, and that was not taken back.
     pub handled: bool,
     /// Without what was taken back. The last one of a run is where it is or was last.
     pub stays: Vec<Stay>,
@@ -220,10 +232,10 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
             standing.push(entry);
             continue;
         };
-        let last = Replay::of(sold, &standing).last;
+        let last = Replay::of(sold, &standing).undoes_next();
         let submission = |id| standing.iter().find(|e| e.id == id).map(|e| &e.submission);
         let named = submission(undoes);
-        if named.is_some() && named == last.and_then(submission) {
+        if named.is_some() && last.into_iter().flatten().any(|id| submission(id) == named) {
             let named = named.cloned();
             standing.retain(|e| Some(&e.submission) != named.as_ref());
             undos.insert(entry.id, Outcome::Stands);
@@ -238,9 +250,9 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
     };
     OrderNow {
         outcomes: sorted.iter().map(|e| (e.id, outcome(e.id))).collect(),
-        laundry: replayed.laundry(),
-        services: None,
         stage: replayed.stage(),
+        laundry: replayed.laundry,
+        services: replayed.services,
         since_ms: replayed.since_ms,
         handled: replayed.handled,
         stays: replayed.stays,

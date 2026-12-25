@@ -17,6 +17,7 @@ pub mod service_photos;
 pub mod sessions;
 pub mod shifts;
 pub mod shop_icons;
+pub mod small_photos;
 pub mod stock;
 
 use crate::http::resources::{AppSale, SaleResource};

@@ -160,6 +160,16 @@ impl CatalogueItem {
             .collect())
     }
 
+    /// Whether the queue follows a service that `shop` sells (021).
+    pub async fn any_tracked(shop: Uuid) -> laravel::Result<bool> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::active.eq(true))
+            .filter(Self::tracked.eq(true))
+            .exists()
+            .await
+    }
+
     /// The shop's active items with their current prices, by kind and then name: what the
     /// counter sells.
     pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {

@@ -187,7 +187,7 @@ async fn left_out() -> laravel::Result<LeftOut> {
                 (SELECT count(*) FROM orders) AS orders,
                 (SELECT count(*) FROM orders o
                  WHERE o.id NOT IN (SELECT order_id FROM stands WHERE step = 'released')
-                   AND (o.id IN (SELECT order_id FROM stands WHERE step IN ('put_in', 'packed'))
+                   AND (o.id IN (SELECT order_id FROM stands WHERE step IN ('put_in', 'packed', 'started'))
                         OR NOT EXISTS (SELECT 1 FROM void_requests v
                                        JOIN void_decisions d ON d.request_id = v.id
                                        WHERE v.sale_id = o.sale_id AND d.outcome = 'approve'))

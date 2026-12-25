@@ -29,7 +29,12 @@ async fn queue(app: &Application, token: &str) -> Value {
 
 /// A wash and a dry, neither in a package.
 fn bought() -> Value {
-    let one = |kind, name| json!({ "kind": kind, "name": name, "quantity": 1, "package": null });
+    let one = |kind, name| {
+        json!({
+            "kind": kind, "name": name, "quantity": 1, "package": null,
+            "tracked": false, "icon": null, "colour": null, "photos": [],
+        })
+    };
     json!([one("washer", "Wash"), one("dryer", "Dry")])
 }
 

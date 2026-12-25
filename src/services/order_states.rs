@@ -9,7 +9,9 @@ use crate::models::{
     LaterPayment, MachineKind, Order, Payment, QueueEntry, QueueStep, Sale, SaleState, SoldItem,
     VoidHistory,
 };
-use crate::services::order_replay::{self, Entry, OrderNow, Outcome, Run, RunState, Sold, Stage};
+use crate::services::order_replay::{
+    self, Entry, OrderNow, Outcome, PartNow, Run, RunState, Sold, Stage,
+};
 
 pub struct OrderState {
     pub order: Order,
@@ -36,15 +38,17 @@ impl OrderState {
 
     /// What `added` would make of it, after the entries it has.
     pub fn with(&self, added: &[QueueEntry]) -> OrderNow {
-        let sold = sold(&self.items, self.sale.ts_ms);
-        order_replay::replay(sold, &steps(self.entries.iter().chain(added)))
+        order_replay::replay(self.sold(), &steps(self.entries.iter().chain(added)))
     }
 
     /// What the steps made by `ms` had made of it, with `added`.
     pub fn as_of(&self, ms: i64, added: &[QueueEntry]) -> OrderNow {
         let by_then = self.entries.iter().filter(|e| e.ts_ms <= ms);
-        let sold = sold(&self.items, self.sale.ts_ms);
-        order_replay::replay(sold, &steps(by_then.chain(added)))
+        order_replay::replay(self.sold(), &steps(by_then.chain(added)))
+    }
+
+    fn sold(&self) -> Sold {
+        sold(&self.items, &self.bought, self.sale.ts_ms)
     }
 
     /// The step it was released by; None while it is not.
@@ -54,10 +58,15 @@ impl OrderState {
         (self.now.stage == Stage::Released).then_some(entry)
     }
 
-    /// It was released before it was ready.
+    /// It was released before each of its parts was ready.
     pub fn released_early(&self) -> bool {
-        let packed = |e: &QueueEntry| e.step == QueueStep::Packed && self.stands(e);
-        self.now.stage == Stage::Released && !self.entries.iter().any(packed)
+        let left = |part: &Option<PartNow>, ready: QueueStep| {
+            let done = |e: &QueueEntry| e.step == ready && self.stands(e);
+            part.is_some() && !self.entries.iter().any(done)
+        };
+        let left = left(&self.now.laundry, QueueStep::Packed)
+            || left(&self.now.services, QueueStep::Finished);
+        self.now.stage == Stage::Released && left
     }
 
     fn stands(&self, entry: &QueueEntry) -> bool {
@@ -69,8 +78,8 @@ impl OrderState {
         let counted = |e: &&QueueEntry| e.step != QueueStep::Undo && self.stands(e);
         let steps: Vec<&QueueEntry> = self.entries.iter().filter(counted).collect();
         let is_in = |upto: usize| {
-            let sold = sold(&self.items, self.sale.ts_ms);
-            let now = order_replay::replay(sold, &self::steps(steps[..upto].iter().copied()));
+            let steps = self::steps(steps[..upto].iter().copied());
+            let now = order_replay::replay(self.sold(), &steps);
             now.run(run).is_some_and(|r| r.state == RunState::In)
         };
         let put_in = (1..=steps.len()).find(|upto| is_in(*upto))?;
@@ -105,7 +114,7 @@ pub async fn in_queue(shop: Uuid) -> laravel::Result<Vec<OrderState>> {
                         WHERE r.order_id = o.id AND r.step = 'released')
          ) AND (
              EXISTS (SELECT 1 FROM queue_entries e
-                     WHERE e.order_id = o.id AND e.step IN ('put_in', 'packed'))
+                     WHERE e.order_id = o.id AND e.step IN ('put_in', 'packed', 'started'))
              OR NOT EXISTS (SELECT 1 FROM void_requests v
                             JOIN void_decisions d ON d.request_id = v.id
                             WHERE v.sale_id = o.sale_id AND d.outcome = 'approve'))
@@ -164,6 +173,22 @@ pub async fn released(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<V
     });
     states.sort_by_key(|o| std::cmp::Reverse((o.now.since_ms, o.order.id)));
     Ok(states)
+}
+
+/// Whether an order of `shop` with a tracked service was released since `from_ms`.
+pub async fn released_services(shop: Uuid, from_ms: i64) -> laravel::Result<bool> {
+    let found = db::query!(
+        "SELECT 1 FROM queue_entries e
+         JOIN orders o ON o.id = e.order_id
+         JOIN sale_lines l ON l.sale_id = o.sale_id
+         LEFT JOIN sale_line_parts p ON p.sale_line_id = l.id
+         WHERE e.shop_id = {shop} AND e.step = 'released' AND e.ts_ms >= {from_ms}
+           AND (l.tracked = 1 OR p.tracked = 1)
+         LIMIT 1"
+    )
+    .scalar::<i64>()
+    .await?;
+    Ok(found.is_some())
 }
 
 /// The orders of `shop` with clothes put in in `[from_ms, to_ms)`, and at any time in `machine`.
@@ -236,7 +261,7 @@ fn state(
     let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(&bought, kind));
     let items = items.concat();
     OrderState {
-        now: order_replay::replay(sold(&items, sale.ts_ms), &steps(&entries)),
+        now: order_replay::replay(sold(&items, &bought, sale.ts_ms), &steps(&entries)),
         owed_minor: (owed && voids.approved_ms().is_none()).then_some(sale.total_minor),
         items,
         bought,
@@ -253,11 +278,12 @@ fn steps<'a>(entries: impl IntoIterator<Item = &'a QueueEntry>) -> Vec<Entry> {
     entries.filter_map(QueueEntry::to_replay).collect()
 }
 
-fn sold(items: &[(Run, String)], ms: i64) -> Sold {
+fn sold(items: &[(Run, String)], bought: &[SoldItem], ms: i64) -> Sold {
     let count = |kind| items.iter().filter(|(run, _)| run.kind == kind).count() as i64;
     Sold {
         washes: count(MachineKind::Washer),
         dries: count(MachineKind::Dryer),
+        tracked: SoldItem::any_tracked(bought),
         ms,
     }
 }

@@ -1,4 +1,4 @@
-//! The order that the sale of a wash or a dry makes (014 US1), in the same save as the sale.
+//! The order that the sale of a wash, a dry or a tracked service makes (014 US1, 021 US4), in the same save as the sale.
 
 use laravel::model::create;
 
@@ -10,7 +10,7 @@ use crate::models::{
 use crate::services::{queue_ledger, queue_news};
 
 /// Makes the order of `sale`, with the `number` its tablet gave it, and says that the sale is `named`.
-/// A sale of only products and services has none.
+/// A sale with nothing to do has none.
 pub(super) async fn make(
     sale: &Sale,
     sold: &[SoldItem],
@@ -18,7 +18,7 @@ pub(super) async fn make(
     named: bool,
     made: &Made,
 ) -> laravel::Result<()> {
-    if !SoldItem::any_run(sold) {
+    if !SoldItem::any_to_do(sold) {
         return refuse_number(number);
     }
     let number = order_numbers::for_sale(sale, number).await?;
@@ -45,7 +45,7 @@ pub(super) async fn make(
 }
 
 fn refuse_number(number: Option<i64>) -> laravel::Result<()> {
-    let message = "Only a wash or a dry has an order number.";
+    let message = "Only a wash, a dry or a tracked service has an order number.";
     number.map_or(Ok(()), |_| Err(Refusal::invalid("order_number", message)))
 }
 

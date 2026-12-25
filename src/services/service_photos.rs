@@ -8,6 +8,7 @@ use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 
 use crate::models::{Phone, Sale, ServicePhoto, ServicePhotoFile, ServicePhotoState};
+use crate::services::queue_news;
 use crate::support::{sha256_hex, transaction};
 
 fn disk() -> laravel::Result<Disk> {
@@ -68,6 +69,7 @@ async fn save(
             arrived_ms: now_ms,
         })
         .await?;
+        queue_news::after_save_of_sale(photo.sale_id).await?;
     }
     Ok(())
 }
@@ -153,7 +155,7 @@ pub async fn erase(photo: &ServicePhoto, now_ms: i64) -> laravel::Result<()> {
         erased_ms: Some(now_ms)
     })
     .await?;
-    Ok(())
+    queue_news::after_save_of_sale(photo.sale_id).await
 }
 
 /// Removes the folder of `shop` once it holds no file.

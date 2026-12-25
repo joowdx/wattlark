@@ -121,7 +121,7 @@ pub fn api_get(app: &Application, path: &str, token: &str) -> TestRequest {
 
 /// Records `data` as the app does while its attendant waits for the answer. The record's key is
 /// `submit_key` when `data` has one; a sale or a closing that names no shift is for the open
-/// one, and a wash or a dry that names no order number gets the tablet's next.
+/// one, and a sale of something to do that names no order number gets the tablet's next.
 /// A `name` in `data` goes beside it.
 pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value) -> TestResponse {
     let session = PhoneSession::by_token(token).await.unwrap().unwrap();
@@ -135,7 +135,7 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
         let id = open.map_or_else(Uuid::nil, |shift| shift.id);
         fields.insert("shift".to_owned(), json!({ "id": id }));
     }
-    if kind == "sale" && !fields.contains_key("order_number") && has_run(&fields["lines"]).await {
+    if kind == "sale" && !fields.contains_key("order_number") && to_do(&fields["lines"]).await {
         let phone = Phone::find_or_fail(session.phone_id).await.unwrap();
         let numbers = order_numbers::give(&phone, now_ms()).await.unwrap();
         fields.insert("order_number".to_owned(), json!(numbers[0]));
@@ -160,12 +160,16 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
     .await
 }
 
-/// Whether `lines` sell a wash or a dry, alone or in a package, which needs an order number.
-async fn has_run(lines: &Value) -> bool {
+/// Whether `lines` sell a wash, a dry or a tracked service, alone or in a package, which needs an
+/// order number.
+async fn to_do(lines: &Value) -> bool {
     let lines = || lines.as_array().into_iter().flatten();
-    let parts = lines().filter_map(|l| l["parts"].as_array()).flatten();
+    let parts = || lines().filter_map(|l| l["parts"].as_array()).flatten();
+    if lines().chain(parts()).any(|l| l["tracked"] == true) {
+        return true;
+    }
     let ids = lines()
-        .chain(parts)
+        .chain(parts())
         .filter_map(|l| l["item_id"].as_str()?.parse::<Uuid>().ok());
     let items = CatalogueItem::query().filter(CatalogueItem::id.is_in(ids));
     let items = items.get().await.unwrap();

@@ -102,6 +102,8 @@ impl StepInput {
                     .ok_or_else(|| Refusal::invalid("reason", "Say why it was not done."))?,
             },
             QueueStep::Packed => NewStep::Packed,
+            QueueStep::Started => NewStep::Started,
+            QueueStep::Finished => NewStep::Finished,
             QueueStep::Released => NewStep::Released { reason },
             QueueStep::Undo => NewStep::Undo {
                 undoes: self

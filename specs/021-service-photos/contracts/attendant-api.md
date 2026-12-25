@@ -69,13 +69,14 @@ record key) and `photo` (JPEG). Not behind the history check.
 ## `GET /service-photos/{photo}` and `GET /service-photos/{photo}/small` → `200 image/jpeg`
 
 Any signed-in attendant of the shop, with or without a shift. Does not count as use. Everything else is `404`: another
-shop, not arrived, changed, erased. Sent with `Cache-Control: no-store`.
+shop, not arrived, changed, erased. Sent with `Cache-Control: no-store`. Only the
+large one has a fingerprint, so only of it a change is seen.
 
 ## `GET /queue` and `GET /released-orders`
 
 | Where | New |
 |---|---|
-| `orders[].items[]` | `tracked`, and `photos` |
+| `orders[].items[]` | `tracked`, `photos`, and `icon` and `colour`, the item's picture as in the catalogue |
 | `orders[].items[].photos[]` | `id`, `sha256`, `state`: `waiting`, `here`, `missing` or `erased` |
 | `orders[].entries[].step` | also `started`, `finished` |
 

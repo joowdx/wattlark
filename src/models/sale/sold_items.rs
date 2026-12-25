@@ -20,6 +20,7 @@ pub struct SoldItem {
     pub amount_minor: i64,
     /// The name of the package it was in.
     pub package: Option<String>,
+    pub line_id: Uuid,
     /// The part of the sale's line that it was.
     pub part_id: Option<Uuid>,
     /// Whether it was a service followed in the queue (021).
@@ -79,9 +80,17 @@ impl SoldItem {
             .collect()
     }
 
-    /// Whether one of `items` is a wash or a dry.
-    pub fn any_run(items: &[Self]) -> bool {
-        items.iter().any(|i| i.kind.machine().is_some())
+    /// Whether something of `items` is to be done: a wash, a dry or a tracked service. Only such a
+    /// sale makes an order (021 research R13).
+    pub fn any_to_do(items: &[Self]) -> bool {
+        items
+            .iter()
+            .any(|i| i.kind.machine().is_some() || i.tracked)
+    }
+
+    /// Whether one of `items` is a tracked service.
+    pub fn any_tracked(items: &[Self]) -> bool {
+        items.iter().any(|i| i.tracked)
     }
 
     /// The line itself, a package too.
@@ -93,6 +102,7 @@ impl SoldItem {
             quantity: line.quantity,
             amount_minor: line.line_total_minor,
             package: None,
+            line_id: line.id,
             part_id: None,
             tracked: line.tracked,
         }
@@ -106,6 +116,7 @@ impl SoldItem {
             quantity: line.quantity * part.quantity,
             amount_minor,
             package: Some(line.item_name.clone()),
+            line_id: line.id,
             part_id: Some(part.id),
             tracked: part.tracked,
         }

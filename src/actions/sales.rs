@@ -26,7 +26,7 @@ pub struct NewSale {
     pub submit_key: String,
     pub payment: NewPayment,
     pub lines: Vec<NewLine>,
-    /// The number the tablet gave the order of its wash or dry; the web gets one at the sale.
+    /// The number the tablet gave its order; the web gets one at the sale.
     pub order_number: Option<i64>,
     /// The customer's name.
     pub name: Option<String>,
@@ -135,8 +135,8 @@ async fn store(
     let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &photos);
     let sold = SoldItem::by_sale(lines, parts).remove(&sale.id);
     let sold = sold.unwrap_or_default();
-    if sale.payment == Payment::Later && !SoldItem::any_run(&sold) {
-        let message = "Only a wash or a dry can be paid later.";
+    if sale.payment == Payment::Later && !SoldItem::any_to_do(&sold) {
+        let message = "Only a wash, a dry or a tracked service can be paid later.";
         return Err(Refusal::invalid("payment", message));
     }
     let stock = stock_of(&sale, &sold).await?;

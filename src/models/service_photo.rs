@@ -78,13 +78,21 @@ impl ServicePhoto {
     }
 }
 
-/// On the web only the owner sees the photos. An attendant sees them in the app.
+/// On the web only the owner sees the photos. In the app every attendant of the shop does.
 pub struct ServicePhotoPolicy;
 
 #[policy]
 impl ServicePhotoPolicy {
     pub fn view(user: &User, _photo: &ServicePhoto) -> Access {
         if user.is_owner() {
+            Access::allow()
+        } else {
+            Access::deny_as_not_found()
+        }
+    }
+
+    pub fn view_in_app(user: &User, photo: &ServicePhoto) -> Access {
+        if user.shop_id == Some(photo.shop_id) {
             Access::allow()
         } else {
             Access::deny_as_not_found()

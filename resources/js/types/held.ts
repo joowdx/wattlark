@@ -63,7 +63,7 @@ export type HeldContent =
           type: 'sale';
           /** The stored sale, once accepted. */
           sale_id: string | null;
-          /** The number and the name on the bag of a wash or a dry. */
+          /** The number and the name on the bag of an order. */
           order_number: number | null;
           name: string | null;
           /** One was required, and the tablet sent none. */

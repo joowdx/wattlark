@@ -33,6 +33,14 @@ pub fn routes(route: &mut Router) {
                 .group(|route| {
                     route.get("/machine-states", attendant::machine_states::index);
                     route.get("/payment-methods", attendant::payment_methods::index);
+                    route.get(
+                        "/service-photos/{service_photo}",
+                        attendant::service_photos::show,
+                    );
+                    route.get(
+                        "/service-photos/{service_photo}/small",
+                        attendant::small_photos::show,
+                    );
                     route.middleware(last_record).group(|route| {
                         route.get("/queue", attendant::queue::show);
                         route.get("/released-orders", attendant::released_orders::index);

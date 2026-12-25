@@ -30,7 +30,7 @@ pub enum HeldContent {
         payment: SalePaymentResource,
         /// The stored sale, once accepted.
         sale_id: Option<Uuid>,
-        /// The number and the name on the bag of a wash or a dry.
+        /// The number and the name on the bag of an order.
         order_number: Option<i64>,
         name: Option<String>,
         /// One was required, and the tablet sent none (021).

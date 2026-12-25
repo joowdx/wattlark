@@ -43,7 +43,8 @@ pub(super) async fn for_sale(sale: &Sale, named: Option<i64>) -> laravel::Result
             .pop()
             .ok_or_else(|| refuse("Every order number is in use."));
     };
-    let named = named.ok_or_else(|| refuse("A wash or a dry needs an order number."))?;
+    let named =
+        named.ok_or_else(|| refuse("A wash, a dry or a tracked service needs an order number."))?;
     unused(phone)
         .await?
         .into_iter()

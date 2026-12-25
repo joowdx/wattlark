@@ -25,7 +25,7 @@ pub(super) struct SaleData {
     photo: Option<PhotoInput>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     lines: Vec<LineData>,
-    /// The one of its own numbers that the tablet gave the order of a wash or a dry.
+    /// The one of its own numbers that the tablet gave the order of a wash, a dry or a tracked service.
     order_number: Option<i64>,
 }
 

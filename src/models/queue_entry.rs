@@ -15,6 +15,9 @@ pub enum QueueStep {
     StillIn,
     NotDone,
     Packed,
+    /// The tracked services of the order, together (021).
+    Started,
+    Finished,
     Released,
     Named,
     Undo,
@@ -107,6 +110,8 @@ impl QueueEntry {
                 reason: self.reason.clone()?,
             },
             QueueStep::Packed => Step::Packed,
+            QueueStep::Started => Step::Started,
+            QueueStep::Finished => Step::Finished,
             QueueStep::Released => Step::Released {
                 reason: self.reason.clone(),
             },

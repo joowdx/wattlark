@@ -12,6 +12,9 @@ use crate::services::service_photos;
 #[derive(Clone, Debug, Serialize)]
 pub struct ServicePhotoResource {
     pub id: Uuid,
+    /// For the app only.
+    #[serde(skip)]
+    pub sha256: String,
     /// As certain as the time of its sale.
     pub taken_ms: i64,
     pub state: ServicePhotoState,
@@ -29,6 +32,7 @@ impl PhotosBySold {
             let sold = photo.sale_part_id.unwrap_or(photo.sale_line_id);
             by_sold.entry(sold).or_default().push(ServicePhotoResource {
                 id: photo.id,
+                sha256: photo.sha256,
                 taken_ms: photo.taken_ms,
                 state: listed.state,
                 erased_ms: listed.erased_ms,

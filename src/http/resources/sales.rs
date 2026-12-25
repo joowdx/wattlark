@@ -44,7 +44,7 @@ pub struct PlaceInfo {
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
-    /// Its order, when it sold a wash or a dry (014).
+    /// Its order, when it sold a wash, a dry or a tracked service (014, 021).
     pub order: Option<SaleOrder>,
     /// The customer's name of a sale without an order, until it is erased (021 FR-011).
     pub name: Option<String>,

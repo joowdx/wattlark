@@ -160,6 +160,9 @@ pub struct AppSale {
     pub id: Uuid,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub order: Option<OrderRef>,
+    /// The customer's name of a sale without an order (021).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
     /// The app's own key for it.
     pub key: String,
     pub ts_ms: i64,
@@ -204,6 +207,7 @@ impl From<SaleResource> for AppSale {
         Self {
             id: sale.id,
             order,
+            name: sale.name,
             key: sale.key,
             ts_ms: sale.ts_ms,
             arrived_ms: sale.arrived_ms,
