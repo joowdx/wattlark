@@ -162,9 +162,13 @@ const times=(q,n)=>(q>1?`${q} × `:'')+n;
 const L=(id,q=1,picks={})=>({id,q,picks});
 const pickOf=(l,p)=>p.name?(p.name in l.picks?l.picks[p.name]:p.of):p.of;
 const same=(a,b)=>a.id===b.id&&(by(a.id).parts||[]).every(p=>pickOf(a,p)===pickOf(b,p));
-/** What is in one package: picture, name and how many. */
 const named=n=>ITEMS.find(i=>i.n===n);
-const inside=(names,q=1)=>`<ul class="inside">${q>1?'<li class="each">In each</li>':''}${names.map(n=>`<li>${cov(named(n))}<span class="nm">${n}</span><span class="mut">× 1</span></li>`).join('')}</ul>`;
+/** An amount split by the items' own prices, to the centavo; those left over go to the largest remainders. */
+const shares=(a,w)=>{const all=w.reduce((x,y)=>x+y,0),m=Math.round(a*100),s=w.map(x=>Math.floor(m*x/all));
+ w.map((x,i)=>[m*x%all,i]).sort((x,y)=>y[0]-x[0]||x[1]-y[1]).slice(0,m-s.reduce((x,y)=>x+y,0)).forEach(([,i])=>s[i]++);return s.map(x=>x/100)};
+/** What came in a package: picture, name, how many, and with an amount each one's share of it. */
+const inside=(names,q=1,amount=0)=>{const of=amount&&shares(amount,names.map(n=>named(n).p));
+ return `<ul class="inside">${names.map((n,i)=>`<li>${cov(named(n))}<span class="nm">${n}${of?` <span class="mut">× ${q}</span>`:''}</span><span class="mut">${of?peso(of[i]):`× ${q}`}</span></li>`).join('')}${of?`<li class="each">${peso(amount)} shared over its items</li>`:''}</ul>`};
 const usual=i=>i.parts.map(p=>by(p.of).n).join(', ');
 
 const SALES=[
@@ -223,7 +227,7 @@ function App(el,s){
    return O.sale()+`<div style="position:absolute;inset:0;z-index:4"><button class="scrim" aria-label="Close" data-a="sale"></button><div class="sheet" role="dialog"><div class="grab"></div><h3>${p.name}</h3><p class="mut note">In ${by(l.id).n}</p>${p.from.filter(x=>!(s.gone||[]).includes(x)).map(x=>{const i=by(x),on=pickOf(l,p)===x;return `<button class="row" role="radio" aria-checked="${on}" data-a="set:${x}">${cov(i)}<span class="t"><b>${i.n}</b><span class="${i.q?'mut':'flag'}">${i.q?i.q+' on hand':'None on hand'}</span></span>${on?icon('check','chk'):''}</button>`}).join('')}</div></div>`},
   sold(){const x=SALES[s.at];
    return sheet(`<h3>Sale</h3><p class="mut note">${x.t}${x.s==='Recorded'?'':` · <span class="flag">${x.s}</span>`}</p>
-    ${x.l.map(l=>{const i=by(l.id);return `<div class="row">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut">${l.q} × ${peso(l.a/l.q)}</span></span><span class="amt">${peso(l.a)}</span></div>${l.in?inside(l.in,l.q):''}`}).join('')}
+    ${x.l.map(l=>{const i=by(l.id);return `<div class="row">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut">${l.q} × ${peso(l.a/l.q)}</span></span><span class="amt">${peso(l.a)}</span></div>${l.in?inside(l.in,l.q,l.a):''}`}).join('')}
     <div class="line"></div><div class="sumr"><span>Total</span><span>${peso(x.l.reduce((t,l)=>t+l.a,0))}</span></div>
     <p class="note" style="padding-top:4px"><span ${x.pay==='Not paid'?'class="flag"':''}>${x.pay}</span>${x.o?`<br><span class="mut">${x.o}</span>`:''}${x.by?`<br><span class="mut">${x.by}</span>`:''}</p>`)},
   earlier:()=>sheet(`<h3>Sale</h3><p class="mut note">Yesterday, 6:12 PM</p><p class="note">This needs the connection. The sale was made in an earlier shift.</p><div class="line"></div><div class="sumr"><span>Total</span><span>${peso(210)}</span></div><p class="note" style="padding-top:4px">Cash<br><span class="mut">Order 19 · Lito</span></p>`),
@@ -250,7 +254,7 @@ function App(el,s){
  draw()}
 
 const sale=()=>[L('full'),L('full',1,{Detergent:'surf'}),L('fold')];
-[['Changed · Sell: packages under Wash and Dry',{}],['Changed · What was sold: a list inside the package',{tab:'shift',over:'sold',at:0}],['Changed · Two of one package',{tab:'shift',over:'sold',at:1}],['Changed · An order: the same list',{tab:'queue',over:'order'}],['Sell, with a sale started',{lines:sale()}],['The sale: two of the same package, different picks',{lines:sale(),over:'sale'}],
+[['Changed · Sell: packages under Wash and Dry',{}],['Changed · Shift, a sale: each item with its share',{tab:'shift',over:'sold',at:0}],['Changed · Shift, a sale: two of one package',{tab:'shift',over:'sold',at:1}],['Changed · An order: the same list',{tab:'queue',over:'order'}],['Sell, with a sale started',{lines:sale()}],['The sale: two of the same package, different picks',{lines:sale(),over:'sale'}],
  ['Picking the detergent',{lines:sale(),over:'pick',at:0,name:'Detergent'}],
  ['The package changed, and Tide was retired',{lines:[L('full',1,{Detergent:null}),L('ariel',2)],over:'sale',changed:1,gone:['tide']}],
  ['Shift: tap a sale',{tab:'shift'}],['A sale of an earlier shift, no connection',{tab:'shift',over:'earlier'}],
