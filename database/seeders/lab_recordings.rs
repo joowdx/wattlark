@@ -7,7 +7,6 @@ use laravel::model::create;
 
 use crate::models::{
     Account, ApplianceProfile, Fitting, Machine, MachineKind, Meter, MeterChannel, Reading, Shop,
-    Vendor,
 };
 use crate::services::cycles::journal;
 use crate::support::tplink::DRIVER;
@@ -55,7 +54,7 @@ pub async fn import(lab_db: &Path, shop: &Shop) -> laravel::Result<()> {
 
     let account = create!(Account {
         shop_id: shop.id,
-        vendor: Vendor::Tplink,
+        vendor: "tplink".to_owned(),
         username: LAB_ACCOUNT,
         password_ct: vec![0u8; 32],
         password_nonce: vec![0u8; 24],

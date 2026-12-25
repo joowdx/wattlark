@@ -11,11 +11,11 @@ async fn f005_as1_5_accounts_add_one_and_never_show_its_password(app: Applicatio
         .await
         .assert_inertia()
         .component("Meters")
-        .equals("vendors", ["tplink"])
+        .equals("vendors", ["simulated"])
         .equals("accounts", json!([]));
 
     let form = [
-        ("vendor", "tplink"),
+        ("vendor", "simulated"),
         ("username", USERNAME),
         ("password", PASSWORD),
     ];

@@ -7,7 +7,7 @@ use std::sync::Arc;
 use app::actions::accounts::{self, NewAccount};
 use app::actions::machines::{self, NewMachine};
 use app::actions::{setup, shops};
-use app::models::{Account, AuditEntry, MachineKind, Shop, User, Vendor};
+use app::models::{Account, AuditEntry, MachineKind, Shop, User};
 use app::services::storage::StorageMonitor;
 use app::services::{Secret, SecretBox};
 use app::support::fake::FakeFreeSpace;
@@ -45,7 +45,7 @@ async fn machine(owner: &User, shop: &Shop, name: &str) {
 
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
-        vendor: Vendor::Tplink,
+        vendor: "simulated".to_owned(),
         username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };

@@ -5,7 +5,7 @@ mod common;
 
 use app::actions::accounts::{self, NewAccount};
 use app::actions::{setup, shops};
-use app::models::{Account, AccountStatus, Shop, User, Vendor};
+use app::models::{Account, AccountStatus, Shop, User};
 use app::services::{AuditGate, Secret, SecretBox};
 use common::{PASSWORD, USERNAME};
 use laravel::model::update;
@@ -30,7 +30,7 @@ async fn shop(owner: &User, name: &str) -> Shop {
 
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
-        vendor: Vendor::Tplink,
+        vendor: "simulated".to_owned(),
         username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };

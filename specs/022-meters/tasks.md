@@ -140,7 +140,7 @@ both, the tests come first.
 - [X] T012 `tests/contract_meter_driver.rs`: the eleven rules of `contracts/meter-driver.md` as one set of tests that
   each driver runs, `identify` included. Then the simulated meter in `src/support/fake/{driver,scanner}.rs` passes them,
   with all that the contract's "Simulated" says and a count of requests. It keeps the old interfaces too. Needs T011
-- [ ] T013 Tapo on the new interfaces beside the old, through the tests of T012: `src/support/tplink/driver.rs` with its
+- [X] T013 Tapo on the new interfaces beside the old, through the tests of T012: `src/support/tplink/driver.rs` with its
   list of models of research R15, one `read` for facts and power, `running_s` as in the contract; a new
   `src/support/tplink/finder.rs` with `scan` and `identify`, which asks and does not sign in; `src/app.rs`. In
   `src/models/account.rs` the maker of an account becomes a text that the registry knows, no longer a list in the code.

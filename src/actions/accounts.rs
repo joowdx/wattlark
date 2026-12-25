@@ -6,18 +6,30 @@ use laravel::str::Uuid;
 use serde_json::json;
 
 use super::Refusal;
-use crate::models::{
-    Account, AccountStatus, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Vendor,
-};
-use crate::services::SecretBox;
+use crate::models::{Account, AccountStatus, AuditAction, AuditEntity, AuditEntry, NewAuditEntry};
 use crate::services::recorder::Recorder;
 use crate::services::secret_box::Secret;
+use crate::services::{Drivers, SecretBox};
 use crate::support::transaction;
 
 pub struct NewAccount {
-    pub vendor: Vendor,
+    pub vendor: String,
     pub username: String,
     pub password: Secret,
+}
+
+impl NewAccount {
+    /// A maker without accounts, or none we know, is refused under `vendor`.
+    pub fn check_vendor(&self, drivers: &Drivers) -> laravel::Result<()> {
+        match drivers.of_vendor(&self.vendor) {
+            Some(_) => Ok(()),
+            None => Err(Refusal::lacking(
+                "vendor",
+                "vendor",
+                "this maker has no accounts",
+            )),
+        }
+    }
 }
 
 pub async fn create(
@@ -30,7 +42,7 @@ pub async fn create(
     transaction::write(async || {
         let taken = Account::query()
             .filter(Account::shop_id.eq(shop))
-            .filter(Account::vendor.eq(new.vendor))
+            .filter(Account::vendor.eq(new.vendor.clone()))
             .filter(Account::username.eq(new.username.clone()))
             .exists()
             .await?;
@@ -43,7 +55,7 @@ pub async fn create(
         }
         let account = create!(Account {
             shop_id: shop,
-            vendor: new.vendor,
+            vendor: new.vendor.clone(),
             username: new.username.clone(),
             password_ct: Vec::new(),
             password_nonce: vec![0; 24],

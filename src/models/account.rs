@@ -7,21 +7,6 @@ use crate::models::Shop;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
-pub enum Vendor {
-    Tplink,
-}
-
-impl Vendor {
-    /// The name drivers and scanners use for this vendor.
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Tplink => "tplink",
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
-#[serde(rename_all = "snake_case")]
 pub enum AccountStatus {
     Ok,
     NeedsPassword,
@@ -32,7 +17,8 @@ pub enum AccountStatus {
 pub struct Account {
     pub id: Uuid,
     pub shop_id: Uuid,
-    pub vendor: Vendor,
+    /// The maker whose login this is, as its driver names it (`MeterDriver::vendor`).
+    pub vendor: String,
     pub username: String,
     #[serde(skip)]
     pub password_ct: Vec<u8>,
@@ -54,7 +40,7 @@ impl AccountFactory {
     fn definition(fake: &mut Faker) -> impl IntoCreate<Account> {
         create!(Account {
             shop: Shop::factory(),
-            vendor: Vendor::Tplink,
+            vendor: crate::support::fake::FAKE_VENDOR.to_owned(),
             username: fake.unique().email(),
             password_ct: vec![0u8; 32],
             password_nonce: vec![0u8; 24],

@@ -10,7 +10,7 @@ use std::time::Duration;
 use app::actions::accounts::{self, NewAccount};
 use app::actions::meter_registrations::{self, NewMeter, Registry};
 use app::actions::meter_scans::{self, BROADCAST, ScanRequest, ScannedMeter, Scanning};
-use app::models::{Machine, Meter, Shop, User, Vendor};
+use app::models::{Machine, Meter, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
@@ -51,7 +51,9 @@ impl Rig {
         let lan = FakeLan::new();
         let drivers = Drivers::new()
             .with_driver(Arc::new(lan.driver()))
-            .with_scanner(Arc::new(lan.scanner()));
+            .with_scanner(Arc::new(lan.scanner()))
+            .with_meters(Arc::new(lan.driver()))
+            .with_finder(Arc::new(lan.finder()));
         let clock = Arc::new(ManualClock::now());
         let diag = FakeNetDiag::default();
         let secrets = SecretBox::from_bytes([7; 32]);
@@ -149,7 +151,7 @@ impl Rig {
 
     pub async fn account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
         let new = NewAccount {
-            vendor: Vendor::Tplink,
+            vendor: "simulated".to_owned(),
             username: username.into(),
             password: Secret::new(password.into()),
         };

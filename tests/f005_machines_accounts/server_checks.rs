@@ -119,7 +119,11 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             &meters,
             "post",
             &add_account,
-            vec![("vendor", "tplink"), ("username", ""), ("password", "pw")],
+            vec![
+                ("vendor", "simulated"),
+                ("username", ""),
+                ("password", "pw"),
+            ],
             "username",
         ),
         (
@@ -127,7 +131,7 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             "post",
             &add_account,
             vec![
-                ("vendor", "tplink"),
+                ("vendor", "simulated"),
                 ("username", &too_long_login),
                 ("password", "pw"),
             ],
@@ -138,7 +142,7 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
             "post",
             &add_account,
             vec![
-                ("vendor", "tplink"),
+                ("vendor", "simulated"),
                 ("username", "other@example.test"),
                 ("password", ""),
             ],

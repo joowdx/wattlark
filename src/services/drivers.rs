@@ -91,6 +91,11 @@ impl Drivers {
             .cloned()
     }
 
+    /// The makers whose meters sign in with an account.
+    pub fn vendors(&self) -> impl Iterator<Item = &'static str> {
+        self.meters.values().filter_map(|d| d.vendor())
+    }
+
     /// Every supported model with its driver, maker by maker.
     pub fn supported(&self) -> impl Iterator<Item = (&Arc<dyn MeterDriver>, &'static MeterModel)> {
         self.meters

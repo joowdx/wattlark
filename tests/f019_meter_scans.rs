@@ -193,7 +193,7 @@ struct Unplugged;
 #[async_trait]
 impl NetworkScanner for Unplugged {
     fn vendor(&self) -> &'static str {
-        "tplink"
+        "simulated"
     }
 
     async fn scan(

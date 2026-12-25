@@ -59,7 +59,8 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     seen += &shown(&t.get("/api/shops").await);
     seen += &shown(&t.scan(f.shop, f.account).await);
     // A duplicate account is refused without echoing the body.
-    let again = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
+    let again =
+        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     let accounts = format!("/api/shops/{}/accounts", f.shop);
     seen += &shown(&t.post(&accounts, again).await);
 
@@ -100,7 +101,8 @@ async fn sc005_api_responses_logs_and_database_never_show_password(app: Applicat
     seen += &shown(&t.get("/api/shops").await);
     seen += &shown(&t.get("/api/audit").await);
     seen += &shown(&t.scan(f.shop, f.account).await);
-    let again = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
+    let again =
+        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     seen += &shown(&t.post(&accounts, again).await);
     let malformed = json!({ "vendor": "nope", "username": "x", "password": WRONG });
     seen += &shown(&t.post(&accounts, malformed).await);
@@ -126,7 +128,7 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
     let mut seen = String::new();
     let post = async |login: &str, password: &str| {
         let form = [
-            ("vendor", "tplink"),
+            ("vendor", "simulated"),
             ("username", login),
             ("password", password),
         ];
@@ -193,7 +195,7 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     let add = format!("/shops/{shop}/accounts");
     let post = async |login: &str| {
         let form = [
-            ("vendor", "tplink"),
+            ("vendor", "simulated"),
             ("username", login),
             ("password", TAPO_PASSWORD),
         ];

@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use app::actions::Refusal;
 use app::actions::accounts::{self, NewAccount};
-use app::models::{Account, AuditEntry, Shop, User, Vendor};
+use app::models::{Account, AuditEntry, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
@@ -35,7 +35,9 @@ pub async fn kit() -> Kit {
     let lan = FakeLan::new();
     let drivers = Drivers::new()
         .with_driver(Arc::new(lan.driver()))
-        .with_scanner(Arc::new(lan.scanner()));
+        .with_scanner(Arc::new(lan.scanner()))
+        .with_meters(Arc::new(lan.driver()))
+        .with_finder(Arc::new(lan.finder()));
     let clock = Arc::new(ManualClock::now());
     let secrets = SecretBox::from_bytes([7; 32]);
     let deps = Deps {
@@ -65,7 +67,7 @@ impl Kit {
 
     pub async fn account(&self, shop: Uuid, username: &str) -> Account {
         let new = NewAccount {
-            vendor: Vendor::Tplink,
+            vendor: "simulated".to_owned(),
             username: username.into(),
             password: Secret::new(PASSWORD.into()),
         };

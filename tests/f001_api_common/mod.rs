@@ -83,7 +83,9 @@ impl Api {
         let free = Arc::new(FakeFreeSpace::new(FREE_BYTES));
         let drivers = Drivers::new()
             .with_driver(Arc::new(lan.driver()))
-            .with_scanner(Arc::new(lan.scanner()));
+            .with_scanner(Arc::new(lan.scanner()))
+            .with_meters(Arc::new(lan.driver()))
+            .with_finder(Arc::new(lan.finder()));
         let live = LiveFeed::new(Arc::new(clock.clone()), QueueNews::new(0));
         let deps = Deps {
             clock: Arc::new(clock.clone()),
@@ -217,7 +219,7 @@ impl Api {
     }
 
     pub async fn create_account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
-        let body = json!({ "vendor": "tplink", "username": username, "password": password });
+        let body = json!({ "vendor": "simulated", "username": username, "password": password });
         self.created(&format!("/api/shops/{shop}/accounts"), body)
             .await
     }

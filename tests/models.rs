@@ -41,7 +41,7 @@ async fn sealed_password_never_serialized(_app: Application) {
 
     assert!(json.get("password_ct").is_none());
     assert!(json.get("password_nonce").is_none());
-    assert_eq!(json["vendor"], "tplink");
+    assert_eq!(json["vendor"], "simulated");
 }
 
 #[laravel::test]

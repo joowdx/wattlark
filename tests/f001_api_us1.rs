@@ -143,7 +143,8 @@ async fn accounts_routes(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let path = format!("/api/shops/{shop}/accounts");
-    let body = json!({ "vendor": "tplink", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
+    let body =
+        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
     let r = audited(t.post(&path, body.clone())).await;
     r.assert_status(201);
     assert_eq!(keys(&r.json()), ACCOUNT);

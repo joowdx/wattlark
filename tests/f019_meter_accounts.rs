@@ -35,7 +35,7 @@ async fn f019_as2_3_the_meters_page_is_sent_the_accounts(app: Application) {
         .await
         .assert_inertia()
         .component("Meters")
-        .equals("vendors", ["tplink"])
+        .equals("vendors", ["simulated"])
         .first("accounts", |a| {
             a.equals("id", account.id)
                 .equals("username", USERNAME)
@@ -48,7 +48,7 @@ async fn f019_as2_3_the_meters_page_is_sent_the_accounts(app: Application) {
 async fn f019_as2_4_adding_an_account_comes_back_to_meters(app: Application) {
     let (k, owner, meters) = scene(&app).await;
     let form = [
-        ("vendor", "tplink"),
+        ("vendor", "simulated"),
         ("username", USERNAME),
         ("password", PASSWORD),
     ];

@@ -44,7 +44,7 @@ mod unrecognised_activity;
 mod user;
 mod void;
 
-pub use account::{Account, AccountFactory, AccountStatus, Vendor};
+pub use account::{Account, AccountFactory, AccountStatus};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };

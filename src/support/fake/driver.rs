@@ -13,7 +13,7 @@ use crate::services::{
 };
 
 pub const FAKE_DRIVER: &str = "simulated";
-pub const FAKE_VENDOR: &str = "tplink";
+pub const FAKE_VENDOR: &str = "simulated";
 
 /// The `simulated` driver over a [`FakeLan`].
 pub struct FakeDriver(pub(super) FakeLan);

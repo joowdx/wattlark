@@ -5,7 +5,7 @@ use app::actions::catalogue_items::{self, ItemChanges};
 use app::models::{
     Account, AuditAction, AuditEntity, AuditEntry, Cycle, CycleClosing, CycleGap, Event, EventKind,
     Fitting, GapCause, IncompleteReason, Machine, MachineKind, Meter, MeterChannel, NewAuditEntry,
-    Order, ReadingMinute, Shift, Shop, Vendor, Witness,
+    Order, ReadingMinute, Shift, Shop, Witness,
 };
 use app::services::cycles::journal;
 use app::support::Money;
@@ -119,7 +119,7 @@ impl Past<'_> {
         let shop = &self.floor.p.shop;
         let account = create!(Account {
             shop_id: shop.id,
-            vendor: Vendor::Tplink,
+            vendor: "tplink".to_owned(),
             username: "meters@example.test".to_owned(),
             password_ct: vec![0u8; 32],
             password_nonce: vec![0u8; 24],

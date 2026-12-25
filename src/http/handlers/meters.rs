@@ -9,7 +9,7 @@ use crate::actions::meter_registrations::{self, Registry};
 use crate::actions::meter_states;
 use crate::http::requests::meters::StoreMeter;
 use crate::http::resources::{AccountResource, MachineResource, MeterRow};
-use crate::models::{Account, Fitting, Machine, Shop, User, Vendor};
+use crate::models::{Account, Fitting, Machine, Shop, User};
 use crate::services::recorder::Recorder;
 use crate::services::{Clock, Drivers, Scans};
 
@@ -22,6 +22,7 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     let live = recorder.live().snapshot();
     let meters = meter_states::of_meters(&shop, &live, clock.wall_ms()).await?;
+    let vendors: Vec<&str> = drivers.vendors().collect();
     let drivers: Vec<&str> = drivers.all().map(|d| d.name()).collect();
     let (accounts, machines) = choices(shop.id).await?;
     let meters = MeterRow::all(meters, &machines);
@@ -31,7 +32,7 @@ pub async fn index(
             meters,
             drivers,
             accounts,
-            vendors => [Vendor::Tplink],
+            vendors,
             machines,
         },
     ))
