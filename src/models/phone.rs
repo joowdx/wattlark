@@ -39,6 +39,8 @@ pub struct Phone {
     pub waiting: i64,
     /// The last `X-Wattlark-App` version the phone sent.
     pub app_version: Option<i64>,
+    /// The number of the last record it had sent when the data was built again (017); else 0.
+    pub records_before: i64,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
@@ -134,6 +136,7 @@ impl PhoneFactory {
             enroller: User::factory(),
             enrolled_ms: crate::support::now_ms(),
             waiting: 0,
+            records_before: 0,
         })
     }
 

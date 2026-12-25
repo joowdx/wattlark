@@ -39,6 +39,8 @@ CREATE TABLE queue_entries (
     run_kind     TEXT    CHECK (run_kind IN ('washer', 'dryer')),
     run_no       INTEGER CHECK (run_no >= 1),
     machine_id   TEXT,
+    -- what was said about the machine that ran (017)
+    running      TEXT    CHECK (running IN ('in_it', 'stopped')),
     reason       TEXT    CHECK (length(trim(reason)) BETWEEN 1 AND 200),
     undoes_id    TEXT,
     user_id      TEXT    NOT NULL REFERENCES users (id),
@@ -52,6 +54,7 @@ CREATE TABLE queue_entries (
     CHECK ((step IN ('put_in', 'move', 'take_out', 'still_in', 'not_done'))
         = (run_kind IS NOT NULL)),
     CHECK ((step IN ('put_in', 'move')) = (machine_id IS NOT NULL)),
+    CHECK (running IS NULL OR step IN ('put_in', 'move')),
     CHECK (step <> 'not_done' OR reason IS NOT NULL),
     CHECK (reason IS NULL OR step IN ('not_done', 'released', 'undo')),
     CHECK ((step = 'undo') = (undoes_id IS NOT NULL)),

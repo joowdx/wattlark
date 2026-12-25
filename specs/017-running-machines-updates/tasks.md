@@ -32,10 +32,10 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Run every automated check of `specs/017-running-machines-updates/quickstart.md` on `master` and write down
+- [X] T001 Run every automated check of `specs/017-running-machines-updates/quickstart.md` on `master` and write down
   what is red before this feature
-- [ ] T002 [P] Add `("017", "017")` to `SPECS` in `src/support/parity.rs`, and its check in `tests/parity.rs`
-- [ ] T003 [P] Make `tests/f017_common/mod.rs` on top of `tests/f014_common/mod.rs`: a shop with an order, a washer
+- [X] T002 [P] Add `("017", "017")` to `SPECS` in `src/support/parity.rs`, and its check in `tests/parity.rs`
+- [X] T003 [P] Make `tests/f017_common/mod.rs` on top of `tests/f014_common/mod.rs`: a shop with an order, a washer
   that is running, just stopped, free or without a plug, and a step with and without an answer
 
 **Checkpoint**: all green except the parity check.
@@ -44,11 +44,11 @@
 
 **Purpose**: what both US1 and US3 store. Nothing refuses yet.
 
-- [ ] T004 Test first in `tests/f017_schema.rs`, then edit the migrations: `data-model.md` `queue_entries.running` in
+- [X] T004 Test first in `tests/f017_schema.rs`, then edit the migrations: `data-model.md` `queue_entries.running` in
   `database/migrations/2026_12_24_000013_create_queue_tables.rs`; `data-model.md` `phones.records_before` in
   `database/migrations/2026_12_15_000010_create_stock_and_phone_tables.rs`, which only a rebuild sets; and
   `data-model.md` `audit_log.action` in `database/migrations/2026_12_04_000004_create_audit_log_table.rs`
-- [ ] T005 Add the enum `Running` and the field for `data-model.md` `queue_entries.running` to
+- [X] T005 Add the enum `Running` and the field for `data-model.md` `queue_entries.running` to
   `src/models/queue_entry.rs`, the field for `data-model.md` `phones.records_before` to `src/models/phone.rs`, and
   `carry_over` for `data-model.md` `audit_log.action` to `src/models/audit_entry/kinds.rs`. Needs T004
 

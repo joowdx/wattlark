@@ -1,5 +1,5 @@
 //! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 019 and 020 against the test
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 against the test
 //! functions named after it, in Rust, vitest and the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 16] = [
+pub const SPECS: [(&str, &str); 17] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -33,6 +33,7 @@ pub const SPECS: [(&str, &str); 16] = [
     ("014", "014"),
     ("015", "015"),
     ("016", "016"),
+    ("017", "017"),
     ("019", "019"),
     ("020", "020"),
 ];

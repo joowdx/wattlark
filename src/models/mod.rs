@@ -77,7 +77,7 @@ pub use phone_session::{EndReason, PhoneSession, PhoneSessionFactory};
 pub use phone_sign_in::{PhoneSignIn, PhoneSignInFactory, SignInEnd};
 pub use phone_stretch::{PhoneStretch, PhoneStretchFactory};
 pub use plug::{Plug, PlugFactory};
-pub use queue_entry::{QueueEntry, QueueStep};
+pub use queue_entry::{QueueEntry, QueueStep, Running};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
 pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, ReceiptPhotoPolicy};

@@ -16,6 +16,8 @@ CREATE TABLE phones (
     contact_due_ms INTEGER,
     waiting      INTEGER NOT NULL DEFAULT 0 CHECK (waiting >= 0),
     app_version  INTEGER,
+    -- the last record it had sent before the data was built again (017)
+    records_before INTEGER NOT NULL DEFAULT 0 CHECK (records_before >= 0),
     CHECK ((revoked_by IS NULL) = (revoked_ms IS NULL)),
     UNIQUE (id, shop_id)
 );

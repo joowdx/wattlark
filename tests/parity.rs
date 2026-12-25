@@ -1,5 +1,5 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 019 and 020 has a test named after it (Kotlin ones too), or
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 019 and 020 has a test named after it (Kotlin ones too), or
 //! is an owner gate. Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this very file does
 //! not read them as tests.
 
@@ -110,6 +110,12 @@ fn parity_every_015_acceptance_id_has_a_test_or_is_an_owner_gate() {
 fn parity_every_016_acceptance_id_has_a_test_or_is_an_owner_gate() {
     assert_eq!(ids_of(&real(), "016", true, untested), Vec::<String>::new());
     assert_eq!(ids_of(&real(), "016", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_every_017_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "017", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "017", false, missing), Vec::<String>::new());
 }
 
 #[test]
@@ -310,7 +316,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 16] = [
+const SPECS: [(&str, &str); 17] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -325,6 +331,7 @@ const SPECS: [(&str, &str); 16] = [
     ("014-queue", "# Fixture spec 014\n"),
     ("015-payment", "# Fixture spec 015\n"),
     ("016-icons", "# Fixture spec 016\n"),
+    ("017-running", "# Fixture spec 017\n"),
     ("019-setup", "# Fixture spec 019\n"),
     ("020-icon", "# Fixture spec 020\n"),
 ];

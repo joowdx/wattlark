@@ -86,6 +86,7 @@ pub async fn redeem(
             last_seen_ms: Some(now_ms),
             app_version,
             waiting: 0,
+            records_before: 0,
         })
         .await?;
         let used = update!(EnrolmentCode::query()

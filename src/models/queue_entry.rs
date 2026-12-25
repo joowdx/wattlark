@@ -20,6 +20,16 @@ pub enum QueueStep {
     Undo,
 }
 
+/// What was said about a machine that ran when a run was put in it (017 R2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
+#[serde(rename_all = "snake_case")]
+pub enum Running {
+    /// The clothes were in it when it started.
+    InIt,
+    /// It had stopped; only its plug still said that it runs.
+    Stopped,
+}
+
 /// One step somebody marked on an order. Never changed or deleted; a mistake is undone by another.
 #[model]
 pub struct QueueEntry {
@@ -31,6 +41,8 @@ pub struct QueueEntry {
     /// Which of the washes or dries sold, from 1.
     pub run_no: Option<i64>,
     pub machine_id: Option<Uuid>,
+    /// Only for a run put in or moved to a machine; None when nobody was asked.
+    pub running: Option<Running>,
     pub reason: Option<String>,
     pub undoes_id: Option<Uuid>,
     pub user_id: Uuid,

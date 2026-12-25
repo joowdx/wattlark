@@ -60,4 +60,6 @@ pub enum AuditAction {
     Accept,
     Refuse,
     Delete,
+    /// Written once for each thing that a rebuild brought from the data before (spec 017).
+    CarryOver,
 }
