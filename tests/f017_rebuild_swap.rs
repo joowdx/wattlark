@@ -13,7 +13,7 @@ use app::services::AuditGate;
 use app::support::instance_lock::InstanceLock;
 use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, files, older_shop, opened, run, texts};
-use laravel::db::sqlx::raw_sql;
+use laravel::db::sqlx::{Connection, raw_sql};
 
 const MACHINES: &str = "SELECT name FROM machines ORDER BY name";
 
@@ -211,7 +211,7 @@ async fn f017_as3_6_what_the_old_journal_held_goes_on_and_the_journal_does_not()
                 UPDATE machines SET name = 'Washer One' WHERE name = 'Washer 1'";
     raw_sql(last).execute(&mut server).await.unwrap();
     let killed = files(shop.data());
-    drop(server);
+    server.close().await.unwrap();
     for (path, bytes) in killed {
         fs::write(shop.data().join(path), bytes).unwrap();
     }
