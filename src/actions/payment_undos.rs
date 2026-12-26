@@ -12,6 +12,8 @@ use crate::models::{
 use crate::services::{queue_news, sales_ledger};
 use crate::support::transaction;
 
+/// One request covers all that was paid in one go, on whichever sale of the order it is asked (024
+/// research R9).
 pub async fn request(
     actor: &User,
     payment: &LaterPayment,
@@ -19,10 +21,11 @@ pub async fn request(
     phone: Option<Uuid>,
     made: &Made,
 ) -> laravel::Result<PaymentUndoRequest> {
+    let first = payment.undone_by();
     transaction::write(async || {
-        let history = UndoHistory::of([payment.id]).await?;
+        let history = UndoHistory::of([first]).await?;
         let state = history
-            .get(&payment.id)
+            .get(&first)
             .map_or(UndoState::None, UndoHistory::state);
         if matches!(state, UndoState::Pending | UndoState::Undone) {
             return Err(Refusal::conflict(
@@ -33,7 +36,7 @@ pub async fn request(
         }
         let request = create!(PaymentUndoRequest {
             shop_id: payment.shop_id,
-            payment_id: payment.id,
+            payment_id: first,
             reason: reason.trim().to_owned(),
             requested_by: actor.id,
             ts_ms: made.ms,

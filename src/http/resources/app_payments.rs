@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{AppSale, EarlierPayment, MethodRef, OrderRef, PaymentInfo, SaleResource};
-use crate::models::{PaymentUndoRequest, PhotoState, Sale, Shift, Shop, UndoState, User};
+use crate::models::{Order, PaymentUndoRequest, PhotoState, Sale, Shift, Shop, UndoState, User};
 use crate::services::money_taken::{self, Taken};
 use crate::services::shift_places;
 
@@ -77,12 +77,12 @@ impl AppPayment {
     }
 }
 
-/// An order sold in a shift that nobody has paid.
+/// An order with sales of a shift that nobody has paid, together.
 #[derive(Debug, Serialize)]
 pub struct AppUnpaid {
     pub order: OrderRef,
     pub total_minor: i64,
-    /// None when it is among the shift's sales.
+    /// The first of those that are owed, and None when it is among the shift's sales.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sale: Option<Box<AppSale>>,
 }
@@ -115,30 +115,41 @@ impl AppOrdersMoney {
         });
         let earlier = EarlierPayment::among(&taken, viewer, &shop.currency).await?;
         let not_paid = money_taken::not_paid(shift, &placed).await?;
-        let ids: Vec<Uuid> = not_paid.iter().map(|s| s.id).collect();
-        let orders = OrderRef::of_sales(&ids).await?;
+        let orders = Order::with_sales(not_paid.iter().map(|s| s.id)).await?;
         let of_others = taken.iter().map(|t| &t.sale).chain(&not_paid);
         let mut sales = Self::unlisted(shop, shift, listed, of_others, viewer).await?;
-        let earlier = earlier.into_iter().map(AppPayment::from).map(|payment| {
-            let sale = sales.remove(&payment.order.id);
-            payment.for_sale(sale)
+        let earlier = earlier.into_iter().map(|payment| {
+            let sale = sales.remove(&payment.sale_id);
+            AppPayment::from(payment).for_sale(sale)
         });
         let earlier = earlier.collect();
-        let unpaid = not_paid.iter().filter_map(|sale| {
-            let order = *orders.get(&sale.id)?;
-            Some(AppUnpaid {
-                order,
-                total_minor: sale.total_minor,
-                sale: sales.remove(&order.id).map(Box::new),
-            })
-        });
+        let mut unpaid: Vec<AppUnpaid> = Vec::new();
+        for sale in &not_paid {
+            let Some(order) = orders.get(&sale.id) else {
+                continue;
+            };
+            let left_out = sales.remove(&sale.id).map(Box::new);
+            match unpaid.iter_mut().find(|row| row.order.id == order.id) {
+                Some(row) => {
+                    row.total_minor += sale.total_minor;
+                    if sale.id == order.sale_id || row.sale.is_none() {
+                        row.sale = left_out;
+                    }
+                }
+                None => unpaid.push(AppUnpaid {
+                    order: order.into(),
+                    total_minor: sale.total_minor,
+                    sale: left_out,
+                }),
+            }
+        }
         Ok(Self {
-            not_paid: unpaid.collect(),
+            not_paid: unpaid,
             earlier,
         })
     }
 
-    /// By order, those of `sales` that are not `listed`.
+    /// By their id, those of `sales` that are not `listed`.
     async fn unlisted(
         shop: &Shop,
         shift: &Shift,
@@ -150,7 +161,7 @@ impl AppOrdersMoney {
         let shifts = std::slice::from_ref(shift);
         let sales = SaleResource::many(sales.cloned().collect(), shifts, viewer, &shop.currency);
         let sales = sales.await?.into_iter().map(AppSale::from);
-        Ok(sales.filter_map(|s| Some((s.order?.id, s))).collect())
+        Ok(sales.map(|sale| (sale.id, sale)).collect())
     }
 }
 

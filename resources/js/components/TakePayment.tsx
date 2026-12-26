@@ -36,6 +36,7 @@ export default function TakePayment({
                 transform: () => {
                     const payment = {
                         shift_id: open_shift?.id ?? null,
+                        amount_minor: owed?.minor ?? 0,
                         payment: method ? 'method' : CASH,
                         version_id: method?.version_id ?? null,
                         reference: method?.asks_reference ? reference : null,

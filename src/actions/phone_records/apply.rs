@@ -60,8 +60,15 @@ pub(super) async fn apply(
         Work::Payment {
             order,
             shift,
+            sales,
             payment,
-        } => on_heap(|| orders::pay(phone, user, &order, &shift, payment, made)).await?,
+        } => {
+            let named = orders::PaidFor {
+                order: &order,
+                sales: &sales,
+            };
+            on_heap(|| orders::pay(phone, user, named, &shift, payment, made)).await?;
+        }
         Work::PaymentUndo { payment, reason } => {
             on_heap(|| orders::undo_payment(phone, user, &payment, &reason, made)).await?;
         }

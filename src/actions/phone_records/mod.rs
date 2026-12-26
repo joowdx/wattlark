@@ -81,6 +81,8 @@ pub enum Work {
     Payment {
         order: Reference,
         shift: Reference,
+        /// Those of the order that it pays; the first one when empty.
+        sales: Vec<Reference>,
         payment: NewLaterPayment,
     },
     PaymentUndo {

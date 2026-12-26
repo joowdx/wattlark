@@ -6,10 +6,10 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::sale_payments::Details;
-use super::sales::{DecisionInfo, OrderRef, VoidInfo};
-use super::{MoneyResource, SalePaymentResource};
+use super::sales::{DecisionInfo, VoidInfo};
+use super::{MoneyResource, OrderRef, SalePaymentResource};
 use crate::models::{
-    LaterPayment, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone, Sale,
+    LaterPayment, Order, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone, Sale,
     SaleName, Shift, ShiftPolicy, UndoHistory, UndoState, User,
 };
 use crate::services::money_taken::Taken;
@@ -134,9 +134,9 @@ impl<'a> Known<'a> {
         let people = people.chain(undos().filter_map(|(_, d)| Some(d.as_ref()?.decided_by)));
         let phones = all.iter().filter_map(|(p, _)| p.phone_id);
         let phones = phones.chain(undos().filter_map(|(r, _)| r.phone_id));
-        let details = all.iter().map(|(p, _)| Details::from(p));
+        let details = Details::of_payments(all.iter().map(|(p, _)| p)).await?;
         Ok(Self {
-            details: SalePaymentResource::by_receipt(details.collect(), currency).await?,
+            details: SalePaymentResource::by_receipt(details, currency).await?,
             people: User::names(people.collect::<Vec<_>>()).await?,
             devices: Phone::names(phones.collect::<Vec<_>>()).await?,
             owners: User::owner_ids().await?.into_iter().collect(),
@@ -223,6 +223,9 @@ impl<'a> Known<'a> {
 #[derive(Clone, Debug, Serialize)]
 pub struct EarlierPayment {
     pub order: OrderRef,
+    /// The one of its sales that this paid.
+    #[serde(skip)]
+    pub sale_id: Uuid,
     /// The customer's, until it is erased.
     pub name: Option<String>,
     pub sold_ms: i64,
@@ -275,14 +278,15 @@ impl EarlierPayment {
         let sales: Vec<Sale> = paid.iter().map(|(sale, _)| (*sale).clone()).collect();
         let later = LaterSale::of(&sales, viewer, currency).await?;
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
-        let orders = OrderRef::of_sales(&ids).await?;
-        let names = SaleName::of(ids).await?;
+        let orders = Order::with_sales(ids).await?;
+        let names = SaleName::of(orders.values().map(|o| o.sale_id)).await?;
         let row = |(sale, payment): (&Sale, Uuid)| {
-            let order = *orders.get(&sale.id)?;
+            let order = orders.get(&sale.id)?;
             let mut payments = later.get(&sale.id)?.payments.iter();
             Some(Self {
-                order,
-                name: names.get(&sale.id).cloned(),
+                order: order.into(),
+                sale_id: sale.id,
+                name: names.get(&order.sale_id).cloned(),
                 sold_ms: sale.ts_ms,
                 payment: payments.find(|p| p.id == payment)?.clone(),
             })

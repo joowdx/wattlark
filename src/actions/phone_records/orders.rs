@@ -60,17 +60,33 @@ pub(super) async fn mark(
     Ok(())
 }
 
+/// The order that a payment names, and the sales of it.
+#[derive(Clone, Copy)]
+pub(super) struct PaidFor<'a> {
+    pub order: &'a Reference,
+    /// The first one when empty.
+    pub sales: &'a [Reference],
+}
+
 /// Takes the money into the shift it names, as a sale's.
 pub(super) async fn pay(
     phone: &Phone,
     user: &User,
-    order: &Reference,
+    named: PaidFor<'_>,
     shift: &Reference,
-    payment: NewLaterPayment,
+    mut payment: NewLaterPayment,
     made: &Made,
 ) -> laravel::Result<()> {
     references::unused_key(phone, &payment.submit_key).await?;
-    let order = references::order(phone, order).await?;
+    let order = references::order(phone, named.order).await?;
+    let mut sales = Vec::with_capacity(named.sales.len());
+    for sale in named.sales {
+        sales.push(references::sale(phone, sale).await?.id);
+    }
+    if sales.is_empty() {
+        sales.push(order.sale_id);
+    }
+    payment.sales = Some(sales);
     let shift = references::shift_to_sell_in(phone, user, shift, made).await?;
     let place = Place::Shift(&shift);
     later_payments::take(user, &order, place, payment, Some(phone.id), made).await?;
