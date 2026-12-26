@@ -138,6 +138,9 @@ export default function PaymentsIndex({
 
 PaymentsIndex.layout = salesLayout('payments');
 
+/** Two of them stand side by side on a small screen, with millions in them. */
+const SUM = 'tabular-nums max-sm:text-lg';
+
 function Tiles({ totals: { cash, methods, open } }: { totals: Totals }) {
     return (
         <dl className="grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] gap-3">
@@ -146,15 +149,13 @@ function Tiles({ totals: { cash, methods, open } }: { totals: Totals }) {
                     <StatTile
                         key={id}
                         label={name}
-                        value={
-                            <span className="tabular-nums">{total.text}</span>
-                        }
+                        value={<span className={SUM}>{total.text}</span>}
                     />
                 ),
             )}
             <StatTile
                 label="Not received yet"
-                value={<span className="tabular-nums">{open.total.text}</span>}
+                value={<span className={SUM}>{open.total.text}</span>}
             >
                 <dd className="text-sm text-muted-foreground">
                     {counted(open.count, 'payment')}
