@@ -12,6 +12,7 @@ pub mod parity;
 pub mod payment_qr;
 pub mod pictures;
 pub mod qr;
+pub mod reference;
 pub mod shelly;
 pub mod shop_picture;
 pub mod shop_time;

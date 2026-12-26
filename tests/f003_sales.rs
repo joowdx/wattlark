@@ -167,7 +167,7 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
     record_page(&app, &p.owner, &p, &shift, no_ref)
         .await
         .has("errors.reference");
-    for bad in ["12345", "GC-2026-12", &"9".repeat(33)] {
+    for bad in ["12345", "GC-20", &"9".repeat(33)] {
         record_page(
             &app,
             &p.owner,

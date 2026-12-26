@@ -175,11 +175,7 @@ pub(super) fn paid_by(
     };
     NewPayment::Method {
         version,
-        reference: reference.map(|r| NewReference {
-            number: r.number,
-            source: r.source,
-            read: r.read,
-        }),
+        reference: reference.map(|r| NewReference::new(r.number, r.source, r.read)),
         photo: photo.map(|p| NewPhoto {
             sha256: p.sha256,
             amount_minor: p.amount_minor,

@@ -8,7 +8,7 @@ use crate::models::{
     HeldReason, LaterPayment, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop,
     UndoHistory, VoidHistory,
 };
-use crate::support::{Money, shop_time};
+use crate::support::{Money, reference, shop_time};
 
 #[derive(Clone)]
 pub enum NewPayment {
@@ -27,6 +27,22 @@ pub struct NewReference {
     pub source: RefSource,
     /// What the photo said, when the attendant corrected it.
     pub read: Option<String>,
+}
+
+impl NewReference {
+    /// A number that was only spaced or written in other capitals than `read` is not corrected.
+    pub fn new(number: String, source: RefSource, read: Option<String>) -> Self {
+        let same = read.as_deref().map(reference::key) == Some(reference::key(&number));
+        let (source, read) = match source {
+            RefSource::Corrected if same => (RefSource::Read, None),
+            _ => (source, read),
+        };
+        Self {
+            number,
+            source,
+            read,
+        }
+    }
 }
 
 /// The photo of a receipt, which arrives after its sale.
@@ -113,11 +129,10 @@ fn number_for(
     if !version.asks_reference {
         return refuse("This payment method takes no reference number.");
     }
-    let number = reference.number.trim();
-    if !(6..=32).contains(&number.len()) || !number.bytes().all(|b| b.is_ascii_alphanumeric()) {
-        return refuse("A reference number is 6 to 32 letters and digits.");
+    match reference::valid(&reference.number) {
+        Some(number) => Ok(Some(number.to_owned())),
+        None => refuse("A reference number is 6 to 32 letters and digits."),
     }
-    Ok(Some(number.to_owned()))
 }
 
 /// Only a photo can have been read, and only a receipt with a number is photographed.
@@ -156,12 +171,13 @@ async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> lar
     ))
 }
 
-/// The live sale of `shop` with this reference, whatever method it was paid by, at once or later.
-pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
-    let number = Some(reference.to_owned());
+/// The live sale of `shop` with this reference, however it is spaced and whatever method it was paid
+/// by, at once or later.
+pub async fn live_with_reference(shop: Uuid, number: &str) -> laravel::Result<Option<Sale>> {
+    let same = || reference::key_of("payment_ref").eq(reference::key(number));
     let later = LaterPayment::query()
         .filter(LaterPayment::shop_id.eq(shop))
-        .filter(LaterPayment::payment_ref.eq(number.clone()))
+        .filter(same())
         .get()
         .await?;
     let undos = UndoHistory::of(later.iter().map(|p| p.id)).await?;
@@ -169,7 +185,7 @@ pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result
     let paid_later = later.iter().filter(|p| !undone(p)).map(|p| p.sale_id);
     let sales = Sale::query()
         .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::payment_ref.eq(number) | Sale::id.is_in(paid_later))
+        .filter(same() | Sale::id.is_in(paid_later))
         .get()
         .await?;
     let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();

@@ -1,6 +1,6 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021 and 022
-//! has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022 and
+//! 026 has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
 //! test sources are arrays of quoted lines, so the check of this very file does not read them as tests.
 
 use std::fs;
@@ -340,7 +340,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 21] = [
+const SPECS: [(&str, &str); 22] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -362,6 +362,7 @@ const SPECS: [(&str, &str); 21] = [
     ("021-photos", "# Fixture spec 021\n"),
     ("022-meters", "# Fixture spec 022\n"),
     ("023-remote", "# Fixture spec 023\n"),
+    ("026-payments", "# Fixture spec 026\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

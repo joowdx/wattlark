@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use laravel::db;
 use laravel::str::Uuid;
 
 use crate::models::{LaterPayment, Payment, Payments, Sale, Shift, UndoHistory, User, VoidHistory};
@@ -187,6 +188,40 @@ async fn of(
     }
     taken.sort_by_key(|t| (t.ts_ms(), t.arrived_ms(), t.sale.id));
     Ok(taken)
+}
+
+/// The payments of `shop` that count nowhere, each with why. The key is that of the payment, or of the
+/// sale when it was paid at once.
+pub async fn left_out(shop: Uuid) -> laravel::Result<HashMap<Uuid, Left>> {
+    let doubtful: Vec<(Uuid,)> = db::query!(
+        "SELECT r.sale_id FROM void_decisions d JOIN void_requests r ON r.id = d.request_id
+         WHERE d.shop_id = {shop} AND d.outcome = 'approve'
+         UNION
+         SELECT p.sale_id FROM payment_undo_decisions d
+         JOIN payment_undo_requests r ON r.id = d.request_id
+         JOIN later_payments p ON p.id = r.payment_id
+         WHERE d.shop_id = {shop} AND d.outcome = 'approve'
+         UNION
+         SELECT sale_id FROM later_payments WHERE shop_id = {shop}
+         GROUP BY sale_id HAVING count(*) > 1"
+    )
+    .select_as()
+    .await?;
+    let doubtful: Vec<Uuid> = doubtful.into_iter().map(|(sale,)| sale).collect();
+    let voids = VoidHistory::of(&doubtful).await?;
+    let payments = Payments::of(doubtful.iter().copied()).await?;
+    let mut out = HashMap::new();
+    for sale in doubtful {
+        let voided = voids.get(&sale).and_then(VoidHistory::approved_ms);
+        let Some(all) = payments.get(&sale) else {
+            out.extend(voided.map(|ms| (sale, Left::Voided(ms))));
+            continue;
+        };
+        let why =
+            |(payment, _): &(LaterPayment, _)| Some((payment.id, left(payment, all, voided)?));
+        out.extend(all.0.iter().filter_map(why));
+    }
+    Ok(out)
 }
 
 /// Whichever took the money back first is why it left.

@@ -15,6 +15,7 @@ pub mod net_diag;
 pub mod old_details;
 pub mod order_replay;
 pub mod order_states;
+pub mod payment_rows;
 pub mod phone_ledger;
 pub mod photo_drafts;
 pub mod photo_retention;

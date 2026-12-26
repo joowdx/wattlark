@@ -10,7 +10,8 @@ use app::actions::{Made, enrolments, payment_undos, phones, void_decisions};
 use app::models::{
     Account, ApplianceProfile, CatalogueItem, Event, EventKind, Fitting, ItemKind, Machine,
     MachineKind, Meter, Outcome, PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord,
-    PhoneStretch, Shift, Shop, User, VoidRequest, WriteOffReason,
+    PhoneStretch, ReceiptDetail, ReceivedEntry, Sale, Shift, Shop, User, VoidRequest,
+    WriteOffReason,
 };
 use app::services::{Secret, SecretBox};
 use app::support::fake::channel_of;
@@ -289,6 +290,29 @@ async fn sell(app: &Application, kit: &Kit, ana: &Signed, from: i64) {
     assert_eq!(outcomes(app, &sent).await, expected);
     let delivered = photos::deliver(app, PHONE_TOKEN, 4, &photo).await;
     delivered.assert_successful();
+    look_at_payment(kit).await;
+}
+
+/// What the receipt said is kept, and the owner ticks the payment (026).
+async fn look_at_payment(kit: &Kit) {
+    let photographed = Sale::query().filter(Sale::photo_sha256.is_not_null());
+    let sale = photographed.sole().await.unwrap();
+    let detail = create!(ReceiptDetail {
+        id: laravel::str::uuid7(),
+        shop_id: sale.shop_id,
+        sale_id: sale.id,
+        account: "09*****0142",
+    });
+    detail.await.unwrap();
+    let tick = create!(ReceivedEntry {
+        id: laravel::str::uuid7(),
+        shop_id: sale.shop_id,
+        sale_id: sale.id,
+        received: true,
+        user_id: kit.pos.owner.id,
+        ts_ms: now_ms(),
+    });
+    tick.await.unwrap();
 }
 
 /// The owner answers all but one of what waits, and sells more bleach than there is.

@@ -51,9 +51,9 @@ order, for what is new since the last one:
 - [ ] T001 Make the worktree `.claude/worktrees/026-payments` with branch `026-payments` from `master`, with its own build folder
   for test runs, and write down in `specs/026-payments/quickstart.md` what is red before this feature. Compare the paths of
   these tasks with the code, and correct them here if 024, 025 or 027 moved a file
-- [ ] T002 [P] Add `("026", "026")` to `SPECS` in `src/support/parity/lists.rs`, SC-001, SC-002 and SC-005 to its `OWNER_GATES`
+- [X] T002 [P] Add `("026", "026")` to `SPECS` in `src/support/parity/lists.rs`, SC-001, SC-002 and SC-005 to its `OWNER_GATES`
   (quickstart M3, step 6 and M1), and the 026 checks in `tests/parity.rs`
-- [ ] T003 [P] Make `tests/fixtures/shop_v0_1_0.sql`: a made-up shop written by the code of tag `v0.1.0`, with cash, two methods
+- [X] T003 [P] Make `tests/fixtures/shop_v0_1_0.sql`: a made-up shop written by the code of tag `v0.1.0`, with cash, two methods
   (one renamed, one deleted), payments at once and later, one undone, one voided, two on one sale, read and corrected
   numbers, an amount read that differs, two references that differ only in capitals, and photos here and erased
 
@@ -66,25 +66,25 @@ gap that is open today.
 
 ### Tests first
 
-- [ ] T004 [P] Write `tests/fixtures/references.json`: pairs that are the same and pairs that are not, and texts that are valid and not,
+- [X] T004 [P] Write `tests/fixtures/references.json`: pairs that are the same and pairs that are not, and texts that are valid and not,
   by `data-model.md`, Validation, "Reference". No real number
-- [ ] T005 `tests/f026_references.rs`: every example of T004 against `reference::key` and against its SQL expression;
+- [X] T005 `tests/f026_references.rs`: every example of T004 against `reference::key` and against its SQL expression;
   `f026_sc004_…` one reference pays one sale, for at once, later, by record and by a held record that is accepted, however it is
   written, and two shops may have the same; `f026_as6_7_…` the refusal; the number is stored and shown as typed; a number that differs
   from the read one only in spaces or capitals is `read` and not `corrected`. Needs T004
 - [ ] T006 `$UNIT/pay/ReferenceNumberTest.kt` reads the same examples; `$UNIT/records/WaitingSalesTest.kt`:
   `f026_as6_7_…` a waiting reference in another spelling is found offline. Needs T004
-- [ ] T007 [P] `tests/f026_upgrade.rs`: the shop of T003 is migrated, every old row and the sound history are as before, and its
+- [X] T007 [P] `tests/f026_upgrade.rs`: the shop of T003 is migrated, every old row and the sound history are as before, and its
   two references in capitals and small letters are both still there
 
 ### Implementation
 
-- [ ] T008 `src/support/reference.rs`: `key`, validity and the SQL expression (research R5), for `sales.payment_ref` and
+- [X] T008 `src/support/reference.rs`: `key`, validity and the SQL expression (research R5), for `sales.payment_ref` and
   `later_payments.payment_ref` by `data-model.md`, Validation, "Reference"; exported in `src/support/mod.rs`.
   Needs T004, T005
-- [ ] T009 `database/migrations/…_index_references.rs`: the index on `(shop_id, key)` for `sales` and `later_payments`
+- [X] T009 `database/migrations/…_index_references.rs`: the index on `(shop_id, key)` for `sales` and `later_payments`
   instead of the one on `payment_ref`, registered where the others are (`data-model.md`, "Changed"). Needs T007, T008
-- [ ] T010 Use them for `sales.payment_ref` and `later_payments.payment_ref` (`data-model.md`, Validation, "Reference")
+- [X] T010 Use them for `sales.payment_ref` and `later_payments.payment_ref` (`data-model.md`, Validation, "Reference")
   in `src/actions/sale_payments.rs` (`number_for`, `live_with_reference`),
   `src/http/resources/held_orders.rs`, `src/http/resources/held_sales.rs` and where `corrected` is decided. The tests of 003 FR-005
   and 015 AS2-8 move to the new rule. Needs T009
@@ -101,23 +101,23 @@ gap that is open today.
 
 **Purpose**: the tables and the query that all stories use. Nothing is shown yet.
 
-- [ ] T014 [P] `tests/f026_schema.rs`: both tables refuse update and delete, a row of another shop's sale, a second
+- [X] T014 [P] `tests/f026_schema.rs`: both tables refuse update and delete, a row of another shop's sale, a second
   row of details for one payment, and every value outside `data-model.md`. Extend `tests/f026_upgrade.rs`: they are empty after the
   upgrade
-- [ ] T015 [P] `tests/f026_payment_rows.rs`: on the shop of T003, one row for each payment of both kinds and none for an unpaid sale;
+- [X] T015 [P] `tests/f026_payment_rows.rs`: on the shop of T003, one row for each payment of both kinds and none for an unpaid sale;
   the order; cursor pages of 50 give every row once, also when a payment arrives and one is ticked between two pages;
   `left_out` has the undone, voided and second payments; what an old payment with another amount or a used reference has as reason
-- [ ] T016 `database/migrations/…_create_receipt_tables.rs` and the models `src/models/receipt_detail.rs` and
+- [X] T016 `database/migrations/…_create_receipt_tables.rs` and the models `src/models/receipt_detail.rs` and
   `src/models/received_entry.rs`, with the columns, limits, uniqueness and triggers of `data-model.md`:
   `receipt_details.shop_id`, `receipt_details.sale_id`, `receipt_details.payment_id`, `receipt_details.reference`,
   `receipt_details.instapay`, `receipt_details.instapay_key`, `receipt_details.read_day`, `receipt_details.read_time`,
   `receipt_details.account`, `receipt_details.account_name`, `receipt_details.fee_minor`, `receipt_details.state`,
   `receipt_details.account_fits`, `receipt_details.date_fits`; `received_entries.shop_id`, `received_entries.sale_id`,
   `received_entries.payment_id`, `received_entries.received`, `received_entries.user_id`, `received_entries.ts_ms`. Needs T014
-- [ ] T017 Put both tables on the list of those left out in `src/actions/rebuild/carried.rs`, with its test in `tests/f017_rebuild_tables.rs`.
+- [X] T017 Put both tables on the list of those left out in `src/actions/rebuild/carried.rs`, with its test in `tests/f017_rebuild_tables.rs`.
   Needs T016
-- [ ] T018 `src/services/money_taken.rs`: `left_out(shop)` by the rule that exists (research R3). Needs T015
-- [ ] T019 `src/services/payment_rows.rs`: the expression over both tables with method, details and latest entry, `of(shop)`,
+- [X] T018 `src/services/money_taken.rs`: `left_out(shop)` by the rule that exists (research R3). Needs T015
+- [X] T019 `src/services/payment_rows.rs`: the expression over both tables with method, details and latest entry, `of(shop)`,
   `find(id)`, and the conditions `counts`, `not_received` and `needs_a_look` (research R1, R7: here only amount and same reference, the
   reasons that old payments can have). Needs T008, T016, T018
 
@@ -371,7 +371,7 @@ reference, and no other.
 
 ### Tests first
 
-- [ ] T074 [P] [US6] Write `tests/fixtures/receipt_checks.json`: accounts that fit, do not, and cannot be compared (research R8); dates around 24
+- [X] T074 [P] [US6] Write `tests/fixtures/receipt_checks.json`: accounts that fit, do not, and cannot be compared (research R8); dates around 24
   hours and 15 minutes, a day without a time, an uncertain payment; amounts with and without the fee; each state
 - [ ] T075 [US6] `tests/f026_needs_a_look.rs`: every example of T074, also with several reasons; `f026_as6_1_…` to `f026_as6_5_…`, the last with an undone other;
   `f026_as6_6_…` none is refused; `f026_sc006_…` each reason is found, and none of 30 made-up receipts that fit.
