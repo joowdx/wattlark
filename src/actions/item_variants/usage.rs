@@ -1,11 +1,12 @@
 //! What an item was used for until now, which says whether its row may go (025 research R6).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use laravel::db;
 use laravel::str::Uuid;
 
-use crate::models::{AddOns, CatalogueItem, ItemKind, PartSet};
+use crate::models::package_part::listed;
+use crate::models::{AddOns, CatalogueItem, Families, ItemKind, PartSet, Uses};
 
 /// Whether it was ever sold, or has a stock entry. Every product has an opening one, so that of 0
 /// units says nothing.
@@ -20,19 +21,51 @@ pub(super) async fn was_sold(item: Uuid) -> laravel::Result<bool> {
     Ok(used.scalar::<bool>().await?.unwrap_or(false))
 }
 
-/// The items of `shop` that are now in a package, or that another item offers as an add-on.
-pub(super) async fn with_places(shop: Uuid) -> laravel::Result<HashSet<Uuid>> {
-    let items = CatalogueItem::query().filter(CatalogueItem::listed(shop));
-    let items = items.get().await?;
-    let packages = items.iter().filter(|item| item.kind == ItemKind::Package);
-    let sets = PartSet::present(packages.map(|package| package.id)).await?;
-    let mut with_places = HashSet::new();
-    for part in sets.values().flat_map(|set| &set.parts) {
-        with_places.extend(part.items.iter().map(|item| item.item_id));
+/// Where the items of a shop are now beside the price list.
+pub(super) struct Places {
+    /// Those in a package, or that another item offers as an add-on or uses.
+    pub items: HashSet<Uuid>,
+    /// What uses each product, by name.
+    users: HashMap<Uuid, Vec<String>>,
+}
+
+impl Places {
+    pub async fn of(shop: Uuid, families: &Families) -> laravel::Result<Self> {
+        let listed = CatalogueItem::query()
+            .filter(CatalogueItem::listed(shop))
+            .order_by(CatalogueItem::name);
+        let listed = listed.get().await?;
+        let packages = listed.iter().filter(|item| item.kind == ItemKind::Package);
+        let sets = PartSet::present(packages.map(|package| package.id)).await?;
+        let mut items = HashSet::new();
+        for part in sets.values().flat_map(|set| &set.parts) {
+            items.extend(part.items.iter().map(|item| item.item_id));
+        }
+        let offers = AddOns::present(listed.iter().map(|item| item.id)).await?;
+        for offer in offers.values() {
+            items.extend(&offer.item_ids);
+        }
+        let uses = Uses::present(listed.iter().map(|item| item.id)).await?;
+        let mut users: HashMap<Uuid, Vec<String>> = HashMap::new();
+        for item in &listed {
+            // An item with variants is said once.
+            let name = families.family(item).map_or(&item.name, |f| &f.item.name);
+            for used in uses.get(&item.id).into_iter().flat_map(|uses| &uses.items) {
+                let names = users.entry(used.product).or_default();
+                if !names.contains(name) {
+                    names.push(name.clone());
+                }
+            }
+        }
+        items.extend(users.keys());
+        Ok(Self { items, users })
     }
-    let offers = AddOns::present(items.iter().map(|item| item.id)).await?;
-    for offer in offers.values() {
-        with_places.extend(&offer.item_ids);
+
+    /// Who uses `item`, in words.
+    pub fn users(&self, item: &CatalogueItem) -> Option<String> {
+        let names = self.users.get(&item.id)?;
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        let use_it = if names.len() > 1 { "use" } else { "uses" };
+        Some(format!("{} {use_it} {}", listed(&names, "and"), item.name))
     }
-    Ok(with_places)
 }

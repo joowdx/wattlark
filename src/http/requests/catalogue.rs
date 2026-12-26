@@ -7,6 +7,7 @@
 use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
+use super::item_uses::{UseInput, uses};
 use super::item_variants::VariantsInput;
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
 use crate::actions::item_asks::AskedChanges;
@@ -42,6 +43,8 @@ pub struct StoreItem {
     pub sold: Option<SoldAs>,
     pub one_only: Option<bool>,
     pub add_ons: Option<Vec<Uuid>>,
+    /// What it uses each time it is sold (027); the action has the rules.
+    pub uses: Option<Vec<UseInput>>,
     /// What is in a package (018); the action has its rules.
     pub parts: Option<Vec<PartInput>>,
     /// The options and variants of a product or service (025); the action has their rules.
@@ -99,6 +102,7 @@ impl From<StoreItem> for NewItem {
                 one_only: input.one_only,
             },
             add_ons: input.add_ons,
+            uses: input.uses.map(uses),
             parts: input.parts.map(parts),
         }
     }
@@ -125,6 +129,7 @@ pub struct UpdateItem {
     pub sold: Sometimes<SoldAs>,
     pub one_only: Sometimes<bool>,
     pub add_ons: Sometimes<Vec<Uuid>>,
+    pub uses: Sometimes<Vec<UseInput>>,
     pub parts: Sometimes<Vec<PartInput>>,
 }
 
@@ -149,6 +154,7 @@ impl UpdateItem {
                 one_only: self.one_only.present().copied(),
             },
             add_ons: self.add_ons.present().cloned(),
+            uses: self.uses.present().cloned().map(uses),
             parts: self.parts.present().cloned().map(parts),
         }
     }

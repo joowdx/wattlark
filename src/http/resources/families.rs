@@ -89,6 +89,15 @@ pub struct FamilyName {
     pub name: String,
 }
 
+impl FamilyName {
+    pub fn of(family: &Family) -> Self {
+        Self {
+            id: family.item.id,
+            name: family.item.name.clone(),
+        }
+    }
+}
+
 impl NamedVariant {
     pub fn new(item: &CatalogueItem, families: &Families) -> Self {
         let Some(variant) = families.variant(item) else {

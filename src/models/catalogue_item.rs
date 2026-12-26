@@ -44,6 +44,11 @@ impl ItemKind {
         }
     }
 
+    /// Whether selling one can use up products (027).
+    pub fn uses_products(self) -> bool {
+        matches!(self, Self::Washer | Self::Dryer | Self::Service)
+    }
+
     /// Whether the item keeps a stock ledger.
     pub fn stocked(self) -> bool {
         self == Self::Product

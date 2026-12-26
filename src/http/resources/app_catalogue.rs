@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppShopIcon, FamilyResource, OfferResource, PartResource, VariantResource};
+use super::{
+    AppShopIcon, FamilyResource, OfferResource, PartResource, UsedProduct, VariantResource,
+};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::meter_states::{self, MeterState};
 use crate::models::{
@@ -53,6 +55,8 @@ pub struct AppItem {
     pub offer: OfferResource,
     #[serde(flatten)]
     pub variant: VariantResource,
+    /// What one sold uses (027).
+    pub uses: Vec<UsedProduct>,
     /// What is in a package now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -71,18 +75,20 @@ impl AppCatalogue {
         let items = CatalogueItem::on_sale(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
+        let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
         let families = offers.families.among(items.iter().map(|(i, _)| i));
         let items = items
             .into_iter()
             .map(|(item, price)| {
                 let parts = parts.remove(&item.id);
+                let uses = uses.remove(&item.id).unwrap_or_default();
                 let units = item
                     .kind
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 let offer = OfferResource::new(&item, &offers);
                 let variant = VariantResource::new(&item, &offers.families);
-                AppItem::new(item, &price, units, (offer, variant), parts)
+                AppItem::new(item, &price, units, (offer, variant), uses, parts)
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -110,6 +116,7 @@ impl AppItem {
         price: &ItemPrice,
         on_hand: Option<i64>,
         (offer, variant): (OfferResource, VariantResource),
+        uses: Vec<UsedProduct>,
         parts: Option<Vec<PartResource>>,
     ) -> Self {
         Self {
@@ -129,6 +136,7 @@ impl AppItem {
             tracked: item.tracked,
             offer,
             variant,
+            uses,
             parts,
         }
     }

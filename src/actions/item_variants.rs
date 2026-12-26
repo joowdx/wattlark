@@ -7,9 +7,11 @@ mod options;
 mod options_check;
 pub mod retire;
 mod saving;
+mod sharing;
 mod steps;
 mod told;
 mod usage;
+mod uses;
 pub mod wanted;
 
 use laravel::str::Uuid;
@@ -20,6 +22,7 @@ use self::wanted::Wanted;
 use super::add_on_sets::refused;
 use super::catalogue_items::{ItemChanges, NewItem, changing};
 use super::item_asks::AskedChanges;
+use super::item_uses::WantedUse;
 use super::item_ways::WayChanges;
 use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice};
 use crate::support::{Money, on_heap, transaction};
@@ -34,6 +37,8 @@ pub struct Shared {
     pub asked: AskedChanges,
     pub way: WayChanges,
     pub add_ons: Option<Vec<Uuid>>,
+    /// The products; how much of each is each variant's own (027).
+    pub uses: Option<Vec<WantedUse>>,
 }
 
 /// What an owner changes on an item with variants, or on one that gets them.
@@ -132,6 +137,7 @@ async fn change_plain(
         price: changes.price,
         low_stock: changes.low_stock,
         add_ons: changes.shared.add_ons.clone(),
+        uses: changes.shared.uses.clone(),
         ..changes.shared.changes(changes.shared.name.clone())
     };
     changing::check(item, &own)?;
@@ -165,7 +171,7 @@ async fn present(rows: &[Row], families: &Families) -> laravel::Result<Vec<Prese
     let Some((first, _)) = rows.first() else {
         return Ok(Vec::new());
     };
-    let with_places = usage::with_places(first.shop_id).await?;
+    let places = usage::Places::of(first.shop_id, families).await?;
     let mut present = Vec::new();
     for (item, _) in rows {
         let label = families.variant(item).map(|variant| variant.label());
@@ -174,7 +180,8 @@ async fn present(rows: &[Row], families: &Families) -> laravel::Result<Vec<Prese
             label: label.unwrap_or_else(|| item.name.clone()),
             values: families.values(item.id).to_vec(),
             was_sold: usage::was_sold(item.id).await?,
-            has_places: with_places.contains(&item.id),
+            has_places: places.items.contains(&item.id),
+            used: places.users(item),
         });
     }
     Ok(present)
@@ -191,7 +198,8 @@ fn refuse_kind(kind: ItemKind) -> laravel::Result<()> {
 }
 
 impl Shared {
-    /// Without the add-ons, which come with the values that each is not for.
+    /// Without the add-ons, which come with the values that each is not for, and without what is used,
+    /// of which each variant has its own amount.
     fn changes(&self, name: Option<String>) -> ItemChanges {
         ItemChanges {
             name,
@@ -218,6 +226,7 @@ impl Shared {
             asked: self.asked,
             way: self.way,
             add_ons: None,
+            uses: None,
             parts: None,
         }
     }

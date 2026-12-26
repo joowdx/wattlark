@@ -71,15 +71,15 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: give a wash one product and a service two, and see them on Prices and in the history.
 
-- [ ] T011 [US1] Tests in `tests/f027_set_uses.rs`: `f027_as1_1_…` to `f027_as1_7_…` through HTTP, the cases of
+- [X] T011 [US1] Tests in `tests/f027_set_uses.rs`: `f027_as1_1_…` to `f027_as1_7_…` through HTTP, the cases of
   `data-model.md` "Rules on save" about uses, and what "With 025" says there; a save while a product is paused, after
   which putting it back gives it back to the same items. Needs T009
-- [ ] T012 [US1] `src/actions/item_uses.rs`: compare with the latest and write a new set only when something differs,
+- [X] T012 [US1] `src/actions/item_uses.rs`: compare with the latest and write a new set only when something differs,
   for one item or each variant, paused when a product is retired, with paused rows carried over; the refusal to drop a
   variant that is used, in `item_variants/steps.rs`; the check of these sets in `src/services/sales_ledger/uses.rs`,
   new, with a test that changes each column by hand; called by `src/actions/catalogue_items.rs` and `item_variants.rs`
   in the same transaction. Needs T011
-- [ ] T013 [US1] `uses` and `used_by` in `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/http/resources/` and
+- [X] T013 [US1] `uses` and `used_by` in `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/http/resources/` and
   the words in `history.rs`; `uses[]` in the catalogue answer of the app (`app_sales.rs`) and for the Counter
   (`counters.rs`). Needs T012
 - [ ] T014 [P] [US1] Vitest `f027 AS1-1` to `f027 AS1-4`, `f027 AS1-6`, `f027 AS1-7`; then

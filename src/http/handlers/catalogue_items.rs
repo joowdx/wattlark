@@ -6,7 +6,9 @@ use laravel::prelude::*;
 use crate::actions::{catalogue_items, item_pictures, item_variants};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
 use crate::http::resources::families::sort_by_item;
-use crate::http::resources::{CatalogueRow, FamilyResource, PartResource, PictureChoices};
+use crate::http::resources::{
+    CatalogueRow, FamilyResource, ItemUses, PartResource, PictureChoices,
+};
 use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
 use crate::services::Clock;
 use crate::services::offers::Offers;
@@ -20,6 +22,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .await?;
     let offers = Offers::of(shop.id).await?;
     sort_by_item(&mut stored, &offers.families, |item| item);
+    let uses = ItemUses::of(&stored, &offers.families).await?;
     let mut parts = PartResource::of_packages(stored.iter()).await?;
     for item in stored {
         if let Some(price) = item.current_price().await? {
@@ -30,7 +33,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
                 price,
                 units,
                 parts,
-                &offers,
+                (&offers, &uses),
                 &shop.currency,
             ));
         }

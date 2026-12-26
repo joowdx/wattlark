@@ -93,6 +93,7 @@ async fn old(l: &Late, name: &str, opening: Option<i64>) -> CatalogueItem {
         asked: Default::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);

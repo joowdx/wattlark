@@ -11,6 +11,7 @@ use laravel::str::Uuid;
 use serde_json::Value;
 
 use super::item_asks::AskedChanges;
+use super::item_uses::WantedUse;
 use super::item_ways::WayChanges;
 use super::package_parts::NewPart;
 use super::{Refusal, item_variants};
@@ -35,6 +36,8 @@ pub struct NewItem {
     pub way: WayChanges,
     /// Its add-ons in order (024); None for none.
     pub add_ons: Option<Vec<Uuid>>,
+    /// What it uses each time it is sold (027); None for nothing.
+    pub uses: Option<Vec<WantedUse>>,
     /// What is in a package, None for another kind.
     pub parts: Option<Vec<NewPart>>,
 }
@@ -55,6 +58,7 @@ pub struct ItemChanges {
     pub asked: AskedChanges,
     pub way: WayChanges,
     pub add_ons: Option<Vec<Uuid>>,
+    pub uses: Option<Vec<WantedUse>>,
     pub parts: Option<Vec<NewPart>>,
 }
 

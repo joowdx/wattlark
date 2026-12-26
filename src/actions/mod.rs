@@ -11,6 +11,7 @@ pub mod enrolments;
 pub mod first_sign_ins;
 pub mod item_asks;
 pub mod item_pictures;
+pub mod item_uses;
 pub mod item_variants;
 pub mod item_ways;
 pub mod later_payments;

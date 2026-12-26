@@ -42,6 +42,7 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
         asked: AskedChanges::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: Some(parts),
     };
     let made = catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms()).await;

@@ -5,6 +5,7 @@ use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use super::catalogue::StoreItem;
+use super::item_uses::{UseInput, uses};
 use crate::actions::item_asks::AskedChanges;
 use crate::actions::item_variants::wanted::{
     Wanted, WantedNotFor, WantedOption, WantedValue, WantedVariant,
@@ -129,6 +130,7 @@ impl From<&StoreItem> for Shared {
                 one_only: sent.one_only,
             },
             add_ons: sent.add_ons.clone(),
+            uses: sent.uses.clone().map(uses),
         }
     }
 }
@@ -151,6 +153,7 @@ pub struct UpdateVariants {
     pub sold: Sometimes<SoldAs>,
     pub one_only: Sometimes<bool>,
     pub add_ons: Sometimes<Vec<Uuid>>,
+    pub uses: Sometimes<Vec<UseInput>>,
     /// Null turns them off.
     pub variants: Sometimes<Option<VariantsInput>>,
     /// These two are of the item without variants.
@@ -179,6 +182,7 @@ impl UpdateVariants {
                     one_only: self.one_only.present().copied(),
                 },
                 add_ons: self.add_ons.present().cloned(),
+                uses: self.uses.present().cloned().map(uses),
             },
             active: self.active.present().copied(),
             variants: variants.map(|sent| sent.map(Into::into)),

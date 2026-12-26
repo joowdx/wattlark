@@ -6,7 +6,9 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::{ItemChanges, add_price, audit};
-use crate::actions::{Refusal, add_on_sets, item_asks, item_pictures, item_ways, package_parts};
+use crate::actions::{
+    Refusal, add_on_sets, item_asks, item_pictures, item_uses, item_ways, package_parts,
+};
 use crate::models::{AuditAction, CatalogueItem};
 use crate::services::sales_ledger;
 
@@ -108,8 +110,12 @@ pub(in crate::actions) async fn change(
     if let Some(add_ons) = &changes.add_ons {
         add_on_sets::save(actor, item, add_ons, now_ms).await?;
     }
+    if let Some(uses) = &changes.uses {
+        item_uses::set(actor, item, uses, now_ms).await?;
+    }
     if let Some(active) = active.filter(|a| *a != item.active) {
         package_parts::check_active(item, active).await?;
+        item_uses::pause(actor, item, !active, now_ms).await?;
     }
     Ok(())
 }

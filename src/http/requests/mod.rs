@@ -6,6 +6,7 @@ pub mod catalogue;
 pub mod contacts;
 pub mod days;
 pub mod held_records;
+pub mod item_uses;
 pub mod item_variants;
 pub mod later_payments;
 pub mod machine_channels;

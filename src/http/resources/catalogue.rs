@@ -3,6 +3,7 @@ use std::collections::{BTreeMap, HashMap};
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::item_uses::{ItemUses, NamedUse, UserOfProduct};
 use super::{MoneyResource, OfferResource, VariantResource};
 use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
 use crate::services::offers::Offers;
@@ -37,6 +38,9 @@ pub struct CatalogueRow {
     /// The names of the items on sale that offer it, and of the packages with it in a choice.
     pub offered_by: Vec<String>,
     pub picked_in: Vec<String>,
+    /// What one sold uses, and for a product the items on sale that use it (027).
+    pub uses: Vec<NamedUse>,
+    pub used_by: Vec<UserOfProduct>,
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -90,7 +94,7 @@ impl CatalogueRow {
         price: ItemPrice,
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
-        offers: &Offers,
+        (offers, uses): (&Offers, &ItemUses),
         currency: &str,
     ) -> Self {
         // An item with variants is said once.
@@ -115,6 +119,8 @@ impl CatalogueRow {
             variant: VariantResource::new(&item, &offers.families),
             offered_by: names(offers.offering(item.id)),
             picked_in: names(offers.picking(item.id)),
+            uses: uses.uses(item.id),
+            used_by: uses.used_by(item.id),
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

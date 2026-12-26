@@ -7,7 +7,8 @@ use serde_json::json;
 
 use super::{NewItem, add_price, audit};
 use crate::actions::{
-    Refusal, add_on_sets, item_asks, item_pictures, item_ways, opening_stock, package_parts,
+    Refusal, add_on_sets, item_asks, item_pictures, item_uses, item_ways, opening_stock,
+    package_parts,
 };
 use crate::models::{AskedFor, AuditAction, CatalogueItem, ItemKind, VariantValue, item_picture};
 use crate::services::sales_ledger;
@@ -102,6 +103,9 @@ pub(in crate::actions) async fn add(
     item_ways::save(actor, &item, new.way, now_ms).await?;
     if let Some(add_ons) = &new.add_ons {
         add_on_sets::save(actor, &item, add_ons, now_ms).await?;
+    }
+    if let Some(uses) = &new.uses {
+        item_uses::set(actor, &item, uses, now_ms).await?;
     }
     Ok(item)
 }

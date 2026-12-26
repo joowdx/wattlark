@@ -218,6 +218,7 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         asked: AskedChanges::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())

@@ -12,10 +12,12 @@ pub use f025::f024::assert_checked as assert_history_agrees;
 use app::models::{CatalogueItem, StockEntry, VoidRequest};
 pub use f018::f014::f010::f003::{count, line_error};
 pub use f018::f014::f010::{api_get, refused, stored};
+pub use f018::f014::f013::sign_in;
 pub use f018::f014::{Kit, MINUTE, Signed, hour, key, opening, outcomes, owner_page};
 pub use f018::{choice, holds, in_cash, line, package, part};
 use laravel::db;
 use laravel::inertia::AssertablePage;
+use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 pub use serde_json::{Value, json};
 
@@ -38,6 +40,17 @@ pub struct Store {
 
 pub async fn store(app: &Application) -> Store {
     let (kit, ana, from) = hour(app).await;
+    filled(app, kit, ana, from).await
+}
+
+/// [`store`] by the real clock, which the owner's pages go by too: the shift is open since now.
+pub async fn store_now(app: &Application) -> Store {
+    let kit = f018::f014::f010::kit().await;
+    let ana = sign_in(app, "ana").await;
+    filled(app, kit, ana, app::support::now_ms()).await
+}
+
+async fn filled(app: &Application, kit: Kit, ana: Signed, from: i64) -> Store {
     let open = ana.record(1, "shift_open", from, opening());
     assert_eq!(outcomes(app, &[open]).await, ["stored"]);
     // What the factories made has no entry in the history yet.
@@ -202,7 +215,7 @@ impl Store {
         self.ana.record(seq, "sale", made, sale)
     }
 
-    fn sale(&self, lines: &[Value]) -> Value {
+    pub fn sale(&self, lines: &[Value]) -> Value {
         let mut sale = in_cash(lines);
         sale["shift"] = json!({ "key": key(1) });
         sale
@@ -212,7 +225,8 @@ impl Store {
     pub async fn void(&self, app: &Application, sale: &Value, outcome: &str) {
         let asked = json!({ "sale": { "id": sale["id"] }, "reason": "Wrong item" });
         stored(app, &self.ana.token, "void_request", asked).await;
-        let request = VoidRequest::query().order_by(VoidRequest::arrived_ms.desc());
+        let sale: Uuid = sale["id"].as_str().unwrap().parse().unwrap();
+        let request = VoidRequest::query().filter(VoidRequest::sale_id.eq(sale));
         let request = request.first_or_fail().await.unwrap();
         app.post(format!("/voids/{}/decision", request.id))
             .acting_as(&self.kit.pos.owner)

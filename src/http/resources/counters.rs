@@ -4,7 +4,9 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{FamilyResource, MoneyResource, OfferResource, PartResource, VariantResource};
+use super::{
+    FamilyResource, MoneyResource, OfferResource, PartResource, UsedProduct, VariantResource,
+};
 use crate::models::{
     Asks, CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry,
 };
@@ -28,6 +30,8 @@ pub struct CounterItem {
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
+    /// What one sold uses (027).
+    pub uses: Vec<UsedProduct>,
     #[serde(flatten)]
     pub offer: OfferResource,
     #[serde(flatten)]
@@ -44,6 +48,7 @@ impl CounterItem {
         let items = CatalogueItem::on_sale(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
+        let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
         let families = offers.families.among(items.iter().map(|(i, _)| i));
         let items = items.into_iter().map(|(item, price)| {
             let left = item
@@ -52,6 +57,7 @@ impl CounterItem {
                 .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
             Self {
                 parts: parts.remove(&item.id),
+                uses: uses.remove(&item.id).unwrap_or_default(),
                 offer: OfferResource::new(&item, &offers),
                 variant: VariantResource::new(&item, &offers.families),
                 asks_photo: item.asks_photo,

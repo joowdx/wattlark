@@ -245,6 +245,7 @@ async fn never_alone(l: &Late) -> CatalogueItem {
             one_only: None,
         },
         add_ons: None,
+        uses: None,
         parts: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);

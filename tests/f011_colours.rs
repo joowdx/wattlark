@@ -35,6 +35,7 @@ impl Fx {
             asked: AskedChanges::default(),
             way: Default::default(),
             add_ons: None,
+            uses: None,
             parts: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())

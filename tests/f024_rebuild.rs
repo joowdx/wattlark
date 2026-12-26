@@ -55,6 +55,7 @@ async fn set_up(shop: &Computer) {
                 asked: Default::default(),
                 way: Default::default(),
                 add_ons: None,
+                uses: None,
                 parts: None,
             },
             now_ms(),

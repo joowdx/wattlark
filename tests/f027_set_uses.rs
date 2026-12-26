@@ -2,6 +2,7 @@
 
 mod f027_common;
 
+use app::models::CatalogueItem;
 use f027_common::*;
 use laravel::testing::prelude::*;
 
@@ -117,11 +118,9 @@ async fn f027_as1_5_a_changed_amount_counts_from_then_on(app: Application) {
 
     let page = app.get("/system").acting_as(&s.kit.pos.owner).await;
     let page = page.assert_inertia();
-    let what = page.prop("history").unwrap()[0]["what"].to_string();
-    assert!(
-        what.contains("Ariel 1 sachet") && what.contains("2 sachet"),
-        "{what}"
-    );
+    let history = page.prop("history").unwrap().to_string();
+    let said = "Uses: Ariel 1 sachet → 2 sachet";
+    assert!(history.contains(said), "{history}");
     assert_history_agrees().await;
 }
 
@@ -172,4 +171,104 @@ async fn f027_as1_7_a_product_names_who_uses_it(app: Application) {
         (&named[1]["name"], &named[1]["amount"]),
         (&json!("Wash"), &json!(1))
     );
+}
+
+/// Linen Spray in two sizes, that no one has had on the shelf. A wash uses 5 of it, and it has been
+/// the small one.
+async fn spray_by_size(app: &Application, s: &Store) -> [CatalogueItem; 2] {
+    let body = json!({
+        "name": "Linen Spray", "kind": "product", "unit": "ml", "opening": 0, "price": "2",
+    });
+    let spray = added(app, &s.kit, body).await;
+    let five = json!({ "uses": [uses(&spray, 5)] });
+    s.saved(app, s.wash(), five).await;
+
+    let sizes = [f025::option("Size", &["100 ml", "200 ml"])];
+    let rows = [f025::on(&[1], 200), f025::on(&[2], 300)];
+    let page = f025::put(app, &s.kit, &spray, f025::variants(&sizes, &rows, &[None])).await;
+    let said = line_error(&page, "variants.present").unwrap();
+    assert_eq!(said, "Say which one it has been until now.");
+    let page = f025::put(
+        app,
+        &s.kit,
+        &spray,
+        f025::variants(&sizes, &rows, &[Some(1)]),
+    )
+    .await;
+    f025::assert_saved(&page);
+    [
+        named("Linen Spray, 100 ml").await,
+        named("Linen Spray, 200 ml").await,
+    ]
+}
+
+#[laravel::test]
+async fn f027_a_used_product_that_gets_variants_is_the_one_it_has_been(app: Application) {
+    let s = store(&app).await;
+    let [small, _] = spray_by_size(&app, &s).await;
+    let uses_now = s.on_prices(&app, s.wash()).await["uses"].clone();
+    assert_eq!(uses_now[0]["item_id"], json!(small.id));
+    assert_eq!(uses_now[0]["name"], "Linen Spray, 100 ml");
+    assert_eq!(uses_now.as_array().unwrap().len(), 1);
+    assert_history_agrees().await;
+}
+
+#[laravel::test]
+async fn f027_a_product_with_variants_is_picked_as_one_of_them(app: Application) {
+    let s = store(&app).await;
+    let [small, large] = spray_by_size(&app, &s).await;
+    let whole = json!({ "uses": [{ "item_id": small.family_id, "amount": 1 }] });
+    let said = s.said(&app, s.wash(), whole, "uses.0.item_id").await;
+    assert_eq!(said, "Pick which one.");
+    let one = json!({ "uses": [uses(&large, 1)] });
+    s.saved(&app, s.wash(), one).await;
+}
+
+#[laravel::test]
+async fn f027_a_variant_in_use_is_not_removed_but_can_be_turned_off(app: Application) {
+    let s = store(&app).await;
+    let [small, large] = spray_by_size(&app, &s).await;
+    let as_now = f025::as_now(&s.kit, &small).await;
+    let mut without = as_now.clone();
+    let values = &mut without["variants"]["options"][0]["values"];
+    values.as_array_mut().unwrap().remove(0);
+    without["variants"]["variants"] = json!([f025::on(&[1], 300)]);
+    let page = f025::put(&app, &s.kit, &small, without).await;
+    assert_eq!(
+        line_error(&page, "variants.options.0.values").unwrap(),
+        "Wash uses Linen Spray, 100 ml. Take it out there first."
+    );
+
+    let mut off = as_now.clone();
+    off["variants"]["variants"][0]["on"] = json!(false);
+    f025::assert_saved(&f025::put(&app, &s.kit, &large, off).await);
+    assert_eq!(s.in_catalogue(&app, s.wash()).await["uses"], json!([]));
+    f025::assert_saved(&f025::put(&app, &s.kit, &large, as_now).await);
+    let five = json!([uses(&small, 5)]);
+    assert_eq!(s.in_catalogue(&app, s.wash()).await["uses"], five);
+    assert_history_agrees().await;
+}
+
+#[laravel::test]
+async fn f027_each_variant_starts_with_what_the_item_used(app: Application) {
+    let s = store(&app).await;
+    let twenty = json!([uses(&s.cleaner, 20)]);
+    s.saved(&app, &s.shoes, json!({ "uses": twenty })).await;
+    for variant in s.with_types(&app).await {
+        assert_eq!(s.in_catalogue(&app, &variant).await["uses"], twenty);
+    }
+    assert_history_agrees().await;
+}
+
+#[laravel::test]
+async fn f027_the_amount_of_a_variant_is_refused_beside_it(app: Application) {
+    let s = store(&app).await;
+    let [basic, ..] = s.with_types(&app).await;
+    for wrong in [json!(-1), json!(100_001), json!("x")] {
+        let of_each = json!([amounts(&s.cleaner, json!([20, 30, wrong]))]);
+        let page = s.put_uses(&app, &basic, of_each).await;
+        let said = line_error(&page, "uses.0.amounts.2").unwrap();
+        assert_eq!(said, "Type a whole number from 1 to 100,000.");
+    }
+    assert_eq!(count("use_sets").await, 0);
 }
