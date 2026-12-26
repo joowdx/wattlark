@@ -159,7 +159,7 @@ with a screen reader.
 
 **Independent test**: sell two Deep Cleanings with different add-ons. Total, lines, stock and history are right.
 
-- [ ] T026 [P] [US2] `$APP/sale/AddOns.kt`, pure, with `$UNIT/sale/AddOnsTest.kt` over `add_ons.json`: `f024_as2_14_…`
+- [X] T026 [P] [US2] `$APP/sale/AddOns.kt`, pure, with `$UNIT/sale/AddOnsTest.kt` over `add_ons.json`: `f024_as2_14_…`
   to `f024_as2_17_…`. Needs T011
 - [ ] T027 [US2] Tests in `tests/f024_sell.rs`: `f024_as2_5_…`, `f024_as2_7_…` to `f024_as2_12_…`, `f024_as2_20_…`
   without variants, with every case of `data-model.md` "Rules on save", "A sale". Needs T010, T019
