@@ -336,7 +336,7 @@ async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
     let words = tab
         .js("document.querySelector('header[data-part=header]').textContent")
         .await;
-    for part in ["Order", "A cycle was running", "scan the network"] {
+    for part in ["Order", "A cycle was running", "look for it on the network"] {
         assert!(words.as_str().unwrap().contains(part), "no {part}: {words}");
     }
     assert_eq!(places(&tab).await, running, "it moved when it went offline");

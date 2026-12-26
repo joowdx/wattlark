@@ -3,8 +3,6 @@
 
 mod browser_common;
 
-use app::actions::accounts;
-use app::models::AccountStatus;
 use browser_common::*;
 use chromiumoxide::cdp::browser_protocol::accessibility::GetFullAxTreeParams;
 use laravel::str::Uuid;
@@ -49,18 +47,12 @@ async fn f019_as1_1_the_tabs_never_move_below_a_warning(app: Application) {
     };
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
-    // No meter signs in with it, so nothing takes the refusal back.
-    let account = t
-        .create_account(f.shop, "refused@example.com", TAPO_PASSWORD)
-        .await;
-    accounts::change_status(account, AccountStatus::NeedsPassword, "auth_failed")
-        .await
-        .unwrap();
+    the_password_is_refused(&t, &f.meter).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in(&format!("/shops/{}/machines", f.shop)).await;
     tab.must(
-        "document.body.innerText.includes('refused@example.com')",
+        "document.body.innerText.includes('refused the password of account')",
         "no warning about the password",
     )
     .await;

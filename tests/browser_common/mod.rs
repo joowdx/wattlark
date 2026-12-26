@@ -8,6 +8,7 @@ use laravel::str::Uuid;
 mod api;
 mod gesture;
 mod input;
+mod meters;
 mod orders;
 mod overlay;
 mod owner_forms;
@@ -37,6 +38,7 @@ use tokio::task::{JoinHandle, JoinSet};
 pub use api::*;
 pub use gesture::SHIFT;
 pub use input::{button, q};
+pub use meters::*;
 pub use orders::{an_order_with_steps, queue};
 pub use overlay::{OVERLAY, QUESTION};
 pub use owner_forms::*;
@@ -154,12 +156,23 @@ pub fn pump(clock: &ManualClock) -> Task {
 
 /// Owner, shop "Main" at the test threshold, account, machine "Washer 1" and the fake meter on it.
 pub async fn seed(t: &Api) -> Fixture {
-    let f = t.register_meter().await;
+    let shop = t.create_shop("Main").await;
     let body = json!({ "gap_threshold_s": THRESHOLD_S });
-    t.patch(&format!("/api/shops/{}", f.shop), body)
+    t.patch(&format!("/api/shops/{shop}"), body)
         .await
         .assert_ok();
-    f
+    let account = t.save_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
+    let machine = t.create_machine(shop, "Washer 1").await;
+    let device = t
+        .meter_in(shop, account, (METER_IP, METER_MAC), Some(machine))
+        .await;
+    Fixture {
+        shop,
+        account,
+        machine,
+        device,
+        meter: t.lan.meter_at(METER_IP).expect("the meter"),
+    }
 }
 
 /// Polls `sql` until it gives `want` (the browser's write may still be on its way), then returns

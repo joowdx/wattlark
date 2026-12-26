@@ -123,19 +123,13 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         &[],
     )
     .await;
-    has(
-        &tab,
-        &shop("/meters"),
-        &[
-            "Add account",
-            "New password",
-            "Scan the network",
-            "Add by hand",
-            "Disable",
-        ],
-        &[],
-    )
-    .await;
+    has(&tab, &shop("/meters"), &["Add meter", "Washer 1"], &[]).await;
+    tab.click(&meter_row(f.device)).await;
+    tab.titled("Simulated P110M").await;
+    for label in ["Change", "New password", "Disable"] {
+        let there = tab.js(format!("({}) != null", button(OVERLAY, label)));
+        assert_eq!(there.await, true, "no {label:?} in the meter's details");
+    }
     has(&tab, &shop("/prices"), &["Add item", "Edit", "Retire"], &[]).await;
     has(
         &tab,
