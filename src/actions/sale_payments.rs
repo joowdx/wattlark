@@ -3,7 +3,7 @@
 
 use laravel::str::Uuid;
 
-use super::receipt_details::NewReceipt;
+use super::receipt_details::{self, Checked, NewReceipt};
 use super::{Made, Refusal};
 use crate::models::{
     HeldReason, LaterPayment, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop,
@@ -64,7 +64,7 @@ pub struct Paid {
     pub ref_read: Option<String>,
     pub photo_sha256: Option<String>,
     pub amount_read_minor: Option<i64>,
-    pub receipt: Option<NewReceipt>,
+    pub receipt: Option<Checked>,
 }
 
 impl Paid {
@@ -107,7 +107,10 @@ pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Resul
     {
         refuse_used_reference(shop, number, made.arrived_ms).await?;
     }
-    let receipt = photo.as_ref().and_then(|p| p.receipt.clone());
+    let receipt = match photo.as_ref().and_then(|p| p.receipt.clone()) {
+        Some(receipt) => receipt_details::check(receipt, shop, &version, made).await?,
+        None => None,
+    };
     Ok(Paid {
         payment: Payment::Method,
         version_id: Some(version.id),
@@ -116,7 +119,7 @@ pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Resul
         ref_read: reference.as_ref().and_then(|r| r.read.clone()),
         photo_sha256: photo.as_ref().map(|p| p.sha256.clone()),
         amount_read_minor: photo.as_ref().and_then(|p| p.amount_minor),
-        receipt: receipt.and_then(NewReceipt::cleaned),
+        receipt,
     })
 }
 

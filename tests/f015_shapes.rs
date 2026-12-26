@@ -4,6 +4,7 @@
 #[path = "f013_common/mod.rs"]
 mod f013_common;
 
+use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion};
 use f013_common::f010::f003::*;
 use f013_common::f010::{Kit, api_get, kit, sign_in, stored};
 use f013_common::{MINUTE, by_method, hour, opening, outcomes, sachets};
@@ -135,4 +136,41 @@ async fn f015_a_held_sale_names_its_method_and_number(app: Application) {
         .assert_inertia()
         .equals("open.0.content.method.name", "BPI")
         .equals("open.0.content.reference", "BPI0001");
+}
+
+/// 026: the account a method is paid to, typed or of its code, to compare a receipt with.
+#[laravel::test]
+async fn f026_as6_3_the_app_is_told_the_account_of_each_method(app: Application) {
+    let kit = kit().await;
+    let (shop, owner) = (&kit.pos.shop, &kit.pos.owner);
+    let token = sign_in(&app, "ana").await;
+    for (name, account) in [
+        ("Bank A", "217020000001234567/09170004321"),
+        ("Bank B", "/001999008765"),
+        ("Bank C", "217020000007654321/"),
+    ] {
+        let method = PaymentMethod::factory().recycle(shop).create();
+        let method = method.await.unwrap();
+        let code = PaymentCode::factory()
+            .recycle(shop)
+            .recycle(&method)
+            .recycle(owner)
+            .state(move |c, _| c.account(account));
+        let code = code.create().await.unwrap();
+        let version = PaymentMethodVersion::factory()
+            .recycle(shop)
+            .recycle(&method)
+            .recycle(owner);
+        version.named(name).code(&code).create().await.unwrap();
+    }
+    let body = api_get(&app, "/payment-methods", &token).await.json();
+    let methods = body["methods"].as_array().unwrap().iter();
+    let told: Vec<_> = methods.map(|m| (&m["name"], &m["account"])).collect();
+    let want = json!([
+        ["Bank A", "09170004321"],
+        ["Bank B", "001999008765"],
+        ["Bank C", "217020000007654321"],
+        ["GCash", "0917 555 0123"],
+    ]);
+    assert_eq!(json!(told), want);
 }

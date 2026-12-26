@@ -23,6 +23,7 @@ pub mod queue_checks;
 pub mod queue_ledger;
 pub mod queue_news;
 pub mod queue_view;
+pub mod receipt_checks;
 pub mod receipt_photos;
 pub mod recorder;
 pub mod retention;
