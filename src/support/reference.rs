@@ -19,6 +19,12 @@ pub fn valid(typed: &str) -> Option<&str> {
     (fits && (6..=32).contains(&key(text).len())).then_some(text)
 }
 
+/// The last six digits of the InstaPay number `text`: apps show a different number of them.
+pub fn end(text: &str) -> String {
+    let digits: Vec<char> = text.chars().filter(char::is_ascii_digit).collect();
+    digits[digits.len().saturating_sub(6)..].iter().collect()
+}
+
 /// [`key`] of `column`, written as the indexes on it are.
 pub fn key_sql(column: &str) -> String {
     format!("upper(replace(replace({column}, ' ', ''), '-', ''))")

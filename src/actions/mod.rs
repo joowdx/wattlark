@@ -42,6 +42,7 @@ pub mod queue_steps;
 pub mod reading_series;
 pub mod readings;
 pub mod rebuild;
+pub mod receipt_details;
 pub mod receipt_photos;
 pub mod received_payments;
 pub mod reconciliations;

@@ -34,6 +34,7 @@ async fn paid_with_a_photo(f: &Floor<'_>) -> LaterPayment {
         *photo = Some(NewPhoto {
             sha256: hash(),
             amount_minor: Some(6_000),
+            receipt: None,
         });
     }
     let payment = f.takes(&f.p.ana, &shift, &order, gcash).await.unwrap();

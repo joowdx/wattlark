@@ -9,6 +9,7 @@ mod check;
 mod data;
 mod entries;
 mod photo_changes;
+mod receipts;
 mod received;
 
 pub use check::check;
@@ -18,4 +19,5 @@ pub use data::{
     void_decision_data, void_request_data,
 };
 pub use photo_changes::photo_change_data;
+pub use receipts::receipt_data;
 pub use received::received_data;

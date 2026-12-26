@@ -12,6 +12,7 @@ use super::data::{
 };
 use super::entries::{Slot, slot};
 use super::photo_changes::photo_change_data;
+use super::receipts::Receipts;
 use super::received;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
@@ -152,9 +153,11 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for photo in taken.get().await? {
         photos.entry(photo.sale_line_id).or_default().push(photo);
     }
+    let mut receipts = Receipts::of_sales().await?;
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
         let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
         let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
+        found!(receipts.take(sale.id, None, &entry));
         let rows = lines.remove(&sale.id).unwrap_or_default();
         let mut listed = Vec::with_capacity(rows.len());
         for line in rows {
@@ -171,6 +174,7 @@ async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
         }
         found!(entry.lists("lines", "line_no", "sale_lines", listed));
     }
+    found!(receipts.left());
     let orphan = lines.into_values().flatten().next();
     Ok(orphan.map_or(Ok(()), |line| Err(unrecorded("sale_lines", line.id))))
 }
@@ -221,11 +225,14 @@ async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {
 
 /// The payments for sales paid later, and what was asked and answered about taking them back.
 async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let mut receipts = Receipts::of_later_payments().await?;
     let payments = LaterPayment::query().order_by(LaterPayment::ts_ms);
     for p in payments.get().await? {
         let (slot, data) = (Slot::Payment(p.id), payment_data(&p));
-        found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+        let entry = found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+        found!(receipts.take(p.sale_id, Some(p.id), &entry));
     }
+    found!(receipts.left());
     let requests = PaymentUndoRequest::query().order_by(PaymentUndoRequest::ts_ms);
     for r in requests.get().await? {
         let (slot, data) = (
