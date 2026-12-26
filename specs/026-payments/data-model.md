@@ -1,7 +1,8 @@
 # Data Model: Payments
 
-One new migration, `…_create_receipt_tables.rs`, with the next free number when it is built (024, 025 and 027 may add
-some first). It changes no row. Existing payments have no details and no received entry.
+Two new migrations: `…_index_references.rs` and `…_create_receipt_tables.rs`. They are apart so that the first can be
+released alone (plan, step 1). Each takes the next free number when it is built (024, 025 and 027 may add some first).
+They change no row. Existing payments have no details and no received entry.
 
 ## New tables
 

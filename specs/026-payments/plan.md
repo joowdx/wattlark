@@ -23,7 +23,7 @@ app keeps more of what a receipt says, and both app and server say what does not
 **Primary Dependencies**: None new. Web: `@inertiajs/react` 3.11.0, which has `<InfiniteScroll>`. Android: ML Kit, as
 today.
 
-**Storage**: SQLite, SQL portable to PostgreSQL; one new migration; the text of a photo as a file beside it. Tablet: no
+**Storage**: SQLite, SQL portable to PostgreSQL; two new migrations; the text of a photo as a file beside it. Tablet: no
 change of `shop.db`; one more sealed file for each photo.
 
 **Testing**: `cargo test` (HTTP, generated days, migration of v0.1.0 data, browser tests with axe), vitest, Gradle unit
@@ -99,7 +99,9 @@ specs/026-payments/
 ### Source Code (repository root)
 
 ```text
-database/migrations/…_create_receipt_tables.rs   # new: two tables, triggers, reference indexes
+database/migrations/
+├── …_index_references.rs         # new: released with step 1
+└── …_create_receipt_tables.rs    # new: two tables, triggers
 src/
 ├── support/reference.rs          # new: key, validity, SQL expression
 ├── support/shown_account.rs      # new: comparing partly hidden accounts
@@ -151,7 +153,7 @@ Tests first in each step. Each step can be delivered alone.
 Server, web and tablet are built side by side in steps 1, 4 and 5, from the contracts.
 
 **With 024, 025 and 027**: they are planned at the same time. They also touch the sale card, `sales_ledger` and
-`rebuild/carried.rs`. The migration takes the next free number when it is built.
+`rebuild/carried.rs`. Each migration takes the next free number when it is built.
 
 ## Requirement Coverage
 
