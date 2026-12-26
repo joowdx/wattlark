@@ -236,7 +236,7 @@ with a screen reader.
 
 - [ ] T047 [US6] Tests in `tests/f024_offline.rs`: `f024_as6_2_…`, `f024_as6_3_…`, SC-006 as `f024_sc006_…`; then
   `src/actions/phone_records/apply.rs` and `held.rs` with the words for `unknown_parts` and `unknown_price`. Needs T032
-- [ ] T048 [P] [US6] `$APP/records/ShownFigures.kt`, `ShopCache.kt`, `WaitingSales.kt`: units and totals of waiting
+- [X] T048 [P] [US6] `$APP/records/ShownFigures.kt`, `ShopCache.kt`, `WaitingSales.kt`: units and totals of waiting
   sales with add-ons; `$UNIT` `f024_as6_1_…`. Needs T035
 
 **Checkpoint**: quickstart, the scenarios of US6.

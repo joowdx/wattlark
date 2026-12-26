@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
@@ -75,6 +76,18 @@ class SoldItemsTest {
             bought.map { (inPackage, items) -> inPackage?.name to items.map { it.name to it.quantity } },
         )
         assertEquals("an order kept before it had them", BoughtPackage("Full", itemId = null, quantity = null), bought.first().inPackage)
+    }
+
+    @Test
+    fun f024_as6_1_what_was_taken_with_a_package_is_once_in_a_waiting_order() {
+        val rush = Entry.SaleMade.AddOn(piece = 2, Ref("rush", "Rush Service"), ItemKind.Service, 1, 5_000, tracked = true)
+        val parts = listOf("wash" to ItemKind.Washer, "dry" to ItemKind.Dryer).map { (id, kind) -> Entry.SaleMade.Part(Ref(id, id), kind, 1, priceMinor = 6_000) }
+        val full = Entry.SaleMade.Line(Ref("full", "Full"), ItemKind.Package, 2, 20_000, parts, addOns = listOf(rush))
+
+        val order = Order("o1", number = 27, soldMs = 1_000, items = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(full)).soldItems)
+
+        assertEquals(listOf(listOf(SoldAddOn(2, "rush", "Rush Service", ItemKind.Service, 1, tracked = true)), emptyList()), order.items.map { it.addOns })
+        assertEquals(Stage.ToDo, order.now.services?.stage)
     }
 
     @Test

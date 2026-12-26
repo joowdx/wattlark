@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.SaleAddOn
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
@@ -121,7 +122,7 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
         }
 }
 
-private val Entry.SaleMade.sellsProducts: Boolean get() = lines.flatMap { it.contents }.any { it.kind == ItemKind.Product }
+private val Entry.SaleMade.sellsProducts: Boolean get() = lines.any { line -> line.contents.any { it.kind == ItemKind.Product } || line.addOns.any { it.kind == ItemKind.Product } }
 
 /** Those of [records] made in this enrolment that an answer does not include, which goes [through] the last it does. */
 internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>): List<KeptRecord> {
@@ -132,9 +133,13 @@ internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>)
 
 private fun Entry.counts(itemId: String) = this is Entry.StockMoved && move == StockEntryType.Count && lines.any { it.itemId == itemId }
 
+/** How many of an item went with the line, also as an add-on. */
+private fun Entry.SaleMade.Line.unitsOf(itemId: String): Long =
+    contents.filter { it.item.id == itemId }.sumOf { it.quantity } + addOns.filter { it.item.id == itemId }.sumOf { it.quantity }
+
 private fun Long.after(itemId: String, entries: List<Entry>): Long = entries.fold(this) { units, entry ->
     when (entry) {
-        is Entry.SaleMade -> units - entry.lines.flatMap { it.contents }.filter { it.item.id == itemId }.sumOf { it.quantity }
+        is Entry.SaleMade -> units - entry.lines.sumOf { it.unitsOf(itemId) }
         is Entry.StockMoved -> entry.lines.filter { it.itemId == itemId }.fold(units) { left, line ->
             when (entry.move) {
                 StockEntryType.StockIn -> left + (line.quantity ?: 0)
@@ -249,6 +254,7 @@ private fun Entry.SaleMade.Line.shown() = SaleLine(
     photos = photos.shown,
     noPhoto = noPhoto,
     asksPhoto = asksPhoto,
+    addOns = addOns.map { SaleAddOn(it.piece, it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor) },
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */
