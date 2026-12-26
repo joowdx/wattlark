@@ -170,7 +170,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `src/http/resources/item_totals.rs` by family, with `Without a variant`. Needs T018
 - [ ] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
   `HeldRecordCard.tsx`. Needs T001, T033
-- [ ] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
+- [X] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
   lines; tests `f025_as6_1_…`, `f025_as6_2_…`. Needs T020, T033
 
 **Checkpoint**: quickstart, the scenarios of US6.
