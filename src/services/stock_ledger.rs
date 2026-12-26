@@ -1,5 +1,5 @@
 //! Stock rows ⇄ audit entries (010 AS6-4), the same check `sales_ledger` makes for the POS tables.
-//! A stock entry is recorded by its own `stock` entry, or inside the entry of the sale (`sold`) or
+//! A stock entry is recorded by its own `stock` entry, or inside the entry of the sale (`sold`, `used`) or
 //! void approval (`voided_back`) that moved it, under `data.stock`.
 
 use std::collections::HashMap;
@@ -23,7 +23,10 @@ pub fn stock_data(entry: &StockEntry) -> Value {
         "sale_id": entry.sale_id,
         "sale_part_id": entry.sale_part_id,
         "sale_add_on_id": entry.sale_add_on_id,
+        "used_by_id": entry.used_by_id,
+        "used_by_name": entry.used_by_name,
         "void_decision_id": entry.void_decision_id,
+        "puts_back_id": entry.puts_back_id,
         "reverses_id": entry.reverses_id,
         "recorded_by": entry.recorded_by,
         "phone_id": entry.phone_id,

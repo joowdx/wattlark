@@ -153,7 +153,7 @@ async fn f027_as2_9_only_what_is_sold_is_refused(app: Application) {
 /// back, from the last count on.
 #[laravel::test]
 async fn f027_sc002_units_on_hand_add_up(app: Application) {
-    let s = store(&app).await;
+    let s = store_now(&app).await;
     s.wash_uses_ariel(&app).await;
     let mut units = 24;
     let mut deal: u64 = 27;
@@ -193,4 +193,41 @@ async fn f027_sc002_units_on_hand_add_up(app: Application) {
         assert_eq!(on_hand(&s.ariel).await, units);
     }
     assert_history_agrees().await;
+}
+
+/// What is added to an order is a sale of its own, with what it uses (024).
+#[laravel::test]
+async fn f027_an_extra_sale_on_an_order_uses_too(app: Application) {
+    let s = store(&app).await;
+    let repel = json!({
+        "name": "Water Repellent", "kind": "service", "price": "50", "sold": "add_on",
+        "uses": [uses(&s.repellent, 15)],
+    });
+    let repel = added(&app, &s.kit, repel).await;
+    let offered = json!({ "add_ons": [repel.id], "tracked": true });
+    s.saved(&app, &s.shoes, offered).await;
+    let mut shoes = line(&s.shoes, 2, 20_000, &[]);
+    shoes["tracked"] = json!(true);
+    let first = s.sells(&app, &[shoes]).await;
+    assert_eq!(moved(&s.repellent).await, []);
+
+    let mut extra = s.sale(&[]);
+    extra.as_object_mut().unwrap().remove("lines");
+    extra["order"] = json!({ "id": order_of(&first).await });
+    extra["add_ons"] = json!([{
+        "line": 1, "piece": 2, "item_id": repel.id, "quantity": 1, "shown_minor": 5_000,
+    }]);
+    let extra = stored(&app, &s.ana.token, "sale", extra).await;
+    assert_eq!(moved(&s.repellent).await, [used(15, "Water Repellent")]);
+    s.void(&app, &extra, "approve").await;
+    assert_eq!(on_hand(&s.repellent).await, 100);
+    assert_history_agrees().await;
+}
+
+async fn order_of(sale: &Value) -> String {
+    one(&format!(
+        "SELECT id FROM orders WHERE sale_id = {}",
+        sale["id"].to_string().replace('"', "'")
+    ))
+    .await
 }

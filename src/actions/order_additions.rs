@@ -124,7 +124,7 @@ async fn store(
     }
     let mut data = sales_ledger::addition_data(&sale, order, &addition, &lines, &add_ons);
     let sold = SoldItem::by_sale(lines, Vec::new(), add_ons).remove(&sale.id);
-    let stock = sales::stock_of(&sale, &sold.unwrap_or_default()).await?;
+    let stock = sale_stock::leaves(&sale, &sold.unwrap_or_default(), made).await?;
     data["stock"] = stock_ledger::many(&stock);
     sales::tell(&sale, data, made).await?;
     queue_news::after_save(order).await?;

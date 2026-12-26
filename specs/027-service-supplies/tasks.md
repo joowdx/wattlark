@@ -94,13 +94,13 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell two of a wash that uses one sachet, then approve a void.
 
-- [ ] T015 [US2] Tests in `tests/f027_sell.rs`: `f027_as2_1_…` to `f027_as2_5_…`, `f027_as2_8_…`, `f027_as2_9_…`, an
+- [X] T015 [US2] Tests in `tests/f027_sell.rs`: `f027_as2_1_…` to `f027_as2_5_…`, `f027_as2_8_…`, `f027_as2_9_…`, an
   extra sale on an order (024), and `f027_sc002_…` over random deliveries, sales, voids, write-offs and counts. Needs
   T012
-- [ ] T016 [US2] `src/actions/sale_stock.rs`: one `used` entry for each product and item, after what is sold; the check
+- [X] T016 [US2] `src/actions/sale_stock.rs`: one `used` entry for each product and item, after what is sold; the check
   only for what is sold (research R6). `void_decisions.rs`: `voided_back` for each entry with `data-model.md`
   `stock_entries.puts_back_id`. Needs T015
-- [ ] T017 [US2] `src/services/stock_ledger.rs`: `used_by_id`, `used_by_name` and `puts_back_id` in `stock_data`,
+- [X] T017 [US2] `src/services/stock_ledger.rs`: `used_by_id`, `used_by_name` and `puts_back_id` in `stock_data`,
   always; a test changes each column by hand and the check finds it. Needs T016
 - [X] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
   with left to sell, which `shortage`, `haveOneOf` and `lineFrom` ask, and left after uses for the cards. Needs T008,
