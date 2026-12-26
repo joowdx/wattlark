@@ -4,9 +4,9 @@ import { PickedContents } from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import type { CounterLine } from '@/hooks/useSaleLines';
 import type { PictureLimit, Taken } from '@/lib/linePhotos';
 import { times } from '@/lib/packages';
+import type { CounterLine } from '@/lib/saleLines';
 import type { CounterItem } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
@@ -115,7 +115,6 @@ export default function SaleLineFields({
                                 id={`${id}-photos`}
                                 name={item.name}
                                 within={part === null ? undefined : name}
-                                asks={item.asks_photo}
                                 pieces={pieces}
                                 limit={photoLimit}
                                 error={error(...at) ?? error(...at, 'photos')}

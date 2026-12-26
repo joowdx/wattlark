@@ -4,8 +4,7 @@ import LinePhotos from '@/components/LinePhotos';
 import NumberedRows, { focusRow } from '@/components/NumberedRows';
 import { Button } from '@/components/ui/button';
 import { pieceName } from '@/lib/linePhotos';
-import type { Piece, PictureLimit, Taken } from '@/lib/linePhotos';
-import type { Asks } from '@/types';
+import type { AskedPiece, PictureLimit, Taken } from '@/lib/linePhotos';
 
 /** A row for each single item of what was sold, with its number and its own photos (021 AS2-13). */
 export default function ItemPhotos({
@@ -13,7 +12,6 @@ export default function ItemPhotos({
     id,
     name,
     within,
-    asks,
     pieces,
     limit,
     error,
@@ -26,8 +24,7 @@ export default function ItemPhotos({
     name: string;
     /** The name of the package that it is in. */
     within?: string;
-    asks: Asks;
-    pieces: Piece[];
+    pieces: AskedPiece[];
     limit: PictureLimit;
     /** What the server said when the sale was sent. */
     error?: string;
@@ -47,7 +44,7 @@ export default function ItemPhotos({
                 keys={pieces.map(({ key }) => key)}
             >
                 {(at) => {
-                    const { key, taken } = pieces[at];
+                    const { key, asks, taken } = pieces[at];
 
                     return (
                         <>
