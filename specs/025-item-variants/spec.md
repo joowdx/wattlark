@@ -4,12 +4,18 @@
 
 **Created**: 2026-12-26
 
-**Status**: Draft. Goes together with [024 Add-ons](../024-add-ons/spec.md)
+**Status**: Approved on 2026-12-27. Extended the same day with the look of picking and with add-ons that some variants
+do not offer, as the owner asked. Goes together with [024 Add-ons](../024-add-ons/spec.md)
 
 **Input**: User description: "another spec together with the add on. this is more like of a product variant? not sure.
 let's say i want to sell linen spray it has different bottle sizes. 100 ml 200 ml? or idk let's say a bag of
 different sizes Small Medium Large? Is it also possible to add multiple layer? example Not techically applicable here
 like WIRE. Wire color + wire length? how do we do that."
+
+**Added on 2026-12-27**: "just like product, I think there is also same thing for Services?? Like for example, in a shoe
+cleaning, there is a different pricing for colored and white. is that going to be same as variant?" And: "Is it going to
+be nested? the variant? my other example is Shoe Cleaning: Basic, Deep, Premium. each of those has white and coloured
+option."
 
 ## Overview
 
@@ -23,13 +29,22 @@ With this feature one item can come in **variants**. The owner says in what the 
 |------|----------|----------|----------|
 | Linen Spray | Size: 100 ml, 200 ml | | 2 |
 | Laundry Bag | Size: Small, Medium, Large | | 3 |
+| Shoe Cleaning (a service) | Type: Basic, Deep, Premium | Colour: Colored, White | 6: Basic Colored, Basic White, Deep Colored, and so on |
 | Wire | Colour: Red, Black | Length: 5 m, 10 m | 4: Red 5 m, Red 10 m, Black 5 m, Black 10 m |
 
 So yes, there can be several layers. Each layer is an **option**, an item has up to three, and each combination of
 their values is a variant. **Each variant has its own price and, for a product, its own stock.** A combination that the
 shop does not sell is turned off.
 
-On Sell the item is there once. The attendant taps it and then taps the variant.
+**Services have variants in the same way as products.** Shoe Cleaning in Basic, Deep and Premium, each for colored and
+for white shoes, is one service with two options and six prices. The only difference is that a service has no stock.
+
+For the attendant this is nested: first Deep, then White. For the owner it is not a tree: Colored and White are typed
+once and count for Basic, Deep and Premium alike, and what the shop does not offer is turned off.
+
+On Sell the item is there once. The attendant taps it and then taps the variant. The look is that of choices and add-ons
+(024, User Story 7), drawn in the mock-ups of [the app](../024-add-ons/mockups/app.html) and
+[the Counter](../024-add-ons/mockups/web.html).
 
 This is the third thing beside the two that the price list has or will have:
 
@@ -42,8 +57,9 @@ This is the third thing beside the two that the price list has or will have:
 | Price | Each has its own | In the price of the package | Its own, on top |
 
 Out of scope: selling by measure, such as 3.5 m cut from a roll or 250 ml from a jug, where the attendant types how
-much; variants that share one stock; variants of washes, dries and packages; a picture, a photo setting or add-ons of
-its own for each variant; joining items that already exist into one; barcodes.
+much; variants that share one stock; variants of washes, dries and packages; a picture or a photo setting of its own for
+each variant; an add-on that costs more with one variant than with another; joining items that already exist into one;
+barcodes.
 
 ### Rules this feature changes
 
@@ -100,8 +116,8 @@ Ana wants a big linen spray. Jun taps Linen Spray, sees 100 ml ₱120 and 200 ml
 
 **Why this priority**: It is what was asked for.
 
-**Independent Test**: Sell one of each variant. The sale has two lines with the right names and prices, and each stock
-is one lower.
+**Independent Test**: Sell one of each variant of a product and of a service. Each has its own line with the right name
+and price, and the stock of each product variant is one lower.
 
 **Acceptance Scenarios**:
 
@@ -110,25 +126,33 @@ is one lower.
 2. **AS2-2** **Given** an item with one option, **When** the attendant taps it, **Then** its variants are listed with
    price and, for a product, units on hand. One tap adds one and closes the list. Nothing is picked beforehand.
 3. **AS2-3** **Given** an item with two or three options, **When** the attendant taps it, **Then** they pick one value
-   of each. A value that is not sold with those already picked cannot be tapped and says so. Beside each value of the
-   last option are the price and, for a product, the units on hand of that variant, and tapping it adds one.
+   of each, in any order. A value that is not sold with those already picked cannot be tapped and says so. Each value
+   shows the lowest price it can have, as "from ₱ 299.00". Once the others are picked, it shows the price and, for a
+   product, the units on hand of that variant. The tap that picks the last one adds one and closes.
 4. **AS2-4** **Given** the list of variants, **When** the attendant closes it without a pick, **Then** nothing is added.
 5. **AS2-5** **Given** a variant in the sale, **When** the same one is added again, **Then** its line counts one more;
    another variant of the item gets its own line. + and − on a line change that variant without asking.
-6. **AS2-6** **Given** a line with the wrong variant, **When** the attendant taps its name, **Then** they can pick
-   another, and the quantity stays. Photos and add-ons already taken with it stay too.
+6. **AS2-6** **Given** a line with the wrong variant, **When** the attendant taps its values under the name, **Then**
+   they can pick another, and the quantity stays. Photos and add-ons already taken with it stay too, except an add-on
+   that the new variant does not offer: it is named first, and comes off when they go on (024 AS2-19).
 7. **AS2-7** **Given** the search on Sell, **When** the attendant types a value, such as "200 ml", **Then** the variants
    that have it are found, and one tap adds one.
 8. **AS2-8** **Given** a product variant, **When** the sale is recorded, **Then** only the stock of that variant goes
    down, and an approved void puts it back.
-9. **AS2-9** **Given** a variant with none on hand, **When** it is picked, **Then** the attendant sees that, and it can
-   still be sold, as today.
+9. **AS2-9** **Given** a variant with none on hand, **When** it is picked, **Then** the attendant sees that, and it
+   cannot be sold (010 FR-006).
 10. **AS2-10** **Given** a sale with an item that has variants but without saying which one, with a variant that is
     turned off or retired, or at another price, **When** the server gets it, **Then** it is refused.
 11. **AS2-11** **Given** a variant whose price changed or that was retired while it was in a sale not yet recorded,
     **When** the attendant records the sale, **Then** the app shows what changed first, and nothing is recorded until
     they confirm.
 12. **AS2-12** **Given** the owner's Counter, **When** the owner sells the same things, **Then** variants work the same.
+13. **AS2-13** **Given** Shoe Cleaning, a service with a Type and a Colour, **When** the attendant taps it and then
+    Deep, **Then** Colored and White are shown with the price of Deep for each, without units on hand, and the one that
+    is tapped is charged.
+14. **AS2-14** **Given** a customer with one colored and two white pairs for Deep, **When** all are added, **Then** the
+    sale has "Shoe Cleaning, Deep, Colored" once and "Shoe Cleaning, Deep, White" twice, each at its own price. When the
+    service asks for photos or offers add-ons, each pair has its own numbered row (021 FR-027, 024 FR-013).
 
 ---
 
@@ -214,7 +238,8 @@ with a variant as an add-on. Each stock goes down by what was sold.
 3. **AS5-3** **Given** a variant offered as an add-on, **When** it is taken, **Then** it costs the price of that
    variant, and all rules of 024 apply to it.
 4. **AS5-4** **Given** a service with variants that offers add-ons, **When** any of its variants is sold, **Then** the
-   same add-ons are offered.
+   same add-ons are offered, except those that the owner said are not offered for one of its values (024 AS1-9), such as
+   Water Repellent for Premium, which already includes it.
 5. **AS5-5** **Given** an item with variants that is Add-on only or Choice only (024), **When** Sell is opened, **Then**
    none of its variants is there.
 
@@ -271,6 +296,7 @@ as if it had been online.
 ### Edge Cases
 
 - All variants cost the same, as bags in three colours: one price is typed once, and Sell shows one price.
+- The owner adds a value to an item with add-ons: the new one offers all of them until the owner says otherwise.
 - An option has one value only: allowed, because more can come later. The attendant is still asked, so that the tap is
   the same on the day a second one comes.
 - Two options with many values make too many variants: the form stops at 100 and says so before anything is saved.
@@ -278,7 +304,8 @@ as if it had been online.
 - A sale has three sizes of one bag: three lines, each with its own count.
 - A variant is in the sale and the attendant changes it to one that already has a line: the two lines become one, unless
   they have photos or add-ons of their own. Then each single item keeps its row (021, 024).
-- The customer brings back the wrong size after the sale was recorded: the sale is voided and made again, as today.
+- The customer brings back the wrong size after the sale was recorded, or the shoes were sold as Colored and are White:
+  the sale is voided and made again, as today.
 - The owner made two items for two sizes before this feature: they stay two items. To join them, the owner retires one,
   adds its size to the other and counts its stock there.
 - The owner turns Variants off again: possible only while no variant was sold or has a stock entry. Later the others are
@@ -303,7 +330,7 @@ as if it had been online.
   low-stock level. The item itself MUST have none of these.
 - **FR-005**: The form MUST let the owner set the price of all variants, or of all with one value, in one step.
 - **FR-006**: Name, kind, unit, icon, colour, the settings of 021, the add-ons and the Sold setting (024) MUST belong to
-  the item and count for all its variants.
+  the item and count for all its variants. Only an add-on can be left out for some values (024 FR-026).
 - **FR-007**: Prices MUST show an item with variants as one row with its range of prices, and its variants when opened.
 
 **Changing**
@@ -311,8 +338,8 @@ as if it had been online.
 - **FR-008**: Turning on variants, or adding an option, for an item that was sold or has a stock MUST ask which value
   the present ones have. They MUST keep their price, stock, history and places in packages and among add-ons.
 - **FR-009**: A variant that was sold or has a stock entry MUST NOT be deleted, only retired and put back. Retiring one
-  MUST follow the rules for retiring an item (018 FR-007, 024 FR-003). An option MUST be removable only while none of its
-  variants was sold or has a stock entry.
+  MUST follow the rules for retiring an item (018 FR-007, 024 FR-003). An option MUST be removable only while none of
+  its variants was sold or has a stock entry.
 - **FR-010**: Only the owner MUST be able to change options, values and variants. Each change MUST be in the permanent
   change history and MUST apply only to sales made after it.
 
@@ -320,9 +347,8 @@ as if it had been online.
 
 - **FR-011**: Sell and the Counter MUST list an item with variants once, and MUST NOT add it before one variant is
   picked. No variant MUST be picked beforehand.
-- **FR-012**: Picking MUST take one tap for each option after the tap on the item. Price and, for a product, units on
-  hand MUST be shown before the tap that adds it, except with several options, where they MUST be shown beside each
-  value of the last one.
+- **FR-012**: Picking MUST take one tap for each option after the tap on the item, in the look of 024 FR-029 to
+  FR-031. The price and, for a product, the units on hand of a variant MUST be shown before the tap that adds it.
 - **FR-013**: A value that leads to no variant on sale with the values already picked MUST be shown as not available and
   MUST NOT be pickable.
 - **FR-014**: The same variant MUST be one line with its count, and different variants MUST be different lines. The
@@ -350,9 +376,10 @@ as if it had been online.
 
 **Offline, updating and quality**
 
-- **FR-023**: Variants MUST work offline under the rules of 013. A sale MUST be stored as it was made if its variants and
-  prices were right at or before that time, and MUST otherwise be held for the owner. An item sold without a variant
-  before the tablet knew of any MUST count as the variant named as the present one, or be held when none was named.
+- **FR-023**: Variants MUST work offline under the rules of 013. A sale MUST be stored as it was made if its variants
+  and prices were right at or before that time, and MUST otherwise be held for the owner. An item sold without a
+  variant before the tablet knew of any MUST count as the variant named as the present one, or be held when none was
+  named.
 - **FR-024**: Updating a shop that is in use MUST keep every item, price, stock, package, sale and order as it was.
   Each item MUST go on without variants until the owner turns them on.
 - **FR-025**: The forms and lists MUST follow the look and the controls of the site and the app, and MUST work by touch
@@ -373,14 +400,14 @@ as if it had been online.
 
 - **SC-001**: An owner adds a product with three sizes, with a price and units for each, in under 2 minutes, without
   help; and one with two options and six variants in under 4 minutes.
-- **SC-002**: An attendant adds a variant of an item with one option to a sale with two taps, and of one with two options
-  with three. Items without variants take as many taps as before.
+- **SC-002**: An attendant adds a variant of an item with one option to a sale with two taps, and of one with two
+  options with three. Items without variants take as many taps as before.
 - **SC-003**: In 100% of test cases, units on hand of every variant equal what was received, less what was sold and
   written off, and no other variant changes.
 - **SC-004**: In 100% of test cases, someone who did not make the sale can tell from the sale, the order and the stock
   entry which variant it was.
-- **SC-005**: In 100% of test cases, the row of an item in Item totals equals the sum of its variants to the centavo, and
-  As sold and By item have the same total.
+- **SC-005**: In 100% of test cases, the row of an item in Item totals equals the sum of its variants to the centavo,
+  and As sold and By item have the same total.
 - **SC-006**: In 100% of test cases, giving variants to an item that was already sold leaves every recorded sale as it
   was and its units on hand unchanged.
 - **SC-007**: After updating a shop with data of the release before, every price, unit on hand, package and total is the
@@ -393,14 +420,17 @@ as if it had been online.
 - Wire is meant in fixed lengths, as 5 m and 10 m pieces, each with its own price and stock. Cutting any length from a
   roll is another feature, because the attendant would type an amount and the stock would count metres.
 - Each variant has its own price, because a bigger bottle costs more. The same price for all is typed once.
-- Services have variants too, so that Deep Cleaning can be Regular or White at two prices, as on the poster of 024. A
-  Hot wash and a Power wash stay items of the kind Washing (018), as the check against the machines knows them.
+- Services have variants under the same rules as products, but without stock. The attendant looks at the shoes and
+  picks. Whether Deep Cleaning is a value of Shoe Cleaning or a service of its own is up to the owner. As a value it
+  has the photo setting and the steps of Basic and Premium, and their add-ons or fewer (FR-006); as a service of its
+  own it can have others. A Hot wash and a Power wash stay items of the kind Washing (018), as the check against the
+  machines knows them.
 - Nothing is picked beforehand, unlike in a choice: a wrong size costs money, and a tap that must be made is not
   forgotten.
 - One picture for all variants is enough, because the name of the variant is always beside it.
 - 024 and this feature are planned and built one after the other, 024 first. User Story 5 and the mentions of add-ons
   and Sold need it; all else works without it.
-- The mock-ups of the form, the list of variants on Sell, the stock and Item totals are drawn while planning, for the
-  owner to accept.
+- The mock-ups of picking a variant are drawn with those of 024, for the owner to accept. Those of the form, the stock
+  and Item totals are drawn while planning.
 - The system is deployed: what a shop has recorded is carried over by the update (FR-024).
 - Builds on 003, 010, 013, 014, 016, 018, 021 and 024.

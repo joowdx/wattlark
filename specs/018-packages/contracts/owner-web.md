@@ -42,6 +42,8 @@ not show a refusal that has a field.
 
 ## Counter
 
+> [024](../../024-add-ons/spec.md) (User Story 7) replaces the `Select` of a choice with a picture button and tiles.
+
 - Packages come after washing and drying, in the same grid, with their contents under the price.
 - A line has its contents under the name: fixed parts as text, each choice as a `Select` labelled `Detergent in Full`,
   its options with units on hand: `Surf · 12 on hand`, `Tide · none on hand`, which cannot be picked.

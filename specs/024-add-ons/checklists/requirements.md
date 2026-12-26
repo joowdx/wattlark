@@ -35,3 +35,6 @@
   add-ons go with washes, dries, services and packages; one add-on has one price everywhere; a choice can hold
   services too; an item that is not sold on its own can still be a fixed part of a package.
 - Round 1 found that FR-009 had no acceptance scenario; AS3-9 was added.
+- Checked again on 2026-12-27 after User Stories 7 and 8, One only, All and add-ons left out for some variants were
+  added: all points still hold. New readings for the owner to confirm: a service starts as One only; adding to an order
+  is possible until it is released and makes a sale of its own; a Ready service goes back to In progress.

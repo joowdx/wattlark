@@ -36,3 +36,5 @@
   options are combined; nothing is picked beforehand on Sell; wire is sold in fixed lengths, not cut to measure.
 - Round 1 found that FR-024 had no acceptance scenario (AS4-10 was added), that AS2-3 showed the price only after the
   tap that adds the item, and that an offline sale of an item with no present variant had no rule. All are corrected.
+- Checked again on 2026-12-27 after the look of picking and the add-ons left out for some values were added: all points
+  still hold.

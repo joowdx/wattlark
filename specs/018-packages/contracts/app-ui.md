@@ -21,6 +21,9 @@ A package's line has its picture, name, amount and stepper, as any line, and und
 
 There is no control for a fixed part or the price (AS2-3). For a line of two packages, contents say what is in one.
 
+> [024](../../024-add-ons/spec.md) (User Story 7) replaces the chip and the sheet below with a picture button and tiles.
+> Until it is built, this is how it works.
+
 **The pick**: a sheet with the choice's name and `In Full`. One row for each product: picture, name, units on hand as
 on Sell, a check on the picked one. A tap picks and closes. One without enough left is dimmed and cannot be picked: `None on hand`. No prices.
 

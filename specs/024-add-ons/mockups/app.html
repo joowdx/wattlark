@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Picking a choice, a variant and add-ons in the attendant app</title>
+<style>
+:root{--accent:#4ADE80;--on-accent:#04210F}
+@font-face{font-family:AppInter;font-weight:400;src:url(../../../android/app/src/main/res/font/inter_regular.ttf)}
+@font-face{font-family:AppInter;font-weight:600;src:url(../../../android/app/src/main/res/font/inter_semibold.ttf)}
+@font-face{font-family:AppInter;font-weight:700;src:url(../../../android/app/src/main/res/font/inter_bold.ttf)}
+*{box-sizing:border-box;margin:0}
+body{background:#2b2b2e;color:#fff;font:400 16px/1.4 AppInter,Inter,system-ui,sans-serif;padding:24px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px}
+.top h1{font-size:20px;letter-spacing:-.02em}
+.wall{display:flex;flex-wrap:wrap;gap:32px 28px;align-items:flex-start}
+figure{width:376px}figure.tab{width:816px;max-width:100%}
+figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
+.dev{height:776px;border:8px solid #000;border-radius:36px;overflow:hidden;position:relative;background:#121212;container-type:inline-size}
+.tab .dev{height:1100px;border-radius:28px}
+/* app */
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.scroll{flex:1;overflow:auto;scrollbar-width:none;padding-bottom:16px}
+.scroll::-webkit-scrollbar{display:none}
+.wash{position:absolute;inset:0 0 auto;height:300px;background:linear-gradient(var(--tint),#121212);opacity:.75;transition:background .25s}
+.scroll>:not(.wash){position:relative}
+.pad{padding:0 16px}
+.hd{display:flex;align-items:center;gap:12px;padding:28px 16px 12px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;flex:none}
+.hd h2,.h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-.035em}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:0 16px 8px}
+.chip{min-height:36px;padding:0 10.5px;border-radius:99px;background:rgba(255,255,255,.14);font-weight:600;font-size:14px;letter-spacing:-.01em}
+.chip.on{background:var(--accent);color:var(--on-accent)}
+.sec{font-size:22px;font-weight:700;letter-spacing:-.03em;padding:18px 16px 10px}
+.mut{color:#b8b8b8;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px}
+.mach{height:116px;border-radius:10px;position:relative;overflow:hidden;padding:12px;display:flex;flex-direction:column}
+.mach b{font-size:22px;letter-spacing:-.03em;line-height:1.15}
+.mach span{font-weight:600;font-size:14px}
+.mach svg{position:absolute;width:116px;right:-22px;bottom:-26px;transform:rotate(16deg);filter:drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:16px 12px;padding:0 16px}
+.card{align-self:start}
+.card b{display:block;font-size:15px;letter-spacing:-.015em;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .mut{display:block;line-height:1.35}
+.cov{border-radius:6px;display:block;position:relative;box-shadow:0 8px 20px rgba(0,0,0,.45);aspect-ratio:1;overflow:hidden;flex:none}
+.cov svg{width:100%;height:100%;display:block}
+.press{transition:transform .12s}.press:active{transform:scale(.96)}
+.n{position:absolute;right:8px;top:8px;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:15px;z-index:1;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.flag{color:#FFC247;font-weight:600;font-size:14px}
+.bar{margin:0 8px 6px;border-radius:10px;display:flex;align-items:center;gap:10px;padding:8px;transition:background .25s;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.bar .open{flex:1;min-width:0;display:flex;align-items:center;gap:10px}
+.bar .cov{width:44px}
+.bar .t{min-width:0}.bar .t *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t b{font-size:15px}.bar .t span{font-size:14px;color:rgba(255,255,255,.82)}
+.pill{min-height:48px;border-radius:99px;padding:0 24px;font-weight:700;background:var(--accent);color:var(--on-accent);text-align:center}
+.pill.ghost{background:none;color:#fff;box-shadow:inset 0 0 0 1px #7c7c7c}
+.pill.w{width:100%;min-height:54px;font-size:17px;letter-spacing:-.01em}
+.nav{display:flex;background:linear-gradient(rgba(18,18,18,.6),#0a0a0a);padding:6px 0 12px}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;color:#b3b3b3;font-size:14px;padding:4px;min-height:48px}
+.nav .on{color:#fff;font-weight:600}
+.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.on .ic{fill:currentColor}.on .ic .hand{stroke:#121212}
+.row{display:flex;align-items:center;gap:12px;padding:8px 16px;width:100%;min-height:64px}
+.row .cov{width:52px;box-shadow:none}
+.row .t{flex:1;min-width:0}
+.row b{display:block;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .amt{font-weight:600;white-space:nowrap}
+.row .big{font-size:24px;font-weight:700;letter-spacing:-.03em}
+.row.wrap b{white-space:normal;line-height:1.3}
+.dots{width:40px;height:48px;display:grid;place-items:center;color:#b8b8b8}
+.st{display:flex;align-items:center;gap:4px}
+.rb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:22px;font-weight:600;line-height:1}
+.st i{font-style:normal;font-weight:700;min-width:26px;text-align:center;font-size:18px}
+.acts{display:flex;gap:10px;padding:14px 16px 10px;align-items:center}
+.full{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:linear-gradient(var(--tint),#161616 58%)}
+.fh{display:flex;align-items:center;padding:24px 8px 0}
+.fh b{flex:1;text-align:center;font-size:15px;padding-right:48px}
+.x{width:48px;height:48px;display:grid;place-items:center}
+.tot{padding:12px 20px 18px}
+.tot strong{display:block;font-size:52px;line-height:1.05;letter-spacing:-.05em}
+.pays{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px}
+.pay{min-height:56px;border-radius:10px;background:rgba(255,255,255,.1);font-weight:700;padding:0 16px}
+.pay.on{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+.ft{padding:4px 16px 20px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);z-index:2;width:100%}
+.sheet{position:absolute;inset:auto 0 0;z-index:3;background:#242424;border-radius:18px 18px 0 0;padding:10px 0 20px;max-height:86%;overflow:auto}
+.grab{width:36px;height:4px;border-radius:9px;background:#6a6a6a;margin:0 auto 10px}
+.sheet .line{height:1px;background:#3a3a3a;margin:8px 0}
+.act{display:flex;gap:16px;align-items:center;padding:0 20px;min-height:56px;width:100%;font-weight:600}
+.act .ic{color:#b8b8b8}
+@container (min-width:600px){
+ .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 20px}
+ .mach{height:170px;padding:18px}.mach b{font-size:32px}.mach svg{width:190px;right:-26px;bottom:-46px}.mach span{font-size:17px}
+ .hd h2{font-size:36px}.chip{min-height:44px;padding:0 20px;font-size:16px}
+ .card b{font-size:17px}
+}
+
+.pk{display:flex;gap:12px;align-items:center;background:#242424;border-radius:10px;padding:10px;position:relative;min-height:92px}
+.pk .cov{width:72px;box-shadow:none}
+.pk .t{min-width:0}
+.pk b{display:block;font-size:17px;letter-spacing:-.02em;line-height:1.2}
+.pk .in{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+@container (max-width:599px){.pk{flex-direction:column;align-items:flex-start}.pk .cov{width:100%;aspect-ratio:1.7}}
+@container (min-width:600px){.pk .cov{width:92px}}
+.parts{padding:0 16px 10px 80px;margin-top:-4px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.pick{min-height:48px;padding:0 14px 0 16px;border-radius:99px;background:rgba(255,255,255,.14);font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.pick .ic{width:18px;height:18px}
+.pick.need{background:none;box-shadow:inset 0 0 0 2px #FFC247;color:#FFC247}
+.pill:disabled{background:#3a3a3a;color:#9a9a9a;cursor:default}
+.sheet h3{font-size:22px;letter-spacing:-.03em;padding:4px 16px 0}
+.inside{list-style:none;padding:0 16px 8px 40px}
+.inside li{display:flex;align-items:center;gap:12px;min-height:34px;font-size:14px}
+.inside .cov{width:28px;border-radius:5px;box-shadow:none}
+.inside .nm{flex:1;min-width:0}
+.inside.sold{padding-left:36px}
+.inside.sold li{min-height:41px}
+.inside.sold .cov{width:32px}
+.inside .t{flex:1;min-width:0}
+.inside b{display:block;font-size:13px;font-weight:600;line-height:1.3}
+.inside .t .mut{font-size:12px}
+.inside s{opacity:.7;margin-right:2px}
+.inside .amt{font-size:13px;color:#b8b8b8;white-space:nowrap}
+.sumr{display:flex;justify-content:space-between;padding:10px 16px 4px;font-size:20px;font-weight:700;letter-spacing:-.02em}
+.note{padding:0 16px 10px}
+.msg{padding:0 16px 10px;font-weight:600;color:#FFC247}
+.no{font-size:32px;font-weight:700;letter-spacing:-.04em;min-width:52px}
+.srow{display:flex;align-items:center}.srow .row{flex:1;min-width:0;padding-right:0}
+.chk{width:24px;height:24px;color:var(--accent)}
+.wraps{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px}
+.wraps .pill{padding:0 18px}
+.sub{font-weight:600;font-size:15px;padding:10px 16px 0}
+/* new in 024 and 025 */
+.switch{display:flex;gap:6px}
+.group{margin-bottom:44px}
+.group>h2{font-size:22px;letter-spacing:-.03em}
+.group>p{color:#d0d0d4;max-width:72ch;margin:2px 0 16px}
+.tablets figure{width:816px;zoom:.62}
+.tablets .dev{height:1000px;border-radius:28px}
+.tablets figcaption{font-size:23px}
+.phones .dev{height:740px}
+/* the sheet: at most 640 wide, as every sheet of the app */
+.over{position:absolute;inset:0;z-index:4}
+.sheet.pickers{display:flex;flex-direction:column;overflow:hidden;padding-bottom:0;max-width:640px;margin:0 auto}
+.pickers .in{overflow:auto;padding:0 20px 24px;scrollbar-width:none}
+.sheet .head{display:flex;gap:14px;align-items:center;padding:4px 20px 16px}
+.sheet .head .cov{width:56px;box-shadow:none}
+.sheet .head h3{padding:0;font-size:24px;line-height:1.15}
+.sheet .head p{color:#b8b8b8;font-size:15px}
+.ask{font-size:16px;font-weight:600;margin:18px 0 10px}
+.ask:first-child{margin-top:0}
+/* one tile for everything that can be picked */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 16px;padding:6px}
+.tile{display:block;position:relative;align-self:start;width:100%}
+.tile .cov{width:100%;border-radius:8px;box-shadow:none;overflow:visible}
+.tile .cov svg{border-radius:8px}
+.tile b{display:block;margin-top:10px;font-size:16px;line-height:1.25;letter-spacing:-.015em}
+.tile .mut,.tile .flag{display:block;line-height:1.35}
+.on>.cov,.on>.press>.cov{box-shadow:0 0 0 3px #242424,0 0 0 6px var(--accent)}
+.disc{position:absolute;right:8px;top:8px;min-width:32px;height:32px;padding:0 9px;border-radius:99px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.disc .ic{width:20px;height:20px;stroke-width:3;margin:0 -4px}
+.disc.some{background:#121212;color:var(--accent)}
+.disc.had{background:#e2e2e2;color:#121212}
+.off{cursor:default}.off>.cov{opacity:.4}.off b{color:#b8b8b8}
+/* how many of one add-on: on its picture, so that nothing moves */
+.many{position:absolute;inset:auto 6px 6px;display:flex;align-items:center;justify-content:space-between;background:rgba(18,18,18,.88);border-radius:99px;font-weight:700}
+.many button{width:48px;height:48px;display:grid;place-items:center;font-size:24px;line-height:1}
+.pic{position:relative;display:block;width:100%}
+.pic .cov{border-radius:8px}
+.on .pic .cov{box-shadow:0 0 0 3px #242424,0 0 0 6px var(--accent)}
+.off .pic .cov{opacity:.4}
+/* a value of an option has no picture of its own, so its name is the tile */
+.vals{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.val{min-height:84px;border-radius:10px;background:rgba(255,255,255,.1);padding:12px 16px;position:relative}
+.val b{display:block;font-size:20px;letter-spacing:-.025em;line-height:1.2}
+.val .p{font-weight:600;font-size:16px;display:block;margin-top:4px}
+.val .p.from{font-weight:400;color:#b8b8b8;font-size:15px}
+.val.on{box-shadow:inset 0 0 0 3px var(--accent)}
+.val .disc{right:12px;top:12px;min-width:28px;height:28px;box-shadow:none}
+.val.off b,.val.off .p{color:#8f8f8f}
+.foot{display:flex;align-items:center;gap:16px;padding:14px 20px 20px;border-top:1px solid #3a3a3a}
+.foot div{flex:1}.foot strong{display:block;font-size:22px;letter-spacing:-.03em;line-height:1.2}
+.foot .pill{min-width:148px}
+.who{display:flex;gap:8px;overflow:auto;padding:0 20px 16px;scrollbar-width:none;flex:none}
+.who .chip{min-height:48px;min-width:48px;border-radius:99px;font-size:16px;text-align:center;flex:none;padding:0 18px}
+/* in the sale */
+.got{display:inline-flex;align-items:center;gap:10px;min-height:52px;border-radius:10px;background:rgba(255,255,255,.14);padding:6px 12px 6px 6px;font-weight:600;font-size:15px}
+.got .cov{width:40px;box-shadow:none}
+.got .ic{width:18px;height:18px}
+.got.need{background:none;box-shadow:inset 0 0 0 2px #FFC247;color:#FFC247;padding-left:16px}
+.fixed{color:#d2d2d2;font-size:14px;width:100%}
+.row .name{display:block;width:100%}
+.row .name .what{display:flex;align-items:center;gap:4px;min-height:28px;color:#e2e2e2;font-size:15px}
+.row .name .ic{width:18px;height:18px}
+.ones{list-style:none;padding:0 16px 6px 80px}
+.phones .ones{padding-left:28px}
+.ones>li{display:flex;gap:12px;padding:8px 0;align-items:flex-start}
+.ones .num{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-weight:600;font-size:15px;flex:none;margin-top:8px}
+.ones .body{flex:1;min-width:0}
+.extra{display:flex;align-items:center;gap:12px;width:100%;min-height:48px}
+.extra .cov{width:36px;box-shadow:none;border-radius:5px}
+.extra span.t{flex:1;font-weight:600;font-size:15px;line-height:1.25}
+.extra .amt{font-weight:600;font-size:15px;white-space:nowrap}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.line-btn{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;border-radius:99px;box-shadow:inset 0 0 0 1px #7c7c7c;font-weight:600;font-size:15px}
+.line-btn .ic{width:22px;height:22px}
+.away{width:48px;height:48px;display:grid;place-items:center;color:#e2e2e2}
+.note2{color:#e2e2e2;padding:0 20px 12px}
+@container (max-width:599px){.tiles{grid-template-columns:repeat(3,1fr);gap:18px 14px}.tiles.wide{grid-template-columns:repeat(2,1fr)}.vals{grid-template-columns:1fr 1fr}.vals.three{grid-template-columns:repeat(3,1fr);gap:10px}.vals.three .val{padding:12px 10px}.vals.three .disc{display:none}.vals.three .val b{font-size:18px}.val .p.from,.val .p{font-size:14px}.tile b{font-size:15px}}
+@container (min-width:600px){.pays.three{grid-template-columns:repeat(3,1fr)}.full .row b{font-size:18px}}
+</style>
+</head>
+<body class="tablets">
+<div class="top"><h1>Picking a choice, a variant and add-ons</h1><span class="switch"><button data-d="tablets" class="chip on">Tablet</button><button data-d="phones" class="chip">Small screen</button></span><span class="mut">Every screen works. Sample prices.</span></div>
+<div id="wall"></div>
+<script>
+const DRAW={"shoe": [{"d": "M12.81 41.63C12.32 38.16 15.65 36.69 18.47 38.81C24.12 43.07 31.05 42.09 35.23 35.95C37.32 32.83 40.33 32.71 43.16 34.84L57.77 45.41C62.22 48.32 68.3 48.47 74.45 49.12C82.15 50.06 85.82 54.59 86.66 60.53L15.85 70.49C12.62 61.85 12.22 51.81 12.81 41.63Z", "fill": "white", "opacity": 0.95}, {"d": "M71.38 48.85C81.59 49.63 85.75 54.1 86.66 60.53L66.36 63.39C65.52 57.45 67.3 52.15 71.38 48.85Z", "fill": "light", "opacity": 0.5}, {"d": "M12.71 46.69C19.15 50.84 24.86 59.12 26.25 69.02L15.85 70.49C13.06 62.8 12.24 54.84 12.71 46.69Z", "fill": "light", "opacity": 0.5}, {"d": "M38.75 46.57L45.2 38.59M45.52 51.67L51.98 43.7M52.3 56.78L58.75 48.8", "stroke": "deep", "width": 3.5}, {"d": "M13.79 73.8L88.06 63.37C90.04 63.09 90.75 64.5 90.53 66.55C90.17 71.15 87.48 73.55 83.02 74.17L23.11 82.59C18.16 83.29 14.84 81.23 13.22 76.91C12.45 75 12.51 73.99 13.79 73.8Z", "fill": "white"}, {"d": "M19.94 77.99L84.3 68.94", "stroke": "light", "width": 1.8, "opacity": 0.7}, {"d": "M77 12Q78.82 23.18 90 25Q78.82 26.82 77 38Q75.18 26.82 64 25Q75.18 23.18 77 12Z", "fill": "white", "opacity": 0.9}, {"d": "M60 9Q60.84 14.16 66 15Q60.84 15.84 60 21Q59.16 15.84 54 15Q59.16 14.16 60 9Z", "fill": "white", "opacity": 0.6}], "stars": [{"d": "M45 21Q49.76 50.24 79 55Q49.76 59.76 45 89Q40.24 59.76 11 55Q40.24 50.24 45 21Z", "fill": "white", "opacity": 0.96}, {"d": "M78 10Q79.96 22.04 92 24Q79.96 25.96 78 38Q76.04 25.96 64 24Q76.04 22.04 78 10Z", "fill": "white", "opacity": 0.8}, {"d": "M80 67Q81.26 74.74 89 76Q81.26 77.26 80 85Q78.74 77.26 71 76Q78.74 74.74 80 67Z", "fill": "white", "opacity": 0.6}], "stain": [{"d": "M42 30C42 36 39 39 35 41", "stroke": "white", "width": 4.5}, {"d": "M46 29h12a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1Z", "fill": "white", "opacity": 0.7}, {"d": "M37 14H62C70 14 73 20 73 30H43V25H37Z", "fill": "white"}, {"d": "M42 41H60C68 44 72 51 72 59V77a7 7 0 0 1-7 7H39a7 7 0 0 1-7-7V57C32 49 35 43 42 41Z", "fill": "white"}, {"d": "M32 55h40v20h-40Z", "fill": "light", "opacity": 0.9}, {"d": "M52 56.5Q53.19 63.81 60.5 65Q53.19 66.19 52 73.5Q50.81 66.19 43.5 65Q50.81 63.81 52 56.5Z", "fill": "white"}, {"d": "M26.7 19.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}, {"d": "M17.7 14a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}, {"d": "M17.7 25a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}, {"d": "M8.7 9a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}, {"d": "M8.7 19.5a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}, {"d": "M8.7 30a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0Z", "fill": "white", "opacity": 0.85}], "delivery": [{"d": "M13 22h25a4 4 0 0 1 4 4v19a4 4 0 0 1 -4 4h-25a4 4 0 0 1 -4 -4v-19a4 4 0 0 1 4 -4Z", "fill": "white", "opacity": 0.95}, {"d": "M9 32H42V38.5H9Z", "fill": "light", "opacity": 0.6}, {"d": "M60 27H68L79 66", "stroke": "white", "width": 6}, {"d": "M71 32h6a4 4 0 0 1 4 4v1a4 4 0 0 1-4 4h-3.5Z", "fill": "white", "opacity": 0.95}, {"d": "M9 67C9 56 17 51 28 51H50C51 60 55 63 60 63H77V71H11Q9 70 9 67Z", "fill": "white", "opacity": 0.95}, {"d": "M47 46h7a3 3 0 0 1 3 3v.5a3 3 0 0 1 -3 3h-7a3 3 0 0 1 -3 -3v-.5a3 3 0 0 1 3 -3Z", "fill": "deep"}, {"d": "M15 74a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z", "fill": "white"}, {"d": "M20 74a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z", "fill": "deep"}, {"d": "M24.5 74a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z", "fill": "white"}, {"d": "M67 74a12 12 0 1 0 24 0a12 12 0 1 0 -24 0Z", "fill": "white"}, {"d": "M72 74a7 7 0 1 0 14 0a7 7 0 1 0 -14 0Z", "fill": "deep"}, {"d": "M76.5 74a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z", "fill": "white"}], "bag": [{"d": "M39 26V23a11 11 0 0 1 22 0V26", "stroke": "white", "width": 5}, {"d": "M22 50h0a5 5 0 0 1 5 5v14a5 5 0 0 1 -5 5h0a5 5 0 0 1 -5 -5v-14a5 5 0 0 1 5 -5Z", "fill": "white", "opacity": 0.7}, {"d": "M78 50h0a5 5 0 0 1 5 5v14a5 5 0 0 1 -5 5h0a5 5 0 0 1 -5 -5v-14a5 5 0 0 1 5 -5Z", "fill": "white", "opacity": 0.7}, {"d": "M26 44a18 18 0 0 1 18-18H56a18 18 0 0 1 18 18V76a8 8 0 0 1-8 8H34a8 8 0 0 1-8-8Z", "fill": "white"}, {"d": "M35 42H65", "stroke": "deep", "width": 2.8}, {"d": "M58.6 45a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0Z", "fill": "deep"}, {"d": "M38 54h24a5 5 0 0 1 5 5v12a5 5 0 0 1 -5 5h-24a5 5 0 0 1 -5 -5v-12a5 5 0 0 1 5 -5Z", "fill": "light", "opacity": 0.55}, {"d": "M33 61H67", "stroke": "deep", "width": 2.2, "opacity": 0.8}], "folded": [{"d": "M22 65h56a7 7 0 0 1 7 7v3a7 7 0 0 1 -7 7h-56a7 7 0 0 1 -7 -7v-3a7 7 0 0 1 7 -7Z", "fill": "white", "opacity": 0.95}, {"d": "M73 73.5H26", "stroke": "deep", "width": 2.4, "opacity": 0.75}, {"d": "M25 45h50a7 7 0 0 1 7 7v3a7 7 0 0 1 -7 7h-50a7 7 0 0 1 -7 -7v-3a7 7 0 0 1 7 -7Z", "fill": "white", "opacity": 0.95}, {"d": "M25 45h50a7 7 0 0 1 7 7v3a7 7 0 0 1 -7 7h-50a7 7 0 0 1 -7 -7v-3a7 7 0 0 1 7 -7Z", "fill": "light", "opacity": 0.45}, {"d": "M70 53.5H29", "stroke": "deep", "width": 2.4, "opacity": 0.75}, {"d": "M28 25h44a7 7 0 0 1 7 7v3a7 7 0 0 1 -7 7h-44a7 7 0 0 1 -7 -7v-3a7 7 0 0 1 7 -7Z", "fill": "white", "opacity": 0.95}, {"d": "M67 33.5H32", "stroke": "deep", "width": 2.4, "opacity": 0.75}, {"d": "M80 10Q81.12 16.88 88 18Q81.12 19.12 80 26Q78.88 19.12 72 18Q78.88 16.88 80 10Z", "fill": "white", "opacity": 0.8}], "sachet": [{"d": "M22.43 20.34L22.43 20.34L27.15 15.44L33.26 18.43L37.98 13.53L44.1 16.52L48.82 11.62L54.93 14.61L59.65 9.71L65.76 12.7L77.57 79.66L77.57 79.66L72.85 84.56L66.74 81.57L62.02 86.47L55.9 83.48L51.18 88.38L45.07 85.39L40.35 90.29L34.24 87.3Z", "fill": "white", "opacity": 0.95}, {"d": "M24.86 34.12L68.19 26.48L75.14 65.88L31.81 73.52Z", "fill": "light"}, {"d": "M37.2 52.26A13 13 0 1 0 62.8 47.74A13 13 0 1 0 37.2 52.26Z", "fill": "white"}, {"d": "M48.26 40.15C54.4 46.18 57.88 48.61 58.57 52.55A8 8 0 0 1 42.82 55.33C42.12 51.39 44.56 47.91 48.26 40.15Z", "fill": "deep"}, {"d": "M23.65 27.23L66.98 19.59M33.02 80.41L76.35 72.77", "stroke": "light", "width": 1.5, "opacity": 0.6}, {"d": "M53.94 14.78L60.84 13.56L72.65 80.53L65.75 81.75Z", "fill": "white", "opacity": 0.22}], "powder": [{"d": "M22 26L30 15H80L72 26Z", "fill": "white", "opacity": 0.7}, {"d": "M72 26L80 15V73L72 84Z", "fill": "white", "opacity": 0.5}, {"d": "M22 26H72V84H22Z", "fill": "white"}, {"d": "M22 40H72V70H22Z", "fill": "light"}, {"d": "M47 42Q48.82 53.18 60 55Q48.82 56.82 47 68Q45.18 56.82 34 55Q45.18 53.18 47 42Z", "fill": "white"}, {"d": "M30 33H52M30 77H64", "stroke": "deep", "width": 2.5, "opacity": 0.6}], "conditioner": [{"d": "M42 13h16a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-16a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3Z", "fill": "white", "opacity": 0.95}, {"d": "M42 13h16a3 3 0 0 1 3 3v10a3 3 0 0 1 -3 3h-16a3 3 0 0 1 -3 -3v-10a3 3 0 0 1 3 -3Z", "fill": "light", "opacity": 0.45}, {"d": "M38 32H62C70 38 74 45 74 55V77a7 7 0 0 1-7 7H33a7 7 0 0 1-7-7V55C26 45 30 38 38 32Z", "fill": "white"}, {"d": "M45 51a5 7.5 0 1 0 10 0a5 7.5 0 1 0 -10 0Z", "fill": "light"}, {"d": "M57.01 52.46A5 7.5 72 1 0 60.1 61.97A5 7.5 72 1 0 57.01 52.46Z", "fill": "light"}, {"d": "M59.34 64.34A5 7.5 144 1 0 51.24 70.22A5 7.5 144 1 0 59.34 64.34Z", "fill": "light"}, {"d": "M48.76 70.22A5 7.5 -144 1 0 40.66 64.34A5 7.5 -144 1 0 48.76 70.22Z", "fill": "light"}, {"d": "M39.9 61.97A5 7.5 -72 1 0 42.99 52.46A5 7.5 -72 1 0 39.9 61.97Z", "fill": "light"}, {"d": "M45.5 60a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0Z", "fill": "deep"}], "package": [{"d": "M20 44h60v31a7 7 0 0 1 -7 7h-46a7 7 0 0 1 -7 -7Z", "fill": "white", "opacity": 0.95}, {"d": "M20 44h60v5h-60Z", "fill": "deep", "opacity": 0.2}, {"d": "M19 29h62a5 5 0 0 1 5 5v5a5 5 0 0 1 -5 5h-62a5 5 0 0 1 -5 -5v-5a5 5 0 0 1 5 -5Z", "fill": "white", "opacity": 0.95}, {"d": "M44.5 29h11v53h-11Z", "fill": "light"}, {"d": "M50 28C43 9 24 12 29 21C32 27 43 28 50 28C57 28 68 27 71 21C76 12 57 9 50 28Z", "stroke": "white", "width": 5}], "detergent": [{"d": "M27 38C27 33 30 30 35 30H57C70 30 77 39 77 51V77a7 7 0 0 1-7 7H33a7 7 0 0 1-7-7ZM62 42.5a4 4 0 0 0-1 2.5V58a4.5 4.5 0 0 0 9 0V51C70 46 67 42 64.5 41.5Z", "fill": "white", "evenOdd": true}, {"d": "M35 14h18a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h-18a3 3 0 0 1 -3 -3v-7a3 3 0 0 1 3 -3Z", "fill": "white", "opacity": 0.95}, {"d": "M35 14h18a3 3 0 0 1 3 3v7a3 3 0 0 1 -3 3h-18a3 3 0 0 1 -3 -3v-7a3 3 0 0 1 3 -3Z", "fill": "light", "opacity": 0.45}, {"d": "M36 44h15a4 4 0 0 1 4 4v22a4 4 0 0 1 -4 4h-15a4 4 0 0 1 -4 -4v-22a4 4 0 0 1 4 -4Z", "fill": "light"}, {"d": "M43.5 50.5C47.75 56.45 50.3 59 50.3 62.4A6.8 6.8 0 0 1 36.7 62.4C36.7 59 39.25 56.45 43.5 50.5Z", "fill": "white"}], "brush": [{"d": "M11.53 49.35C9.59 35.48 24.73 28.31 46.52 25.24C68.31 22.18 84.85 24.91 86.8 38.77L87.35 42.73A3 3 0 0 1 84.8 46.12L15.48 55.86A3 3 0 0 1 12.09 53.31Z", "fill": "white"}, {"d": "M35.32 38.94L61.06 35.32", "stroke": "deep", "width": 5, "opacity": 0.85}, {"d": "M17.88 58.55L23.82 57.72L25.4 78.7L19.45 79.54Z", "fill": "white", "opacity": 0.95}, {"d": "M25.8 57.44L31.74 56.61L33.67 77.54L27.73 78.38Z", "fill": "white", "opacity": 0.6}, {"d": "M33.72 56.33L39.66 55.49L41.95 76.38L36.01 77.21Z", "fill": "white", "opacity": 0.95}, {"d": "M41.64 55.21L47.59 54.38L50.24 75.21L44.3 76.05Z", "fill": "white", "opacity": 0.6}, {"d": "M49.57 54.1L55.51 53.27L58.52 74.05L52.58 74.88Z", "fill": "white", "opacity": 0.95}, {"d": "M57.49 52.99L63.43 52.15L66.8 72.88L60.86 73.72Z", "fill": "white", "opacity": 0.6}, {"d": "M65.41 51.87L71.35 51.04L75.09 71.72L69.15 72.55Z", "fill": "white", "opacity": 0.95}, {"d": "M73.33 50.76L79.27 49.93L83.37 70.56L77.42 71.39Z", "fill": "white", "opacity": 0.6}]};
+const COLOURS=[["#b45cff", "#3e1478"], ["#ff5c93", "#701240"], ["#7577ff", "#23207a"], ["#ffc247", "#6b4a08"], ["#a3d63a", "#3c5209"], ["#ff6464", "#7a1414"], ["#e86be8", "#63125f"], ["#5fd0f0", "#0e4f66"], ["#c9a27a", "#523619"], ["#5bc46b", "#14532b"], ["#b9c2d0", "#3a4252"], ["#dcd44a", "#57520a"], ["#22c9a2", "#07514a"]];
+const MACH={washer:['#3B8BFF','#0B2C70'],dryer:['#FF7B42','#7D2013']};
+const ADD=['repel','reglue','sole','rush','laces'];
+const ITEMS=[
+ {id:'wash',k:'washer',n:'Wash',p:70},{id:'dry',k:'dryer',n:'Dry',p:70},
+ {id:'full',k:'package',n:'Full',p:180,i:'package',c:7,parts:[{of:'wash'},{of:'dry'},{name:'Detergent',from:['ariel','surf','tide'],of:'ariel'},{name:'Softener',from:['downy','del'],of:'downy'}]},
+ {id:'shoes',k:'service',n:'Shoe Cleaning',i:'shoe',c:9,addons:ADD,opts:[['Type',['Basic','Deep','Premium']],['Colour',['Colored','White']]],
+  v:{'Basic,Colored':[199],'Basic,White':[249],'Deep,Colored':[299],'Deep,White':[349],'Premium,Colored':[449],'Premium,White':[499]}},
+ {id:'spray',k:'product',n:'Linen Spray',i:'detergent',c:0,opts:[['Size',['100 ml','200 ml','500 ml']]],v:{'100 ml':[120,8],'200 ml':[200,3],'500 ml':[380,0]}},
+ {id:'fold',k:'service',n:'Folding',p:30,i:'folded',c:12},
+ {id:'ariel',k:'product',n:'Ariel',p:12,q:34,i:'sachet',c:9},{id:'surf',k:'product',n:'Surf',p:10,q:12,i:'sachet',c:1},
+ {id:'tide',k:'product',n:'Tide',p:15,q:0,i:'powder',c:3},{id:'downy',k:'product',n:'Downy',p:10,q:21,i:'conditioner',c:2},{id:'del',k:'product',n:'Del',p:9,q:18,i:'conditioner',c:6},
+ {id:'repel',k:'service',only:1,n:'Water Repellent',p:120,i:'stain',c:7,one:1,not:'Premium'},{id:'reglue',k:'service',only:1,n:'Partial Reglue',p:150,i:'shoe',c:8,one:1},
+ {id:'sole',k:'service',only:1,n:'Sole Unyellowing',p:150,i:'stars',c:3,one:1},{id:'rush',k:'service',only:1,n:'Rush Service',p:99,i:'delivery',c:5,one:1},
+ {id:'laces',k:'product',only:1,n:'Shoelaces',p:60,q:14,i:'bag',c:4}];
+const by=id=>ITEMS.find(i=>i.id===id);
+const peso=n=>'₱\u00a0'+n.toLocaleString('en',{minimumFractionDigits:2,maximumFractionDigits:2});
+const shades=i=>MACH[i.k]||COLOURS[i.c];
+const paint=(name,i)=>({white:'#fff',light:shades(i)[0],deep:shades(i)[1]})[name]||'none';
+const drawn=i=>DRAW[i.i].map(p=>`<path d="${p.d}" fill="${paint(p.fill,i)}" ${p.stroke?`stroke="${paint(p.stroke,i)}" stroke-width="${p.width}" stroke-linecap="round" stroke-linejoin="round"`:''} opacity="${p.opacity??1}"${p.evenOdd?' fill-rule="evenodd"':''}/>`).join('');
+const drum=i=>{const [a,b]=shades(i);return `<circle cx="50" cy="50" r="42" fill="#fff" opacity=".25"/><circle cx="50" cy="50" r="36" fill="#fff"/><circle cx="50" cy="50" r="28" fill="${b}"/>${i.k==='washer'
+ ?`<path fill="${a}" d="M23 52q9-8 18 0t18 0 18 0A27 27 0 0 1 23 52Z"/><path fill="#fff" opacity=".35" d="M25 60q9-7 18 0t18 0 13 0A27 27 0 0 1 25 60Z"/><circle cx="57" cy="36" r="3" fill="#fff" opacity=".7"/>`
+ :[38,50,62].map((x,j)=>`<path d="M${x} 66c-8-8 7-13 0-${j===1?34:28}" fill="none" stroke="${j===1?'#FFE0A3':a}" stroke-width="5.5" stroke-linecap="round"/>`).join('')}<path d="M29 42a23 23 0 0 1 12-13" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>`};
+const obj=i=>i.i?drawn(i):drum(i);
+const cov=(i,x='')=>`<span class="cov" style="background:radial-gradient(circle at 25% 15%,${shades(i)[0]},${shades(i)[1]})"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${obj(i)}</svg>${x}</span>`;
+const IC={sell:'<path d="M3 11V4a1 1 0 0 1 1-1h7l10 10-8 8Z"/>',queue:'<path d="M4 6h16M4 12h16M4 18h10"/>',shift:'<circle cx="12" cy="12" r="9"/><path class="hand" fill="none" d="M12 7v5l3.5 2"/>',stock:'<path d="M12 3 21 7.5v9L12 21l-9-4.5v-9Z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',down:'<path d="m6 9 6 6 6-6"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>'};
+const icon=(k,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+
+/** A line: the item, the value of each option, the pick of each choice, and for each single item its add-ons and how many. */
+const L=(id,o={})=>({id,vals:[],picks:{},ones:[{}],...o});
+const pickOf=(l,p)=>p.name in l.picks?l.picks[p.name]:p.of;
+const priceOf=l=>by(l.id).opts?by(l.id).v[l.vals.join()][0]:by(l.id).p;
+const fit=(i,vals)=>Object.entries(i.v).filter(([k])=>{const w=k.split(',');return vals.every((x,n)=>!x||w[n]===x)}).map(([,x])=>x);
+const extras=o=>Object.entries(o).reduce((t,[a,n])=>t+by(a).p*n,0);
+const allows=(l,a)=>!(by(a).not&&l.vals.includes(by(a).not));
+const named=l=>[by(l.id).n,...l.vals].join(', ');
+const sameLine=(a,b)=>a.id===b.id&&a.vals.join()===b.vals.join()&&(by(a.id).parts||[]).every(p=>!p.name||pickOf(a,p)===pickOf(b,p));
+
+function App(el,s){
+ s={tab:'sell',lines:[],over:null,vals:[],...s};
+ const total=()=>s.lines.reduce((t,l)=>t+priceOf(l)*l.ones.length+l.ones.reduce((x,o)=>x+extras(o),0),0);
+ const inSale=i=>{const n=s.lines.filter(l=>l.id===i.id).reduce((t,l)=>t+l.ones.length,0);return n?`<span class="n">${n}</span>`:''};
+ const nav=()=>`<nav class="nav">${['sell','queue','shift','stock'].map(t=>`<button class="${s.tab===t?'on':''}" data-a="tab:${t}">${icon(t)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`;
+ const head=t=>`<div class="hd"><span class="av">A</span><h2>${t}</h2></div>`;
+ const wash=c=>`<div class="wash" style="--tint:${c}"></div>`;
+ const sheet=(i,title,sub,body,foot='')=>`<div class="over"><button class="scrim" aria-label="Close" data-a="back"></button><div class="sheet pickers" role="dialog" aria-label="${title}"><div class="grab"></div><div class="head">${cov(i)}<div><h3>${title}</h3><p>${sub}</p></div></div>${body}${foot}</div></div>`;
+ const disc=(t,c='')=>`<span class="disc ${c}">${t}</span>`,tick=icon('check');
+ const range=i=>{const p=Object.values(i.v).map(x=>x[0]),a=Math.min(...p),b=Math.max(...p);return a===b?peso(a):`${peso(a)} to ${peso(b)}`};
+
+ const V={
+  sell(){const m=ITEMS.filter(i=>MACH[i.k]),pk=ITEMS.filter(i=>i.parts),rest=ITEMS.filter(i=>!MACH[i.k]&&!i.parts&&!i.only);
+   return `<div class="scroll">${wash('#27479c')}${head('Sell')}
+    <div class="two">${m.map(i=>`<button class="mach press" style="background:linear-gradient(135deg,${i.k==='washer'?'#1F66D6,#0B2C70':'#C23F17,#6E1B10'})" data-a="tap:${i.id}"><b>${i.n}</b><span>${peso(i.p)}</span><svg viewBox="0 0 100 100">${drum(i)}</svg>${inSale(i)}</button>`).join('')}</div>
+    <h3 class="sec">Packages</h3><div class="two">${pk.map(i=>`<button class="pk press" data-a="tap:${i.id}">${cov(i)}<span class="t"><b>${i.n}</b><span style="font-weight:600;font-size:14px">${peso(i.p)}</span><span class="mut in">${i.parts.map(p=>by(p.of).n).join(', ')}</span></span>${inSale(i)}</button>`).join('')}</div>
+    <h3 class="sec">Services and products</h3><div class="cards">${rest.map(i=>`<button class="card press" data-a="tap:${i.id}">${cov(i,inSale(i))}<b>${i.n}</b><span class="mut">${i.opts?range(i):peso(i.p)}</span>${'q' in i?`<span class="${i.q?'mut':'flag'}">${i.q?i.q+' on hand':'None on hand'}</span>`:''}</button>`).join('')}</div></div>
+    ${s.lines.length?`<div class="bar" style="background:${shades(by(s.lines.at(-1).id))[1]}"><button class="open" data-a="sale">${cov(by(s.lines.at(-1).id))}<span class="t"><b>${named(s.lines.at(-1))}</b><span>${s.lines.reduce((n,l)=>n+l.ones.length,0)} in the sale</span></span></button><button class="pill" data-a="sale">${peso(total())}</button></div>`:''}${nav()}`},
+  queue:()=>`<div class="scroll">${wash('#7a3e0a')}${head('Queue')}<button class="row" data-a="order"><span class="no">33</span><span class="t"><b>Ana</b><span class="mut">2 × Shoe Cleaning, Deep, White</span></span></button></div>${nav()}`};
+ V.shift=V.stock=()=>`<div class="scroll">${head(s.tab==='shift'?'Your shift':'Stock')}</div>${nav()}`;
+
+ const extraRows=o=>Object.entries(o).map(([a,n])=>`<div class="extra">${cov(by(a))}<span class="t">${n>1?n+' × ':''}${by(a).n}</span><span class="amt">${peso(by(a).p*n)}</span></div>`).join('');
+ const under=(l,j)=>{const i=by(l.id);
+  if(i.parts)return `<div class="parts"><span class="fixed">${i.parts.filter(p=>!p.name).map(p=>by(p.of).n).join(', ')}</span>${i.parts.map(p=>{if(!p.name)return'';const of=pickOf(l,p);
+   return of?`<button class="got press" data-a="choice:${j}:${p.name}" aria-label="${p.name}: ${by(of).n}, change">${cov(by(of))}${by(of).n}${icon('down')}</button>`:`<button class="got need" data-a="choice:${j}:${p.name}">Choose ${p.name.toLowerCase()}${icon('down')}</button>`}).join('')}</div>`;
+  if(!i.addons)return'';
+  return `<ul class="ones">${l.ones.map((o,k)=>`<li>${l.ones.length>1?`<span class="num">${k+1}</span>`:''}<div class="body">${extraRows(o)}<div class="btns"><button class="line-btn">${icon('cam')}Take photo</button><button class="line-btn" data-a="addons:${j}:${k}">${icon('plus')}Add-ons</button></div></div>${l.ones.length>1?`<button class="away" aria-label="Remove ${i.n} ${k+1}" data-a="less:${j}:${k}">${icon('x')}</button>`:''}</li>`).join('')}</ul>`};
+ const saleLine=(l,j)=>{const i=by(l.id);return `<div class="row wrap">${cov(i)}<span class="t">${i.opts?`<button class="name" data-a="change:${j}" aria-label="${named(l)}, change"><b>${i.n}</b><span class="what">${l.vals.join(', ')}${icon('down')}</span></button>`:`<b>${i.n}</b>`}<span class="mut" style="color:#d2d2d2">${peso(priceOf(l)*l.ones.length)}</span></span><span class="st"><button class="rb" aria-label="One less ${i.n}" data-a="less:${j}:${l.ones.length-1}">−</button><i>${l.ones.length}</i><button class="rb" aria-label="One more ${i.n}" data-a="more:${j}">+</button></span></div>${under(l,j)}`};
+
+ /** A thing with a picture: on, how many, or why it cannot be picked. */
+ const tile=(i,{act,on,mark='',line='',off,many=''})=>`<div class="tile ${on?'on':''} ${off?'off':''}"><span class="pic"><button class="press" style="display:block;width:100%" ${off?'disabled':`data-a="${act}"`} aria-pressed="${!!on}" aria-label="${i.n}">${cov(i)}${mark}</button>${many}</span><b>${i.n}</b>${off?`<span class="flag">${off}</span>`:line}</div>`;
+ const none=i=>'q' in i&&!i.q&&'None on hand';
+
+ const O={
+  sale(){if(!s.lines.length){s.over=null;return''}
+   return `<div class="full" style="--tint:${shades(by(s.lines[0].id))[1]}"><div class="fh"><button class="x" aria-label="Back to items" data-a="close">${icon('down')}</button><b>Sale</b></div>
+    <div class="tot"><span class="mut" style="color:#ddd">Total</span><strong>${peso(total())}</strong></div>
+    <div class="scroll">${s.lines.map(saleLine).join('')}</div>
+    <div class="pays"><button class="pay on">Cash</button><button class="pay">GCash</button></div>
+    <div class="ft"><button class="pill w" data-a="close">Confirm ${peso(total())}</button></div></div>`},
+  choice(){const l=s.lines[s.at],p=by(l.id).parts.find(p=>p.name===s.name);
+   return O.sale()+sheet(by(l.id),p.name,`In ${by(l.id).n}, at the same price`,`<div class="in"><div class="tiles">${p.from.map(x=>{const i=by(x),on=pickOf(l,p)===x;return tile(i,{act:`set:${x}`,on,mark:on?disc(tick):'',off:none(i),line:`<span class="mut">${i.q} on hand</span>`})}).join('')}</div></div>`)},
+  variant(){const i=by(s.item),change=s.at!=null,vals=s.vals;
+   const body=i.opts.map(([name,values],n)=>`${i.opts.length>1?`<h4 class="ask">${name}</h4>`:''}<div class="vals ${values.length%3===0?'three':''}">${values.map(x=>{
+     const w=i.opts.map((_,m)=>m===n?x:vals[m]),f=fit(i,w),sure=w.every(Boolean),p=Math.min(...f.map(y=>y[0])),q=f[0]&&f[0][1],on=vals[n]===x,off=!f.length||(sure&&q===0);
+     return `<button class="val press ${on?'on':''} ${off?'off':''}" ${off?'disabled':`data-a="val:${n}:${x}"`} aria-pressed="${on}"><b>${x}</b><span class="p ${sure?'':'from'}">${sure||f.length<2?'':'from '}${peso(p)}</span>${sure&&q!=null?`<span class="${q?'mut':'flag'}">${q?q+' on hand':'None on hand'}</span>`:''}${on?disc(tick):''}</button>`}).join('')}</div>`).join('');
+   const foot=change&&i.opts.length>1?`<div class="foot"><div><strong>${peso(i.v[vals.join()][0])}</strong>${[...new Set(s.lines[s.at].ones.flatMap(Object.keys))].filter(a=>!allows(s.lines[s.at],a)).map(a=>`<span class="flag">${by(a).n} comes off: not with ${by(a).not}</span>`).join('')}</div><button class="pill" data-a="back">Done</button></div>`:'';
+   return (change?O.sale():'')+sheet(i,i.n,i.opts.length>1?range(i):i.opts[0][0],`<div class="in">${body}</div>`,foot)},
+  addons(){const l=s.order||s.lines[s.at],i=by(l.id),n=l.ones.length,all=s.one==='all',had=a=>s.order&&!all?s.had[s.one][a]:0;
+   const body=i.addons.map(a=>[a,allows(l,a)]).sort((x,y)=>y[1]-x[1]).map(([a,ok])=>{const t=by(a),k=all?l.ones.filter(o=>o[a]).length:l.ones[s.one][a]||0,on=all?k===n:k>0;
+     const mark=had(a)?disc(tick,'had'):all&&k&&k<n?disc(`${k} of ${n}`,'some'):on&&(t.one||all)?disc(tick):'';
+     return tile(t,{act:`take:${a}`,on:on&&!had(a),mark,off:!ok?`Not with ${t.not}`:none(t),line:`<span class="mut">${peso(t.p)}</span>${had(a)?'<span class="mut">Already taken</span>':t.q!=null?`<span class="mut">${t.q} on hand</span>`:''}`,
+      many:on&&!all&&!t.one&&!had(a)?`<span class="many"><button aria-label="One less ${t.n}" data-a="step:${a}:-1">−</button>${k}<button aria-label="One more ${t.n}" data-a="step:${a}:1">+</button></span>`:''})}).join('');
+   const who=n>1?`<div class="who" role="radiogroup" aria-label="For which one"><button class="chip ${all?'on':''}" data-a="who:all">All ${n}</button>${l.ones.map((_,k)=>`<button class="chip ${s.one===k?'on':''}" data-a="who:${k}" aria-label="${i.n} ${k+1}">${k+1}</button>`).join('')}</div>`:'';
+   const now=s.order?l.ones.reduce((t,o,k)=>t+extras(o)-extras(s.had[k]),0):l.ones.reduce((t,o)=>t+extras(o),0);
+   const foot=`<div class="foot"><div><span class="mut">${s.order?'To pay now':n>1?`Add-ons for all ${n}`:'Add-ons'}</span><strong>${peso(now)}</strong></div>${s.order?`<button class="pill" data-a="pay" ${now?'':'disabled'}>Continue</button>`:'<button class="pill" data-a="back">Done</button>'}</div>`;
+   return (s.order?O.order():O.sale())+sheet(i,'Add-ons',named(l),`${who}<div class="in"><div class="tiles wide">${body}</div></div>`,foot)},
+  order(){const l=s.order;return `<button class="scrim" aria-label="Close" data-a="close"></button><div class="sheet pickers" style="height:86%"><div class="grab"></div><div class="head"><span class="no">33</span><div><h3>Ana</h3><p>Today, 2:41 PM, paid</p></div></div><div class="in" style="padding:0"><div class="row wrap">${cov(by(l.id))}<span class="t"><b>${by(l.id).n}</b><span class="mut">${l.vals.join(', ')}</span></span><span class="mut">× 2</span></div>
+    <ul class="ones">${s.had.map((o,k)=>`<li><span class="num">${k+1}</span><div class="body">${Object.keys(o).map(a=>`<div class="extra">${cov(by(a))}<span class="t">${by(a).n}</span></div>`).join('')}<div class="btns"><button class="line-btn" data-a="addons:0:${k}">${icon('plus')}Add-ons</button></div></div></li>`).join('')}</ul></div></div>`},
+  pay(){const l=s.order,now=l.ones.reduce((t,o,k)=>t+extras(o)-extras(s.had[k]),0);
+   return `<div class="full" style="--tint:${shades(by(l.id))[1]}"><div class="fh"><button class="x" aria-label="Back" data-a="addons:0:${s.one}">${icon('down')}</button><b>Add to order 33</b></div><div class="tot"><span class="mut" style="color:#ddd">Total</span><strong>${peso(now)}</strong></div><div class="scroll"><div class="row wrap">${cov(by(l.id))}<span class="t"><b>${by(l.id).n}</b><span class="mut" style="color:#d2d2d2">${l.vals.join(', ')}, in order 33</span></span></div><ul class="ones">${l.ones.map((o,k)=>{const x=Object.fromEntries(Object.entries(o).filter(([a])=>!s.had[k][a]));return Object.keys(x).length?`<li><span class="num">${k+1}</span><div class="body">${extraRows(x)}</div></li>`:''}).join('')}</ul></div>
+    <div class="pays three"><button class="pay on">Cash</button><button class="pay">GCash</button><button class="pay">Pay later</button></div><div class="ft"><button class="pill w" data-a="close">Confirm ${peso(now)}</button></div></div>`}};
+
+ const draw=()=>{const y=[...el.querySelectorAll('.scroll,.in')].map(n=>n.scrollTop);el.innerHTML=`<div class="app">${V[s.tab]()}${s.over?O[s.over]():''}</div>`;el.querySelectorAll('.scroll,.in').forEach((n,i)=>{n.scrollTop=y[i]||0})};
+ const add=x=>{const l=s.lines.find(l=>sameLine(l,x));if(l)l.ones.push(...x.ones);else s.lines.push(x)};
+ const merge=()=>{const all=s.lines;all.forEach(l=>{l.ones=l.ones.map(o=>Object.fromEntries(Object.entries(o).filter(([a])=>allows(l,a))))});s.lines=[];all.forEach(add)};
+ const go={
+  tab(x){s.tab=x;s.over=null},sale(){s.over='sale'},close(){s.over=null},
+  back(){s.over=s.order?'order':s.at==null?null:'sale';if(!s.order)merge();s.at=null},
+  tap(x){if(by(x).opts){s.item=x;s.vals=[];s.at=null;s.over='variant'}else add(L(x))},
+  val(n,x){s.vals[n]=x;const i=by(s.item);if(s.at!=null){const l=s.lines[s.at];l.vals=[...s.vals];if(i.opts.length===1)go.back()}
+   else if(i.opts.every((_,m)=>s.vals[m])){add(L(s.item,{vals:[...s.vals]}));s.over=null}},
+  change(j){s.at=+j;s.item=s.lines[j].id;s.vals=[...s.lines[j].vals];s.over='variant'},
+  choice(j,name){s.at=+j;s.name=name;s.over='choice'},set(x){const l=s.lines[s.at];l.picks={...l.picks,[s.name]:x};go.back()},
+  more(j){s.lines[j].ones.push({})},less(j,k){s.lines[j].ones.splice(k,1);if(!s.lines[j].ones.length)s.lines.splice(j,1)},
+  addons(j,k){s.at=+j;s.one=+k;s.over='addons'},who(k){s.one=k==='all'?k:+k},
+  take(a){const l=s.order||s.lines[s.at];if(s.one==='all'){const every=l.ones.every(o=>o[a]);l.ones.forEach((o,k)=>{if(every){if(!(s.order&&s.had[k][a]))delete o[a]}else o[a]=o[a]||1})}else{if(s.order&&s.had[s.one][a])return;const o=l.ones[s.one];if(!o[a])o[a]=1;else if(by(a).one)delete o[a]}},
+  step(a,d){const o=(s.order||s.lines[s.at]).ones[s.one];o[a]+=+d;if(!o[a])delete o[a]},
+  order(){if(s.order)s.over='order'},pay(){s.over='pay'}};
+ el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [a,...x]=b.dataset.a.split(':');go[a](...x);draw()};
+ draw()}
+
+const deep=['Deep','White'],pairs=()=>[L('shoes',{vals:deep,ones:[{},{sole:1,repel:1},{}]})];
+const order=()=>({tab:'queue',order:L('shoes',{vals:deep,ones:[{},{repel:1}]}),had:[{},{repel:1}]});
+[['Choice','One of the list, always. The usual one is already picked. The package shows what is picked with its picture; a tap opens the list, and the next tap picks and closes.',[
+  ['In the sale',{lines:[L('full'),L('fold')],over:'sale'}],['After a tap on Ariel',{lines:[L('full'),L('fold')],over:'choice',at:0,name:'Detergent'}]]],
+ ['Variant','One of each option. Nothing is picked before. Each tile says what it will cost, and the tap that completes it adds it to the sale.',[
+  ['One option',{over:'variant',item:'spray'}],['Two options, nothing picked yet',{over:'variant',item:'shoes'}],['Deep is picked: the colours show their price',{over:'variant',item:'shoes',vals:['Deep']}]]],
+ ['Add-ons','None, one or several. The list stays open until Done. The numbers at the top say for which pair, and All gives it to every pair at once.',[
+  ['In the sale: three pairs, the second with add-ons',{lines:pairs(),over:'sale'}],['Add-ons of pair 2',{lines:pairs(),over:'addons',at:0,one:1}],['All 3: one tap on Rush Service',{lines:[L('shoes',{vals:deep,ones:[{rush:1},{sole:1,repel:1,rush:1},{rush:1}]})],over:'addons',at:0,one:'all'}],
+  ['More than one of an add-on; one that Premium already has',{lines:[L('shoes',{vals:['Premium','White'],ones:[{laces:2,sole:1}]})],over:'addons',at:0,one:0}]]],
+ ['Added after the sale','Yellow soles seen while cleaning: open the order, tap Add-ons of that pair. It becomes a sale of its own that belongs to the order.',[
+  ['The order in the Queue',{...order(),over:'order'}],['What the pair has, and one more',{...order(),order:L('shoes',{vals:deep,ones:[{},{repel:1,sole:1}]}),over:'addons',at:0,one:1}],['Only the new one is paid',{...order(),order:L('shoes',{vals:deep,ones:[{},{repel:1,sole:1}]}),over:'pay',one:1}]]],
+ ['Sell','An item with variants is there once. Tap Shoe Cleaning or Linen Spray.',[['Sell',{lines:pairs()}]]]
+].forEach(([t,p,list])=>{const g=document.createElement('section');g.className='group';g.innerHTML=`<h2>${t}</h2><p>${p}</p><div class="wall"></div>`;wall.append(g);
+ list.forEach(([c,s])=>{const f=document.createElement('figure');f.innerHTML=`<figcaption>${c}</figcaption><div class="dev"></div>`;g.lastChild.append(f);App(f.lastChild,s)})});
+document.querySelector('.switch').onclick=e=>{const d=e.target.dataset.d;if(!d)return;document.body.className=d;document.querySelectorAll('.switch .chip').forEach(b=>b.classList.toggle('on',b.dataset.d===d))};
+
+</script>
+</body>
+</html>
