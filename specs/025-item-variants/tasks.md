@@ -59,7 +59,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `sale_add_ons.variant`. Needs T005
 - [ ] T007 [P] `src/models/item_family.rs` with its options, values and factory: the full name, the range of prices,
   what is on sale; tests in `tests/f025_family.rs`. Needs T006
-- [ ] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
+- [X] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
   a search finds (research R9, R10); read by T021, T024 and T025
 - [ ] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
   `tests/f025_rebuild.rs`. Needs T006
@@ -117,7 +117,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `f025_as2_9_…`, `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`, `f024_as2_19_…`. Needs T020, T021
 - [ ] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
   one over 1,000 items. Needs T001, T008, T020
-- [ ] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
+- [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
 - [ ] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
   `resources/js/components/pick/VariantPick.tsx`, `ItemSearch.tsx`, `ItemCards.tsx`, `SaleLineFields.tsx`,
   `hooks/useSaleLines.ts`. Needs T001, T013, T019, T025
