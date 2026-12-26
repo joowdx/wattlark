@@ -36,18 +36,18 @@ class SoldAloneTest {
 
     @Test
     fun f024_as3_2_only_what_is_sold_alone_is_among_the_items_to_sell() = runTest(timeout = 20.seconds) {
-        val sale = shop.selling(CATALOGUE)
+        val sale = shop.selling(AddOnShop.CATALOGUE)
 
-        assertEquals(listOf("deep"), sale.state.value.items.map { it.id })
+        assertEquals(listOf("deep", "care", "wash"), sale.state.value.items.map { it.id })
         sale.filter(KindFilter.Products)
         assertTrue(sale.state.value.items.isEmpty())
     }
 
     @Test
     fun f024_as3_7_a_product_that_is_not_sold_alone_keeps_its_units() = runTest(timeout = 20.seconds) {
-        val sale = shop.selling(CATALOGUE)
+        val sale = shop.selling(AddOnShop.CATALOGUE)
 
-        assertEquals(12L, sale.state.value.item("laces").onHand)
+        assertEquals(3L, sale.state.value.item("laces").onHand)
         assertEquals(5L, sale.state.value.item("conditioner").onHand)
     }
 
@@ -56,14 +56,5 @@ class SoldAloneTest {
         val items = ApiJson.decodeFromString<Catalogue>(PackageShop.CATALOGUE).items
 
         assertTrue(items.all { it.sold == Sold.Alone && !it.oneOnly && it.addOns.isEmpty() })
-    }
-
-    private companion object {
-        const val CATALOGUE = """{"items":[
-            {"id":"deep","name":"Deep Cleaning","kind":"service","price_minor":29900,"sold":"alone","add_ons":["sole","laces"]},
-            {"id":"sole","name":"Sole Unyellowing","kind":"service","price_minor":15000,"sold":"add_on","one_only":true},
-            {"id":"laces","name":"New laces","kind":"product","price_minor":8000,"unit":"pair","on_hand":12,"low":false,"below_zero":false,"sold":"add_on"},
-            {"id":"conditioner","name":"Conditioner","kind":"product","price_minor":1000,"unit":"sachet","on_hand":5,"low":false,"below_zero":false,"sold":"choice"}
-        ],"machines":[]}"""
     }
 }

@@ -95,7 +95,7 @@ private fun RowScope.Uncovered(swipe: SwipeToDismissBoxState) {
 @Composable
 private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions: SaleSheetActions) {
     val item = line.item
-    val total = formatMoney(line.totalMinor, currency)
+    val total = formatMoney(line.ownMinor, currency)
     Row(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = ScreenMargin, vertical = 6.dp),
@@ -180,5 +180,8 @@ fun changeText(change: PackageChange, currency: String): String = when (change) 
     is PackageChange.Price -> stringResource(R.string.package_now_price, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
     is PackageChange.NowWith -> stringResource(R.string.package_now_with, quantityOf(change.quantity, change.name))
     is PackageChange.NoLongerWith -> stringResource(R.string.package_no_longer_with, change.name)
+    is PackageChange.AddOnPrice -> stringResource(R.string.add_on_now_price, change.name, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
+    is PackageChange.AddOnGone -> stringResource(R.string.add_on_gone, change.name)
+    is PackageChange.AddOnOnlyOne -> stringResource(R.string.add_on_only_one, change.name)
     is PackageChange.NowSoMany -> stringResource(R.string.package_now_so_many, change.quantity, change.name)
 }

@@ -9,9 +9,11 @@ import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ServicePhoto
+import app.wattlark.attendant.sale.AddOnRoom
 import app.wattlark.attendant.sale.AskingItem
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.Lack
+import app.wattlark.attendant.sale.MOST_ADD_ONS
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.Shortage
 import app.wattlark.attendant.sale.SingleItem
@@ -98,6 +100,10 @@ data class SaleScreenState(
     val removed: Removed? = null,
     val recorded: RecordedSale? = null,
     val photographing: Photographing? = null,
+    /** Whose add-ons are open. */
+    val addOnsOpen: AddOnsOpen? = null,
+    /** A change that waits for a yes, because photos go with it. */
+    val erasing: Erasing? = null,
 ) {
     /** Packages only in a shop that has them. */
     val filters: List<KindFilter>
@@ -126,7 +132,7 @@ data class SaleScreenState(
     internal val shortage: Shortage? get() = catalogue?.shortage(lines)
     private val asked: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
-            is Lack.Photo -> askingItems[first.at].singleItems[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
+            is Lack.Photo -> askingItems[first.at].strictest[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
             Lack.Name -> SaleProblem.NameNeeded()
             null -> null
         }
@@ -152,6 +158,9 @@ data class SaleScreenState(
 
     /** One more of [item] as a tap adds it, or null when there is not enough on hand (010 FR-006). */
     fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(unitsLeft, item)
+
+    /** How many more of the add-on the sale can take. */
+    fun roomFor(addOn: CatalogueItem) = AddOnRoom(unitsLeft[addOn.id], MOST_ADD_ONS - lines.sumOf { it.addOns.rows })
 
     fun hasOneMoreOf(line: DraftLine): Boolean = unitsLeft.haveOneOf(line)
 

@@ -176,7 +176,7 @@ with a screen reader.
 - [ ] T032 [US2] `src/services/sales_ledger/` in a file of its own and `stock_ledger.rs`: `lines[].add_ons` and
   `sale_add_on_id`; a test changes each column by hand, also of `item_ways`, `add_on_sets` and `add_on_set_items`, and
   the check finds it. Needs T030
-- [ ] T033 [P] [US2] `$APP/sale/OnHand.kt`, `Asks.kt` with add-ons, and in `$APP/ui/sale/SaleViewModel.kt` taking,
+- [X] T033 [P] [US2] `$APP/sale/OnHand.kt`, `Asks.kt` with add-ons, and in `$APP/ui/sale/SaleViewModel.kt` taking,
   removing with Undo, the question before photos are erased, and a `409` (app-ui "When the sale was changed elsewhere");
   `$UNIT` `f024_as2_1_…`, `f024_as2_3_…`, `f024_as2_6_…`, `f024_as2_9_…`, `f024_as2_12_…`. Needs T021, T026
 - [ ] T034 [US2] `$APP/ui/sale/AddOnTiles.kt` and `AddOnsTaken.kt` in `SaleLines.kt`; `$DEVICE` `f024_as2_2_…`,

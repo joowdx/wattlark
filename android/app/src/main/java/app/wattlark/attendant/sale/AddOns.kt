@@ -1,7 +1,5 @@
 package app.wattlark.attendant.sale
 
-import app.wattlark.attendant.api.CatalogueItem
-
 // Taking add-ons with the single items of a line (024 FR-009 to FR-013). The owner's Counter does the same,
 // and both are tested over tests/fixtures/add_ons.json.
 
@@ -44,6 +42,14 @@ data class EachHas(val counts: List<Long>) {
 
     fun less(piece: Int): EachHas = with(piece, (this[piece] - 1).coerceAtLeast(0))
 
+    fun onlyOne(): EachHas = EachHas(counts.map { it.coerceAtMost(1) })
+
+    /** The last ones go, or new ones come without it. */
+    fun times(items: Int): EachHas = EachHas(List(items) { this[it + 1] })
+
+    /** Those after [piece] move up by one. */
+    fun withoutItem(piece: Int): EachHas = EachHas(counts.filterIndexed { at, _ -> at != piece - 1 })
+
     /** Why [wanted] cannot be in place of this, when the sale has [room] for so much more. Taking off always can. */
     fun noRoomFor(wanted: EachHas, room: AddOnRoom): NoRoom? = when {
         wanted.total > total && room.units != null && wanted.total - total > room.units -> NoRoom.OnHand
@@ -54,7 +60,5 @@ data class EachHas(val counts: List<Long>) {
     private fun with(piece: Int, count: Long) = EachHas(counts.mapIndexed { at, had -> if (at == piece - 1) count else had })
 }
 
-/** An add-on that a line of the sale has, at the price of now. */
-data class DraftAddOn(val item: CatalogueItem, val each: EachHas) {
-    val totalMinor: Long get() = item.priceMinor * each.total
-}
+/** Of an add-on that none of so many single [items] has. */
+fun noneOf(items: Int) = EachHas(List(items) { 0 })

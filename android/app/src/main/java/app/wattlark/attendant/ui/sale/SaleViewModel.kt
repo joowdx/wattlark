@@ -52,6 +52,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     /** The photos of what is sold. */
     val photos = SalePhotos(_state, container.tablet::elapsedMs)
 
+    /** What is taken on top. */
+    val addOns = SaleAddOns(_state)
+
     private val pricesAreOld = MutableStateFlow(false)
 
     init {
@@ -144,6 +147,11 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
         if (state.busy || !state.canPick(line, place, itemId)) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
     }
+
+    /** Go on: what [Erasing] waits with is done, and the photos are gone. */
+    fun erasePhotos() = _state.update { it.withErased() }
+
+    fun keepPhotos() = _state.update { it.copy(erasing = null) }
 
     fun remove(line: DraftLine) = _state.update { it.without(line) }
 
