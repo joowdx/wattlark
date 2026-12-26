@@ -168,12 +168,11 @@ async fn sold(phone: &Phone, user: &User, key: &str) -> laravel::Result<Sold> {
         .first_or_fail()
         .await?;
     let shift = Shift::find_or_fail(sale.shift_id.or_abort(500)?).await?;
+    let sold = StockEntry::query().filter(StockEntry::sale_id.eq(sale.id));
+    let sold = sold.get().await?.into_iter().map(|entry| entry.item_id);
     let sale = app_sales(vec![sale], &shift, user).await?.remove(0);
     let stock = StockEntry::on_hand_all(phone.shop_id).await?;
-    let on_hand = sale
-        .lines
-        .iter()
-        .flat_map(|line| line.products())
+    let on_hand = sold
         .map(|item| (item, stock.get(&item).copied().unwrap_or(0)))
         .collect();
     Ok(Sold { sale, on_hand })

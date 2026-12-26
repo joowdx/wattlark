@@ -35,6 +35,8 @@ pub struct NewAddOn {
 
 /// An add-on that passed the check, ready to store.
 pub struct PricedAddOn {
+    /// Its place among those that were sent.
+    pub at: usize,
     pub piece: i64,
     pub item: CatalogueItem,
     pub quantity: i64,
@@ -66,11 +68,11 @@ pub(super) struct With<'a> {
 }
 
 /// Checks what was taken `with` a line; None when `faults` got what is wrong. A sale that waited on a
-/// tablet has to fit how things were at some time before it.
+/// tablet has to fit how things were at some time before it. Each has its place in the field.
 pub(super) async fn check(
     shop: &Shop,
     with: &With<'_>,
-    add_ons: &[NewAddOn],
+    add_ons: &[(usize, &NewAddOn)],
     made: &Made,
     faults: &mut Faults,
 ) -> laravel::Result<Option<Vec<PricedAddOn>>> {
@@ -81,7 +83,7 @@ pub(super) async fn check(
         faults.invalid(with.field.clone(), "Nothing can be added to a product.");
         return Ok(None);
     }
-    let ids = || add_ons.iter().map(|a| a.item_id);
+    let ids = || add_ons.iter().map(|(_, a)| a.item_id);
     let items = CatalogueItem::query()
         .filter(CatalogueItem::id.is_in(ids()))
         .filter(CatalogueItem::shop_id.eq(shop.id));
@@ -92,7 +94,7 @@ pub(super) async fn check(
     let ways = ItemWays::of(ids()).await?;
     let mut priced: Vec<PricedAddOn> = Vec::with_capacity(add_ons.len());
     let mut right = true;
-    for (at, new) in add_ons.iter().enumerate() {
+    for &(at, new) in add_ons {
         let field = |name: &str| format!("{}.{at}.{name}", with.field);
         let Some(item) = items.get(&new.item_id) else {
             faults.invalid(field("item_id"), "Pick an item from the price list.");
@@ -132,6 +134,7 @@ pub(super) async fn check(
             right = false;
         }
         priced.push(PricedAddOn {
+            at,
             piece: new.piece,
             item: item.clone(),
             quantity: new.quantity,
@@ -189,9 +192,7 @@ async fn changed(
         return Ok(changed);
     }
     if !few {
-        changed.push(format!(
-            "Only one {name} can be taken with one {taken_with}."
-        ));
+        changed.push(only_one(name, taken_with));
     }
     match item.current_price().await? {
         Some(price) if price.price_minor == new.shown_minor => {}
@@ -202,6 +203,10 @@ async fn changed(
         None => changed.push(format!("{name} has no price.")),
     }
     Ok(changed)
+}
+
+pub(super) fn only_one(name: &str, with: &str) -> String {
+    format!("Only one {name} can be taken with one {with}.")
 }
 
 /// Keeps `add_ons` with the `line` they were taken with, in the sale that has their money.

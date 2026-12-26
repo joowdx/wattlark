@@ -253,11 +253,11 @@ with a screen reader.
   `data-model.md` "An extra sale" and "A payment of an order". Needs T040
 - [ ] T050 [US8] `src/models/order.rs` `sales()`, and each reader as in `data-model.md` "Places that read the sale of an
   order". Needs T049
-- [ ] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
+- [X] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
   `order` in `records/sales.rs`; the late ones with `data-model.md` `order_additions.reason`. `sales.rs` lets one with
   `order` be paid later and makes no order for it (research R6). `phone_records/references.rs` and `held.rs` know the
   order that it names. Needs T050
-- [ ] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`
+- [X] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`
   with `released_services` and a new `order_states/additions.rs`, `queue_ledger.rs`, `queue_news.rs` (research R7).
   Needs T050
 - [ ] T053 [US8] `src/actions/order_payments.rs`, called by `later_payments.rs`: one payment for all that is owed

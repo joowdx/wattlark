@@ -65,7 +65,7 @@ The same kind `sale`, with `order` in place of `lines`:
 | `order` | `{ "id" }`, or `{ "key" }`: the record key of the first sale when it was not sent yet |
 | `lines` | left out |
 | `add_ons[].line` | `line_no` in the first sale. The other fields are those of a sale, without `no_photo` |
-| `order_number`, `name`, `taken` | prohibited: `422 invalid` |
+| `order_number`, `name` | prohibited: `422 invalid` |
 
 New answers: `409 released`, `409 voided`. Both have the order as it is now, as for a refused step.
 

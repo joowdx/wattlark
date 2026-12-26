@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
+use super::additions::Additions;
 use super::check::{Checked, Ledger, found};
 use super::entries::Slot;
 use crate::models::{ItemKind, Sale, SaleAddOn, SaleLine, SaleLinePart, ServicePhoto};
@@ -79,7 +80,7 @@ fn line_data(
     data
 }
 
-fn add_on_data(add_on: &SaleAddOn) -> Value {
+pub(super) fn add_on_data(add_on: &SaleAddOn) -> Value {
     json!({
         "piece": add_on.piece,
         "place": add_on.place,
@@ -131,7 +132,9 @@ pub(super) async fn check(ledger: &mut Ledger) -> laravel::Result<Checked> {
         lines.entry(line.sale_id).or_default().push(line);
     }
     let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
-    let mut add_ons = SaleAddOn::by_line(SaleAddOn::query().get().await?);
+    let mut add_ons = SaleAddOn::query().get().await?;
+    let mut additions = Additions::read(&mut add_ons, lines.values().flatten()).await?;
+    let mut add_ons = SaleAddOn::by_line(add_ons);
     let mut photos: HashMap<Uuid, Vec<ServicePhoto>> = HashMap::new();
     let taken = ServicePhoto::query().filter(ServicePhoto::change_id.is_null());
     let taken = taken
@@ -143,6 +146,7 @@ pub(super) async fn check(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
         let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
         let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
+        found!(additions.check(sale.id, &entry));
         let rows = lines.remove(&sale.id).unwrap_or_default();
         let mut listed = Vec::with_capacity(rows.len());
         for line in rows {

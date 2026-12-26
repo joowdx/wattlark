@@ -1,6 +1,7 @@
 use laravel::str::Uuid;
 
 use super::NamedInput;
+use crate::actions::order_additions::{AddedOn, NewAddition};
 use crate::actions::phone_records::Work;
 use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages::NewLinePart;
@@ -24,8 +25,14 @@ pub(super) struct SaleData {
     reference: Option<ReferenceInput>,
     #[validate(prohibited_if(payment, "cash"))]
     photo: Option<PhotoInput>,
-    #[validate(required.message("Add at least one item."), max_items(50))]
-    lines: Vec<LineData>,
+    #[validate(required_without(order).message("Add at least one item."), max_items(50))]
+    lines: Option<Vec<LineData>>,
+    /// The order that it adds to (024). It has no lines then, and no number of its own.
+    #[validate(prohibits(lines, order_number))]
+    order: Option<NamedInput>,
+    /// What it adds, to the lines of that order's first sale.
+    #[validate(required_with(order).message("Add at least one item."), prohibits(lines), max_items(200))]
+    add_ons: Option<Vec<AddedOnData>>,
     /// The one of its own numbers that the tablet gave the order of a wash, a dry or a tracked service.
     order_number: Option<i64>,
 }
@@ -71,6 +78,25 @@ struct AddOnData {
     /// Only when this requires a photo and its line does not.
     #[validate(one_of("camera", "space"))]
     no_photo: Option<NoPhoto>,
+}
+
+/// An add-on that is taken later. No photo or name is asked for with it.
+#[laravel::input]
+struct AddedOnData {
+    /// The number of the line in the first sale of the order.
+    #[validate(required, min_value(1))]
+    line: i64,
+    #[validate(required, min_value(1))]
+    piece: i64,
+    #[validate(required)]
+    item_id: Uuid,
+    #[validate(required, min_value(1), max_value(99))]
+    quantity: i64,
+    #[validate(required, min_value(1))]
+    shown_minor: i64,
+    asks_photo: Option<Asks>,
+    asks_name: Option<Asks>,
+    tracked: Option<bool>,
 }
 
 /// One part of a package, with the pick for a choice.
@@ -125,12 +151,27 @@ pub(super) struct PhotoInput {
 
 impl SaleData {
     pub(super) fn work(self, key: &str) -> laravel::Result<Work> {
+        let shift = self.shift.reference()?;
+        let submit_key = key.to_owned();
+        let payment = paid_by(self.payment, self.version_id, self.reference, self.photo);
+        if let Some(order) = self.order {
+            let add_ons = self.add_ons.into_iter().flatten();
+            return Ok(Work::Addition {
+                shift,
+                order: order.reference()?,
+                addition: NewAddition {
+                    submit_key,
+                    payment,
+                    add_ons: add_ons.map(Into::into).collect(),
+                },
+            });
+        }
         Ok(Work::Sale {
-            shift: self.shift.reference()?,
+            shift,
             sale: NewSale {
-                submit_key: key.to_owned(),
-                payment: paid_by(self.payment, self.version_id, self.reference, self.photo),
-                lines: self.lines.into_iter().map(Into::into).collect(),
+                submit_key,
+                payment,
+                lines: self.lines.into_iter().flatten().map(Into::into).collect(),
                 order_number: self.order_number,
                 name: None,
             },
@@ -161,6 +202,22 @@ impl From<AddOnData> for NewAddOn {
             shown_minor: add_on.shown_minor,
             asked: Some(asked(add_on.asks_photo, add_on.asks_name, add_on.tracked)),
             no_photo: add_on.no_photo,
+        }
+    }
+}
+
+impl From<AddedOnData> for AddedOn {
+    fn from(added: AddedOnData) -> Self {
+        Self {
+            line_no: added.line,
+            add_on: NewAddOn {
+                piece: added.piece,
+                item_id: added.item_id,
+                quantity: added.quantity,
+                shown_minor: added.shown_minor,
+                asked: Some(asked(added.asks_photo, added.asks_name, added.tracked)),
+                no_photo: None,
+            },
         }
     }
 }

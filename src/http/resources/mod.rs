@@ -13,6 +13,7 @@ mod counters;
 mod cycles;
 mod event_rows;
 mod frame;
+mod held_additions;
 mod held_contents;
 mod held_misfits;
 mod held_orders;

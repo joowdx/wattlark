@@ -28,6 +28,7 @@ pub mod meter_states;
 pub mod meters;
 mod method_versions;
 mod opening_stock;
+pub mod order_additions;
 pub mod order_names;
 pub mod order_numbers;
 mod orders;

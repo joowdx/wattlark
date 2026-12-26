@@ -172,7 +172,7 @@ pub(super) async fn find(
     }
 }
 
-async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
+pub(super) async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
     let Some(order) = order else {
         return Ok(None);
     };

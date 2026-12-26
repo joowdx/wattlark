@@ -1,4 +1,4 @@
-//! What the refusal of a step, or of a changed photo, says besides its reason (014
+//! What the refusal of a step, of a changed photo or of an addition says besides its reason (014
 //! contracts/attendant-api.md, kind `queue`, and 021, kind `photos`), for the attendant to answer it at
 //! once.
 
@@ -27,7 +27,7 @@ impl Marked {
                 Marks::Steps(steps) => (order, steps.as_slice()),
                 Marks::Undo { .. } | Marks::Named(_) => (order, [].as_slice()),
             },
-            Work::Photos { order, .. } => (order, [].as_slice()),
+            Work::Photos { order, .. } | Work::Addition { order, .. } => (order, [].as_slice()),
             _ => return None,
         };
         let load = |step: &NewStep| match step {
@@ -54,7 +54,7 @@ impl Marked {
         let order = order_named(phone, &self.order).await?;
         match code.as_str() {
             "order_changed" | "step_not_possible" | "photos_locked" | "photo_changed"
-            | "photos_full" | "photo_needed" => {
+            | "photos_full" | "photo_needed" | "released" | "voided" => {
                 body["order"] = json!(AppOrder::one(reader, &order).await?);
             }
             "machine_taken" => {

@@ -1,6 +1,9 @@
 //! A held sale as the owner reads it: what the tablet sold, and the price or the parts that its item
 //! never had.
 
+use std::collections::HashMap;
+use std::iter;
+
 use laravel::str::Uuid;
 use serde::Serialize;
 
@@ -8,12 +11,15 @@ use super::held_contents::{HeldContent, Read, SaleRef, items, name};
 use super::held_misfits::{wrong_parts, wrong_price};
 use super::held_records::money;
 use super::{MoneyResource, SalePaymentResource};
+use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_asks::{Lack, Sold, lacking};
-use crate::actions::sale_payments;
+use crate::actions::sale_payments::{self, NewPayment};
 use crate::actions::sale_photos::Taken;
 use crate::actions::sales::{NewLine, NewSale};
 use crate::actions::single_items::{AskingAddOn, SingleItems};
-use crate::models::{AskedFor, HeldName, HeldReason, NoPhoto, PhoneRecord, Sale, SaleName, Shop};
+use crate::models::{
+    AskedFor, CatalogueItem, HeldName, HeldReason, NoPhoto, PhoneRecord, Sale, SaleName, Shop,
+};
 
 #[derive(Debug, Serialize)]
 pub struct HeldSaleLine {
@@ -81,7 +87,13 @@ pub(super) async fn read(
     let order_number = sale.order_number;
     let (reason, before) = (record.held_reason, record.made_ms);
     let wrong_price = match reason {
-        Some(HeldReason::UnknownPrice) => wrong_price(shop, &items, &sale, before).await?,
+        Some(HeldReason::UnknownPrice) => {
+            let shown = sale.lines.iter().flat_map(|l| {
+                let add_ons = l.add_ons.iter().map(|a| (a.item_id, a.shown_minor));
+                iter::once((l.item_id, l.shown_minor)).chain(add_ons)
+            });
+            wrong_price(shop, &items, shown.collect(), before).await?
+        }
         _ => None,
     };
     let wrong_parts = match reason {
@@ -92,21 +104,12 @@ pub(super) async fn read(
         let add_ons = l.add_ons.iter().map(|a| (a.shown_minor, a.quantity));
         add_ons.chain([(l.shown_minor, l.quantity)])
     });
-    let total = amounts.fold(0_i64, |sum, (price, quantity)| {
-        sum.saturating_add(price.saturating_mul(quantity))
-    });
-    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
-    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
-    let payment = match known.into_values().next() {
-        Some(payment) => payment,
-        None => SalePaymentResource::held(shop, record, sale.payment, total).await?,
-    };
-    let clash = match &payment.reference {
-        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
-            sale_payments::live_with_reference(shop.id, number.trim()).await?
-        }
-        _ => None,
-    };
+    let total = total(amounts);
+    let Paid {
+        stored,
+        payment,
+        clash,
+    } = paid(shop, record, sale.payment, total).await?;
     let name_on_bag = name_on_bag(record, stored.as_ref()).await?;
     let asking: Vec<Sold> = sale.lines.iter().flat_map(asking).collect();
     let name_missing = lacking(&asking, name_on_bag.as_deref()).contains(&Lack::Name);
@@ -128,13 +131,7 @@ pub(super) async fn read(
         add_ons: l
             .add_ons
             .iter()
-            .map(|a| HeldAddOn {
-                piece: a.piece,
-                item_id: a.item_id,
-                item_name: name(&items, a.item_id),
-                quantity: a.quantity,
-                unit_price: money(a.shown_minor, shop),
-            })
+            .map(|a| HeldAddOn::new(shop, &items, a))
             .collect(),
     });
     Ok(Read {
@@ -146,11 +143,65 @@ pub(super) async fn read(
             order_number,
             total: money(total, shop),
             lines: lines.collect(),
+            adds_to: None,
+            add_ons: Vec::new(),
         }),
-        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
+        clash,
         wrong_price,
         wrong_parts,
     })
+}
+
+pub(super) fn total(amounts: impl Iterator<Item = (i64, i64)>) -> i64 {
+    amounts.fold(0_i64, |sum, (price, quantity)| {
+        sum.saturating_add(price.saturating_mul(quantity))
+    })
+}
+
+/// How a held sale was paid.
+pub(super) struct Paid {
+    /// The sale, once accepted.
+    pub stored: Option<Sale>,
+    pub payment: SalePaymentResource,
+    /// The sale that has its reference already.
+    pub clash: Option<SaleRef>,
+}
+
+pub(super) async fn paid(
+    shop: &Shop,
+    record: &PhoneRecord,
+    payment: NewPayment,
+    total: i64,
+) -> laravel::Result<Paid> {
+    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
+    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
+    let payment = match known.into_values().next() {
+        Some(payment) => payment,
+        None => SalePaymentResource::held(shop, record, payment, total).await?,
+    };
+    let clash = match &payment.reference {
+        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
+            sale_payments::live_with_reference(shop.id, number.trim()).await?
+        }
+        _ => None,
+    };
+    Ok(Paid {
+        stored,
+        payment,
+        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
+    })
+}
+
+impl HeldAddOn {
+    pub(super) fn new(shop: &Shop, items: &HashMap<Uuid, CatalogueItem>, sent: &NewAddOn) -> Self {
+        Self {
+            piece: sent.piece,
+            item_id: sent.item_id,
+            item_name: name(items, sent.item_id),
+            quantity: sent.quantity,
+            unit_price: money(sent.shown_minor, shop),
+        }
+    }
 }
 
 /// What `line` and its parts were asked for, and what they got.

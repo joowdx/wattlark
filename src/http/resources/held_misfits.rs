@@ -8,8 +8,9 @@ use serde::Serialize;
 
 use super::MoneyResource;
 use super::held_records::money;
+use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages;
-use crate::actions::sales::{NewLine, NewSale};
+use crate::actions::sales::NewSale;
 use crate::models::{AddOns, CatalogueItem, ItemWays, Shop, Way};
 
 type Items = HashMap<Uuid, CatalogueItem>;
@@ -39,18 +40,13 @@ pub enum Misfit {
     Offer,
 }
 
-/// The first item of `sale` that never had its price before `ms`.
+/// The first item of `shown` that never had its price before `ms`.
 pub(super) async fn wrong_price(
     shop: &Shop,
     items: &Items,
-    sale: &NewSale,
+    shown: Vec<(Uuid, i64)>,
     ms: i64,
 ) -> laravel::Result<Option<WrongPrice>> {
-    let mut shown = Vec::new();
-    for line in &sale.lines {
-        shown.push((line.item_id, line.shown_minor));
-        shown.extend(line.add_ons.iter().map(|a| (a.item_id, a.shown_minor)));
-    }
     for (item, price) in shown {
         let Some(item) = items.get(&item) else {
             continue;
@@ -94,25 +90,39 @@ pub(super) async fn wrong_parts(
             return Ok(Some(wrong(Misfit::Parts)));
         }
         let offers = offers.get(&item.id).map_or(&[][..], Vec::as_slice);
-        if let Some(add_on) = never_offered(items, line, offers, &ways, ms) {
-            return Ok(Some(WrongParts {
-                item: add_on.name.clone(),
-                why: Misfit::Offer,
-                taken_with: Some(item.name.clone()),
-            }));
+        let wrong = never_offered(items, item, &line.add_ons, offers, &ways, ms);
+        if wrong.is_some() {
+            return Ok(wrong);
         }
     }
     Ok(None)
 }
 
-fn never_offered<'a>(
-    items: &'a Items,
-    line: &NewLine,
+/// The first of what was `added` to items that never was offered with it before `ms`.
+pub(super) async fn wrong_offer(
+    items: &Items,
+    added: &[(Uuid, NewAddOn)],
+    ms: i64,
+) -> laravel::Result<Option<WrongParts>> {
+    let ways = ItemWays::of(items.keys().copied()).await?;
+    let offers = AddOns::of(added.iter().map(|(with, _)| *with)).await?;
+    let mut wrong = added.iter().filter_map(|(with, add_on)| {
+        let offers = offers.get(with).map_or(&[][..], Vec::as_slice);
+        let add_on = std::slice::from_ref(add_on);
+        never_offered(items, items.get(with)?, add_on, offers, &ways, ms)
+    });
+    Ok(wrong.next())
+}
+
+fn never_offered(
+    items: &Items,
+    with: &CatalogueItem,
+    add_ons: &[NewAddOn],
     offers: &[AddOns],
     ways: &ItemWays,
     ms: i64,
-) -> Option<&'a CatalogueItem> {
-    let sent = line.add_ons.iter();
+) -> Option<WrongParts> {
+    let sent = add_ons.iter();
     let known = sent.filter_map(|a| Some((items.get(&a.item_id)?, a.quantity)));
     let mut known = known.filter(|(item, quantity)| {
         let mut before = offers.iter().filter(|o| o.set.from_ms <= ms);
@@ -120,5 +130,9 @@ fn never_offered<'a>(
         let mut ways = ways.until(item, ms).into_iter();
         !(offered && ways.any(|way| !way.one_only || *quantity == 1))
     });
-    known.next().map(|(item, _)| item)
+    known.next().map(|(item, _)| WrongParts {
+        item: item.name.clone(),
+        why: Misfit::Offer,
+        taken_with: Some(with.name.clone()),
+    })
 }
