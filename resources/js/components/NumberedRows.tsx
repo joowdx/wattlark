@@ -32,7 +32,11 @@ export default function NumberedRows({
 
     return (
         <>
-            <ul ref={list} aria-label={label} className="flex flex-col gap-1">
+            <ul
+                ref={list}
+                aria-label={label}
+                className={cn('flex flex-col', tall ? 'gap-3' : 'gap-1')}
+            >
                 {places.slice(0, most).map((at) => (
                     <li
                         key={keys[at]}
