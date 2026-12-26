@@ -104,6 +104,7 @@ const sheet = (items: SoldItem[], more: Partial<OrderRow> = {}) => (
         orders={[]}
         machines={[]}
         till={{} as never}
+        items={[]}
         photoLimit={PHOTO_LIMIT}
         now={NOW}
         tz="Asia/Manila"

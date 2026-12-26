@@ -1,5 +1,6 @@
 import { Camera, LoaderCircle } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import NotReached from '@/components/NotReached';
 import PhotoFile from '@/components/PhotoFile';
 import ServicePhotos from '@/components/ServicePhotos';
@@ -18,6 +19,7 @@ export default function SoldPhotos({
     name,
     tz,
     changing,
+    children,
 }: {
     single: Single;
     /** The single item's. */
@@ -25,6 +27,8 @@ export default function SoldPhotos({
     tz: string;
     /** Missing where they are only to look at. */
     changing?: ChangePhoto;
+    /** What else can be done with the single item, beside its photos. */
+    children?: ReactNode;
 }) {
     const row = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -43,7 +47,9 @@ export default function SoldPhotos({
             changed.current = false;
 
             if (document.activeElement === document.body) {
-                const buttons = row.current!.querySelectorAll('button');
+                const buttons = row.current!.querySelectorAll<HTMLElement>(
+                    'button:not([data-add-ons])',
+                );
                 [...buttons].at(-1)?.focus();
             }
         }
@@ -119,6 +125,7 @@ export default function SoldPhotos({
                         />
                     </>
                 )}
+                {children}
             </div>
             {said && (
                 <div id={`${key}-said`}>

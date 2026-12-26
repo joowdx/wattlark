@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import PlaceNumber from '@/components/PlaceNumber';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -42,14 +43,10 @@ export default function NumberedRows({
                         )}
                     >
                         {keys.length > 1 && (
-                            <span
-                                className={cn(
-                                    'grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-[#383838] px-1 text-sm font-bold tabular-nums',
-                                    tall && 'mt-1.5',
-                                )}
-                            >
-                                {at + 1}
-                            </span>
+                            <PlaceNumber
+                                at={at}
+                                className={cn(tall && 'mt-1.5')}
+                            />
                         )}
                         {children(at)}
                     </li>

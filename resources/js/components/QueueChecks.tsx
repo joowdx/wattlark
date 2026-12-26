@@ -58,6 +58,12 @@ function checkText(check: CheckRow, tz: string): string {
             return `A step of ${number} came too late and had no effect.`;
         case 'paid_twice':
             return `${number} was paid twice. ${check.by}'s ${check.amount.text} of ${timeOfDay(check.at_ms, tz, false)} counts. Undo the wrong one.`;
+        case 'added_after_release':
+            return `Added after order ${number} was released.`;
+        case 'added_after_void':
+            return `Added after order ${number} was voided.`;
+        case 'added_twice':
+            return `${check.item} was added twice to ${check.with}.`;
     }
 }
 

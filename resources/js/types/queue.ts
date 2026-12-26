@@ -1,6 +1,7 @@
 import type { PictureLimit } from '@/lib/linePhotos';
 import type {
     Asks,
+    CounterItem,
     ItemKind,
     MachineStatus,
     Money,
@@ -155,6 +156,8 @@ export type QueuePage = {
     server_now_ms: number;
     till: Till;
     photo_limit: PictureLimit;
+    /** What is sold now, for what can be added to an order. */
+    items: CounterItem[];
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];
@@ -177,6 +180,13 @@ export type CheckRow = { order_id: string; number: number } & (
     | { what: 'released_twice'; by: string; at_ms: number }
     | { what: 'late_step' }
     | { what: 'paid_twice'; amount: Money; by: string; at_ms: number }
+    | { what: 'added_after_release' | 'added_after_void' }
+    | {
+          what: 'added_twice';
+          item: string;
+          /** The single item, with its number when there are several. */
+          with: string;
+      }
 );
 
 /** An order on the list of those not paid. */

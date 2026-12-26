@@ -1,5 +1,6 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useId, useState } from 'react';
+import AddToOrder from '@/components/AddToOrder';
 import Bought from '@/components/Bought';
 import FormError from '@/components/FormError';
 import FormOverlay from '@/components/FormOverlay';
@@ -13,7 +14,8 @@ import NotReached from '@/components/NotReached';
 import OrderStages from '@/components/OrderStages';
 import OrderEnd from '@/components/OrderEnd';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
-import { OwedBadge, VoidBadge } from '@/components/OrderRow';
+import { VoidBadge } from '@/components/OrderRow';
+import OwedNow from '@/components/OwedNow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
 import ReleasedOrder from '@/components/ReleasedOrder';
@@ -26,16 +28,26 @@ import { Button } from '@/components/ui/button';
 import { useChangePhoto } from '@/hooks/useChangePhoto';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
+import { offeredWith } from '@/lib/addLater';
 import type { PictureLimit } from '@/lib/linePhotos';
 import { photosUntil, runName, runOf, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
-import type { OrderRow as Order, QueueMachine, StepSent, Till } from '@/types';
+import type {
+    CounterItem,
+    OrderRow as Order,
+    QueueMachine,
+    SharedProps,
+    StepSent,
+    Till,
+} from '@/types';
 
 type Queue = {
     orders: Order[];
     machines: QueueMachine[];
     now: number;
     tz: string;
+    /** The price list as it is now. */
+    items: CounterItem[];
 };
 
 type View =
@@ -78,6 +90,9 @@ function Steps({
 }) {
     const { close, setBusy } = useOverlay();
     const boughtId = useId();
+    const { currentShop } = usePage<SharedProps>().props;
+    /** The single item that gets more, by its key. */
+    const [addingTo, setAddingTo] = useState<string>();
     const [view, setView] = useState<View>(() => startView(startWith));
     const busy = {
         onStart: () => setBusy(true),
@@ -136,6 +151,18 @@ function Steps({
                                 labelledBy={boughtId}
                                 tz={queue.tz}
                                 changing={{ ...photo, busy: sending }}
+                                adding={
+                                    canGetMore(order)
+                                        ? {
+                                              busy: sending,
+                                              offers: (id) =>
+                                                  offeredWith(id, queue.items)
+                                                      .length > 0,
+                                              onAdd: ({ key }) =>
+                                                  setAddingTo(key),
+                                          }
+                                        : undefined
+                                }
                             />
                             {photosUntil(order).map((until) => (
                                 <p
@@ -146,6 +173,21 @@ function Steps({
                                 </p>
                             ))}
                         </section>
+                        {order.owed && (
+                            <OwedNow
+                                owed={order.owed}
+                                disabled={sending}
+                                onPay={
+                                    order.released || order.stage === 'ready'
+                                        ? undefined
+                                        : () =>
+                                              setView({
+                                                  ask: 'pay',
+                                                  release: false,
+                                              })
+                                }
+                            />
+                        )}
                         {order.released && (
                             <ReleasedOrder
                                 order={order}
@@ -191,9 +233,7 @@ function Steps({
                             onStep={send}
                             onPacked={packed}
                             onRelease={() => setView({ ask: 'release' })}
-                            onPay={(release) =>
-                                setView({ ask: 'pay', release })
-                            }
+                            onPay={() => setView({ ask: 'pay', release: true })}
                         />
                     </>
                 )}
@@ -267,9 +307,21 @@ function Steps({
                 )}
             </OverlayBody>
             <OverlayDone label="Close" />
+            {addingTo !== undefined && (
+                <AddToOrder
+                    order={order}
+                    single={addingTo}
+                    items={queue.items}
+                    till={till}
+                    currency={currentShop?.currency ?? 'PHP'}
+                    onClose={() => setAddingTo(undefined)}
+                />
+            )}
         </>
     );
 }
+
+const canGetMore = (order: Order) => !order.released && order.void !== 'voided';
 
 function startView(startWith?: StartWith): View {
     switch (startWith) {
@@ -306,7 +358,6 @@ function Heading({
                     )}
                 </p>
                 <OrderStages order={order} />
-                {order.owed && <OwedBadge owed={order.owed} />}
                 {order.void && <VoidBadge state={order.void} />}
                 <Link
                     href={orderPages.show.url(order.id)}

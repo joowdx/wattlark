@@ -276,10 +276,10 @@ with a screen reader.
   `records/`: an extra sale while offline, `f024_as8_7_…`, `f024_as8_11_…`. Needs T052
 - [X] T057 [US8] `$APP/ui/queue/AddToOrder.kt`, `OrderSheet.kt`, `TakePaymentScreen.kt`, `ui/shift/SoldSale.kt`;
   `$DEVICE` `f024_as8_1_…` to `f024_as8_6_…`. Needs T034, T051, T056
-- [ ] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
+- [X] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
   `resources/js/__tests__/add-to-order.test.tsx`; then `resources/js/components/AddToOrder.tsx`, `OrderSheet.tsx`,
-  `TakePayment.tsx`, `LaterPayments.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `lib/queue.ts`; with 026 also
-  `PaymentSheet.tsx` and `PaymentLine.tsx`. Needs T001, T037, T051, T053, T054
+  `TakePayment.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `SaleList.tsx`, `lib/addLater.ts`. With 026, `PaymentSheet.tsx`
+  and `PaymentLine.tsx` stay as they are: the server lists the whole payment with each sale. Needs T001, T037, T051, T053, T054
 
 **Checkpoint**: quickstart, the scenarios of US8.
 

@@ -18,7 +18,7 @@ export default function OrderEnd({
     /** Asks why, for an order that is not ready or not paid. */
     onRelease: () => void;
     /** Takes what is owed, and releases it in one go. */
-    onPay: (release: boolean) => void;
+    onPay: () => void;
 }) {
     const { laundry, services, owed } = order;
     const ready = order.stage === 'ready';
@@ -36,7 +36,7 @@ export default function OrderEnd({
     return (
         <>
             {ready && owed && (
-                <Button disabled={disabled} onClick={() => onPay(true)}>
+                <Button disabled={disabled} onClick={() => onPay()}>
                     Take payment
                 </Button>
             )}
@@ -56,15 +56,6 @@ export default function OrderEnd({
                         onClick={onPacked}
                     >
                         Packed
-                    </Button>
-                )}
-                {!ready && owed && (
-                    <Button
-                        variant="outline"
-                        disabled={disabled}
-                        onClick={() => onPay(false)}
-                    >
-                        Take payment
                     </Button>
                 )}
                 {laundry?.undoes_next &&

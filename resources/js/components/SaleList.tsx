@@ -7,6 +7,7 @@ import { PaymentLines } from '@/components/PaymentLine';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import PhotoChanges from '@/components/PhotoChanges';
+import AddedLater from '@/components/AddedLater';
 import ExtraAddOns from '@/components/ExtraAddOns';
 import { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
@@ -15,7 +16,7 @@ import SoldRows from '@/components/SoldRows';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
-import { orderTitle, soldSingles } from '@/lib/queue';
+import { orderText, orderTitle, soldSingles } from '@/lib/queue';
 import { orders } from '@/lib/routes';
 import { cn } from '@/lib/utils';
 import type { Sale, SalePart, SharedProps, SaleLine } from '@/types';
@@ -64,6 +65,19 @@ export default function SaleList({
                                         className="shrink wrap-anywhere whitespace-normal"
                                     >
                                         {orderTitle(sale.order)}
+                                    </Badge>
+                                </Link>
+                            )}
+                            {sale.adds_to && (
+                                <Link
+                                    href={orders.show.url(sale.adds_to.id)}
+                                    className="-my-2.5 inline-flex min-h-11 items-center py-2.5"
+                                >
+                                    <Badge
+                                        variant="outline"
+                                        className="shrink wrap-anywhere whitespace-normal"
+                                    >
+                                        Added to order {orderText(sale.adds_to)}
                                     </Badge>
                                 </Link>
                             )}
@@ -129,6 +143,7 @@ export default function SaleList({
                         ))}
                     </ul>
                     <ExtraAddOns add_ons={sale.add_ons ?? []} />
+                    <AddedLater sales={sale.order_additions ?? []} tz={tz} />
                     <PhotoChanges sale={sale} tz={tz} />
                     <LateTimes
                         ms={sale.ts_ms}
