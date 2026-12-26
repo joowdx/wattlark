@@ -165,7 +165,7 @@ async fn through_both_makers(files: &[&str]) {
         username: USERNAME.into(),
         password: Secret::new(OWN_PASSWORD.into()),
     };
-    let account = accounts::create(t.owner.id, shop.id, login, &t.secrets, t.now()).await;
+    let account = accounts::create(t.owner.id, shop.id, &login, &t.secrets, t.now()).await;
     let account = account.unwrap().id;
 
     let mut played = Vec::new();
