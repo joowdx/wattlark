@@ -1,3 +1,4 @@
+import { OfferedAddOns, SoldSigns } from '@/components/AddOnSigns';
 import AsksSigns from '@/components/AsksSigns';
 import Named from '@/components/Named';
 import PackageContents from '@/components/PackageContents';
@@ -53,20 +54,26 @@ export default function ItemTable({
                                     />
                                 }
                                 notes={
-                                    item.parts ? (
-                                        <PackageContents
-                                            parts={item.parts}
+                                    <>
+                                        {item.parts && (
+                                            <PackageContents
+                                                parts={item.parts}
+                                                items={items}
+                                                currency={currency}
+                                            />
+                                        )}
+                                        {item.on_hand !== null &&
+                                            `${item.on_hand} on hand`}
+                                        <OfferedAddOns
+                                            of={item}
                                             items={items}
-                                            currency={currency}
                                         />
-                                    ) : (
-                                        item.on_hand !== null &&
-                                        `${item.on_hand} on hand`
-                                    )
+                                    </>
                                 }
                             >
                                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1 wrap-anywhere">
                                     {item.name}
+                                    <SoldSigns item={item} />
                                     <AsksSigns item={item} />
                                     {!item.active && (
                                         <Badge variant="secondary">

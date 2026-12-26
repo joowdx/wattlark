@@ -192,7 +192,7 @@ const photo = async (name: string) => {
 };
 
 describe('add-ons at the Counter', () => {
-    it('f024 AS2-13 are not among the items to sell, nor what is only a choice', () => {
+    it('f024 AS2-13 f024 AS3-2 are not among the items to sell, nor what is only a choice', () => {
         counter();
         expect(
             cards().map((c) => c.querySelector('.font-bold')!.textContent),

@@ -271,6 +271,9 @@ export type CatalogueItem = Asked &
         low: boolean;
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
+        /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
+        offered_by?: string[];
+        picked_in?: string[];
     };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */

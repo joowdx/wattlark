@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AddOnsField from '@/components/AddOnsField';
 import AsksFields from '@/components/AsksFields';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
@@ -10,12 +11,14 @@ import type { ItemPictureKind } from '@/components/ItemPicture';
 import Picture from '@/components/Picture';
 import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
+import SoldField from '@/components/SoldField';
 import { FieldDescription } from '@/components/ui/field';
 import { startingAsks } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
 import { draft, sentParts, separately, typedMinor } from '@/lib/packages';
 import type { DraftPart } from '@/lib/packages';
 import { catalogueItems as routes } from '@/lib/routes';
+import { canBeAddOn, hasWay, startingWay, wayOf } from '@/lib/soldAs';
 import { cn } from '@/lib/utils';
 import type { Asked, CatalogueItem, ItemKind, PictureChoices } from '@/types';
 
@@ -59,7 +62,14 @@ export default function ItemForm({
     const id = start ? `item-${start.id}` : 'item';
     const isPackage = kind === 'package';
     const [parts, setParts] = useState(() => (start?.parts ?? []).map(draft));
-    const [refused, setRefused] = useState<DraftPart[]>([]);
+    const [way, setWay] = useState(() =>
+        start ? wayOf(start) : startingWay(kind),
+    );
+    const [addOns, setAddOns] = useState(start?.add_ons ?? []);
+    const [refused, setRefused] = useState<{
+        parts: DraftPart[];
+        addOns: string[];
+    }>({ parts: [], addOns: [] });
     const sum = isPackage ? separately(parts, items) : 0;
     // Null while the price of a package follows the sum of its parts.
     const [typed, setTyped] = useState(() =>
@@ -84,10 +94,13 @@ export default function ItemForm({
                     ...(start
                         ? routes.update.form(start.id)
                         : routes.store.form(shopId)),
-                    transform: (data) =>
-                        isPackage ? { ...data, parts: sentParts(parts) } : data,
+                    transform: (data) => ({
+                        ...data,
+                        ...(isPackage && { parts: sentParts(parts) }),
+                        ...(kind !== 'product' && { add_ons: addOns }),
+                    }),
                 }}
-                onRefused={() => setRefused(parts)}
+                onRefused={() => setRefused({ parts, addOns })}
                 save={start ? 'Save' : 'Add the item'}
                 saving={start ? 'Saving…' : 'Adding…'}
             >
@@ -107,6 +120,8 @@ export default function ItemForm({
                                         setKind(k as ItemKind);
                                         setChosen(starting(k as ItemKind));
                                         setAsked(startingAsks(k as ItemKind));
+                                        setWay(startingWay(k as ItemKind));
+                                        setAddOns([]);
                                     }}
                                     aria-invalid={
                                         errors.kind ? true : undefined
@@ -183,12 +198,33 @@ export default function ItemForm({
                                 items={items}
                                 parts={parts}
                                 onChange={setParts}
-                                sent={refused}
+                                sent={refused.parts}
                                 errors={errors}
                             />
                         )}
                         {kind === 'product' && (
                             <Stock id={id} item={start} errors={errors} />
+                        )}
+                        {hasWay(kind) && (
+                            <SoldField
+                                id={id}
+                                way={way}
+                                onChange={setWay}
+                                errors={errors}
+                            />
+                        )}
+                        {kind !== 'product' && (
+                            <AddOnsField
+                                id={id}
+                                items={items}
+                                pickable={items.filter((i) =>
+                                    canBeAddOn(i, start?.id),
+                                )}
+                                offered={addOns}
+                                onChange={setAddOns}
+                                sent={refused.addOns}
+                                errors={errors}
+                            />
                         )}
                         <AsksFields
                             id={id}

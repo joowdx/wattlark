@@ -38,7 +38,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw what is missing, from the sources in `specs/024-add-ons/mockups/`: Sold and One only in the
+- [X] T001 **Gate**: draw what is missing, from the sources in `specs/024-add-ons/mockups/`: Sold and One only in the
   form and the badges (`prices.html`), the list of the Queue with add-ons (`app.html` and `web.html`), adding to an
   order from the owner's Queue (`web.html`). At 360 px and wide. The owner accepts them; write the date in
   `specs/024-add-ons/spec.md` Assumptions
@@ -110,7 +110,7 @@
 - [X] T016 [US1] The catalogue answer of the app in `src/http/resources/app_sales.rs` and the props of the Counter in
   `src/http/resources/counters.rs`: `sold`, `one_only`, `add_ons` without retired ones; test `f024_as1_6_…` that a new
   price is there. Needs T015
-- [ ] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
+- [X] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
   AS1-7`, `f024 AS1-8`; then `resources/js/components/AddOnsField.tsx` (list, order, `Command`), One only in
   `ItemForm.tsx`, the add-ons in `ItemRows.tsx`, the names in `RetireItem.tsx`. Needs T001
 
@@ -127,7 +127,7 @@ add-on.
 - [X] T019 [US3] `src/actions/item_ways.rs` for `sold` with both refusals, `sold` in the requests and resources, and the
   refusal of such a line in `src/actions/sale_pricing.rs`. A fixed part of a package may be such an item (AS3-9).
   Needs T018
-- [ ] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
+- [X] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
   then `resources/js/components/SoldField.tsx`, the badges in `ItemRows.tsx`, and `ItemCards.tsx` without such items.
   Needs T001, T016, T017, T019
 - [X] T021 [P] [US3] `$APP/api/Dto.kt` (`sold`, `one_only`, `add_ons`, with defaults), `$APP/ui/sale/SaleScreenState.kt`
