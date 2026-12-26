@@ -15,8 +15,8 @@ use crate::http::handlers::{
     stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
 use crate::http::middleware::{
-    HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, setup_done,
-    setup_pending,
+    HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, pages_for_guests,
+    setup_done, setup_pending,
 };
 
 pub fn routes(route: &mut Router) {
@@ -39,7 +39,7 @@ pub fn routes(route: &mut Router) {
         .without_middleware::<HandleInertiaRequests>();
 
     route
-        .middleware((setup_done, Authenticate, enabled_only))
+        .middleware((setup_done, pages_for_guests, Authenticate, enabled_only))
         .group(|route| {
             route.get("/", home::show);
             route.post("/logout", sessions::destroy);
