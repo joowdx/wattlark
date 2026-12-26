@@ -32,7 +32,7 @@ pub(super) async fn save(
     let before = AddOns::present([item.id]).await?.remove(&item.id);
     let stored: &[Uuid] = before.as_ref().map_or(&[], |set| &set.item_ids);
     let items = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(item.shop_id))
+        .filter(CatalogueItem::listed(item.shop_id))
         .filter(CatalogueItem::id.is_in(stored.iter().chain(add_ons).copied()));
     let items = items.get().await?.into_iter().map(|i| (i.id, i));
     let items: HashMap<Uuid, CatalogueItem> = items.collect();

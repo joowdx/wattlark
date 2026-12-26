@@ -32,7 +32,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `specs/025-item-variants/spec.md` Assumptions
 - [ ] T002 [P] Run every automated check of `specs/025-item-variants/quickstart.md` on `master`, and write down what is
   red before this feature
-- [ ] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
+- [X] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
   take out 024's AS1-9, AS2-18, AS2-19 and AS7-2; `parity_every_025_…` in `tests/parity.rs`
 - [ ] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
   with photos and add-ons, and Laundry Bag with sales. T011 adds the helper that gives them variants: by size, by colour
@@ -57,8 +57,8 @@ data and ports for check servers, no setting of a device changed, one commit for
   `data-model.md` `catalogue_items.name`, `catalogue_items.family_id`, `catalogue_items.retired_with_item`,
   `catalogue_items.dropped_ms`; `data-model.md` `sale_lines.variant`, `sale_line_parts.variant`,
   `sale_add_ons.variant`. Needs T005
-- [ ] T007 [P] `src/models/item_family.rs` with its options, values and factory: the full name, the range of prices,
-  what is on sale; tests in `tests/f025_family.rs`. Needs T006
+- [X] T007 [P] `src/models/item_family.rs` with its options, values and factory: the full name, what is
+  on sale; tests in `tests/f025_family.rs`. The page works out the range of prices from its rows. Needs T006
 - [X] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
   a search finds (research R9, R10); read by T021, T024 and T025
 - [ ] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in

@@ -18,7 +18,7 @@ const MOST_PARTS: usize = 99;
 pub(super) async fn check(shop: Uuid, parts: &[NewPart]) -> laravel::Result<()> {
     let ids = parts.iter().flat_map(|p| p.items.iter().copied());
     let items = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
+        .filter(CatalogueItem::listed(shop))
         .filter(CatalogueItem::id.is_in(ids));
     let items = items.get().await?.into_iter().map(|i| (i.id, i));
     let items: HashMap<Uuid, CatalogueItem> = items.collect();

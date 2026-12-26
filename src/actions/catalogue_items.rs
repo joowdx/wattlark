@@ -247,7 +247,7 @@ async fn add_price(
 
 async fn refuse_taken_name(shop: Uuid, name: &str, except: Option<Uuid>) -> laravel::Result<()> {
     let taken = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
+        .filter(CatalogueItem::listed(shop))
         .filter(CatalogueItem::name.eq(name.trim().to_owned()))
         .first()
         .await?

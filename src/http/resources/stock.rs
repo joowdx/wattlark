@@ -97,7 +97,7 @@ impl StockRow {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let last_counts = last_counts(shop.id).await?;
         let products = CatalogueItem::query()
-            .filter(CatalogueItem::shop_id.eq(shop.id))
+            .filter(CatalogueItem::listed(shop.id))
             .order_by(CatalogueItem::active.desc())
             .order_by(CatalogueItem::name)
             .get()

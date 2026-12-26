@@ -14,7 +14,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
     let on_hand = StockEntry::on_hand_all(shop.id).await?;
     let mut items = Vec::new();
     let stored = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop.id))
+        .filter(CatalogueItem::listed(shop.id))
         .order_by(CatalogueItem::name)
         .get()
         .await?;

@@ -19,7 +19,7 @@ impl Offers {
     /// Those of `shop`, with a fixed number of queries.
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
         let items = CatalogueItem::query()
-            .filter(CatalogueItem::shop_id.eq(shop))
+            .filter(CatalogueItem::listed(shop))
             .order_by(CatalogueItem::name)
             .get()
             .await?;
