@@ -51,7 +51,7 @@ component structure are new and follow the Laravel React starter kit (research R
 | Route | Component | Page props | Writes on this page |
 |-------|-----------|-----------|---------------------|
 | `GET /` | — | — | `303` to the current shop's status, or `/shops/new` if there is no shop, or `/setup` if there is no owner |
-| `GET /setup` | `Setup` | `loopback: bool` | `POST /setup` `{login, password, password_confirmation}` → `/shops/new`. Not loopback → explanation only, no form (AS1-2). Owner exists → `303 /login` |
+| `GET /setup` | `Setup` | — | `POST /setup` `{setup_code, username, password, password_confirmation}` → `/`. The same form for every machine (AS1-2). `bad_setup_code` → under the Setup code field, which keeps its value; `429` → "Too many attempts — wait a minute and try again." Owner exists → `303 /login`, for a `POST` with "The owner is already set up. Sign in instead." ([023 setup](../../023-remote-setup/contracts/setup.md)) |
 | `GET /login` | `Login` | `next?` | `POST /login` `{login, password, next?}` → `next` or `/`. `401` → "Sign-in failed"; `429` → "Too many attempts — wait a minute" |
 | — | — | — | `POST /logout` → `/login` (from the layout menu) |
 | `GET /shops/new` | `Shops/Create` | `time_zones [string]` | `POST /shops` `{name, time_zone}` → `/shops/{id}/status` |

@@ -27,8 +27,8 @@ Served on the API's port (8720) at the root. `/api/*` is unchanged
 | Method | Path | Form fields | Calls (API) | Success | Notes |
 |---|---|---|---|---|---|
 | GET | `/` | — | `/me`, `/shops` | `303` → first shop status, or `/shops/new` | No owner yet (`owner_ready`, research R7a) → `303 /setup` |
-| GET | `/setup` | — | — | setup form | Peer not loopback (research R7a) → page saying setup must be done on the server machine (AS1-2). Owner exists → `303 /login`. The POST is still enforced by the API |
-| POST | `/setup` | `login`, `password`, `password2` | `POST /setup` | `303 /shops/new` | Mismatch → `400` re-render |
+| GET | `/setup` | — | — | setup form | The same form for every machine (AS1-1, AS1-2). Owner exists → `303 /login` |
+| POST | `/setup` | `setup_code`, `username`, `password`, `password_confirmation` | `POST /setup` | `303 /` | The code is the one `serve` prints while there is no owner. The refusals are in [023 setup](../../023-remote-setup/contracts/setup.md) |
 | GET | `/login` | `next?` | — | sign-in form | |
 | POST | `/login` | `login`, `password`, `next?` | `POST /login` | `303 next` (safe) or `/` | `401` → "Sign-in failed"; `429` → "Too many attempts — wait a minute" |
 | POST | `/logout` | — | `POST /logout` | `303 /login` | |

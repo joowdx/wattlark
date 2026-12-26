@@ -16,6 +16,10 @@
   The package folder is the working directory, so the paths in its .env (data/wattlark.db,
   data/master.key, data/wattlark.lock) are relative to it. launchd creates no directories: the
   folder and the log directory must exist. The first start creates data/master.key (0600).
+
+  While there is no owner, each start writes a new setup code to
+  /usr/local/var/log/wattlark/serve.log; the last one in the file works. Enter it at
+  http://<server-ip>:8720/ on any machine on the shop LAN.
 -->
 <plist version="1.0">
 <dict>

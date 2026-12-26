@@ -18,24 +18,25 @@ logins (003), reconciliation (004), remote access from outside the shop, history
 
 ### User Story 1 - From a fresh server to a recording plug, without JSON (Priority: P1)
 
-The owner installs the server, opens it in a browser on the server machine, creates the owner
-login, adds the shop, adds a washer, enters the TP-Link account, scans for plugs, picks the plug
-from the list and registers it to the washer. The plug starts recording and the owner sees its
-power on screen.
+The owner installs the server, reads the setup code in its output, opens the server in a browser on
+any machine on the shop's network, creates the owner login with that code, adds the shop, adds a
+washer, enters the TP-Link account, scans for plugs, picks the plug from the list and registers it
+to the washer. The plug starts recording and the owner sees its power on screen.
 
 **Why this priority**: This is the reason for the feature. Today every one of these steps means
 typing JSON by hand; until it is screens, the owner cannot set up a shop alone.
 
 **Independent Test**: On a fresh server with one reachable plug, a person who has never seen the
-API completes the steps using only the browser and sees the plug's live power.
+API, given the setup code, completes the steps using only the browser and sees the plug's live
+power.
 
 **Acceptance Scenarios**:
 
-1. **AS1-1** **Given** a server with no owner, **When** the owner opens it in a browser on the
-   server machine, **Then** a setup screen asks for a login and password (entered twice) and,
-   on success, signs the owner in.
+1. **AS1-1** **Given** a server with no owner, **When** the owner opens it in a browser,
+   **Then** a setup screen asks for the setup code from the server's output, a login and a password
+   (entered twice) and, on success, signs the owner in.
 2. **AS1-2** **Given** a server with no owner, **When** someone opens it from another machine,
-   **Then** they see a message saying setup must be done on the server machine, and no setup form.
+   **Then** they get the same setup form, and it makes the owner only with the setup code (023).
 3. **AS1-3** **Given** a signed-in owner with no shops, **When** they add a shop with a name and a
    time zone chosen from a list, **Then** the shop appears and becomes the current shop.
 4. **AS1-4** **Given** a shop, **When** the owner adds a machine with a name and a kind (washer or
@@ -218,8 +219,9 @@ browser back to sign-in.
 
 - **FR-001**: The server MUST serve all screens itself on the shop network; screens MUST NOT load
   anything from the internet (fonts, scripts, styles, images).
-- **FR-002**: The first-run setup screen MUST be offered only while no owner exists and only to a
-  browser on the server machine; others MUST see an explanation instead.
+- **FR-002**: The first-run setup screen MUST be offered only while no owner exists, to a
+  browser on any machine on the shop network, and MUST make the owner only with the setup code that
+  the server shows in its own output (023).
 - **FR-003**: Every screen except sign-in and setup (and the page's static files) MUST require a signed-in
   owner.
 - **FR-004**: The owner MUST be able to create shops (name, time zone from a list) and edit name,
@@ -256,7 +258,7 @@ browser back to sign-in.
 - **FR-019**: Screens MUST be usable with the keyboard alone and readable by a screen reader
   (labelled fields, buttons and status changes).
 - **FR-020**: Screens MUST NOT add any capability the server's API does not already enforce; every
-  rule (owner only, loopback setup, append-only history) stays enforced by the server, so the UI
+  rule (owner only, setup only with the code, append-only history) stays enforced by the server, so the UI
   cannot bypass it.
 - **FR-021**: Sign-in MUST show one generic failure message and tell the owner to wait when
   attempts are rate-limited; sign-out MUST end the session in that browser.
@@ -276,7 +278,8 @@ change-history entry.
 
 - **SC-001**: A person who has never used the server goes from a fresh install to a plug recording
   on a named washer in under 5 minutes using only the browser (meets 001 SC-006 through screens).
-- **SC-002**: No step of setup or daily use requires a command line, a JSON body or a file edit.
+- **SC-002**: No step of setup or daily use requires a command line, a JSON body or a file edit,
+  except reading the setup code in the server's output (023 FR-004).
 - **SC-003**: A plug unplugged during viewing shows as not recording, with its cause, on the status
   screen within the gap threshold plus 3 seconds.
 - **SC-004**: Live values on screen are never more than 2 seconds behind the server's latest

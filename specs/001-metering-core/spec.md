@@ -248,8 +248,9 @@ Visibility, access and history
 - **FR-027**: The owner MUST be able to list gaps and events filtered by shop, machine, cause and
   time range.
 - **FR-028**: Every management action MUST require an owner login. The first owner account is
-  created on first run; until it exists the server MUST accept connections only from the machine
-  it runs on.
+  created on first run, from any machine on the network, and only with the one-time setup code that
+  the server shows in its own output (023). Until that account exists the server MUST give other
+  machines nothing but setup.
 - **FR-029**: Every change to shops, machines, accounts and plugs MUST be appended to a
   tamper-evident change history recording who, when and what changed (passwords excluded), and the
   history MUST be verifiable on demand and at startup.

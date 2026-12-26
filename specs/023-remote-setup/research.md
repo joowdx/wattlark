@@ -86,7 +86,7 @@ the message is lost on the way.
 
 **Rationale**: owner screens redirect to `/setup` (`setup_done`), the API and the tablets' API need a session or token, the enrolment
 codes need an owner, and the TLS port opens only with an owner. `/up` and `/api/health` answer, with no shop data (plan, Complexity
-Tracking). `loopback_only` guards only the two setup routes, so it is deleted.
+Tracking). `POST /api/logout` answers an empty `204`, since nobody is signed in. `loopback_only` guards only the two setup routes, so it is deleted.
 
 An address typed as a name is refused by `shop_hosts` unless it is the host of `APP_URL`; README therefore tells the person to use
 the IP address, and so do the printed text and the spec.

@@ -16,7 +16,7 @@ recorder (every second: one poller per enabled plug), retention and the storage 
 |-----------|-----------|------|
 | lock held | stderr `another wattlark server holds {path}; only one server may poll the plugs` | 1 |
 | key file has group/other bits | stderr names the file, its mode and the required 0600 | 1 |
-| no owner yet | every screen redirects to `/setup`; `/setup` answers loopback only | — |
+| no owner yet | stderr shows a new one-time setup code before it accepts connections ([023 setup](../../023-remote-setup/contracts/setup.md)), whatever `LOG_LEVEL` is; every screen redirects to `/setup`, which answers every machine and needs the code | — |
 | a poller fails | restarted on the next recorder tick; the gap is recorded | — |
 | SIGTERM/SIGINT | pollers stop, work in progress gets `SERVER_SHUTDOWN_TIMEOUT` (20 s), lock released | 0 |
 
