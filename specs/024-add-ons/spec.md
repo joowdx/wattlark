@@ -5,7 +5,7 @@
 **Created**: 2026-12-26
 
 **Status**: Approved 2026-12-26. Extended 2026-12-27 as the owner asked; the look of picking waits for their yes. Goes
-together with [025 Variants](../025-item-variants/spec.md)
+together with [025 Variants](../025-item-variants/spec.md) and [027 What a service uses](../027-service-supplies/spec.md)
 
 **Input**: User description: "we need to add add-on. basically zero or more option unlike the choice we have. and
 then there should be products or services that ARE add on only or choice only." With a photo of a shoe cleaning
