@@ -74,6 +74,12 @@ impl SoldVariant {
         serde_json::from_str(column?).ok()
     }
 
+    /// `Red, 10 m`: what tells it from the other variants of its item.
+    pub fn label(&self) -> String {
+        let values: Vec<&str> = self.values.iter().map(|of| of.value.as_str()).collect();
+        values.join(", ")
+    }
+
     pub fn column(&self) -> String {
         serde_json::to_string(self).expect("names are text")
     }
@@ -215,6 +221,13 @@ impl Families {
             name: family.item.name.clone(),
             values: family.options.iter().filter_map(value).collect(),
         })
+    }
+
+    /// All of them by name, with every value.
+    pub fn all(&self) -> Vec<Family> {
+        let mut families: Vec<Family> = self.families.values().cloned().collect();
+        families.sort_by(|a, b| (&a.item.name, a.item.id).cmp(&(&b.item.name, b.item.id)));
+        families
     }
 
     /// Those with a variant in `items`, by name, with only the values that one of `items` has.

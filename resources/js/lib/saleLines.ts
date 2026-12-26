@@ -72,7 +72,9 @@ export function lineNow(
     const count = Number.parseInt(draft.quantity, 10) || 0;
     const units = draft.units.slice(0, count);
     const inOne = partsSold(parts, picks);
-    const offered = (item?.add_ons ?? []).flatMap((id) => byId.get(id) ?? []);
+    const offered = (item?.add_ons ?? []).flatMap(
+        ({ id }) => byId.get(id) ?? [],
+    );
     const addOns = units.flatMap((unit, i) =>
         takenNow(addOnsOf(unit), offered, i + 1),
     );

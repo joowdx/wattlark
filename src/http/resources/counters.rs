@@ -4,7 +4,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{MoneyResource, OfferResource, PartResource};
+use super::{FamilyResource, MoneyResource, OfferResource, PartResource, VariantResource};
 use crate::models::{
     Asks, CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry,
 };
@@ -30,42 +30,45 @@ pub struct CounterItem {
     pub parts: Option<Vec<PartResource>>,
     #[serde(flatten)]
     pub offer: OfferResource,
+    #[serde(flatten)]
+    pub variant: VariantResource,
     pub asks_photo: Asks,
     pub asks_name: Asks,
     pub tracked: bool,
 }
 
 impl CounterItem {
-    pub async fn for_shop(shop: &Shop) -> laravel::Result<Vec<Self>> {
+    /// With the items that some of them are variants of.
+    pub async fn for_shop(shop: &Shop) -> laravel::Result<(Vec<Self>, Vec<FamilyResource>)> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let items = CatalogueItem::on_sale(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
-        Ok(items
-            .into_iter()
-            .map(|(item, price)| {
-                let left = item
-                    .kind
-                    .stocked()
-                    .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
-                Self {
-                    parts: parts.remove(&item.id),
-                    offer: OfferResource::new(&item, &offers),
-                    asks_photo: item.asks_photo,
-                    asks_name: item.asks_name,
-                    tracked: item.tracked,
-                    low: left.map(|units| item.is_low(units)),
-                    on_hand: left,
-                    price: MoneyResource::new(Money(price.price_minor), &shop.currency),
-                    id: item.id,
-                    kind: item.kind,
-                    icon: item.icon,
-                    colour: item.colour,
-                    unit: item.unit,
-                    name: item.name,
-                }
-            })
-            .collect())
+        let families = offers.families.among(items.iter().map(|(i, _)| i));
+        let items = items.into_iter().map(|(item, price)| {
+            let left = item
+                .kind
+                .stocked()
+                .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
+            Self {
+                parts: parts.remove(&item.id),
+                offer: OfferResource::new(&item, &offers),
+                variant: VariantResource::new(&item, &offers.families),
+                asks_photo: item.asks_photo,
+                asks_name: item.asks_name,
+                tracked: item.tracked,
+                low: left.map(|units| item.is_low(units)),
+                on_hand: left,
+                price: MoneyResource::new(Money(price.price_minor), &shop.currency),
+                id: item.id,
+                kind: item.kind,
+                icon: item.icon,
+                colour: item.colour,
+                unit: item.unit,
+                name: item.name,
+            }
+        });
+        Ok((items.collect(), FamilyResource::list(families)))
     }
 }
 

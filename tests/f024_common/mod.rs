@@ -201,6 +201,12 @@ pub fn ids(items: &[&CatalogueItem]) -> Value {
     json!(items.iter().map(|i| i.id).collect::<Vec<_>>())
 }
 
+/// `items` as who sells an item gets its add-ons, none of them left out for a variant (025).
+pub fn offered(items: &[&CatalogueItem]) -> Value {
+    let one = |i: &&CatalogueItem| json!({ "id": i.id, "not_for": [] });
+    json!(items.iter().map(one).collect::<Vec<_>>())
+}
+
 /// Every ledger agrees with the history, and the history with itself.
 pub async fn assert_checked() {
     f018::f014::assert_history_agrees().await;

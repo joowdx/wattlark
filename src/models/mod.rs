@@ -50,7 +50,7 @@ mod user;
 mod void;
 
 pub use account::{Account, AccountFactory, AccountStatus};
-pub use add_on_set::{AddOnSet, AddOnSetItem, AddOns};
+pub use add_on_set::{AddOnSet, AddOnSetItem, AddOnSetNotFor, AddOns, NotFor};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };

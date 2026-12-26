@@ -1,6 +1,7 @@
 //! Models shaped for the 001 JSON API and the Inertia pages.
 
 mod accounts;
+mod app_catalogue;
 mod app_orders;
 mod app_payments;
 mod app_photos;
@@ -12,6 +13,8 @@ mod catalogue;
 mod counters;
 mod cycles;
 mod event_rows;
+pub mod families;
+mod family_changes;
 mod frame;
 mod held_contents;
 mod held_orders;
@@ -61,10 +64,11 @@ mod users;
 mod void_requests;
 
 pub use accounts::{AccountResource, SavedPassword};
+pub use app_catalogue::{AppCatalogue, AppMachineStates};
 pub use app_orders::{AppOrder, AppQueue, AppReader, AppReleasedOrders};
 pub use app_payments::{AppOrdersMoney, AppPayment, AppPaymentUndo, AppUnpaid};
 pub use app_photos::{AppPhoto, AppPhotoState};
-pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShiftSales};
+pub use app_sales::{AppClosing, AppSale, AppShiftSales};
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
@@ -72,6 +76,7 @@ pub use catalogue::{CatalogueRow, PartResource, PictureChoices};
 pub use counters::{CounterItem, CounterMethod};
 pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, HistoryItem, cycles_today};
 pub use event_rows::{EventPlaces, EventRow};
+pub use families::{FamilyResource, NamedVariant, VariantResource};
 pub use frame::Frame;
 pub use held_records::HeldRecordRow;
 pub use history::HistoryRow;

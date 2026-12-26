@@ -242,13 +242,16 @@ export type Asked = {
 /** How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). */
 export type SoldAs = 'alone' | 'add_on' | 'choice';
 
+/** An add-on of an item, and the values of a variant that do not have it (025). */
+export type OfferedAddOn = { id: string; not_for: string[] };
+
 /** Of products and services: how they are sold; of the others: what they offer (024). */
-export type AddOnSettings = {
+export type AddOnSettings<AddOn = string> = {
     sold?: SoldAs;
     /** A single item can have it once. */
     one_only?: boolean;
-    /** The ids of its add-ons, in the owner's order. */
-    add_ons?: string[];
+    /** In the owner's order. */
+    add_ons?: AddOn[];
 };
 
 export type CatalogueItem = Asked &
@@ -739,7 +742,7 @@ export type OpenShift = {
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
 export type CounterItem = Asked &
-    AddOnSettings & {
+    AddOnSettings<OfferedAddOn> & {
         id: string;
         name: string;
         kind: ItemKind;

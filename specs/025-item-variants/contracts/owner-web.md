@@ -15,7 +15,8 @@ controls are shadcn components.
 
 Body of `variants`: `options[]` with `id` (null when new), `name` and `values[]` (`id`, `name`); `variants[]` with `values`
 (places), `on`, `price_minor`, `opening`, `low_stock`; `present[]`: for each new option, the place of the value that the
-present ones have. The shared fields are those of an item today; `add_ons[].not_for` has places of values.
+present ones have. The shared fields are those of an item today; `add_ons[]` has ids. `not_for[]` has `add_on` (id), `option` and `value`
+(places). All places are from 1. Every field may be left out of the `PUT`, which keeps what is stored.
 
 Only the owner, by the item policy of today.
 

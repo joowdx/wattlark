@@ -3,8 +3,6 @@
 //!
 //! `variants` is sent as in contracts/owner-web.md: `values` has the place of one value of each
 //! option, from 1.
-//!
-//! NOT YET RUN: written before 024 was ready and before any code of 025, so never compiled.
 
 mod f003_common;
 

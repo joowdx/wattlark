@@ -19,15 +19,20 @@ pub fn way_data(way: &ItemWay) -> Value {
     })
 }
 
+/// `not_for` only when there is one, so that the entries of 024 stay as they are.
 pub fn add_on_set_data(add_ons: &AddOns) -> Value {
-    json!({
+    let mut data = json!({
         "add_on_set": {
             "id": add_ons.set.id,
             "from_ms": add_ons.set.from_ms,
             "set_by": add_ons.set.set_by,
             "item_ids": add_ons.item_ids,
         },
-    })
+    });
+    if !add_ons.not_for.is_empty() {
+        data["add_on_set"]["not_for"] = json!(add_ons.not_for);
+    }
+    data
 }
 
 /// The row that an entry of an item records here, if it does.

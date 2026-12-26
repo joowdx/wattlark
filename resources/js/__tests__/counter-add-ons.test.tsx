@@ -100,6 +100,7 @@ const REPAINT = item('repaint', 'service', 'Repaint', 500, {
     ...only,
     asks_photo: 'required',
 });
+const offered = (...ids: string[]) => ids.map((id) => ({ id, not_for: [] }));
 const LACES = item('laces', 'product', 'Laces', 50, { on_hand: 5 });
 const GLOVE = item('glove', 'service', 'Glove cleaning', 90, {
     sold: 'choice',
@@ -109,7 +110,7 @@ const PHOTO = item('photo', 'service', 'Leather care', 90, {
 });
 const DEEP = item('deep', 'service', 'Deep Cleaning', 350, {
     sold: 'alone',
-    add_ons: ['rush', 'repaint', 'laces'],
+    add_ons: offered('rush', 'repaint', 'laces'),
 });
 const part = (items: string[], name: string | null = null): PackagePart => ({
     name,
@@ -119,7 +120,7 @@ const part = (items: string[], name: string | null = null): PackagePart => ({
 });
 const CARE = item('care', 'package', 'Shoe Care', 700, {
     parts: [part(['deep']), part(['photo', 'glove'], 'Extra')],
-    add_ons: ['repaint'],
+    add_ons: offered('repaint'),
 });
 const PRESS = item('press', 'service', 'Ironing', 40);
 

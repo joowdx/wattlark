@@ -5,7 +5,9 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{CatalogueItem, Shop, StockEntry, StockType, WriteOffReason};
+use super::NamedVariant;
+use super::families::sort_by_item;
+use crate::models::{CatalogueItem, Families, Shop, StockEntry, StockType, WriteOffReason};
 
 #[derive(Serialize)]
 pub struct StockEntryResource {
@@ -77,6 +79,8 @@ pub struct StockRow {
     pub low: bool,
     pub below_zero: bool,
     pub last_count_ms: Option<i64>,
+    #[serde(flatten)]
+    pub variant: NamedVariant,
 }
 
 impl StockRow {
@@ -96,12 +100,21 @@ impl StockRow {
     ) -> laravel::Result<Vec<Self>> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let last_counts = last_counts(shop.id).await?;
-        let products = CatalogueItem::query()
+        let families = Families::of(shop.id).await?;
+        let mut products = CatalogueItem::query()
             .filter(CatalogueItem::listed(shop.id))
-            .order_by(CatalogueItem::active.desc())
-            .order_by(CatalogueItem::name)
             .get()
             .await?;
+        sort_by_item(&mut products, &families, |item| item);
+        // Retired ones come last, but a variant stays with an item on sale.
+        let on_sale = products.iter().filter(|item| item.active);
+        let on_sale: HashSet<Uuid> = on_sale.filter_map(|item| item.family_id).collect();
+        products.sort_by_key(|item| {
+            !item.active
+                && item
+                    .family_id
+                    .is_none_or(|family| !on_sale.contains(&family))
+        });
         Ok(products
             .into_iter()
             .filter(|item| item.kind.stocked())
@@ -111,6 +124,7 @@ impl StockRow {
             })
             .filter(|(item, units)| listed(item, *units))
             .map(|(item, units)| Self {
+                variant: NamedVariant::new(&item, &families),
                 low: item.active && item.is_low(units),
                 below_zero: units < 0,
                 last_count_ms: last_counts.get(&item.id).copied(),

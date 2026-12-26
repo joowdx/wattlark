@@ -9,8 +9,8 @@ use laravel::validation::InvalidInput;
 use serde_json::{Value, json};
 
 use crate::models::{
-    AddOnSet, AddOnSetItem, AddOns, AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind,
-    ItemWays, NewAuditEntry, SoldAs, Way,
+    AddOnSet, AddOnSetItem, AddOnSetNotFor, AddOns, AuditAction, AuditEntity, AuditEntry,
+    CatalogueItem, ItemKind, ItemOptionValue, ItemWays, NewAuditEntry, NotFor, SoldAs, Way,
 };
 use crate::services::sales_ledger;
 
@@ -22,8 +22,19 @@ pub(super) async fn save(
     add_ons: &[Uuid],
     now_ms: i64,
 ) -> laravel::Result<()> {
+    save_not_for(actor, item, Some(add_ons), None, now_ms).await
+}
+
+/// As `save`, with the values of a variant that each is not for (025); `None` keeps what is stored.
+pub(super) async fn save_not_for(
+    actor: Uuid,
+    item: &CatalogueItem,
+    add_ons: Option<&[Uuid]>,
+    not_for: Option<&NotFor>,
+    now_ms: i64,
+) -> laravel::Result<()> {
     if item.kind == ItemKind::Product {
-        return if add_ons.is_empty() {
+        return if add_ons.unwrap_or_default().is_empty() {
             Ok(())
         } else {
             Err(refused("add_ons", "A product has no add-ons."))
@@ -31,30 +42,83 @@ pub(super) async fn save(
     }
     let before = AddOns::present([item.id]).await?.remove(&item.id);
     let stored: &[Uuid] = before.as_ref().map_or(&[], |set| &set.item_ids);
-    let items = CatalogueItem::query()
-        .filter(CatalogueItem::listed(item.shop_id))
-        .filter(CatalogueItem::id.is_in(stored.iter().chain(add_ons).copied()));
-    let items = items.get().await?.into_iter().map(|i| (i.id, i));
-    let items: HashMap<Uuid, CatalogueItem> = items.collect();
+    let items = named(item.shop_id, [stored, add_ons.unwrap_or_default()].concat()).await?;
 
     // The form does not show a retired one, which is offered again when it is put back.
     let shown = |id: &&Uuid| items.get(id).is_some_and(|i| i.active);
-    if stored == add_ons || stored.iter().filter(shown).eq(add_ons) {
+    let same = add_ons.is_none_or(|sent| stored == sent || stored.iter().filter(shown).eq(sent));
+    let add_ons = if same {
+        stored
+    } else {
+        add_ons.unwrap_or_default()
+    };
+    let stored_not_for = before.as_ref().map(|set| set.not_for.clone());
+    let stored_not_for = stored_not_for.unwrap_or_default();
+    let mut not_for = not_for.unwrap_or(&stored_not_for).clone();
+    not_for.retain(|id, values| add_ons.contains(id) && !values.is_empty());
+    if same && not_for == stored_not_for {
         return Ok(());
     }
-    check(item, add_ons, &items).await?;
+    if !same {
+        check(item, add_ons, &items).await?;
+    }
     // Two changes in one millisecond are two sets.
     let from_ms = before
         .as_ref()
         .map_or(now_ms, |add_ons| now_ms.max(add_ons.set.from_ms + 1));
-    let next = add(actor, item, add_ons, from_ms).await?;
+    let next = add(actor, item, add_ons, not_for, from_ms).await?;
+    tell(actor, item, &next, before.as_ref(), &items).await
+}
 
-    let told = |ids: &[Uuid]| -> Value {
-        let one = |id: &Uuid| json!({ "id": id, "name": items.get(id).map(|i| &i.name) });
+/// Gives `item`, a new variant, what the variant `of` offers, also what is retired now.
+pub(super) async fn copy(
+    actor: Uuid,
+    item: &CatalogueItem,
+    of: Uuid,
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let offered = AddOns::present([of]).await?.remove(&of);
+    let Some(offered) = offered.filter(|offered| !offered.item_ids.is_empty()) else {
+        return Ok(());
+    };
+    let items = named(item.shop_id, offered.item_ids.clone()).await?;
+    let next = add(actor, item, &offered.item_ids, offered.not_for, now_ms).await?;
+    tell(actor, item, &next, None, &items).await
+}
+
+async fn named(shop: Uuid, ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, CatalogueItem>> {
+    let items = CatalogueItem::query()
+        .filter(CatalogueItem::listed(shop))
+        .filter(CatalogueItem::id.is_in(ids));
+    Ok(items.get().await?.into_iter().map(|i| (i.id, i)).collect())
+}
+
+/// The change in the history: the new set, and the names of what is in it and was before.
+async fn tell(
+    actor: Uuid,
+    item: &CatalogueItem,
+    next: &AddOns,
+    before: Option<&AddOns>,
+    items: &HashMap<Uuid, CatalogueItem>,
+) -> laravel::Result<()> {
+    let sets = before.into_iter().chain([next]);
+    let values = sets.flat_map(|set| set.not_for.values().flatten().copied());
+    let values = ItemOptionValue::query().filter(ItemOptionValue::id.is_in(values));
+    let values = values.order_by(ItemOptionValue::place).get().await?;
+    let told = |set: Option<&AddOns>| -> Value {
+        let one = |id: &Uuid| {
+            let mut told = json!({ "id": id, "name": items.get(id).map(|i| &i.name) });
+            if let Some(not_for) = set.and_then(|set| set.not_for.get(id)) {
+                let of = values.iter().filter(|value| not_for.contains(&value.id));
+                told["not_for"] = of.map(|value| value.name.as_str()).collect();
+            }
+            told
+        };
+        let ids = set.map_or(&[][..], |set| &set.item_ids);
         ids.iter().map(one).collect()
     };
-    let mut data = sales_ledger::add_on_set_data(&next);
-    data["add_ons"] = json!({ "from": told(stored), "to": told(add_ons) });
+    let mut data = sales_ledger::add_on_set_data(next);
+    data["add_ons"] = json!({ "from": told(before), "to": told(Some(next)) });
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor),
         shop: Some(item.shop_id),
@@ -109,6 +173,7 @@ async fn add(
     actor: Uuid,
     item: &CatalogueItem,
     add_ons: &[Uuid],
+    not_for: NotFor,
     from_ms: i64,
 ) -> laravel::Result<AddOns> {
     let set = create!(AddOnSet {
@@ -127,8 +192,22 @@ async fn add(
         })
         .await?;
     }
-    let item_ids = add_ons.to_vec();
-    Ok(AddOns { set, item_ids })
+    for (add_on, values) in &not_for {
+        for value in values {
+            create!(AddOnSetNotFor {
+                set_id: set.id,
+                add_on_id: *add_on,
+                value_id: *value,
+                shop_id: item.shop_id,
+            })
+            .await?;
+        }
+    }
+    Ok(AddOns {
+        set,
+        item_ids: add_ons.to_vec(),
+        not_for,
+    })
 }
 
 pub(super) fn refused(field: &str, message: impl Into<String>) -> laravel::Error {

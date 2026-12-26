@@ -63,7 +63,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   a search finds (research R9, R10); read by T021, T024 and T025
 - [ ] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
   `tests/f025_rebuild.rs`. Needs T006
-- [ ] T010 [P] `src/http/resources/families.rs`: rows of items grouped by family, for every list (research R12). Needs
+- [X] T010 [P] `src/http/resources/families.rs`: rows of items grouped by family, for every list (research R12). Needs
   T007
 
 **Checkpoint**: the update is green on both shops, and nothing looks different.
@@ -74,12 +74,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: add Linen Spray with 100 ml and 200 ml. Prices shows one row, and Stock the right units for each.
 
-- [ ] T011 [US1] Tests in `tests/f025_set_up.rs`: `f025_as1_1_…` to `f025_as1_8_…` through HTTP, every case of
+- [X] T011 [US1] Tests in `tests/f025_set_up.rs`: `f025_as1_1_…` to `f025_as1_8_…` through HTTP, every case of
   `data-model.md` "Rules on save" for a new item, and the history. Needs T007
-- [ ] T012 [US1] `src/actions/item_variants/steps.rs`, pure: from what is there and what is wanted to the steps, with
+- [X] T012 [US1] `src/actions/item_variants/steps.rs`, pure: from what is there and what is wanted to the steps, with
   the messages; `src/actions/item_variants.rs` does them in one transaction and shares settings with all variants
   (research R3, R7). Needs T011
-- [ ] T013 [US1] `src/http/requests/item_variants.rs`, `src/http/handlers/item_variants.rs`, `PUT
+- [X] T013 [US1] `src/http/requests/item_variants.rs`, `src/http/handlers/item_variants.rs`, `PUT
   /items/{catalogue_item}/variants`, `variants` in `POST /shops/{shop}/prices`, `families[]` in the answer, and the
   words in `history.rs`. Needs T010, T012
 - [ ] T014 [P] [US1] Vitest `f025 AS1-1` to `f025 AS1-7` in `resources/js/__tests__/variant-fields.test.tsx`; then

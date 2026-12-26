@@ -4,15 +4,16 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, attendant_passwords, attendants, audit_verifications, catalogue_items,
-    code_trials, counters, held_decisions, held_records, home, item_sales, later_payments,
-    machine_channels, machine_readings, machine_reconciliations, machines, meter_channels,
-    meter_enablements, meter_passwords, meter_scans, meters, method_sales, no_shift_sales,
-    order_names, order_photos, order_steps, orders, payment_code_readings, payment_method_codes,
-    payment_methods, payment_photos, payment_undo_decisions, payment_undo_requests,
-    phone_enrolments, phones, queues, receipt_photos, reconciliations, released_orders, sales,
-    service_photos, sessions, setup, shift_closings, shift_reconciliations, shifts, shop_events,
-    shop_icons, shop_live_feeds, shop_statuses, shops, small_photos, smaller_photos, stock,
-    stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
+    code_trials, counters, held_decisions, held_records, home, item_sales, item_variants,
+    later_payments, machine_channels, machine_readings, machine_reconciliations, machines,
+    meter_channels, meter_enablements, meter_passwords, meter_scans, meters, method_sales,
+    no_shift_sales, order_names, order_photos, order_steps, orders, payment_code_readings,
+    payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
+    payment_undo_requests, phone_enrolments, phones, queues, receipt_photos, reconciliations,
+    released_orders, sales, service_photos, sessions, setup, shift_closings, shift_reconciliations,
+    shifts, shop_events, shop_icons, shop_live_feeds, shop_statuses, shops, small_photos,
+    smaller_photos, stock, stock_entries, stock_entry_reversals, system, unpaid_orders,
+    void_decisions, void_requests,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, audit_ok, enabled_only, owner_only, pages_for_guests, setup_done,
@@ -135,6 +136,7 @@ pub fn routes(route: &mut Router) {
                     );
                     route.post("/shops/{shop}/prices", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
+                    route.put("/items/{catalogue_item}/variants", item_variants::update);
                     route.post("/shops/{shop}/payments", payment_methods::store);
                     route.patch("/methods/{payment_method}", payment_methods::update);
                     route.delete("/methods/{payment_method}", payment_methods::destroy);

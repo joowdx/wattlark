@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{labels, photo_changes};
+use super::{family_changes, labels, photo_changes};
 use crate::models::package_part::listed;
 use crate::models::{Asks, AuditEntry, Shop, item_picture};
 use crate::support::Money;
@@ -83,6 +83,9 @@ fn what(e: &AuditEntry, currency: &str) -> String {
 }
 
 fn details(data: &Map<String, Value>, currency: &str) -> String {
+    if let Some(said) = family_changes::in_words(data) {
+        return said;
+    }
     let mut shown: Vec<_> = data.iter().filter(|(k, _)| tells(k)).collect();
     shown.sort_by_key(|(k, _)| *k);
     shown
@@ -96,6 +99,12 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
                 "tracked" => tracked(v).map(str::to_owned),
                 "sold" | "one_only" => way(k, v),
                 "add_ons" => add_ons(v),
+                "active" if data.contains_key("variant") => {
+                    let on = if v.as_bool()? { "on" } else { "off" };
+                    Some(format!("{}: {on}", data["variant"].as_str()?))
+                }
+                "variant" => None,
+                "dropped" => Some("taken off the price list".to_owned()),
                 _ => Some(format!(
                     "{}: {}",
                     labels::audit_field(k),
@@ -159,11 +168,33 @@ fn add_ons(value: &Value) -> Option<String> {
         .filter(|(_, names)| !names.is_empty())
         .map(|(what, names)| format!("{what} {}", names.join(", ")))
         .collect();
+    let said: Vec<String> = said.into_iter().chain(not_for(value)).collect();
     let said = match said.as_slice() {
         [] => "in another order".to_owned(),
         some => some.join("; "),
     };
     Some(format!("Add-ons: {said}"))
+}
+
+/// `Water Repellent: not for Premium` and `Water Repellent: for all` (025).
+fn not_for(value: &Value) -> Vec<String> {
+    let of = |at: &str, name: &Value| -> Vec<String> {
+        let mut items = value[at].as_array().into_iter().flatten();
+        let item = items.find(|item| item["name"] == *name);
+        let values = item.and_then(|item| item["not_for"].as_array());
+        let values = values.into_iter().flatten().filter_map(Value::as_str);
+        values.map(str::to_owned).collect()
+    };
+    let items = value["to"].as_array().into_iter().flatten();
+    let said = items.filter_map(|item| {
+        let (was, is) = (of("from", &item["name"]), of("to", &item["name"]));
+        let name = item["name"].as_str().filter(|_| was != is)?;
+        Some(match is.as_slice() {
+            [] => format!("{name}: for all"),
+            some => format!("{name}: not for {}", some.join(", ")),
+        })
+    });
+    said.collect()
 }
 
 fn tells(key: &str) -> bool {
