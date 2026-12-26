@@ -40,29 +40,7 @@ pub async fn request(
                 "This sale already has a void waiting for the owner or approved.",
             ));
         }
-        let request = create!(VoidRequest {
-            shop_id: sale.shop_id,
-            sale_id: sale.id,
-            reason: reason.trim().to_owned(),
-            requested_by: actor.id,
-            ts_ms: made.ms,
-            arrived_ms: made.arrived_ms,
-            time_certain: made.certain,
-            submit_key: made.key(),
-            phone_id: phone,
-        })
-        .await?;
-        let mut data = sales_ledger::void_request_data(&request);
-        made.stamp(&mut data);
-        AuditEntry::append(NewAuditEntry {
-            actor: Some(made.actor(actor.id)),
-            shop: Some(sale.shop_id),
-            entity: AuditEntity::Void,
-            entity_id: request.id,
-            action: AuditAction::Request,
-            data,
-        })
-        .await?;
+        let request = store(sale, reason, actor.id, phone, made).await?;
         if actor.is_owner() {
             void_decisions::store(actor, &request, Outcome::Approve, None, made.ms).await?;
         }
@@ -70,4 +48,38 @@ pub async fn request(
         Ok(request)
     })
     .await
+}
+
+/// Stores the request and its audit entry, inside the caller's transaction.
+pub(super) async fn store(
+    sale: &Sale,
+    reason: &str,
+    by: Uuid,
+    phone: Option<Uuid>,
+    made: &Made,
+) -> laravel::Result<VoidRequest> {
+    let request = create!(VoidRequest {
+        shop_id: sale.shop_id,
+        sale_id: sale.id,
+        reason: reason.trim().to_owned(),
+        requested_by: by,
+        ts_ms: made.ms,
+        arrived_ms: made.arrived_ms,
+        time_certain: made.certain,
+        submit_key: made.key(),
+        phone_id: phone,
+    })
+    .await?;
+    let mut data = sales_ledger::void_request_data(&request);
+    made.stamp(&mut data);
+    AuditEntry::append(NewAuditEntry {
+        actor: Some(made.actor(by)),
+        shop: Some(sale.shop_id),
+        entity: AuditEntity::Void,
+        entity_id: request.id,
+        action: AuditAction::Request,
+        data,
+    })
+    .await?;
+    Ok(request)
 }

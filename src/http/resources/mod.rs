@@ -70,7 +70,7 @@ pub use app_catalogue::{AppCatalogue, AppMachineStates};
 pub use app_orders::{AppOrder, AppQueue, AppReader, AppReleasedOrders};
 pub use app_payments::{AppOrdersMoney, AppPayment, AppPaymentUndo, AppUnpaid};
 pub use app_photos::{AppPhoto, AppPhotoState};
-pub use app_sales::{AppClosing, AppSale, AppShiftSales};
+pub use app_sales::{AppClosing, AppExtraSale, AppSale, AppShiftSales};
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};

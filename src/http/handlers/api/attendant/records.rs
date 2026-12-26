@@ -115,7 +115,7 @@ async fn kept(
         RecordKind::ShiftOpen => json!(opened(phone, &row.record_key).await?),
         RecordKind::ShiftClose => json!(closed(phone, &user, &row.record_key).await?),
         RecordKind::Sale => json!(sold(phone, &user, &row.record_key).await?),
-        RecordKind::VoidRequest => json!(void_asked(phone, &row.record_key).await?),
+        RecordKind::VoidRequest => json!(void_asked(reader, phone, &row.record_key).await?),
         RecordKind::Stock => {
             let entries = StockEntry::query()
                 .filter(StockEntry::shop_id.eq(phone.shop_id))
@@ -178,13 +178,17 @@ async fn sold(phone: &Phone, user: &User, key: &str) -> laravel::Result<Sold> {
     Ok(Sold { sale, on_hand })
 }
 
-async fn void_asked(phone: &Phone, key: &str) -> laravel::Result<AppVoidRequest> {
+async fn void_asked(
+    reader: &AppReader<'_>,
+    phone: &Phone,
+    key: &str,
+) -> laravel::Result<AppVoidRequest> {
     let request = VoidRequest::query()
         .filter(VoidRequest::phone_id.eq(phone.id))
         .filter(VoidRequest::submit_key.eq(key.to_owned()))
         .first_or_fail()
         .await?;
-    Ok(request.into())
+    AppVoidRequest::load(request, &reader.shop.currency).await
 }
 
 async fn marked(reader: &AppReader<'_>, key: &str) -> laravel::Result<Option<AppOrder>> {

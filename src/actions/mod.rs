@@ -32,6 +32,7 @@ pub mod order_additions;
 pub mod order_names;
 pub mod order_numbers;
 mod order_payments;
+mod order_voids;
 mod orders;
 pub mod package_parts;
 pub mod payment_codes;

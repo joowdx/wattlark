@@ -3,7 +3,7 @@
 
 use laravel::model::create;
 
-use super::Refusal;
+use super::{Refusal, order_voids};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Outcome, StockEntry, StockType, User,
     VoidDecision, VoidRequest,
@@ -33,8 +33,24 @@ pub async fn decide(
     .await
 }
 
-/// Stores the answer and its audit entry, inside the caller's transaction.
+/// Stores the answer, inside the caller's transaction. An approval for an order's first sale is one
+/// for what was added to it later too.
 pub(super) async fn store(
+    actor: &User,
+    request: &VoidRequest,
+    outcome: Outcome,
+    note: Option<String>,
+    now_ms: i64,
+) -> laravel::Result<VoidDecision> {
+    let decision = answer(actor, request, outcome, note, now_ms).await?;
+    if outcome == Outcome::Approve {
+        order_voids::take_extras_along(actor, request, &decision).await?;
+    }
+    Ok(decision)
+}
+
+/// The answer to one request, with its audit entry.
+pub(super) async fn answer(
     actor: &User,
     request: &VoidRequest,
     outcome: Outcome,

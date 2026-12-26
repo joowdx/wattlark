@@ -269,7 +269,7 @@ with a screen reader.
   `with` it are read as one, with the rules of research R9 "With 026", in its `payment_rows.rs`, `payment_search.rs`,
   `payment_totals.rs`, `receipt_checks.rs`, `money_taken::left_out`, `received_payments.rs`, `resources/payments.rs` and
   `payment_doubts.rs`, and in `payments` of an extra sale. Needs T050
-- [ ] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
+- [X] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
   R10); `also` in the answers. Needs T050
 - [ ] T055 [US8] `src/services/queue_checks.rs` and `sales_ledger`: To look at, `order`, `with`. Needs T051, T053
 - [X] T056 [P] [US8] `$APP/queue/OrderReplay.kt` over the fixture, `OrderEdits.kt`, `ShownQueue.kt`, `SoldItems.kt`,
