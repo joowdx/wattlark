@@ -7,11 +7,13 @@ import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useWide } from '@/hooks/useWide';
 import { cn } from '@/lib/utils';
-import { ThingPicture, notWith, pesos, priceRange, thing } from './data';
+import { ThingPicture, costOf, notWith, pesos, priceRange, thing } from './data';
 import type { Thing } from './data';
 
 export type Extras = Record<string, number>;
 const RING = 'ring-3 ring-primary ring-offset-3 ring-offset-muted';
+/** What an order has from before: picked, but not of now. */
+const HAD = 'ring-3 ring-[#b3b3b3] ring-offset-3 ring-offset-muted';
 const NONE = 'None on hand';
 
 /** What everything is picked in: a dialog, or a sheet from the bottom of a narrow window. */
@@ -55,12 +57,12 @@ const TILES = 'grid w-full grid-cols-[repeat(auto-fill,6.75rem)] items-start gap
 const TILE = 'group h-auto w-full min-w-0 flex-col items-stretch justify-start gap-0 rounded-md p-0 text-left font-normal whitespace-normal hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent disabled:opacity-100';
 
 /** The inside of one tile with a picture. */
-function Face({ of, on, mark, about, off }: { of: Thing; on: boolean; mark?: ReactNode; about?: ReactNode; off?: string }) {
+function Face({ of, on, had = false, mark, about, off }: { of: Thing; on: boolean; had?: boolean; mark?: ReactNode; about?: ReactNode; off?: string }) {
     return (
         <>
-            <span className={cn('relative block rounded-md', on && RING)}>
+            <span className={cn('relative block rounded-md', on ? RING : had && HAD)}>
                 <ThingPicture of={of} className={cn('w-full', off && 'opacity-40')} />
-                {mark && <span className={cn('absolute top-2 right-2 grid h-7.5 min-w-7.5 place-items-center rounded-full px-1.5 text-sm font-bold shadow-lg', on ? 'bg-primary text-primary-foreground' : 'bg-background text-primary')}>{mark}</span>}
+                {mark && <span className={cn('absolute top-2 right-2 grid h-7.5 min-w-7.5 place-items-center rounded-full px-1.5 text-sm font-bold shadow-lg', on ? 'bg-primary text-primary-foreground' : had ? 'bg-[#e2e2e2] text-background' : 'bg-background text-primary')}>{mark}</span>}
             </span>
             <span className={cn('mt-2.5 block font-bold wrap-anywhere', off && 'text-muted-foreground')}>{of.name}</span>
             {off ? <span className="block text-sm font-semibold text-warning">{off}</span> : about}
@@ -121,13 +123,17 @@ export function VariantPicking({ of, picked, onPick, onClose, foot }: { of: Thin
     );
 }
 
-/** None, one or several add-ons, for one single item or for all of them. */
-export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: { of: Thing; values: string[]; ones: Extras[]; at: number | 'all'; onAt: (at: number | 'all') => void; onChange: (ones: Extras[]) => void; onClose: () => void }) {
+/**
+ * None, one or several add-ons, for one single item or for all of them. For an order, `had` is what each has from before:
+ * that stays, and `ones` is only what is new.
+ */
+export function AddOnPicking({ of, values, ones, had, at, onAt, onChange, onClose, onDone = onClose }: { of: Thing; values: string[]; ones: Extras[]; had?: Extras[]; at: number | 'all'; onAt: (at: number | 'all') => void; onChange: (ones: Extras[]) => void; onClose: () => void; onDone?: () => void }) {
     const offered = (t: Thing) => !notWith(of, t.id, values);
     const all = at === 'all';
-    const set = (id: string, n: number, where = at) => onChange(ones.map((o, i) => (where === 'all' || where === i ? { ...o, [id]: n } : o)));
-    const total = ones.reduce((sum, o) => sum + Object.entries(o).reduce((s, [id, n]) => s + n * thing(id).price, 0), 0);
+    const places = all ? [...ones.keys()] : [at];
+    const total = ones.reduce((sum, o) => sum + costOf(o), 0);
     const things = (of.addOns ?? []).map((o) => thing(o.id)).sort((a, b) => Number(offered(b)) - Number(offered(a)));
+    const label = had ? 'New add-ons' : ones.length > 1 ? `Add-ons for all ${ones.length}` : 'Add-ons';
 
     return (
         <Picking
@@ -138,11 +144,11 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
             foot={
                 <>
                     <p>
-                        <span className="block text-sm text-muted-foreground">{ones.length > 1 ? `Add-ons for all ${ones.length}` : 'Add-ons'}</span>
+                        <span className="block text-sm text-muted-foreground">{label}</span>
                         <strong className="text-xl font-bold tabular-nums">{pesos(total)}</strong>
                     </p>
-                    <Button type="button" className="min-w-32" onClick={onClose}>
-                        Done
+                    <Button type="button" className="min-w-32" disabled={!!had && total === 0} onClick={onDone}>
+                        {had ? 'Go on' : 'Done'}
                     </Button>
                 </>
             }
@@ -158,23 +164,30 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
             )}
             <div role="group" aria-label="Add-ons" className={TILES}>
                 {things.map((t) => {
-                    const n = all ? ones.filter((o) => o[t.id]).length : (ones[at][t.id] ?? 0);
-                    const on = all ? n === ones.length : n > 0;
+                    const hadAt = (i: number) => (had?.[i][t.id] ?? 0) > 0;
+                    /** Where it can still be taken: one that is One only is not taken twice. */
+                    const free = places.filter((i) => !(t.oneOnly && hadAt(i)));
+                    const isNew = free.filter((i) => ones[i][t.id] > 0);
+                    const set = (n: number) => onChange(ones.map((o, i) => (free.includes(i) ? { ...o, [t.id]: n && all ? o[t.id] || n : n } : o)));
+                    const n = all ? places.length - free.length + isNew.length : (ones[at][t.id] ?? 0);
+                    const on = free.length > 0 && isNew.length === free.length;
+                    const before = places.every(hadAt);
                     const counts = on && !all && !t.oneOnly;
                     const off = offered(t) ? undefined : `Not with ${notWith(of, t.id, values)}`;
 
                     return (
                         <div key={t.id} className="relative">
-                            <Toggle pressed={on} disabled={!!off} className={TILE} onPressedChange={() => (all ? onChange(ones.map((o) => ({ ...o, [t.id]: on ? 0 : o[t.id] || 1 }))) : set(t.id, on ? (t.oneOnly ? 0 : n) : 1))}>
+                            <Toggle pressed={on || before} disabled={!!off || !free.length} className={TILE} onPressedChange={() => (counts ? undefined : set(on ? 0 : 1))}>
                                 <Face
                                     of={t}
                                     on={on}
+                                    had={before}
                                     off={off}
-                                    mark={all && n > 0 && !on ? `${n} of ${ones.length}` : on && (counts ? n : TICK)}
+                                    mark={on ? (counts ? n : TICK) : before ? TICK : all && n > 0 && `${n} of ${ones.length}`}
                                     about={
                                         <>
                                             {small(pesos(t.price))}
-                                            {t.onHand !== undefined && small(`${t.onHand} on hand`)}
+                                            {before ? small('Has it already') : t.onHand !== undefined && small(`${t.onHand} on hand`)}
                                         </>
                                     }
                                 />
@@ -182,10 +195,10 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
                             {counts && (
                                 <div className="absolute inset-x-0 top-0 aspect-square">
                                     <div className="absolute inset-x-0 bottom-0 flex items-center justify-between rounded-b-md bg-background/85">
-                                        <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One less ${t.name}`} onClick={() => set(t.id, n - 1)}>
+                                        <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One less ${t.name}`} onClick={() => set(n - 1)}>
                                             <Minus />
                                         </Button>
-                                        <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One more ${t.name}`} onClick={() => set(t.id, n + 1)}>
+                                        <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One more ${t.name}`} onClick={() => set(n + 1)}>
                                             <Plus />
                                         </Button>
                                     </div>
