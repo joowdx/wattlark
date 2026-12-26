@@ -121,6 +121,14 @@ pub async fn one_only(kit: &Kit, item: &CatalogueItem, one_only: bool) {
     f018::change(kit, item, changes).await;
 }
 
+pub async fn active(kit: &Kit, item: &CatalogueItem, active: bool) {
+    let changes = ItemChanges {
+        active: Some(active),
+        ..ItemChanges::default()
+    };
+    f018::change(kit, item, changes).await;
+}
+
 pub async fn reprice(kit: &Kit, item: &CatalogueItem, price: i64) {
     let changes = ItemChanges {
         price: Some(app::support::Money(price)),

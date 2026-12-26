@@ -214,6 +214,16 @@ async fn f024_as1_7_a_retired_add_on_is_offered_by_none_until_it_is_put_back(app
     save(&app, &kit, &care.sole, json!({ "active": true })).await;
     let both = ids(&[&care.sole, &care.water]);
     assert_eq!(row(&app, &kit, "Deep Cleaning").await["add_ons"], both);
+
+    // Also after the list was changed without it.
+    save(&app, &kit, &care.sole, json!({ "active": false })).await;
+    let body = json!({ "add_ons": ids(&[&care.water, &care.laces]) });
+    save(&app, &kit, &care.deep, body).await;
+    let shown = ids(&[&care.water, &care.laces]);
+    assert_eq!(row(&app, &kit, "Deep Cleaning").await["add_ons"], shown);
+    save(&app, &kit, &care.sole, json!({ "active": true })).await;
+    let all = ids(&[&care.sole, &care.water, &care.laces]);
+    assert_eq!(row(&app, &kit, "Deep Cleaning").await["add_ons"], all);
 }
 
 #[laravel::test]

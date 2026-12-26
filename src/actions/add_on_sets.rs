@@ -36,13 +36,19 @@ pub(super) async fn save(
         .filter(CatalogueItem::id.is_in(stored.iter().chain(add_ons).copied()));
     let items = items.get().await?.into_iter().map(|i| (i.id, i));
     let items: HashMap<Uuid, CatalogueItem> = items.collect();
+    let ways = ItemWays::of(items.keys().copied()).await?;
 
-    // The form does not show a retired one, which is offered again when it is put back.
-    let shown = |id: &&Uuid| items.get(id).is_some_and(|i| i.active);
-    if stored == add_ons || stored.iter().filter(shown).eq(add_ons) {
+    // The form does not show one that cannot be an add-on now, which is offered again when it can.
+    let hidden = |id: &Uuid| {
+        !items
+            .get(id)
+            .is_some_and(|i| i.active && ways.now(i).sold != SoldAs::Choice)
+    };
+    if stored == add_ons || stored.iter().filter(|id| !hidden(id)).eq(add_ons) {
         return Ok(());
     }
-    check(item, add_ons, &items).await?;
+    check(item, add_ons, &items, &ways)?;
+    let add_ons = &with_hidden(stored, add_ons, hidden);
     // Two changes in one millisecond are two sets.
     let from_ms = before
         .as_ref()
@@ -67,13 +73,28 @@ pub(super) async fn save(
     Ok(())
 }
 
+/// `add_ons` with those of `stored` that the form did not show, each after the one it was after.
+fn with_hidden(stored: &[Uuid], add_ons: &[Uuid], hidden: impl Fn(&Uuid) -> bool) -> Vec<Uuid> {
+    let mut all = add_ons.to_vec();
+    for (i, id) in stored.iter().enumerate() {
+        if hidden(id) && !all.contains(id) {
+            let before = stored[..i].iter().rev();
+            let after = before
+                .filter_map(|b| all.iter().position(|a| a == b))
+                .next();
+            all.insert(after.map_or(0, |at| at + 1), *id);
+        }
+    }
+    all
+}
+
 /// Each one that cannot be an add-on of `item`, all at once.
-async fn check(
+fn check(
     item: &CatalogueItem,
     add_ons: &[Uuid],
     items: &HashMap<Uuid, CatalogueItem>,
+    ways: &ItemWays,
 ) -> laravel::Result<()> {
-    let ways = ItemWays::of(add_ons.iter().copied()).await?;
     let mut errors = InvalidInput::new();
     let mut seen = HashSet::new();
     for (i, id) in add_ons.iter().enumerate() {
