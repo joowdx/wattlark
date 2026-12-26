@@ -150,7 +150,7 @@ with a screen reader.
 - [X] T024 [P] [US7] Vitest `f024 AS7-1`, `f024 AS7-3` to `f024 AS7-6`, `f024 AS7-9` to `f024 AS7-12` in
   `resources/js/__tests__/pick-tiles.test.tsx`; then `resources/js/components/pick/PickTile.tsx`, `PickTiles.tsx`,
   `PickDialog.tsx`, `ChoicePick.tsx`, and `PackageContents.tsx`; `Choice.tsx` goes
-- [ ] T025 [US7] `tests/browser_add_ons.rs`: choices at 360, 768 and 1280 px with axe, keyboard and a font of 200 %.
+- [X] T025 [US7] `tests/browser_add_ons.rs`: choices at 360, 768 and 1280 px with axe, keyboard and a font of 200 %.
   Needs T024
 
 **Checkpoint**: a package is sold as before, on tiles.
@@ -285,11 +285,11 @@ with a screen reader.
 
 ## Phase 11: Polish
 
-- [ ] T059 [P] `f024_sc007_…` in `tests/f024_update.rs` over the whole feature: after the update and with nothing set,
+- [X] T059 [P] `f024_sc007_…` in `tests/f024_update.rs` over the whole feature: after the update and with nothing set,
   every page and answer has the figures of before
 - [ ] T060 [P] `tests/browser_add_ons.rs`: Prices, Counter, Queue and a sale at 360, 768 and 1280 px with axe. Bundle
   size by `build/check-bundle.mjs`
-- [ ] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
+- [X] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
   `PRODUCT.md` where they name the price list, selling and the queue
 - [ ] T062 Every check of `specs/024-add-ons/quickstart.md` once, and its scenarios on a check server and the real
   tablet; the parity check is green

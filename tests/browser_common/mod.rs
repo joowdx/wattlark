@@ -40,7 +40,7 @@ pub use gesture::SHIFT;
 pub use input::{button, q};
 pub use meters::*;
 pub use orders::{an_order_with_steps, queue};
-pub use overlay::{OVERLAY, QUESTION};
+pub use overlay::{OVERLAY, QUESTION, tile};
 pub use owner_forms::*;
 pub use price_list::*;
 pub use records::*;

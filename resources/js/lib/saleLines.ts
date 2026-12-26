@@ -88,10 +88,11 @@ export function lineNow(
     }));
     const partPieces = inOne.map(({ item_id, quantity }, part) => {
         const partItem = byId.get(item_id);
-        // The photos of a choice stay when another is picked, and two choices can have the same pick.
-        const of = isChoice(parts[part])
-            ? `choice ${parts[part].name}`
-            : item_id;
+        // The photos of a choice stay when another is picked, and two choices can have the same pick,
+        // and even the same name.
+        const { name } = parts[part];
+        const nth = parts.slice(0, part).filter((p) => p.name === name).length;
+        const of = isChoice(parts[part]) ? `choice ${nth} ${name}` : item_id;
 
         return {
             item: partItem,
