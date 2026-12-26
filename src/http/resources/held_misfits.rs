@@ -1,5 +1,5 @@
 //! What never was as a held sale has it: a price, the parts of a package, or how an item was taken
-//! (018, 024).
+//! (018, 024), or an item that is now sold in variants (025).
 
 use std::collections::HashMap;
 
@@ -10,7 +10,7 @@ use super::MoneyResource;
 use super::held_records::money;
 use crate::actions::sale_packages;
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{AddOns, CatalogueItem, ItemWays, Shop, Way};
+use crate::models::{AddOns, CatalogueItem, Families, ItemWays, Shop, Way};
 
 type Items = HashMap<Uuid, CatalogueItem>;
 
@@ -37,6 +37,8 @@ pub enum Misfit {
     Alone,
     /// It never was offered with the item, or not so many of it.
     Offer,
+    /// Its item has variants now, and nobody said which one this was.
+    Variants,
 }
 
 /// The first item of `sale` that never had its price before `ms`.
@@ -67,10 +69,19 @@ pub(super) async fn wrong_price(
 
 /// The first item of `sale` that never was sold so before `ms`.
 pub(super) async fn wrong_parts(
+    shop: Uuid,
     items: &Items,
     sale: &NewSale,
     ms: i64,
 ) -> laravel::Result<Option<WrongParts>> {
+    if let Some(item) = dropped(items, sale) {
+        return Ok(Some(WrongParts {
+            item: item.name.clone(),
+            why: Misfit::Variants,
+            taken_with: None,
+        }));
+    }
+    let families = Families::of(shop).await?;
     let ways = ItemWays::of(items.keys().copied()).await?;
     let offers = AddOns::of(sale.lines.iter().map(|l| l.item_id)).await?;
     for line in &sale.lines {
@@ -94,7 +105,9 @@ pub(super) async fn wrong_parts(
             return Ok(Some(wrong(Misfit::Parts)));
         }
         let offers = offers.get(&item.id).map_or(&[][..], Vec::as_slice);
-        if let Some(add_on) = never_offered(items, line, offers, &ways, ms) {
+        if let Some(add_on) =
+            never_offered(items, line, offers, families.values(item.id), &ways, ms)
+        {
             return Ok(Some(WrongParts {
                 item: add_on.name.clone(),
                 why: Misfit::Offer,
@@ -105,10 +118,20 @@ pub(super) async fn wrong_parts(
     Ok(None)
 }
 
+fn dropped<'a>(items: &'a Items, sale: &NewSale) -> Option<&'a CatalogueItem> {
+    let sold = sale.lines.iter().flat_map(|line| {
+        let add_ons = line.add_ons.iter().map(|a| a.item_id);
+        add_ons.chain([line.item_id])
+    });
+    let mut known = sold.filter_map(|id| items.get(&id));
+    known.find(|item| item.dropped_ms.is_some())
+}
+
 fn never_offered<'a>(
     items: &'a Items,
     line: &NewLine,
     offers: &[AddOns],
+    values: &[Uuid],
     ways: &ItemWays,
     ms: i64,
 ) -> Option<&'a CatalogueItem> {
@@ -116,7 +139,7 @@ fn never_offered<'a>(
     let known = sent.filter_map(|a| Some((items.get(&a.item_id)?, a.quantity)));
     let mut known = known.filter(|(item, quantity)| {
         let mut before = offers.iter().filter(|o| o.set.from_ms <= ms);
-        let offered = before.any(|o| o.item_ids.contains(&item.id));
+        let offered = before.any(|o| o.has_for(item.id, values));
         let mut ways = ways.until(item, ms).into_iter();
         !(offered && ways.any(|way| !way.one_only || *quantity == 1))
     });

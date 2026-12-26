@@ -85,7 +85,7 @@ pub(super) async fn read(
         _ => None,
     };
     let wrong_parts = match reason {
-        Some(HeldReason::UnknownParts) => wrong_parts(&items, &sale, before).await?,
+        Some(HeldReason::UnknownParts) => wrong_parts(shop.id, &items, &sale, before).await?,
         _ => None,
     };
     let amounts = sale.lines.iter().flat_map(|l| {
