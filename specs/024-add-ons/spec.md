@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-26
 
-**Status**: Approved 2026-12-26
+**Status**: Approved 2026-12-26. On hold since the same day: the deployment comes first
 
 **Input**: User description: "we need to add add-on. basically zero or more option unlike the choice we have. and
 then there should be products or services that ARE add on only or choice only." With a photo of a shoe cleaning
