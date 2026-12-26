@@ -41,6 +41,9 @@ data class SoldItem(
 
     /** Whether it gives the order a service to do, also through the package that it was in. */
     val hasService: Boolean get() = tracked || addOns.any { it.tracked }
+
+    /** The same as it was sold, without what was added later. */
+    val hadService: Boolean get() = tracked || addOns.any { it.tracked && it.saleId == null }
 }
 
 /** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
@@ -133,6 +136,20 @@ data class Load(
     @SerialName("old_run_until_ms") val oldRunUntilMs: Long? = null,
 )
 
+/** One sale of an order: the first, or one that added to it (024). While only this tablet has it, [id] is its [key]. */
+@Serializable
+data class OrderSale(
+    val id: String,
+    val key: String? = null,
+    @SerialName("total_minor") val totalMinor: Long,
+    val paid: Boolean,
+    val voided: Boolean = false,
+)
+
+/** When something was added to an order, and whether that gives its services more to do (024). */
+@Serializable
+data class Addition(@SerialName("ts_ms") val tsMs: Long, val tracked: Boolean)
+
 /** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */
 @Serializable
 data class Order(
@@ -146,8 +163,11 @@ data class Order(
     @SerialName("sold_ms") val soldMs: Long,
     /** In the order of the sale; its washes and its dries are numbered in it. */
     val items: List<SoldItem>,
-    /** Null when it is paid. */
+    /** For all its sales; null when they are paid. */
     @SerialName("owed_minor") val owedMinor: Long? = null,
+    /** The first one first; empty from a server that knows of only one. */
+    val sales: List<OrderSale> = emptyList(),
+    val additions: List<Addition> = emptyList(),
     val void: OrderVoid? = null,
     val entries: List<OrderEntry> = emptyList(),
     val machines: List<Load>? = null,
