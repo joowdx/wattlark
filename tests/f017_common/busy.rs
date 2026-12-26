@@ -125,7 +125,9 @@ async fn other_shop(owner: &User, shop: &Shop) {
 /// and a meter that is on no machine.
 async fn machines(kit: &Kit, now: i64) {
     let shop = &kit.pos.shop;
-    let account = Account::factory().recycle(shop).create().await.unwrap();
+    // The one maker whose accounts a shop of before 022 knew.
+    let account = Account::factory().recycle(shop).create();
+    let account = account.vendor("tplink").await.unwrap();
     let secrets = laravel::resolve::<SecretBox>().await.unwrap();
     let sealed = secrets.seal(account.id, &Secret::new(ACCOUNT_PASSWORD.to_owned()));
     update!(Account::query().filter(Account::id.eq(account.id)) {

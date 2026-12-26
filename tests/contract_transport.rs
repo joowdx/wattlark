@@ -11,10 +11,9 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use app::services::meter_driver::{self, ChannelRead, MeterAddress, MeterConnection, MeterDriver};
 use app::services::transport::Handshake;
-use app::services::{
-    Credentials, DriverError, PlugAddress, PlugConnection, PlugDriver, Secret, Transport,
-};
+use app::services::{Credentials, DriverError, Secret, Transport};
 use app::support::tplink::klap::Klap;
 use app::support::tplink::tpap::Tpap;
 use app::support::tplink::{NewTransport, Random, TplinkDriver};
@@ -162,10 +161,13 @@ fn driver() -> TplinkDriver {
     TplinkDriver::new(order)
 }
 
-fn connect(address: &str, password: &str, timeout: Duration) -> Box<dyn PlugConnection> {
-    driver().connect(PlugAddress {
+fn connect(address: &str, password: &str, timeout: Duration) -> Box<dyn MeterConnection> {
+    driver().connect(MeterAddress {
         ip: address.into(),
-        credentials: creds(password),
+        credentials: meter_driver::Credentials::Account {
+            username: USERNAME.into(),
+            password: Secret::new(password.into()).into(),
+        },
         timeout,
     })
 }
@@ -192,11 +194,7 @@ async fn the_driver_reports_every_vector_error() {
                 T
             };
             let mut connection = connect(&address, password(), timeout);
-            let err = match case["call"].as_str().unwrap() {
-                "info" => connection.info().await.map(|_| ()),
-                _ => connection.read().await.map(|_| ()),
-            }
-            .unwrap_err();
+            let err = connection.read().await.unwrap_err();
             let detail = case["error"]["detail"]
                 .as_str()
                 .unwrap_or_default()
@@ -238,11 +236,13 @@ async fn check_crate(kind: Kind, case: &Value) {
     let scenario = case["scenario"].as_str().unwrap_or("ok");
     let meter = FakeMeter::start(kind, scenario, password());
     let mut connection = connect(&meter.address(), password(), T);
-    let info = connection.info().await.unwrap();
-    let reading = connection.read().await.unwrap();
+    let read = connection.read().await.unwrap();
+    let [ChannelRead::Sample(reading)] = read.channels[..] else {
+        panic!("one channel that tells: {:?}", read.channels);
+    };
     let got = serde_json::json!({
-        "mac": info.mac.to_string(), "model": info.model,
-        "on_time_s": info.on_time_s, "relay_on": info.relay_on,
+        "mac": read.mac.to_string(), "model": read.model,
+        "on_time_s": read.running_s, "relay_on": reading.relay_on,
     });
     assert_eq!(got, case["info"], "{scenario}");
     assert_eq!(

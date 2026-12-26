@@ -119,8 +119,7 @@ pub async fn replace_password(
     now_ms: i64,
 ) -> laravel::Result<Account> {
     seal(account.id, password, secrets, now_ms).await?;
-    update!(Account::query().filter(Account::id.eq(account.id)) { status: AccountStatus::Ok })
-        .await?;
+    to_status(account.id, AccountStatus::Ok, "new password").await?;
     AuditEntry::append(NewAuditEntry {
         actor: Some(actor),
         shop: Some(account.shop_id),
@@ -158,28 +157,30 @@ pub async fn change_status(
     status: AccountStatus,
     reason: &str,
 ) -> laravel::Result<bool> {
-    transaction::write(async || {
-        let changed = update!(
-            Account::query()
-                .filter(Account::id.eq(account))
-                .filter(Account::status.ne(status))
-            { status }
-        )
-        .await?;
-        if changed == 0 {
-            return Ok(false);
-        }
-        let shop = Account::find(account).await?.map(|a| a.shop_id);
-        AuditEntry::append(NewAuditEntry {
-            actor: None,
-            shop,
-            entity: AuditEntity::Account,
-            entity_id: account,
-            action: AuditAction::StatusChange,
-            data: json!({ "status": status, "reason": reason }),
-        })
-        .await?;
-        Ok(true)
+    transaction::write(async || to_status(account, status, reason).await).await
+}
+
+/// [`change_status`] inside the caller's transaction.
+async fn to_status(account: Uuid, status: AccountStatus, reason: &str) -> laravel::Result<bool> {
+    let changed = update!(
+        Account::query()
+            .filter(Account::id.eq(account))
+            .filter(Account::status.ne(status))
+        { status }
+    )
+    .await?;
+    if changed == 0 {
+        return Ok(false);
+    }
+    let shop = Account::find(account).await?.map(|a| a.shop_id);
+    AuditEntry::append(NewAuditEntry {
+        actor: None,
+        shop,
+        entity: AuditEntity::Account,
+        entity_id: account,
+        action: AuditAction::StatusChange,
+        data: json!({ "status": status, "reason": reason }),
     })
-    .await
+    .await?;
+    Ok(true)
 }

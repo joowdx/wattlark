@@ -4,12 +4,15 @@
 mod f001_recorder_common;
 
 use app::models::{
-    Account, AccountStatus, Cycle, Event, EventKind, GapCause, Meter, MeterChannel, PasswordStatus,
-    Reading, ReadingMinute,
+    Account, AccountStatus, ApplianceProfile, Cycle, Event, EventKind, GapCause, Meter,
+    MeterChannel, PasswordStatus, Reading, ReadingMinute,
 };
 use app::services::recorder::minutes::MINUTE_MS;
 use app::services::{DriverError, retention};
-use app::support::fake::{Behaviour, ChannelState, FAKE_OWN_PASSWORD, FAKE_THREE_CHANNELS};
+use app::support::fake::{
+    Behaviour, ChannelState, FAKE_OWN_PASSWORD, FAKE_THREE_CHANNELS, FAKE_TWO_CHANNELS,
+    ManualClock, MeterState,
+};
 use f001_recorder_common::*;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -42,7 +45,10 @@ fn unreachable() -> Behaviour {
 
 /// Three machines on one clamp meter that takes 100, 200 and 300 W, and 3 seconds of readings.
 async fn clamps() -> (Rig, Several) {
-    let t = Rig::new().await;
+    clamps_of(Rig::new().await).await
+}
+
+async fn clamps_of(t: Rig) -> (Rig, Several) {
     let s = t.several(FAKE_THREE_CHANNELS, MAC, IP).await;
     s.meter.set(|m| {
         for (channel, power_w) in m.channels.iter_mut().zip([100.0, 200.0, 300.0]) {
@@ -55,7 +61,9 @@ async fn clamps() -> (Rig, Several) {
 
 #[laravel::test]
 async fn f022_fr016_every_channel_has_readings_and_minutes_of_its_own(_app: Application) {
-    let (t, s) = clamps().await;
+    // The store's delete guard uses the real clock, so "old" is old in real time.
+    let now = app::support::now_ms();
+    let (t, s) = clamps_of(Rig::with_clock(ManualClock::new(now - 400 * DAY_MS)).await).await;
     let from = t.now();
     let calls = s.meter.calls();
     t.run_secs(5).await;
@@ -72,7 +80,7 @@ async fn f022_fr016_every_channel_has_readings_and_minutes_of_its_own(_app: Appl
     }
 
     let minute = from - from.rem_euclid(MINUTE_MS);
-    retention::run(from + 400 * DAY_MS).await.unwrap();
+    retention::run(now).await.unwrap();
     for (number, power_w) in [(1, 100.0), (2, 200.0), (3, 300.0)] {
         let of = ReadingMinute::between(s.channel(number), minute, from + MINUTE_MS)
             .await
@@ -170,9 +178,7 @@ async fn f022_fr018_an_outage_ends_before_a_silent_channel_starts_a_loss(_app: A
 #[laravel::test]
 async fn f022_fr019_a_switch_off_is_said_of_its_channel(_app: Application) {
     let t = Rig::new().await;
-    let s = t
-        .several(app::support::fake::FAKE_TWO_CHANNELS, MAC, IP)
-        .await;
+    let s = t.several(FAKE_TWO_CHANNELS, MAC, IP).await;
     t.run_secs(3).await;
     s.meter.set(|m| m.channels[1].relay_on = false);
     t.step().await;
@@ -369,9 +375,15 @@ async fn f022_fr021_the_account_of_a_meter_is_not_touched_by_another_meters_refu
 #[laravel::test]
 async fn f022_as4_2_two_machines_at_once_have_readings_and_cycles_of_their_own(_app: Application) {
     let t = Rig::new().await;
-    let s = t
-        .several(app::support::fake::FAKE_TWO_CHANNELS, MAC, IP)
-        .await;
+    let shop = t.shop().await;
+    // A dryer: it runs from the first steady power on.
+    let dryer = ApplianceProfile::shipped_id("bench-dryer", 1);
+    let machines = vec![
+        t.machine_with(&shop, dryer).await,
+        t.machine_with(&shop, dryer).await,
+    ];
+    let state = MeterState::of(FAKE_TWO_CHANNELS, MAC, OWN_PASSWORD);
+    let s = t.install(shop, state, IP, machines).await;
     let from = t.now();
     // One runs from the start, the other joins a minute later.
     s.meter.set(|m| m.channels[0].power_w = 400.0);

@@ -14,7 +14,7 @@ pub enum PasswordStatus {
     NeedsPassword,
 }
 
-/// A meter of the shop. `driver` names the `PlugDriver` that reads it.
+/// A meter of the shop. `driver` names the `MeterDriver` that reads it.
 #[model(table = "meters")]
 pub struct Meter {
     pub id: Uuid,

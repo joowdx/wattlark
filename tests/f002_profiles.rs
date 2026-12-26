@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use app::models::{ApplianceProfile, AuditEntry, Cycle, Machine, MachineKind, SHIPPED};
 use app::services::cycles::{Sample, journal};
-use app::services::plug_driver::DriverError;
+use app::services::meter_driver::DriverError;
 use app::support::fake::{Behaviour, FakeMeter, channel_of};
 use f001_api_common::{Api, id};
 use f002_cycles_common::{profile_file, recording, recordings, store, with_tail};

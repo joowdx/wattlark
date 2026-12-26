@@ -43,8 +43,9 @@ fn concrete_drivers_are_built_only_in_the_container() {
             "TplinkDriver",
             "ShellyDriver",
             "FakeDriver",
-            "LanScanner",
-            "FakeScanner",
+            "TplinkFinder",
+            "ShellyFinder",
+            "FakeFinder",
         ] {
             assert!(
                 !text.contains(concrete),
@@ -112,4 +113,58 @@ fn transactions_go_through_the_shared_helpers() {
             file.display()
         );
     }
+}
+
+/// Another maker is one more driver and one more finder: what is common knows no maker by name
+/// (022 FR-015, FR-025). Comments may give an example, and the tests need one.
+#[test]
+fn f022_fr015_a_makers_name_stands_only_with_its_driver() {
+    let names = ["tapo", "shelly", "tplink", "tp-link"];
+    let allowed = [
+        "src/support/tplink",
+        "src/support/shelly",
+        "src/support/mod.rs",
+        "src/app.rs",
+        "src/actions/rebuild/old_names.rs",
+        "src/config/wattlark.rs",
+        "src/support/parity.rs",
+    ];
+    let mut files = rust_files(&root().join("src"));
+    files.extend(script_files(&root().join("resources/js")));
+    assert!(
+        files
+            .iter()
+            .any(|f| f.extension().is_some_and(|e| e == "tsx"))
+    );
+    let mut found = Vec::new();
+    for file in files {
+        let path = file.strip_prefix(root()).unwrap();
+        if allowed.iter().any(|a| path.starts_with(a)) {
+            continue;
+        }
+        let text = fs::read_to_string(&file).unwrap();
+        for (i, line) in text.lines().enumerate() {
+            let line = line.trim_start();
+            let comment = ["//", "/*", "* ", "{/*"]
+                .iter()
+                .any(|c| line.starts_with(c));
+            if !comment && names.iter().any(|n| line.to_lowercase().contains(n)) {
+                found.push(format!("{}:{}: {line}", path.display(), i + 1));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{}", found.join("\n"));
+}
+
+fn script_files(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        if path.is_dir() && !path.ends_with("__tests__") {
+            out.extend(script_files(&path));
+        } else if path.extension().is_some_and(|e| e == "ts" || e == "tsx") {
+            out.push(path);
+        }
+    }
+    out
 }

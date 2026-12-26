@@ -250,10 +250,6 @@ impl FakeLan {
         super::FakeDriver(self.clone())
     }
 
-    pub fn scanner(&self) -> super::FakeScanner {
-        super::FakeScanner(self.clone())
-    }
-
     pub fn finder(&self) -> super::FakeFinder {
         super::FakeFinder(self.clone())
     }

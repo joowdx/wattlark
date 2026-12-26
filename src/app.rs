@@ -21,14 +21,12 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, QueueNews, Scans, SecretBox,
-    SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SystemClock,
 };
 use crate::services::{name_retention, photo_retention, retention};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
-use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
 use crate::support::shelly::{ShellyDriver, ShellyFinder};
 use crate::support::tls_front::{TlsFront, identity_dir};
@@ -51,12 +49,8 @@ pub fn configure() -> ApplicationBuilder {
                 }
                 let transports =
                     tplink::transports(&wattlark.transports).map_err(std::io::Error::other)?;
-                let tapo = Arc::new(TplinkDriver::new(transports));
-                let driver = tapo.clone() as Arc<dyn PlugDriver>;
                 Ok(Drivers::new()
-                    .with_driver(driver.clone())
-                    .with_scanner(Arc::new(LanScanner::new(driver)))
-                    .with_meters(tapo)
+                    .with_meters(Arc::new(TplinkDriver::new(transports)))
                     .with_finder(Arc::new(TplinkFinder::default()))
                     .with_meters(Arc::new(ShellyDriver))
                     .with_finder(Arc::new(ShellyFinder::default())))

@@ -53,13 +53,15 @@ pub struct Fixture {
 impl Rig {
     /// A started server (heartbeat running) with an owner and nothing registered.
     pub async fn new() -> Self {
+        Self::with_clock(ManualClock::now()).await
+    }
+
+    pub async fn with_clock(clock: ManualClock) -> Self {
         let lan = FakeLan::new();
         let drivers = Drivers::new()
-            .with_driver(Arc::new(lan.driver()))
-            .with_scanner(Arc::new(lan.scanner()))
             .with_meters(Arc::new(lan.driver()))
             .with_finder(Arc::new(lan.finder()));
-        let clock = Arc::new(ManualClock::now());
+        let clock = Arc::new(clock);
         let diag = FakeNetDiag::default();
         let secrets = SecretBox::from_bytes([7; 32]);
         let recorder = recorder(&clock, &drivers, &diag, &secrets);

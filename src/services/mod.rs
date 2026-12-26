@@ -12,13 +12,11 @@ pub mod method_use;
 pub mod money_taken;
 pub mod name_retention;
 pub mod net_diag;
-pub mod network_scanner;
 pub mod old_details;
 pub mod order_replay;
 pub mod order_states;
 pub mod phone_ledger;
 pub mod photo_retention;
-pub mod plug_driver;
 pub mod queue_checks;
 pub mod queue_ledger;
 pub mod queue_news;
@@ -46,12 +44,9 @@ pub use audit_gate::AuditGate;
 pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;
 pub use live_feed::{ChannelLive, LiveFeed, LiveKind, LiveMsg, PollState};
+pub use meter_driver::DriverError;
 pub use net_diag::{Diagnosis, NetDiag};
-pub use network_scanner::{Found, NetworkScanner};
-pub use plug_driver::{
-    Credentials, DeviceInfo, DriverError, Meter, PlugAddress, PlugConnection, PlugDriver,
-};
 pub use queue_news::QueueNews;
 pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
-pub use transport::{Handshake, Transport};
+pub use transport::{Credentials, Handshake, Transport};

@@ -2,14 +2,11 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 
-use super::lan::{Behaviour, FakeLan, FakeMeter, MeterState};
-use super::models::{FAKE_MODEL, MODELS};
+use super::lan::{Behaviour, FakeLan, MeterState};
+use super::models::MODELS;
 use crate::services::meter_driver::{
-    self, ChannelRead, MeterAddress, MeterConnection, MeterDriver, MeterModel, MeterRead, Sample,
-    SignIn,
-};
-use crate::services::{
-    DeviceInfo, DriverError, Meter as Measured, PlugAddress, PlugConnection, PlugDriver,
+    self, ChannelRead, DriverError, MeterAddress, MeterConnection, MeterDriver, MeterModel,
+    MeterRead, Sample, SignIn,
 };
 
 pub const FAKE_DRIVER: &str = "simulated";
@@ -17,77 +14,6 @@ pub const FAKE_VENDOR: &str = "simulated";
 
 /// The `simulated` driver over a [`FakeLan`].
 pub struct FakeDriver(pub(super) FakeLan);
-
-impl PlugDriver for FakeDriver {
-    fn name(&self) -> &'static str {
-        FAKE_DRIVER
-    }
-
-    fn vendor(&self) -> &'static str {
-        FAKE_VENDOR
-    }
-
-    fn models(&self) -> &'static [&'static str] {
-        &[FAKE_MODEL]
-    }
-
-    fn connect(&self, address: PlugAddress) -> Box<dyn PlugConnection> {
-        Box::new(FakeConnection {
-            lan: self.0.clone(),
-            address,
-        })
-    }
-}
-
-struct FakeConnection {
-    lan: FakeLan,
-    address: PlugAddress,
-}
-
-impl FakeConnection {
-    fn reach(&self) -> Result<FakeMeter, DriverError> {
-        let ip = &self.address.ip;
-        let meter = self
-            .lan
-            .meter_at(ip)
-            .ok_or_else(|| DriverError::Unreachable(format!("no answer from {ip}")))?;
-        let mut s = meter.state();
-        s.calls += 1;
-        if let Behaviour::Fail(e) = &s.behaviour {
-            return Err(e.clone());
-        }
-        let creds = &self.address.credentials;
-        if s.username != creds.username || s.password != creds.password.expose() {
-            return Err(DriverError::Auth);
-        }
-        drop(s);
-        Ok(meter)
-    }
-}
-
-#[async_trait]
-impl PlugConnection for FakeConnection {
-    async fn info(&mut self) -> Result<DeviceInfo, DriverError> {
-        let meter = self.reach()?;
-        let s = meter.state();
-        Ok(DeviceInfo {
-            mac: s.mac,
-            model: s.model.clone(),
-            relay_on: s.relay_on,
-            on_time_s: Some(s.on_time_s),
-        })
-    }
-
-    async fn read(&mut self) -> Result<Measured, DriverError> {
-        let meter = self.reach()?;
-        let s = meter.state();
-        Ok(Measured {
-            power_w: if s.relay_on { s.power_w } else { 0.0 },
-            voltage_v: s.voltage_v,
-            current_a: if s.relay_on { s.current_a } else { Some(0.0) },
-        })
-    }
-}
 
 impl MeterDriver for FakeDriver {
     fn name(&self) -> &'static str {

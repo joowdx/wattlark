@@ -67,9 +67,9 @@ pub(super) async fn seal(
         password_ct: Some(sealed.ciphertext),
         password_nonce: Some(sealed.nonce.to_vec()),
         password_set_ms: Some(now_ms),
-        password_status: PasswordStatus::Ok,
     })
     .await?;
+    to_status(meter, PasswordStatus::Ok, "new password").await?;
     Ok(())
 }
 
@@ -80,30 +80,32 @@ pub async fn change_status(
     status: PasswordStatus,
     reason: &str,
 ) -> laravel::Result<bool> {
-    transaction::write(async || {
-        let changed = update!(
-            Meter::query()
-                .filter(Meter::id.eq(meter))
-                .filter(Meter::password_status.ne(status))
-            { password_status: status }
-        )
-        .await?;
-        if changed == 0 {
-            return Ok(false);
-        }
-        let shop = Meter::find(meter).await?.map(|m| m.shop_id);
-        AuditEntry::append(NewAuditEntry {
-            actor: None,
-            shop,
-            entity: AuditEntity::Meter,
-            entity_id: meter,
-            action: AuditAction::StatusChange,
-            data: json!({ "status": status, "reason": reason }),
-        })
-        .await?;
-        Ok(true)
+    transaction::write(async || to_status(meter, status, reason).await).await
+}
+
+/// [`change_status`] inside the caller's transaction.
+async fn to_status(meter: Uuid, status: PasswordStatus, reason: &str) -> laravel::Result<bool> {
+    let changed = update!(
+        Meter::query()
+            .filter(Meter::id.eq(meter))
+            .filter(Meter::password_status.ne(status))
+        { password_status: status }
+    )
+    .await?;
+    if changed == 0 {
+        return Ok(false);
+    }
+    let shop = Meter::find(meter).await?.map(|m| m.shop_id);
+    AuditEntry::append(NewAuditEntry {
+        actor: None,
+        shop,
+        entity: AuditEntity::Meter,
+        entity_id: meter,
+        action: AuditAction::StatusChange,
+        data: json!({ "status": status, "reason": reason }),
     })
-    .await
+    .await?;
+    Ok(true)
 }
 
 /// Follows whether the meter answers without a password. No change of the owner's, so no entry.

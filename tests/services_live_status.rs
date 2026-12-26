@@ -197,7 +197,6 @@ async fn a_disabled_meter_is_announced_disabled(_app: Application) {
 async fn an_offline_meter_carries_its_next_step(_app: Application) {
     let k = kit().await;
     let w = k.w;
-    let account = Uuid::from_u128(42);
     k.feed.update(
         k.w.channel_id,
         || ChannelLive {
@@ -218,6 +217,6 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
     assert_eq!(status.code, StatusCode::Offline);
     assert_eq!(
         status.next.unwrap().href,
-        format!("/shops/{}/meters#account-{account}", w.shop_id)
+        format!("/shops/{}/meters#password-{}", w.shop_id, k.meter)
     );
 }

@@ -35,8 +35,6 @@ pub async fn kit() -> Kit {
     let shop = Shop::factory().create().await.unwrap();
     let lan = FakeLan::new();
     let drivers = Drivers::new()
-        .with_driver(Arc::new(lan.driver()))
-        .with_scanner(Arc::new(lan.scanner()))
         .with_meters(Arc::new(lan.driver()))
         .with_finder(Arc::new(lan.finder()));
     let clock = Arc::new(ManualClock::now());

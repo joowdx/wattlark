@@ -42,6 +42,50 @@ const NAMES: [(&str, &str); 19] = [
 /// What a page tells beside the figures of before.
 const NEW: [&str; 1] = ["channel_id"];
 
+/// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
+/// as the program stores it (contracts/http.md). By the place it stands in, and its keys.
+const OF_A_METER: [(&str, &[&str]); 5] = [
+    ("meter", &SHOWN),
+    ("unassigned", &SHOWN),
+    ("meters", &LISTED),
+    ("accounts", &ACCOUNT),
+    (
+        "",
+        &[
+            "drivers",
+            "vendors",
+            "supported",
+            "server_now_ms",
+            "threshold_ms",
+        ],
+    ),
+];
+const SHOWN: [&str; 5] = ["channel", "channels", "maker", "kind", "name"];
+const LISTED: [&str; 21] = [
+    "id",
+    "shop_id",
+    "driver",
+    "account_id",
+    "machine_id",
+    "channel",
+    "channels",
+    "maker",
+    "kind",
+    "name",
+    "power_w",
+    "app",
+    "has_switch",
+    "sign_in",
+    "password_set_ms",
+    "password_needed",
+    "open",
+    "last_ip",
+    "state",
+    "word",
+    "ip",
+];
+const ACCOUNT: [&str; 5] = ["shop_id", "vendor", "status", "password_set_ms", "maker"];
+
 /// What the computer that answers says of itself: its certificate, and the program's name.
 const OF_THE_COMPUTER: [&str; 2] = ["fingerprint", "head"];
 
@@ -135,12 +179,13 @@ fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
                         }
                         compare(&format!("{at}.{key}"), value, &b[key], other);
                     }
+                    None if of_a_meter(at, key) => {}
                     None => other.push(format!("{at}.{key} is gone")),
                 }
             }
-            let new = b
-                .keys()
-                .filter(|key| !known.contains(key) && !NEW.contains(&key.as_str()));
+            let new = b.keys().filter(|key| {
+                !known.contains(key) && !NEW.contains(&key.as_str()) && !of_a_meter(at, key)
+            });
             other.extend(new.map(|key| format!("{at}.{key} is new")));
         }
         (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
@@ -154,12 +199,35 @@ fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
     }
 }
 
+/// Whether `key` at `at` describes a meter or an account, or, for the page Meters, its lists.
+fn of_a_meter(at: &str, key: &str) -> bool {
+    let place = at
+        .split('.')
+        .rev()
+        .find(|part| part.parse::<usize>().is_err());
+    let place = if at == ".meters" {
+        ""
+    } else {
+        place.unwrap_or(at)
+    };
+    let place = if place == "api devices" {
+        "meters"
+    } else {
+        place
+    };
+    OF_A_METER
+        .iter()
+        .any(|(name, keys)| *name == place && keys.contains(&key))
+}
+
 fn renamed(before: &str, now: &str) -> bool {
     NAMES.contains(&(before, now))
 }
 
 fn in_words(text: &str) -> String {
-    text.replace("Plug", "Meter").replace("plug", "meter")
+    text.replace("the account password", "the password")
+        .replace("Plug", "Meter")
+        .replace("plug", "meter")
 }
 
 /// Ids and submit keys are new in each run: each is called by the order in which it is first seen.

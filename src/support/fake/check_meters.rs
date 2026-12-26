@@ -76,8 +76,8 @@ pub fn place(lan: &FakeLan) {
     let account = |n| MeterState::new(&mac(n), USERNAME, PASSWORD);
     let own = |model, n| MeterState::of(model, &mac(n), OWN_PASSWORD);
     for (ip, name, state) in [
-        ("10.99.0.11", "Washer plug", account(1)),
-        ("10.99.0.12", "Dryer plug", account(2)),
+        ("10.99.0.11", "Washer meter", account(1)),
+        ("10.99.0.12", "Dryer meter", account(2)),
         ("10.99.0.13", "Washer switch", own(FAKE_OWN_PASSWORD, 3)),
         (
             "10.99.0.14",

@@ -8,13 +8,10 @@ use serde_json::Value;
 
 use super::errors;
 use crate::services::meter_driver::{
-    self, ChannelRead, MeterAddress, MeterConnection, MeterDriver, MeterKind, MeterModel,
-    MeterRead, Sample, SignIn,
+    self, ChannelRead, DriverError, MeterAddress, MeterConnection, MeterDriver, MeterKind,
+    MeterModel, MeterRead, Sample, SignIn,
 };
-use crate::services::{
-    Credentials, DeviceInfo, DriverError, Handshake, Meter as Measured, PlugAddress,
-    PlugConnection, PlugDriver, Secret, Transport,
-};
+use crate::services::{Credentials, Handshake, Secret, Transport};
 use crate::support::Mac;
 
 /// Builds a fresh, unconnected transport; the driver keeps one per protocol to try.
@@ -54,28 +51,6 @@ impl TplinkDriver {
     }
 }
 
-impl PlugDriver for TplinkDriver {
-    fn name(&self) -> &'static str {
-        DRIVER
-    }
-
-    fn vendor(&self) -> &'static str {
-        VENDOR
-    }
-
-    fn models(&self) -> &'static [&'static str] {
-        &["P110M", "P110", "P115"]
-    }
-
-    fn connect(&self, address: PlugAddress) -> Box<dyn PlugConnection> {
-        Box::new(Connection {
-            address,
-            transports: self.transports.clone(),
-            session: None,
-        })
-    }
-}
-
 impl MeterDriver for TplinkDriver {
     fn name(&self) -> &'static str {
         DRIVER
@@ -110,14 +85,12 @@ impl MeterDriver for TplinkDriver {
             return Box::new(NoAccount);
         };
         Box::new(Connection {
-            address: PlugAddress {
-                ip: address.ip,
-                credentials: Credentials {
-                    username,
-                    password: Secret::new(password.expose().to_owned()),
-                },
-                timeout: address.timeout,
+            ip: address.ip,
+            credentials: Credentials {
+                username,
+                password: Secret::new(password.expose().to_owned()),
             },
+            timeout: address.timeout,
             transports: self.transports.clone(),
             session: None,
         })
@@ -135,7 +108,9 @@ impl MeterConnection for NoAccount {
 }
 
 struct Connection {
-    address: PlugAddress,
+    ip: String,
+    credentials: Credentials,
+    timeout: Duration,
     transports: Vec<NewTransport>,
     session: Option<Box<dyn Transport>>,
 }
@@ -151,7 +126,7 @@ impl Connection {
     }
 
     async fn attempt(&mut self, method: &str) -> Result<Value, DriverError> {
-        let timeout = self.address.timeout;
+        let timeout = self.timeout;
         let mut session = match self.session.take() {
             Some(session) => session,
             None => tokio::time::timeout(timeout, self.open())
@@ -167,11 +142,10 @@ impl Connection {
     }
 
     async fn open(&self) -> Result<Box<dyn Transport>, DriverError> {
-        let (ip, credentials) = (&self.address.ip, &self.address.credentials);
         let mut tried = Vec::new();
         for new in &self.transports {
             let mut transport = new();
-            match transport.handshake(ip, credentials).await? {
+            match transport.handshake(&self.ip, &self.credentials).await? {
                 Handshake::Established => return Ok(transport),
                 Handshake::NotOffered => tried.push(transport.name()),
             }
@@ -184,49 +158,27 @@ impl Connection {
 }
 
 #[async_trait]
-impl PlugConnection for Connection {
-    async fn info(&mut self) -> Result<DeviceInfo, DriverError> {
-        let r = self.call("get_device_info").await?;
-        let mac = string(&r, "mac")?;
-        let model = string(&r, "model")?;
-        let relay_on = field(&r, "device_on", "bool", Value::as_bool)?;
-        let on_time = field(&r, "on_time", "int", Value::as_u64)?;
-        let mac = Mac::from_str(mac)
+impl MeterConnection for Connection {
+    async fn read(&mut self) -> Result<MeterRead, DriverError> {
+        let facts = self.call("get_device_info").await?;
+        let mac = Mac::from_str(string(&facts, "mac")?)
             .map_err(|e| DriverError::Protocol(format!("bad MAC from device: {e}")))?;
-        Ok(DeviceInfo {
-            mac,
-            model: model.to_string(),
-            relay_on,
-            on_time_s: Some(on_time),
-        })
-    }
+        let model = string(&facts, "model")?.to_owned();
+        let relay_on = field(&facts, "device_on", "bool", Value::as_bool)?;
+        let on_time_s = field(&facts, "on_time", "int", Value::as_u64)?;
 
-    async fn read(&mut self) -> Result<Measured, DriverError> {
-        let m = self.call("get_emeter_data").await?;
-        let milli = |name| field(&m, name, "int", Value::as_u64).map(|v| v as f64 / 1000.0);
-        Ok(Measured {
+        let power = self.call("get_emeter_data").await?;
+        let milli = |name| field(&power, name, "int", Value::as_u64).map(|v| v as f64 / 1000.0);
+        let sample = Sample {
             power_w: milli("power_mw")?,
             voltage_v: Some(milli("voltage_mv")?),
             current_a: Some(milli("current_ma")?),
-        })
-    }
-}
-
-#[async_trait]
-impl MeterConnection for Connection {
-    async fn read(&mut self) -> Result<MeterRead, DriverError> {
-        let facts = PlugConnection::info(self).await?;
-        let power = PlugConnection::read(self).await?;
-        let sample = Sample {
-            power_w: power.power_w,
-            voltage_v: power.voltage_v,
-            current_a: power.current_a,
-            relay_on: Some(facts.relay_on),
+            relay_on: Some(relay_on),
         };
         Ok(MeterRead {
-            mac: facts.mac,
-            model: facts.model,
-            running_s: facts.on_time_s.filter(|_| facts.relay_on),
+            mac,
+            model,
+            running_s: relay_on.then_some(on_time_s),
             open: false,
             channels: vec![ChannelRead::Sample(sample.checked()?)],
         })

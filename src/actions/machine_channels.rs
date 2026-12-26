@@ -206,7 +206,7 @@ pub(super) async fn machine_taken(
     let called = drivers.called(&meter.driver, &meter.model);
     let several = MeterChannel::of(meter.id).await?.len() > 1;
     let on = match several {
-        true => format!("channel {} of {called}", channel.number),
+        true => format!("Channel {} of {called}", channel.number),
         false => called,
     };
     let message = format!(

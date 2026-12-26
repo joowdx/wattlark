@@ -10,8 +10,12 @@ const ALLOWED: [&str; 4] = ["smart plug", "unplugged", "plus plug s", "plug s"];
 /// The icon of a meter in the library, in its lines of code.
 const ICON: [&str; 3] = ["import {", "<Plug className", "? PlugIcon"];
 
-/// The old interface until T036, and the names in a shop filled before 022.
-const OLD: [&str; 3] = [
+/// The names that the makers gave their models, the code of a kind of meter, which the pages turn
+/// into "Smart plug", the old interface until T036, and the names in a shop filled before 022.
+const OTHER: [&str; 6] = [
+    "src/support/shelly/models.rs",
+    "src/support/fake/models.rs",
+    "src/services/meter_driver.rs",
     "src/services/plug_driver.rs",
     "src/services/network_scanner.rs",
     "src/actions/rebuild/old_names.rs",
@@ -35,7 +39,7 @@ fn f022_as1_1_the_site_and_the_app_say_meter() {
 fn f022_sc001_no_message_of_the_server_says_plug() {
     let found: Vec<String> = files("src", &["rs"])
         .iter()
-        .filter(|file| !OLD.iter().any(|old| file.ends_with(old)))
+        .filter(|file| !OTHER.iter().any(|other| file.ends_with(other)))
         .flat_map(|file| lines_with_plug(file, &texts(&read(file))))
         .collect();
     assert_eq!(found, Vec::<String>::new());

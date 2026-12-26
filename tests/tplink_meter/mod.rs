@@ -101,7 +101,7 @@ impl FakeMeter {
         }
     }
 
-    /// `ip:port`, as a [`app::services::PlugAddress`] takes it.
+    /// `ip:port`, as a [`app::services::meter_driver::MeterAddress`] takes it.
     pub fn address(&self) -> String {
         self.addr.to_string()
     }

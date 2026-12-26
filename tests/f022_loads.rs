@@ -35,6 +35,16 @@ impl Load {
         }
     }
 
+    /// The newest shipped version of its profile, as a new machine gets it.
+    fn profile_id(&self) -> Uuid {
+        let version = if self.profile == "lg-front-loader" {
+            2
+        } else {
+            1
+        };
+        ApplianceProfile::shipped_id(self.profile, version)
+    }
+
     fn at(&self, second: usize) -> f64 {
         self.watts.get(second).copied().unwrap_or(0.0)
     }
@@ -68,7 +78,7 @@ async fn play(model: &str, loads: &[Load]) {
     let mut together = Vec::new();
     let mut alone = Vec::new();
     for load in loads {
-        let profile = ApplianceProfile::shipped_id(load.profile, 1);
+        let profile = load.profile_id();
         together.push(t.machine_with(&shop, profile).await);
         alone.push(t.machine_with(&shop, profile).await);
     }

@@ -4,16 +4,17 @@
 pub mod check_meters;
 mod clock;
 mod driver;
+mod finder;
 mod free_space;
 mod lan;
 mod models;
 mod net_diag;
-mod scanner;
 
 use laravel::str::Uuid;
 
 pub use clock::ManualClock;
 pub use driver::{FAKE_DRIVER, FAKE_VENDOR, FakeDriver};
+pub use finder::FakeFinder;
 pub use free_space::FakeFreeSpace;
 pub use lan::{Behaviour, ChannelState, FakeLan, FakeMeter, MeterState};
 pub use models::{
@@ -21,7 +22,6 @@ pub use models::{
     FAKE_TWO_CHANNELS,
 };
 pub use net_diag::FakeNetDiag;
-pub use scanner::{FakeFinder, FakeScanner};
 
 /// The id that `MeterFactory::with_channels` gives channel `number` of `meter`: never the meter's
 /// own, so that a mix-up of the two shows.

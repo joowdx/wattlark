@@ -98,7 +98,7 @@ async fn f001_fr004_a_machine_has_one_meter_at_a_time(_app: Application) {
         refused(
             machine_channels::set(k.owner, &m2, Some(channel_of(a.id, 1)), t, &k.recorder).await
         ),
-        (409, "meter_assigned_elsewhere")
+        (409, "channel_taken")
     );
 
     machine_channels::set(k.owner, &m, Some(channel_of(b.id, 1)), t + 1, &k.recorder)

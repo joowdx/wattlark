@@ -5,7 +5,7 @@ mod f001_recorder_common;
 #[path = "f022_common/page.rs"]
 mod page;
 
-use app::models::{Account, AccountStatus, AuditEntry, Meter, PasswordStatus, User};
+use app::models::{Account, AccountStatus, AuditEntry, Meter, PasswordStatus, Shop, User};
 use app::services::DriverError;
 use app::support::fake::{
     Behaviour, FAKE_NO_SIGN_IN, FAKE_OWN_PASSWORD, FAKE_THREE_CHANNELS, FAKE_TWO_CHANNELS,
@@ -203,7 +203,8 @@ async fn f022_as1_5_every_way_to_sign_in_is_told(app: Application) {
 #[laravel::test]
 async fn f022_fr028_no_name_of_the_program_is_shown(app: Application) {
     let owner = User::factory().create().await.unwrap();
-    let meter = Meter::factory().with_channels(1).create();
+    let shop = Shop::factory().create().await.unwrap();
+    let meter = Meter::factory().with_channels(1).recycle(&shop).create();
     let meter = meter.driver("tapo").await.unwrap();
     let path = format!("/shops/{}/meters", meter.shop_id);
     let page = app.get(path).acting_as(&owner).await;

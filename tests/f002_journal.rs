@@ -8,7 +8,7 @@ use std::collections::HashSet;
 use app::actions::{machine_channels, meter_enablements};
 use app::models::{Cycle, CycleStatus, IncompleteReason, Machine, MachineKind};
 use app::services::cycles::journal;
-use app::services::plug_driver::DriverError;
+use app::services::meter_driver::DriverError;
 use app::support::fake::Behaviour;
 use f001_recorder_common::{Rig, channel};
 use f002_cycles_common::{recording, store, with_tail};

@@ -1,6 +1,5 @@
 //! Every meter driver and finder the app knows, keyed by driver name. Built once in `src/app.rs`;
-//! tests swap it for one holding the fakes. The plug drivers and network scanners beside them go
-//! with T036 of 022.
+//! tests swap it for one holding the fakes.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -12,13 +11,9 @@ use futures::stream::FuturesUnordered;
 
 use crate::services::meter_driver::{MeterDriver, MeterModel};
 use crate::services::meter_finder::{Found, Identified, MeterFinder};
-use crate::services::network_scanner::NetworkScanner;
-use crate::services::plug_driver::PlugDriver;
 
 #[derive(Clone, Default)]
 pub struct Drivers {
-    drivers: BTreeMap<&'static str, Arc<dyn PlugDriver>>,
-    scanners: BTreeMap<&'static str, Arc<dyn NetworkScanner>>,
     meters: BTreeMap<&'static str, Arc<dyn MeterDriver>>,
     finders: BTreeMap<&'static str, Arc<dyn MeterFinder>>,
 }
@@ -40,38 +35,6 @@ pub enum AtAddress {
 impl Drivers {
     pub fn new() -> Self {
         Self::default()
-    }
-
-    pub fn with_driver(mut self, driver: Arc<dyn PlugDriver>) -> Self {
-        self.drivers.insert(driver.name(), driver);
-        self
-    }
-
-    pub fn with_scanner(mut self, scanner: Arc<dyn NetworkScanner>) -> Self {
-        self.scanners.insert(scanner.vendor(), scanner);
-        self
-    }
-
-    pub fn all(&self) -> impl Iterator<Item = &Arc<dyn PlugDriver>> {
-        self.drivers.values()
-    }
-
-    pub fn driver(&self, name: &str) -> Option<Arc<dyn PlugDriver>> {
-        self.drivers.get(name).cloned()
-    }
-
-    pub fn scanner(&self, vendor: &str) -> Option<Arc<dyn NetworkScanner>> {
-        self.scanners.get(vendor).cloned()
-    }
-
-    /// The driver for a model a scan found, if any driver handles it.
-    pub fn driver_for_model(&self, vendor: &str, model: &str) -> Option<Arc<dyn PlugDriver>> {
-        self.drivers
-            .values()
-            .find(|d| {
-                d.vendor() == vendor && d.models().iter().any(|m| m.eq_ignore_ascii_case(model))
-            })
-            .cloned()
     }
 
     pub fn with_meters(mut self, driver: Arc<dyn MeterDriver>) -> Self {
@@ -122,7 +85,7 @@ impl Drivers {
             .flat_map(|d| d.models().iter().map(move |m| (d, m)))
     }
 
-    /// What the owner calls a meter of this model, as "Tapo P110M"; the code when the model is no
+    /// What the owner calls a meter of this model, its maker and model; the code when the model is no
     /// longer known.
     pub fn called(&self, driver: &str, code: &str) -> String {
         let name = self.model(driver, code).map_or(code, |model| model.name);
