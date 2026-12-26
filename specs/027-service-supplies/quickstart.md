@@ -41,7 +41,7 @@ A check server runs on a port of its own with a new data folder, never on 8720, 
 
 ## The update of a shop in use
 
-`cargo test migrates_0_1_0`: data of 0.1.0, and of the release with 025, is updated in place. Prices, units, totals and the
+`cargo test f027_sc007`: data of 0.1.0, and of the release with 025, is updated in place. Prices, units, totals and the
 check of the history are the same, and nothing uses anything (SC-007).
 
 ## The owner's checks
