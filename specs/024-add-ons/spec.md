@@ -533,7 +533,7 @@ The first sale is as it was, and there is one more sale of the add-on alone.
 - An item that must be both an add-on and a pick, but not sold alone, stays On its own. No such case is known.
 - Rush Service is only an add-on with a name. Seeing it in the Queue is what makes the order go first.
 - The mock-ups of picking, the lines of the sale, adding to an order and setting the add-ons in Prices are drawn, for the
-  owner to accept. Those of the rest of the form (One only, how an item is sold) and the Queue's list are drawn while
+  owner to accept. Those of the rest of the form (One only, how an item is sold) and the Queue's list are drawn first
   planning.
 - An order that is still open is where something is added, because someone still works on it. After the release, or
   for a sale without an order, it is a new sale.

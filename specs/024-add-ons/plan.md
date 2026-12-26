@@ -39,7 +39,7 @@ request.
 **Constraints**: Works offline (013). Rust files at most 300 lines. From 360 px; targets of 44 px on the web and 48 dp
 in the app.
 
-**Scale/Scope**: 74 scenarios, of which 4 are built with 025 (AS1-9, AS2-18, AS2-19, AS7-2); 5 new tables; 1 new web
+**Scale/Scope**: 75 scenarios, of which 4 are built with 025 (AS1-9, AS2-18, AS2-19, AS7-2); 5 new tables; 1 new web
 route; no new page or app screen, 2 new sheets.
 
 No open clarifications. Three looks are not drawn yet: Sold and One only in the form, the list in the Queue, and adding

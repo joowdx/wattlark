@@ -192,7 +192,7 @@ has 8 and the old price, the other has 0, and old sales look as before.
 
 **Acceptance Scenarios**:
 
-1. **AS4-1** **Given** an item that was sold or has a stock, **When** the owner turns on Variants, **Then** the form
+1. **AS4-1** **Given** an item that was sold, has a stock, or is in a package or among add-ons, **When** the owner turns on Variants, **Then** the form
    asks which variant it has been until now. That one keeps the price, the stock, and its places in packages and among
    add-ons. The others start with a stock of 0.
 2. **AS4-2** **Given** an item with variants, **When** the owner adds a value, **Then** its new variants are listed,
@@ -335,8 +335,8 @@ as if it had been online.
 
 **Changing**
 
-- **FR-008**: Turning on variants, or adding an option, for an item that was sold or has a stock MUST ask which value
-  the present ones have. They MUST keep their price, stock, history and places in packages and among add-ons.
+- **FR-008**: Turning on variants, or adding an option, for an item that was sold, has a stock, or is in a
+  package or among add-ons MUST ask which value the present ones have. They MUST keep their price, stock, history and places in packages and among add-ons.
 - **FR-009**: A variant that was sold or has a stock entry MUST NOT be deleted, only retired and put back. Retiring one
   MUST follow the rules for retiring an item (018 FR-007, 024 FR-003). An option MUST be removable only while none of
   its variants was sold or has a stock entry.
@@ -430,7 +430,7 @@ as if it had been online.
 - One picture for all variants is enough, because the name of the variant is always beside it.
 - 024 and this feature are planned and built one after the other, 024 first. User Story 5 and the mentions of add-ons
   and Sold need it; all else works without it.
-- The mock-ups of picking a variant are drawn with those of 024, for the owner to accept. Those of the form, the stock
-  and Item totals are drawn while planning.
+- The mock-ups of picking a variant are drawn with those of 024, for the owner to accept. Those of the form, the stock,
+  Item totals and the search are drawn first when it is built, and accepted before those screens are made.
 - The system is deployed: what a shop has recorded is carried over by the update (FR-024).
 - Builds on 003, 010, 013, 014, 016, 018, 021 and 024.
