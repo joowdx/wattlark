@@ -186,7 +186,7 @@ add-on.
   in `src/actions/package_parts.rs` and `add_on_sets.rs`. Needs T018
 - [ ] T037 [P] [US5] Vitest `f025 AS5-1`, `f025 AS5-2`; then picking variants in `PackageFields.tsx` and
   `AddOnsField.tsx`, and names of picks in `ChoicePick.tsx`. Needs T026
-- [ ] T038 [P] [US5] `$APP/ui/sale/ChoiceTiles.kt`: picks of one item named by their variant; test `f025_as5_2_…`,
+- [X] T038 [P] [US5] `$APP/ui/sale/ChoiceTiles.kt`: picks of one item named by their variant; test `f025_as5_2_…`,
   `f025_as5_5_…`. Needs T023
 
 **Checkpoint**: quickstart, the scenarios of US5.

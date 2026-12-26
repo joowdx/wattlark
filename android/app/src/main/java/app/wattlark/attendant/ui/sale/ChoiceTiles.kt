@@ -32,6 +32,7 @@ fun ChoiceTiles(choice: DraftPart, inPackage: CatalogueItem, ownUnits: Boolean, 
                 mark = if (option == choice.item) TileMark.Picked else TileMark.Free,
                 reason = if (canPick(option.id)) null else tooFewText(option.onHand ?: 0),
                 role = Role.RadioButton,
+                name = choice.nameOf(option),
             )
         },
         ownUnits,
