@@ -142,7 +142,7 @@ with a screen reader.
 
 - [X] T022 [P] [US7] `$APP/ui/components/PickTile.kt` and `PickTiles.kt` with tests `$DEVICE/ui/PickTilesTest.kt`:
   `f024_as7_1_…`, `f024_as7_3_…`, `f024_as7_4_…`, `f024_as7_10_…`, `f024_as7_12_…` (app-ui "Tiles")
-- [ ] T023 [US7] `$APP/ui/sale/ChoiceTiles.kt` and the button of a choice with its name in `$APP/ui/sale/SaleLines.kt`,
+- [X] T023 [US7] `$APP/ui/sale/ChoiceTiles.kt` and the button of a choice with its name in `$APP/ui/sale/SaleLines.kt`,
   the indents and the picture level with the name; `PickSheet.kt` goes. Tests `f024_as7_5_…`, `f024_as7_6_…`,
   `f024_as7_11_…`. Needs T022
 - [ ] T024 [P] [US7] Vitest `f024 AS7-1`, `f024 AS7-3` to `f024 AS7-6`, `f024 AS7-9` to `f024 AS7-12` in

@@ -63,9 +63,9 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
         )
         SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
         if (line != null && choice != null) {
-            PickSheet(
+            ChoiceTiles(
                 choice,
-                line.item.name,
+                line.item,
                 state.unitsAreOwn,
                 canPick = { state.canPick(line, line.parts.indexOf(choice), it) },
                 onPick = {

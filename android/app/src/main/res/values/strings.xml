@@ -168,6 +168,7 @@
     <string name="package_changed">%1$s: %2$s</string>
     <string name="pick_change">%1$s: %2$s, change</string>
     <string name="pick_choose">Choose %1$s</string>
+    <string name="pick_same_price">In %1$s, at the same price</string>
     <string name="pick_none_on_hand">None on hand</string>
     <string name="tile_on_hand">%1$d on hand</string>
     <string name="tile_only_on_hand">Only %1$d on hand</string>

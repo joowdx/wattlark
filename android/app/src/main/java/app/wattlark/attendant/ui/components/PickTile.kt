@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
@@ -85,6 +86,7 @@ fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
             .semantics {
                 contentDescription = spoken
                 state?.let { stateDescription = it }
+                if (tile.role == Role.RadioButton) selected = tile.mark == TileMark.Picked
             },
     ) {
         Box(modifier = if (tile.mark.isRinged) Modifier.ring(MaterialTheme.colorScheme.primary) else Modifier) {
