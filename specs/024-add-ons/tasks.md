@@ -292,7 +292,8 @@ with a screen reader.
 - [X] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
   `PRODUCT.md` where they name the price list, selling and the queue
 - [ ] T062 Every check of `specs/024-add-ons/quickstart.md` once, and its scenarios on a check server and the real
-  tablet; the parity check is green
+  tablet; the parity check is green. Done on 2026-12-27: the web scenarios 5, 10, 11, 14 and 15 on a check server; the
+  others by their tests. Open: the scenarios on the real tablet (2, 3, 9, 12, 13), which refuses installs
 - [X] T063 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T064 The owner's checks SC-001, SC-002, SC-008 and SC-009 with [quickstart.md](quickstart.md)
 
