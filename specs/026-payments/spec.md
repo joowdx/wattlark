@@ -401,6 +401,8 @@ was on the card before is in the card or one tap away.
 ## Assumptions
 
 - The page is for the owner only, because the website is (011).
+- Decided by the owner on 2026-12-27: the list uses the infinite scrolling that Inertia has and Laravel for Rust supports
+  (`<InfiniteScroll>` with `inertia::scroll_with` and `cursor_paginate`), not one of our own. The plan starts from it.
 - 24 hours and 15 minutes in AS6-2 are chosen so that someone who paid the evening before is not reported, and one from
   last week is.
 - The InstaPay number was the same by its last six digits on both sides in the two pairs of real receipts looked at on
