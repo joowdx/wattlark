@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import AddOnsField from '@/components/AddOnsField';
 import AsksFields from '@/components/AsksFields';
 import Choice from '@/components/Choice';
@@ -14,7 +14,10 @@ import type { Chosen } from '@/components/PicturePicker';
 import SoldField from '@/components/SoldField';
 import StockFields from '@/components/StockFields';
 import { FieldDescription } from '@/components/ui/field';
+import ItemUses from '@/components/uses/ItemUses';
+import UsedBy from '@/components/uses/UsedBy';
 import VariantFields from '@/components/variants/VariantFields';
+import { useSupplies } from '@/hooks/useSupplies';
 import { useVariantDraft } from '@/hooks/useVariantDraft';
 import { startingAsks } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
@@ -36,6 +39,7 @@ export default function ItemForm({
     families,
     currency,
     item,
+    onOpen,
     onClose,
 }: {
     shopId: string;
@@ -48,6 +52,8 @@ export default function ItemForm({
     currency: string;
     /** One of its variants when it has them: the form is for all of them. */
     item?: CatalogueItem;
+    /** Opens the form of another item in place of this one. */
+    onOpen: (item: CatalogueItem) => void;
     onClose: () => void;
 }) {
     // The page behind may bring the item again while the form is open: the form keeps its own.
@@ -81,15 +87,20 @@ export default function ItemForm({
         parts: DraftPart[];
         addOns: string[];
     }>({ parts: [], addOns: [] });
-    const variants = useVariantDraft(
+    const [stored] = useState(() =>
         family
             ? items.filter((i) => i.family === family.id)
             : start
               ? [start]
               : [],
-        family,
-        { can: hasWay(kind), isProduct: kind === 'product', priced: isSold },
     );
+    const variants = useVariantDraft(stored, family, {
+        can: hasWay(kind),
+        isProduct: kind === 'product',
+        priced: isSold,
+    });
+    const supplies = useSupplies(stored, kind, variants, parts);
+    const next = useRef<CatalogueItem>(undefined);
     const name = family?.name ?? start?.name;
     // An item that has variants, or gets them, is saved with all of them.
     const update = family || variants.on ? itemVariants.update : routes.update;
@@ -124,12 +135,18 @@ export default function ItemForm({
                         ...(isPackage && { parts: sentParts(parts) }),
                         ...(kind !== 'product' && { add_ons: addOns }),
                         ...variants.body(kind === 'product' ? [] : addOns),
+                        ...supplies.body(),
                     }),
                 }}
                 onRefused={() => {
                     setRefused({ parts, addOns });
                     variants.onRefused();
+                    supplies.onRefused();
+                    next.current = undefined;
                 }}
+                onSaved={() =>
+                    next.current ? onOpen(next.current) : onClose()
+                }
                 save={start ? 'Save' : 'Add the item'}
                 saving={start ? 'Saving…' : 'Adding…'}
             >
@@ -245,12 +262,28 @@ export default function ItemForm({
                                 errors={errors}
                             />
                         )}
+                        {kind !== 'product' && (
+                            <ItemUses
+                                id={id}
+                                supplies={supplies}
+                                parts={isPackage ? parts : undefined}
+                                variants={variants.rows}
+                                rows={stored}
+                                items={items}
+                                onSaveAndOpen={(box) => {
+                                    next.current = box;
+                                }}
+                                errors={errors}
+                            />
+                        )}
                         {kind === 'product' && (
                             <StockFields
                                 id={id}
                                 item={start}
                                 isSold={isSold}
                                 hasVariants={variants.on}
+                                pack={supplies.pack}
+                                onPack={supplies.setPack}
                                 errors={errors}
                             />
                         )}
@@ -261,6 +294,14 @@ export default function ItemForm({
                                 way={way}
                                 onChange={setWay}
                                 errors={errors}
+                            />
+                        )}
+                        {start && kind === 'product' && (
+                            <UsedBy
+                                id={id}
+                                products={stored}
+                                family={family?.name}
+                                items={items}
                             />
                         )}
                         {kind !== 'product' && (

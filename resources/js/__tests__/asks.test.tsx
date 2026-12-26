@@ -64,6 +64,7 @@ afterEach(() => {
 function form(kinds: ItemKind[], saved?: Partial<CatalogueItem>) {
     render(
         <ItemForm
+            onOpen={() => {}}
             families={[]}
             shopId="s1"
             kinds={kinds}

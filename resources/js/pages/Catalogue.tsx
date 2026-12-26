@@ -64,6 +64,7 @@ export default function Catalogue({
     const [busy, setBusy] = useState<string | null>(null);
     const [refused, setRefused] = useState<FormErrors>({});
     const add = () => setOpen({ form: 'add' });
+    const edit = (item: CatalogueItem) => setOpen({ form: 'edit', item });
     const close = () => setOpen(null);
     const putBack = (which: Priced) =>
         turn(which, true, {
@@ -89,7 +90,7 @@ export default function Catalogue({
             setShown((now) =>
                 now.includes(id) ? now.filter((o) => o !== id) : [...now, id],
             ),
-        onEdit: (item: CatalogueItem) => setOpen({ form: 'edit', item }),
+        onEdit: edit,
         onRetire: (which: Priced) => setOpen({ form: 'retire', which }),
         onPutBack: putBack,
     };
@@ -134,13 +135,14 @@ export default function Catalogue({
             {open?.form === 'retire' && (
                 <RetireItem
                     name={open.which.name}
-                    offeredBy={open.which.item?.offered_by}
+                    item={open.which.item}
                     onRetire={(answers) => turn(open.which, false, answers)}
                     onClose={close}
                 />
             )}
             {(open?.form === 'add' || open?.form === 'edit') && (
                 <ItemForm
+                    key={open.form === 'edit' ? open.item.id : 'add'}
                     shopId={shop.id}
                     kinds={kinds}
                     pictures={pictures}
@@ -149,6 +151,7 @@ export default function Catalogue({
                     families={families}
                     currency={shop.currency}
                     item={open.form === 'edit' ? open.item : undefined}
+                    onOpen={edit}
                     onClose={close}
                 />
             )}

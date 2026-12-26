@@ -16,10 +16,11 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import UsesLines from '@/components/uses/UsesLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import VariantTableRows from '@/components/variants/VariantTableRows';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName } from '@/lib/priceList';
+import { underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
 import { usersText } from '@/lib/usesText';
 import { cn } from '@/lib/utils';
@@ -94,6 +95,7 @@ function ItemRow({
                                 />
                             )}
                             {underName(of)}
+                            <UsesLines rows={usingRows(of)} items={items} />
                             <OfferedAddOns
                                 of={item}
                                 items={items}

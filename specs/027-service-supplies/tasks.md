@@ -82,7 +82,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [ ] T013 [US1] `uses` and `used_by` in `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/http/resources/` and
   the words in `history.rs`; `uses[]` in the catalogue answer of the app (`app_sales.rs`) and for the Counter
   (`counters.rs`). Needs T012
-- [ ] T014 [P] [US1] Vitest `f027 AS1-1` to `f027 AS1-4`, `f027 AS1-6`, `f027 AS1-7`; then
+- [X] T014 [P] [US1] Vitest `f027 AS1-1` to `f027 AS1-4`, `f027 AS1-6`, `f027 AS1-7`; then
   `resources/js/components/uses/UsesField.tsx`, `UsedBy.tsx`, `ItemForm.tsx`, `ItemRows.tsx`, `RetireItem.tsx`. Needs
   T001, T013
 
@@ -125,7 +125,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   resources and `sale_pricing.rs`; the low-stock level and the stock as for any product. `CatalogueItem::supplies` in
   `src/models/catalogue_item.rs`, added in `src/http/resources/app_sales.rs` and `counters.rs`. The refusal to put back
   a package that has one, in `package_parts.rs`, and `offers.rs` without it, both with a test. Needs T013, T021
-- [ ] T023 [P] [US3] Vitest `f027 AS3-1`, `f027 AS3-3` to `f027 AS3-5`; then `SoldField.tsx`, `ItemForm.tsx`, and the
+- [X] T023 [P] [US3] Vitest `f027 AS3-1`, `f027 AS3-3` to `f027 AS3-5`; then `SoldField.tsx`, `ItemForm.tsx`, and the
   group Not sold in `ItemTable.tsx`. Needs T001, T022
 - [X] T024 [P] [US3] `price_minor` may be empty in `$APP/api/Dto.kt`; not on Sell nor in its search, with its mark in
   `$APP/ui/stock/StockScreen.kt`; tests `f027_as3_2_…`, `f027_as3_6_…`. Needs T001, T018, T022
@@ -142,7 +142,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   called by the save of a package, `left_out` in requests, resources, the app's answer, the Counter and the history, and
   its check in `sales_ledger/uses.rs`. A test saves a package while a product that it leaves out is paused. Needs T012,
   T016
-- [ ] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`, `f027 AS4-5`; then `resources/js/components/uses/PackageUses.tsx`
+- [X] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`, `f027 AS4-5`; then `resources/js/components/uses/PackageUses.tsx`
   in `PackageFields.tsx`, the question of owner-web "The form" with `Save and open Full` in `UsesField.tsx`, and what a
   package leaves out in `ItemRows.tsx`. Needs T001, T014, T025
 
@@ -175,7 +175,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `src/actions/catalogue_items.rs`, the requests, resources and the history, by `data-model.md`
   `catalogue_items.pack_name` and `catalogue_items.pack_units`. `src/http/requests/stock_entries.rs` takes up to
   10,000,000 units; a test receives and counts 5,000,000, on the web and as a record. Needs T006, T013
-- [ ] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
+- [X] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
   vitest `f027 AS6-1`. Needs T001, T008, T031
 - [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
   in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032

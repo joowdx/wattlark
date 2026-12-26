@@ -225,7 +225,7 @@ describe('what an item offers, on Prices', () => {
             render(
                 <RetireItem
                     name="Wash"
-                    offeredBy={offeredBy}
+                    item={{ offered_by: offeredBy }}
                     onRetire={() => {}}
                     onClose={() => {}}
                 />,

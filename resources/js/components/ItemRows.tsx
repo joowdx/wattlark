@@ -12,10 +12,11 @@ import {
     ItemMedia,
     ItemTitle,
 } from '@/components/ui/item';
+import UsesLines from '@/components/uses/UsesLines';
 import VariantLines from '@/components/variants/VariantLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName } from '@/lib/priceList';
+import { underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
 import { usersText } from '@/lib/usesText';
 
@@ -91,6 +92,7 @@ function ItemLine({
                         />
                     </div>
                 )}
+                <UsesLines rows={usingRows(of)} items={items} />
                 <OfferedAddOns of={item} items={items} family={family} />
             </ItemContent>
             <ItemActions className="-mr-2.5 gap-0">

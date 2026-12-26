@@ -1,3 +1,4 @@
+import type { VariantRow } from '@/lib/usesForm';
 import { combinations } from '@/lib/variants';
 import type { Family } from '@/lib/variants';
 import type { CatalogueItem } from '@/types';
@@ -102,11 +103,30 @@ export const storedOptions = (
     }));
 };
 
+/** Of a stored variant, by its values; of an item without variants, empty. */
+export const storedKey = ({ values }: Pick<CatalogueItem, 'values'>) =>
+    keyOf(values ?? []);
+
+/**
+ * The variants in the order in which they are sent, for what is set for each elsewhere in the
+ * form (027 AS1-3).
+ */
+export const rowsOf = (
+    options: DraftOption[],
+    cell: (combination: Combination) => Cell,
+): VariantRow[] =>
+    combined(options).map((combination) => ({
+        key: combination.key,
+        name: nameOf(combination),
+        like: keyOf(combination.values.flatMap(({ id }) => id ?? [])),
+        off: !cell(combination).on,
+    }));
+
 /** What is stored of each variant, by its values; of an item without variants, by none. */
 export const storedCells = (variants: CatalogueItem[]): Record<string, Cell> =>
     Object.fromEntries(
         variants.map((item) => [
-            keyOf(item.values ?? []),
+            storedKey(item),
             {
                 on: item.active || !!item.retired_with_item,
                 price: item.price ? (item.price.minor / 100).toFixed(2) : '',

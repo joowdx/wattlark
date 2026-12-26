@@ -262,6 +262,7 @@ describe('the form of a package', () => {
         expect(wire.sent).toEqual([
             {
                 add_ons: [],
+                left_out: [],
                 kind: 'package',
                 name: 'Standard',
                 price: '180.00',

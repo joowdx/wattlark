@@ -3,6 +3,7 @@ import {
     cellOf,
     errorsByKey,
     newOption,
+    rowsOf,
     sentVariants,
     storedCells,
     storedOptions,
@@ -59,6 +60,8 @@ export function useVariantDraft(
         options,
         notFor,
         cell,
+        /** None for an item without them. */
+        rows: on ? rowsOf(options, cell) : [],
         turn: (next: boolean) => {
             setOn(next);
 

@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/popover';
 import { Switch } from '@/components/ui/switch';
 import { amountText } from '@/lib/packs';
-import { amountOf, newUse } from '@/lib/usesForm';
+import { amountOf, isNothing, newUse } from '@/lib/usesForm';
 import type { DraftUse, VariantRow } from '@/lib/usesForm';
 import type { CatalogueItem } from '@/types';
 
@@ -49,8 +49,8 @@ export default function UsesField({
     /** The variants of the item, in the order in which they are sent. */
     variants?: VariantRow[];
     onChange: (uses: DraftUse[]) => void;
-    /** The uses that `errors` counts: they may have moved since they were sent. */
-    sent: DraftUse[];
+    /** What `errors` counts: they may have moved since they were sent. */
+    sent: { uses: DraftUse[]; variants: VariantRow[] };
     errors: Errors;
 }) {
     const rowId = (use: DraftUse) => `${id}-use-${use.item_id}`;
@@ -85,9 +85,10 @@ export default function UsesField({
                                 variants={variants}
                                 errors={errorsOf(
                                     errors,
-                                    sent.findIndex(
+                                    sent.uses.findIndex(
                                         (s) => s.item_id === use.item_id,
                                     ),
+                                    sent.variants,
                                 )}
                                 onChange={(to) =>
                                     onChange(
@@ -128,10 +129,14 @@ type UseErrors = {
     first?: string;
     /** Of the amount for all, or of the amounts together. */
     whole: boolean;
-    variant: (at: number) => boolean;
+    variant: (of: VariantRow) => boolean;
 };
 
-function errorsOf(errors: Errors, index: number): UseErrors {
+function errorsOf(
+    errors: Errors,
+    index: number,
+    variants: VariantRow[],
+): UseErrors {
     const at = `uses.${index}`;
     const whole = errors[`${at}.amount`] ?? errors[`${at}.amounts`];
     const each = Object.keys(errors).find((k) =>
@@ -141,7 +146,11 @@ function errorsOf(errors: Errors, index: number): UseErrors {
     return {
         first: errors[`${at}.item_id`] ?? whole ?? (each && errors[each]),
         whole: whole !== undefined,
-        variant: (i) => errors[`${at}.amounts.${i}`] !== undefined,
+        variant: ({ key }) => {
+            const place = variants.findIndex((v) => v.key === key);
+
+            return errors[`${at}.amounts.${place}`] !== undefined;
+        },
     };
 }
 
@@ -228,25 +237,31 @@ function UseRow({
                     </FieldRow>
                     {use.same
                         ? forAll
-                        : variants.map((variant, at) => (
-                              <VariantAmount
-                                  key={variant.key}
-                                  id={`${id}-${variant.key}`}
-                                  product={product}
-                                  variant={variant.name}
-                                  value={amountOf(use, variant.key)}
-                                  invalid={errors.whole || errors.variant(at)}
-                                  describedBy={describedBy}
-                                  onChange={(amount) =>
-                                      onChange({
-                                          each: {
-                                              ...use.each,
-                                              [variant.key]: amount,
-                                          },
-                                      })
-                                  }
-                              />
-                          ))}
+                        : variants.map(
+                              (variant) =>
+                                  !variant.off && (
+                                      <VariantAmount
+                                          key={variant.key}
+                                          id={`${id}-${variant.key}`}
+                                          product={product}
+                                          variant={variant.name}
+                                          value={amountOf(use, variant)}
+                                          invalid={
+                                              errors.whole ||
+                                              errors.variant(variant)
+                                          }
+                                          describedBy={describedBy}
+                                          onChange={(amount) =>
+                                              onChange({
+                                                  each: {
+                                                      ...use.each,
+                                                      [variant.key]: amount,
+                                                  },
+                                              })
+                                          }
+                                      />
+                                  ),
+                          )}
                 </div>
             )}
             <FieldError id={`${id}-error`} className="pl-14 font-semibold">
@@ -283,7 +298,7 @@ function VariantAmount({
                 label={`Amount of ${product.name} for ${variant}`}
                 unit={product.unit}
             />
-            {/^\s*0*\s*$/.test(amount.value) && (
+            {isNothing(amount.value) && (
                 <span className="text-sm text-muted-foreground">Not used</span>
             )}
         </div>

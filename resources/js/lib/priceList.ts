@@ -120,6 +120,20 @@ const variantRows = (family: Family, items: CatalogueItem[]): VariantRow[] =>
         };
     });
 
+/** What stands for its uses: the item, or its variants that are on, all of them when none is. */
+export function usingRows({ item, variants }: PriceRow) {
+    if (variants.length === 0) {
+        return [item];
+    }
+
+    const items = variants.flatMap(({ item: of, label }) =>
+        of ? { ...of, name: label.split(', ').join(' ') } : [],
+    );
+    const on = items.filter(({ active }) => active);
+
+    return on.length > 0 ? on : items;
+}
+
 /** `4 variants`, or the units of a product without variants. */
 export const underName = ({ item, variants }: PriceRow): string | null =>
     variants.length > 0

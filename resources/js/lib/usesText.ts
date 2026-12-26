@@ -78,7 +78,7 @@ export const userAmountText = ({ rows }: ProductUser, unit: string | null) =>
         .join(', ');
 
 /** `Deep White` of `Shoe Cleaning, Deep, White`: without commas, as it stands in a list. */
-const variantName = (name: string, family: string) =>
+export const variantName = (name: string, family: string) =>
     (name.startsWith(`${family}, `) ? name.slice(family.length + 2) : name)
         .split(', ')
         .join(' ');
