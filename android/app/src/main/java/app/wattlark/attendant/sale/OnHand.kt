@@ -36,9 +36,11 @@ fun Catalogue.shortage(lines: List<DraftLine>): Shortage? {
 }
 
 /** What the [lines] use more of than there is, in the order of the sale. */
-fun Catalogue.shortSupplies(lines: List<DraftLine>): List<ShortSupply> {
+fun Catalogue.shortSupplies(lines: List<DraftLine>): List<ShortSupply> = shortFor(lines.map { it.taking })
+
+internal fun Catalogue.shortFor(taking: List<TakingLine>): List<ShortSupply> {
     val byId = items.associateBy { it.id }
-    return leftToSell(lines).shortOf(items.usedBy(lines.map { it.taking })).map { (id, left) -> byId.getValue(id).let { ShortSupply(it.name, left, it.unit) } }
+    return onHand.leftToSell(taking).shortOf(items.usedBy(taking)).map { (id, left) -> byId.getValue(id).let { ShortSupply(it.name, left, it.unit) } }
 }
 
 /** Whether one more of [line] can be sold, which has no add-ons yet. */

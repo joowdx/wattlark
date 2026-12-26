@@ -26,6 +26,7 @@ import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
 import app.wattlark.attendant.ui.queue.draftOf
+import app.wattlark.attendant.ui.queue.shortSupplies
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -178,6 +179,27 @@ class AddToOrderTest {
     }
 
     @Test
+    fun f027_as2_7_too_little_of_what_add_ons_use_warns_and_they_are_recorded() = test {
+        shop.server.close()
+        shop.pricesAre(WITH_USES)
+        queue.state.first { state -> state.catalogue?.items?.any { it.id == "spray" } == true }
+        open(piece = 1)
+        queue.adding.tap(offered("water"))
+        queue.payAddOns()
+        assertTrue("enough for one", queue.state.value.shortSupplies.isEmpty())
+
+        queue.adding.back()
+        queue.adding.lookAt(null)
+        queue.adding.tap(offered("water"))
+        queue.payAddOns()
+        assertEquals(listOf("Repellent Spray" to "20 ml"), queue.state.value.shortSupplies.map { it.name to it.leftText })
+        queue.add()
+        settled()
+
+        assertEquals(2, (kept().single() as Entry.AddedToOrder).addOns.size)
+    }
+
+    @Test
     fun f024_an_order_released_by_another_tablet_is_shown_as_it_is() = test {
         open(piece = 2)
         queue.adding.tap(offered("sole"))
@@ -268,6 +290,11 @@ class AddToOrderTest {
 
     private companion object {
         val SHIFT = Which(id = "shift1")
+
+        /** Water Repellent uses 15 ml, and there are 20. */
+        val WITH_USES = AddOnShop.CATALOGUE
+            .replace(""""id":"water",""", """"id":"water","uses":[{"item_id":"spray","amount":15}],""")
+            .replace("""],"machines"""", """,{"id":"spray","name":"Repellent Spray","kind":"product","sold":"not_sold","price_minor":null,"unit":"ml","on_hand":20}],"machines"""")
         const val METHODS = """{"revision":2,"methods":[{"id":"card","version_id":"v2","name":"Card","asks_reference":false}]}"""
     }
 }

@@ -105,7 +105,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
   with left to sell, which `shortage`, `haveOneOf` and `lineFrom` ask, and left after uses for the cards. Needs T008,
   T013
-- [ ] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests
+- [X] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests
   `f027_as2_6_…`, `f027_as2_7_…`, `f027_as2_9_…`. Needs T001, T018
 - [ ] T020 [P] [US2] `resources/js/lib/uses.ts` over `uses.json`, `lib/unitsLeft.ts` with the same two figures,
   `components/ShortSupplies.tsx` in `SaleForm.tsx` and `AddToOrder.tsx`; vitest `f027 AS2-6`, `f027 AS2-7`,

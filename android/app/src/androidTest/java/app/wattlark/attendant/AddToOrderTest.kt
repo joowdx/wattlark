@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
@@ -144,8 +145,19 @@ class AddToOrderTest : ScreenTest() {
         see(button("Take ₱ 379.00"))
     }
 
-    private fun prepare(order: Order) {
-        shop.answer("GET catalogue", CATALOGUE)
+    @Test
+    fun f027_as2_7_too_little_of_what_an_add_on_uses_is_said_and_does_not_stop_it() {
+        prepare(cleaning(quantity = 1), WITH_USES)
+        showHome()
+        openInQueue()
+        takeLaces("Add-ons of Deep Cleaning")
+
+        see("Lace Wax: only 5 ml left in stock")
+        see(button("Confirm ₱ 80.00")).assertIsEnabled()
+    }
+
+    private fun prepare(order: Order, catalogue: String = CATALOGUE) {
+        shop.answer("GET catalogue", catalogue)
         shop.container.clock.heard(now)
         shop.hasInQueue(order)
     }
@@ -191,5 +203,10 @@ class AddToOrderTest : ScreenTest() {
             {"id":"sole","name":"Sole Unyellowing","kind":"service","price_minor":15000,"sold":"add_on","one_only":true},
             {"id":"laces","name":"New laces","kind":"product","price_minor":8000,"unit":"pair","on_hand":12,"low":false,"below_zero":false,"sold":"add_on"}
         ],"machines":[]}"""
+
+        /** New laces use 10 ml, and there are 5. */
+        val WITH_USES = CATALOGUE
+            .replace(""""id":"laces",""", """"id":"laces","uses":[{"item_id":"wax","amount":10}],""")
+            .replace("""],"machines"""", """,{"id":"wax","name":"Lace Wax","kind":"product","sold":"not_sold","price_minor":null,"unit":"ml","on_hand":5}],"machines"""")
     }
 }

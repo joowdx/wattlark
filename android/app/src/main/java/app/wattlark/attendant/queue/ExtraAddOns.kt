@@ -14,8 +14,12 @@ import app.wattlark.attendant.sale.EachHas
 import app.wattlark.attendant.sale.LineAddOns
 import app.wattlark.attendant.sale.MOST_ADD_ONS
 import app.wattlark.attendant.sale.NoRoom
+import app.wattlark.attendant.sale.ShortSupply
+import app.wattlark.attendant.sale.Taken
+import app.wattlark.attendant.sale.TakingLine
 import app.wattlark.attendant.sale.addOnsOf
 import app.wattlark.attendant.sale.noneOf
+import app.wattlark.attendant.sale.shortFor
 
 // Taking add-ons for an order that was sold already (024 US8). What it has stays; only the new ones are sold.
 
@@ -77,6 +81,9 @@ data class ExtraDraft(val of: Extended, val item: CatalogueItem, val places: Lis
 
     private fun having(addOn: CatalogueItem, wanted: EachHas) =
         if (wanted == each(addOn) || noRoomFor(addOn, wanted) != null) this else copy(addOns = addOns.having(addOn.id, wanted))
+
+    /** What the new ones use more of than there is. */
+    fun shortSupplies(catalogue: Catalogue): List<ShortSupply> = catalogue.shortFor(addOns.taken.map { TakingLine(Taken(it.item.id, it.each.total)) })
 
     private fun inView(piece: Int?): List<Int> = if (piece == null) places.indices.map { it + 1 } else listOf(piece)
 

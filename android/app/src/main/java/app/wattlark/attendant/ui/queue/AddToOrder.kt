@@ -43,6 +43,7 @@ import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.pay.TakePhoto
 import app.wattlark.attendant.ui.sale.AddOnsTaken
 import app.wattlark.attendant.ui.sale.ForWhich
+import app.wattlark.attendant.ui.sale.ShortSupplies
 import app.wattlark.attendant.ui.sale.TilesFoot
 import app.wattlark.attendant.ui.sale.reasonText
 import app.wattlark.attendant.ui.sale.refusedTile
@@ -129,6 +130,7 @@ fun AddToOrderScreen(
         onBack = viewModel.adding::back,
         button = { WideButton(if (payment.isLater) stringResource(R.string.order_add_pay_later) else confirm, viewModel::add, it, busy = state.busy) },
     ) {
+        ShortSupplies(state.shortSupplies)
         AmountOf(stringResource(R.string.sale_total), amount)
         WhatChanged(draft, shop.currency, problem)
         NewOnes(draft, shop.currency)

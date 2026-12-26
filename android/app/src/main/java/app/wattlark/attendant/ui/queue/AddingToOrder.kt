@@ -7,6 +7,7 @@ import app.wattlark.attendant.queue.ExtraDraft
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.draftOf
+import app.wattlark.attendant.sale.ShortSupply
 import app.wattlark.attendant.ui.sale.SalePayment
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -47,6 +48,10 @@ class AddingToOrder(private val state: MutableStateFlow<QueueScreenState>) {
 /** What [of] of [order] can get now, without any taken yet; null when nothing (AS8-1). */
 internal fun QueueScreenState.draftOf(order: ShownOrder, of: Extended): ExtraDraft? =
     if (shift == null || order.isClosed) null else catalogue?.let { order.order.draftOf(of, it) }
+
+/** What the add-ons to be paid use more of than there is, which only warns (027 FR-013). */
+internal val QueueScreenState.shortSupplies: List<ShortSupply>
+    get() = (sheet as? QueueSheet.PayAddOns)?.let { paying -> catalogue?.let(paying.from.draft::shortSupplies) }.orEmpty()
 
 private val ShownOrder.isClosed get() = now.stage == Stage.Released || order.void == OrderVoid.Voided
 
