@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { searchItems } from '@/lib/search';
+import { searchItems } from '@/lib/itemSearch';
 import examples from '../../../tests/fixtures/item_search.json';
 
 // What a search on the Counter finds (025 AS2-7). The app finds the same over the same examples.

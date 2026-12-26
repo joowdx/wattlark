@@ -72,7 +72,7 @@ impl OrderPage {
         let found = |release: &QueueEntry| release.ts_ms >= now_ms - FOUND_MS;
         let can_mark = waits || state.release().is_some_and(found);
         let sales = vec![state.sale.clone()];
-        let sales = SaleResource::many(sales, &[], viewer, &shop.currency).await?;
+        let sales = SaleResource::many(sales, &[], viewer, &shop).await?;
         let Some(mut sale) = sales.into_iter().next() else {
             return Ok(None);
         };

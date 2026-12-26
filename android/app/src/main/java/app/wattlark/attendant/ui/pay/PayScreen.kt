@@ -85,8 +85,9 @@ data class PayModel(
     val canRecord: Boolean,
     val problem: String?,
     val receipt: TakenReceipt?,
-    /** The receipt's amount, when it is not [amount]. */
-    val otherAmount: String?,
+    /** What was read from the receipt beside its number, and in words what of it does not fit. */
+    val facts: List<ReceiptFact> = emptyList(),
+    val doubts: List<String> = emptyList(),
     /** What the owner changed in the packages of the sale, under [problem]. */
     val changes: List<String> = emptyList(),
 )
@@ -218,6 +219,7 @@ private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, o
             Text(stringResource(R.string.pay_customer_types, model.amount), style = MaterialTheme.typography.titleMedium)
         }
         if (model.method.asksReference) {
+            Doubts(model)
             val picture = model.receipt?.let { rememberPicture(it.photo.jpeg).pictureOrNull }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 Box(modifier = Modifier.weight(1f)) { ReferenceField(model, actions) }
@@ -226,7 +228,6 @@ private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, o
                 }
             }
             Problem(model)
-            OtherAmount(model)
             val takePhoto = stringResource(if (model.receipt == null) R.string.pay_take_photo else R.string.pay_take_again)
             OutlinedPill(takePhoto, onTakePhoto, Modifier.align(Alignment.CenterHorizontally), enabled = !model.busy)
             if (cameraRefused) NoticeText(stringResource(R.string.pay_type_instead))
@@ -254,8 +255,6 @@ internal fun ReferenceField(model: PayModel, actions: PayActions, textStyle: Tex
     textStyle = textStyle,
 )
 
-/** The attendant decides: it may be another sale's receipt, or one for more than one sale (015 AS8-5). */
+/** The attendant decides: it may be another sale's receipt, or one for more than one sale (015 AS8-5, 026 AS6-6). */
 @Composable
-internal fun OtherAmount(model: PayModel) {
-    model.otherAmount?.let { NoticeText(stringResource(R.string.pay_other_amount, it, model.amount)) }
-}
+internal fun Doubts(model: PayModel) = model.doubts.forEach { NoticeText(it) }

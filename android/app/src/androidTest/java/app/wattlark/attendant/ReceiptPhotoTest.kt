@@ -174,10 +174,10 @@ class ReceiptPhotoTest : ScreenTest() {
     fun f015_as8_5_another_amount_is_warned_of_until_the_sale_is_recorded() {
         payByGCash(madeUpReceipt("Amount PHP 104.00", "Ref No. $NUMBER"))
         tap(button("Take photo"))
-        see("The receipt says ₱ 104.00. This sale is ₱ 15.00.")
+        see("The receipt says ₱ 104.00. The payment is ₱ 15.00.")
 
         tap(button("Use this number"))
-        see("The receipt says ₱ 104.00. This sale is ₱ 15.00.")
+        see("The receipt says ₱ 104.00. The payment is ₱ 15.00.")
         see(readyButton("Record"))
     }
 
@@ -309,7 +309,7 @@ class ReceiptPhotoTest : ScreenTest() {
         tap(button("GCash"))
 
         tap(button("Take photo"))
-        see("The receipt says ₱ 100.00. This sale is ₱ 140.00.")
+        see("The receipt says ₱ 100.00. The payment is ₱ 140.00.")
         tap(button("Use this number"))
         tap(readyButton("Take ₱ 140.00"))
 
@@ -371,16 +371,6 @@ class ReceiptPhotoTest : ScreenTest() {
         assertTrue("the keyboard stays", keyboard)
     }
 
-    /** In place of the camera: takes one of [receipts] at each visit, then only says that there is none. */
-    private fun inTurn(vararg receipts: Bitmap): TakePhoto {
-        val left = ArrayDeque(receipts.toList())
-        return { onTaken, _, onBack ->
-            BackHandler(onBack = onBack)
-            Text(NO_MORE)
-            LaunchedEffect(Unit) { left.removeFirstOrNull()?.let(onTaken) }
-        }
-    }
-
     private fun sellWithPhoto() = runBlocking {
         val photo = ReceiptPhoto(receiptPicture())
         val paid = Paid.By(Ref("gcash", "GCash"), "gcash-1", PaymentReference("7012345678901", ReferenceSource.Read), PhotoNote(photo.sha256))
@@ -392,11 +382,22 @@ class ReceiptPhotoTest : ScreenTest() {
         const val NUMBER = "7012345678901"
         /** About that of a Samsung SM-X133 held upright. */
         val SHOPS_TABLET = DpSize(601.dp, 1007.dp)
-        const val NO_MORE = "No more receipts"
         val PHOTO = hasContentDescription("Photo of the receipt")
         val PHOTOGRAPHED = TestShop.SHIFT
             .replace(""""reference":"G1"""", """"reference":"G1","photo":"here"""")
             .replace(""""state":"void_pending"""", """"state":"void_pending","photo":"here"""")
+    }
+}
+
+private const val NO_MORE = "No more receipts"
+
+/** In place of the camera: takes one of [receipts] at each visit, then only says that there is none. */
+fun inTurn(vararg receipts: Bitmap): TakePhoto {
+    val left = ArrayDeque(receipts.toList())
+    return { onTaken, _, onBack ->
+        BackHandler(onBack = onBack)
+        Text(NO_MORE)
+        LaunchedEffect(Unit) { left.removeFirstOrNull()?.let(onTaken) }
     }
 }
 

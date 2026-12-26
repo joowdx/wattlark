@@ -35,7 +35,7 @@ class ReceiptRecorderTest {
     val folder = TemporaryFolder()
 
     private lateinit var shop: TestShop
-    private val photo = ReceiptPhoto("the picture".toByteArray())
+    private val photo = ReceiptPhoto("the picture".toByteArray(), text = "Ref No. 7012345678901")
     private val pictures get() = File(folder.root, "photos")
 
     @Before
@@ -60,6 +60,7 @@ class ReceiptRecorderTest {
         val key = record["key"]!!.jsonPrimitive.content
         assertEquals("the photo waits after the sale is there", listOf(key to photo.sha256), kept())
         assertArrayEquals(photo.jpeg, shop.container.photos.read(key))
+        assertEquals("026 AS5-7", photo.text, shop.container.photos.text(key)?.decodeToString())
     }
 
     @Test

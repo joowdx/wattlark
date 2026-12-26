@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import LateTimes from '@/components/LateTimes';
 import {
     MethodFigure,
+    TakenFigure,
     eitherMethod,
     ofMethod,
 } from '@/components/MethodTotals';
@@ -32,7 +33,11 @@ export default function ShiftSummary({
         ['Float', shift.float.text],
         [
             'Cash sales',
-            (shift.cash_at_closing ?? shift.cash).text,
+            <TakenFigure
+                method="cash"
+                total={shift.cash_at_closing ?? shift.cash}
+                within={{ shift: shift.id }}
+            />,
             notes(
                 nowText(shift.cash, shift.cash_at_closing),
                 shift.owner_cash &&

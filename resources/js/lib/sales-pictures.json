@@ -75,6 +75,44 @@
             }
         ]
     },
+    "payments": {
+        "light": "#b9d93f",
+        "deep": "#3f4d0a",
+        "pieces": [
+            {
+                "d": "M28 14L82 14A7 7 0 0 1 89 21L89 47A7 7 0 0 1 82 54L28 54A7 7 0 0 1 21 47L21 21A7 7 0 0 1 28 14Z",
+                "fill": "white",
+                "opacity": 0.55
+            },
+            {
+                "d": "M18 30L74 30A7 7 0 0 1 81 37L81 69A7 7 0 0 1 74 76L18 76A7 7 0 0 1 11 69L11 37A7 7 0 0 1 18 30Z",
+                "fill": "white",
+                "opacity": 0.97
+            },
+            {
+                "d": "M35 53A11 11 0 1 0 57 53A11 11 0 1 0 35 53Z",
+                "fill": "light",
+                "opacity": 1
+            },
+            {
+                "d": "M20 40L26 40M66 66L72 66",
+                "stroke": "deep",
+                "width": 4.6,
+                "opacity": 1
+            },
+            {
+                "d": "M53 72A18 18 0 1 0 89 72A18 18 0 1 0 53 72Z",
+                "fill": "deep",
+                "opacity": 1
+            },
+            {
+                "d": "M62.5 72.5L69 79L80 66",
+                "stroke": "white",
+                "width": 5.2,
+                "opacity": 1
+            }
+        ]
+    },
     "voids": {
         "light": "#ffc247",
         "deep": "#6b4a08",

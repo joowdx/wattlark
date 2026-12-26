@@ -70,8 +70,8 @@ async fn f015_as8_10_a_photo_is_gone_on_day_91_and_its_sale_stays(app: Applicati
         .acting_as(owner)
         .await
         .assert_inertia()
-        .equals("sales.0.photo", "erased")
-        .equals("sales.1.photo", "erased");
+        .equals("sales.0.payments.0.photo", "erased")
+        .equals("sales.1.payments.0.photo", "erased");
 }
 
 /// The server may have been off when the task should have run.
@@ -87,7 +87,7 @@ async fn f015_a_photo_is_not_shown_from_day_90(app: Application) {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
-        .equals("sales.0.photo", "erased");
+        .equals("sales.0.payments.0.photo", "erased");
 }
 
 #[laravel::test]

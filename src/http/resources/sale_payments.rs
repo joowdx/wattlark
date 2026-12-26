@@ -96,11 +96,6 @@ impl<'a> Details<'a> {
 }
 
 impl SalePaymentResource {
-    /// The payments of `sales`, by sale.
-    pub async fn many(sales: &[Sale], currency: &str) -> laravel::Result<HashMap<Uuid, Self>> {
-        Self::by_receipt(sales.iter().map(Details::from).collect(), currency).await
-    }
-
     /// `taken`, by sale or by later payment.
     pub(super) async fn by_receipt(
         taken: Vec<Details<'_>>,

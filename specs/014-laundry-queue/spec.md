@@ -6,6 +6,8 @@
 
 **Status**: Approved 2026-12-24
 
+> Changed by 026: each payment of a sale is one line on its card that opens the payment. All of a shop's payments are on the page Payments.
+
 **Input**: User description: "earlier i said that we need labels for selling in dry and wash. but
 currently when selling we must already select from the beginning which should we select. but in reality
 it does not work like that.. most of the time we take the clothes they pay, but there could be a lot of

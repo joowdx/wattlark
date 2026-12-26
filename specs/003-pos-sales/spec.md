@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+> Changed by 026: a reference is the same in any spelling (capitals, spaces, hyphens), and the payment on a sale's card is one line that opens it.
+
 **Input**: User description: "Point-of-sale sales with attendant logins for the wattlark shop
 server (on the shop LAN, no internet). The owner creates attendant users per shop, can disable them
 and reset their password. Attendants sign in on a shop device, open a shift with a starting cash

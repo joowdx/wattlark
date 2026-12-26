@@ -1,6 +1,6 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
 //! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022,
-//! 024 and 025 has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
+//! 024, 025 and 026 has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
 //! test sources are arrays of quoted lines, so the check of this very file does not read them as tests.
 
 use std::fs;
@@ -210,6 +210,7 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
         "    it('AS3-2 no spec, so no ID', () => {",
         "    it.skip('f008 AS3-3 skipped', () => {",
         "    it('plain title', () => {",
+        "    ])('f008 AS3-4 each of: %s', (one) => {",
     ]
     .join("\n");
     let names = js_test_names(&source);
@@ -219,10 +220,11 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
             "f008_as3_1_zooming in keeps the anchor",
             "f008_us1_as2_double quotes",
             "f008_sc005_1,000 sequences",
+            "f008_as3_4_each of: %s",
         ]
     );
     let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
-    assert_eq!(ids, ["008/AS3-1", "008/US1-AS2", "008/SC-005"]);
+    assert_eq!(ids, ["008/AS3-1", "008/US1-AS2", "008/SC-005", "008/AS3-4"]);
 }
 
 #[test]
@@ -352,7 +354,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 23] = [
+const SPECS: [(&str, &str); 24] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -376,6 +378,7 @@ const SPECS: [(&str, &str); 23] = [
     ("023-remote", "# Fixture spec 023\n"),
     ("024-add-ons", "# Fixture spec 024\n"),
     ("025-variants", "# Fixture spec 025\n"),
+    ("026-payments", "# Fixture spec 026\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {

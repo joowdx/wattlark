@@ -1,0 +1,175 @@
+{
+  "about": "Made-up receipts in the layouts of some apps, as the lines of a photo with their places, and what must be read (026 research R14). `box`: left, top, right, bottom. `corners`: x and y of each corner, from where the text starts. What is not in `read` must be none.",
+  "receipts": [
+    {
+      "what": "GCash, sent to a number",
+      "lines": [
+        { "text": "10:33", "box": [40, 20, 120, 52] },
+        { "text": "JU** D.", "box": [330, 300, 442, 332] },
+        { "text": "+63 917 555 0142", "box": [300, 345, 556, 377] },
+        { "text": "Sent via GCash", "box": [320, 390, 544, 422] },
+        { "text": "Amount", "box": [60, 500, 156, 532] },
+        { "text": "140.00", "box": [700, 503, 796, 535] },
+        { "text": "Total Amount Sent", "box": [60, 560, 332, 592] },
+        { "text": "₱140.00", "box": [680, 560, 792, 592] },
+        { "text": "Ref No. 5012 345 678901", "box": [60, 680, 428, 712] },
+        { "text": "Dec 27, 2026 10:32 AM", "box": [500, 682, 836, 714] }
+      ],
+      "read": { "numbers": ["5012 345 678901"], "amount_minor": 14000, "day": "2026-12-27", "time": "10:32", "account": "+63 917 555 0142", "account_name": "JU** D." }
+    },
+    {
+      "what": "GCash, the photo leans",
+      "lines": [
+        { "text": "Dec 27, 2026 10:32 AM", "corners": [508, 686, 843, 709, 841, 741, 506, 718] },
+        { "text": "Ref No. 5012 345 678901", "corners": [69, 653, 436, 679, 434, 711, 67, 685] },
+        { "text": "₱140.00", "corners": [696, 577, 808, 584, 806, 616, 694, 609] },
+        { "text": "Total Amount Sent", "corners": [78, 533, 349, 552, 347, 584, 75, 565] },
+        { "text": "140.00", "corners": [720, 521, 816, 528, 814, 560, 718, 553] },
+        { "text": "Amount", "corners": [82, 474, 178, 480, 175, 512, 80, 505] },
+        { "text": "Sent via GCash", "corners": [349, 382, 572, 398, 570, 429, 347, 414] },
+        { "text": "+63 917 555 0142", "corners": [332, 336, 587, 354, 585, 385, 330, 368] },
+        { "text": "JU** D.", "corners": [365, 293, 477, 301, 475, 333, 363, 325] }
+      ],
+      "read": { "numbers": ["5012 345 678901"], "amount_minor": 14000, "day": "2026-12-27", "time": "10:32", "account": "+63 917 555 0142", "account_name": "JU** D." }
+    },
+    {
+      "what": "GCash, the photo is on its side",
+      "lines": [
+        { "text": "Dec 27, 2026 10:32 AM", "corners": [568, 850, 568, 1186, 536, 1186, 536, 850] },
+        { "text": "Ref No. 5012 345 678901", "corners": [570, 410, 570, 778, 538, 778, 538, 410] },
+        { "text": "₱140.00", "corners": [690, 1030, 690, 1142, 658, 1142, 658, 1030] },
+        { "text": "Total Amount Sent", "corners": [690, 410, 690, 682, 658, 682, 658, 410] },
+        { "text": "140.00", "corners": [747, 1050, 747, 1146, 715, 1146, 715, 1050] },
+        { "text": "Amount", "corners": [750, 410, 750, 506, 718, 506, 718, 410] },
+        { "text": "Sent via GCash", "corners": [860, 670, 860, 894, 828, 894, 828, 670] },
+        { "text": "+63 917 555 0142", "corners": [905, 650, 905, 906, 873, 906, 873, 650] },
+        { "text": "JU** D.", "corners": [950, 680, 950, 792, 918, 792, 918, 680] }
+      ],
+      "read": { "numbers": ["5012 345 678901"], "amount_minor": 14000, "day": "2026-12-27", "time": "10:32", "account": "+63 917 555 0142", "account_name": "JU** D." }
+    },
+    {
+      "what": "GCash, to a bank: a fee and a total, InstaPay beside the reference",
+      "lines": [
+        { "text": "Successfully sent", "box": [300, 200, 572, 232] },
+        { "text": "Sent to", "box": [60, 300, 172, 332] },
+        { "text": "LANDBANK", "box": [400, 300, 528, 332] },
+        { "text": "Account Number", "box": [60, 350, 284, 382] },
+        { "text": "001122334471", "box": [400, 352, 592, 384] },
+        { "text": "Account Name", "box": [60, 400, 252, 432] },
+        { "text": "LIZA MADEUP", "box": [400, 398, 576, 430] },
+        { "text": "Amount", "box": [60, 500, 156, 532] },
+        { "text": "₱140.00", "box": [600, 500, 712, 532] },
+        { "text": "Transfer Fee", "box": [60, 550, 252, 582] },
+        { "text": "₱15.00", "box": [600, 550, 696, 582] },
+        { "text": "Total", "box": [60, 600, 140, 632] },
+        { "text": "₱155.00", "box": [600, 600, 712, 632] },
+        { "text": "Ref. No. 5012 345 678902", "box": [60, 700, 444, 732] },
+        { "text": "InstaPay Ref. No. 305917", "box": [60, 750, 444, 782] },
+        { "text": "Dec 27, 2026 10:32 AM", "box": [60, 800, 396, 832] }
+      ],
+      "read": { "numbers": ["5012 345 678902"], "amount_minor": 14000, "instapay": "305917", "day": "2026-12-27", "time": "10:32", "account": "001122334471", "account_name": "LIZA MADEUP", "fee_minor": 1500, "state": "complete" }
+    },
+    {
+      "what": "Maya, letters in the later groups of the reference",
+      "lines": [
+        { "text": "Sent money to", "box": [60, 200, 268, 232] },
+        { "text": "L*** S.", "box": [60, 250, 172, 282] },
+        { "text": "********4471", "box": [60, 295, 252, 327] },
+        { "text": "- ₱140.00", "box": [60, 380, 204, 412] },
+        { "text": "Completed", "box": [60, 430, 204, 462] },
+        { "text": "Dec 27, 2026, 10:32 AM", "box": [60, 480, 412, 512] },
+        { "text": "Reference ID", "box": [60, 560, 252, 592] },
+        { "text": "7AD1 40EC B92F", "box": [500, 560, 724, 592] },
+        { "text": "InstaPay Ref. No.", "box": [60, 610, 332, 642] },
+        { "text": "305917", "box": [500, 610, 596, 642] }
+      ],
+      "read": { "numbers": ["7AD1 40EC B92F"], "amount_minor": 14000, "instapay": "305917", "day": "2026-12-27", "time": "10:32", "account": "********4471", "account_name": "L*** S.", "state": "complete" }
+    },
+    {
+      "what": "Maya, money received: the account is the sender's",
+      "lines": [
+        { "text": "Received money from", "box": [60, 200, 364, 232] },
+        { "text": "J*** D.", "box": [60, 250, 172, 282] },
+        { "text": "+63 917 *** 0188", "box": [60, 295, 316, 327] },
+        { "text": "+ ₱140.00", "box": [60, 380, 204, 412] },
+        { "text": "Completed", "box": [60, 430, 204, 462] },
+        { "text": "Dec 27, 2026, 10:32 AM", "box": [60, 480, 412, 512] },
+        { "text": "Reference ID", "box": [60, 560, 252, 592] },
+        { "text": "7AD1 40EC B930", "box": [500, 560, 724, 592] }
+      ],
+      "read": { "numbers": ["7AD1 40EC B930"], "amount_minor": 14000, "day": "2026-12-27", "time": "10:32", "state": "complete" }
+    },
+    {
+      "what": "LandBank, both accounts, only an InstaPay number",
+      "lines": [
+        { "text": "Transaction Successful", "box": [250, 150, 602, 182] },
+        { "text": "From Account", "box": [60, 250, 252, 282] },
+        { "text": "XXXXXX1234", "box": [500, 252, 660, 284] },
+        { "text": "To Account", "box": [60, 300, 220, 332] },
+        { "text": "XXXXXX4471", "box": [500, 300, 660, 332] },
+        { "text": "Account Name", "box": [60, 350, 252, 382] },
+        { "text": "L*** S.", "box": [500, 350, 612, 382] },
+        { "text": "Bank", "box": [60, 400, 124, 432] },
+        { "text": "GCASH", "box": [500, 400, 580, 432] },
+        { "text": "Transfer Amount", "box": [60, 480, 300, 512] },
+        { "text": "PHP 1,140.00", "box": [500, 480, 692, 512] },
+        { "text": "Service Fee", "box": [60, 530, 236, 562] },
+        { "text": "PHP 15.00", "box": [500, 530, 644, 562] },
+        { "text": "InstaPay Trace No.", "box": [60, 600, 348, 632] },
+        { "text": "0004051305917", "box": [500, 600, 708, 632] },
+        { "text": "Transaction Date", "box": [60, 650, 316, 682] },
+        { "text": "2026-12-27 22:32:40", "box": [500, 650, 804, 682] }
+      ],
+      "read": { "numbers": ["0004051305917"], "amount_minor": 114000, "instapay": "0004051305917", "day": "2026-12-27", "time": "22:32", "account": "******4471", "account_name": "L*** S.", "fee_minor": 1500, "state": "complete" }
+    },
+    {
+      "what": "BPI, two sides beside each other, still processing, two references",
+      "lines": [
+        { "text": "Your transfer is processing", "box": [200, 150, 632, 182] },
+        { "text": "Transfer from", "box": [60, 250, 268, 282] },
+        { "text": "Transfer to", "box": [500, 250, 676, 282] },
+        { "text": "JUN MADEUP", "box": [60, 300, 220, 332] },
+        { "text": "LIZA MADEUP", "box": [500, 300, 676, 332] },
+        { "text": "••••••1234", "box": [60, 345, 220, 377] },
+        { "text": "••••••4471", "box": [500, 345, 660, 377] },
+        { "text": "Amount", "box": [60, 450, 156, 482] },
+        { "text": "PHP 140.00", "box": [60, 490, 220, 522] },
+        { "text": "Transaction ID", "box": [60, 560, 284, 592] },
+        { "text": "TX20-26A7", "box": [60, 600, 204, 632] },
+        { "text": "Confirmation No.", "box": [500, 560, 756, 592] },
+        { "text": "BP-2026-000777", "box": [500, 600, 724, 632] },
+        { "text": "27 Dec 2026", "box": [60, 700, 236, 732] },
+        { "text": "10:32 PM", "box": [60, 745, 188, 777] }
+      ],
+      "read": { "numbers": ["TX20-26A7", "BP-2026-000777"], "amount_minor": 14000, "day": "2026-12-27", "time": "22:32", "account": "******4471", "account_name": "LIZA MADEUP", "state": "processing" }
+    },
+    {
+      "what": "A digit read as a letter with an accent: that detail is none",
+      "lines": [
+        { "text": "Payment failed", "box": [300, 150, 524, 182] },
+        { "text": "Paid to", "box": [60, 250, 172, 282] },
+        { "text": "LIZA MADEUP", "box": [60, 300, 236, 332] },
+        { "text": "0011 2233 44ó1", "box": [60, 345, 284, 377] },
+        { "text": "Amount", "box": [60, 450, 156, 482] },
+        { "text": "₱1ó0.00", "box": [600, 450, 712, 482] },
+        { "text": "Ref No. 5012 34ó 678901", "box": [60, 550, 428, 582] },
+        { "text": "Dec 2ó, 2026 10:32 AM", "box": [60, 600, 396, 632] }
+      ],
+      "read": { "numbers": [], "account_name": "LIZA MADEUP", "state": "failed" }
+    },
+    {
+      "what": "A date that can be read in two ways, two states and two accounts: none of them",
+      "lines": [
+        { "text": "Payment sent", "box": [300, 150, 492, 182] },
+        { "text": "Your transfer is pending", "box": [300, 190, 684, 222] },
+        { "text": "Paid to", "box": [60, 250, 172, 282] },
+        { "text": "0011 2233 4471", "box": [60, 300, 284, 332] },
+        { "text": "0011 2233 4472", "box": [60, 345, 284, 377] },
+        { "text": "Amount ₱140.00", "box": [60, 450, 284, 482] },
+        { "text": "Reference No. 5012345678903", "box": [60, 550, 492, 582] },
+        { "text": "Date 05/12/2026 10:32 AM", "box": [60, 600, 444, 632] }
+      ],
+      "read": { "numbers": ["5012345678903"], "amount_minor": 14000 }
+    }
+  ]
+}

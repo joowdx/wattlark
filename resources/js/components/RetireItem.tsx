@@ -11,6 +11,7 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useOpener } from '@/hooks/useOpener';
+import { namesText } from '@/lib/meters';
 
 export type RetireAnswers = {
     onSuccess: () => void;
@@ -18,16 +19,24 @@ export type RetireAnswers = {
     onFinish: () => void;
 };
 
+const stops = (offeredBy: string[]) =>
+    offeredBy.length > 0
+        ? `${namesText(offeredBy)} will no longer offer it. `
+        : '';
+
 /**
  * Asks before an item is retired, and says why when it was not. It is open for as long as it is
  * mounted.
  */
 export default function RetireItem({
     name,
+    offeredBy = [],
     onRetire,
     onClose,
 }: {
     name: string;
+    /** The names of the items that offer it as an add-on. */
+    offeredBy?: string[];
     /** Sends it, and calls back with the answer. */
     onRetire: (answers: RetireAnswers) => void;
     onClose: () => void;
@@ -60,7 +69,7 @@ export default function RetireItem({
                     </AlertDialogTitle>
                     <AlertDialogDescription role={refused && 'alert'}>
                         {refused ??
-                            'The counter stops offering it. Past sales keep it, and you can put it back on the list later.'}
+                            `${stops(offeredBy)}The counter stops offering it. Past sales keep it, and you can put it back on the list later.`}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

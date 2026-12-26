@@ -56,6 +56,7 @@ describe('the Sales tabs', () => {
         render(<SalesTabs current="shifts" />);
         expect(names('Sales')).toEqual([
             'Shifts',
+            'Payments',
             'Voids',
             'Items',
             'Stock',
@@ -74,6 +75,19 @@ describe('the Sales tabs', () => {
         ).toBeNull();
     });
 
+    it.each([
+        [4, 'Payments, 4 need a look'],
+        [1, 'Payments, 1 needs a look'],
+        [0, 'Payments'],
+    ])(
+        'f026 AS6-9 say how many payments need a look: %s',
+        (paymentsToCheck, name) => {
+            state.props = owner({ paymentsToCheck });
+            render(<SalesTabs current="voids" />);
+            expect(names('Sales')[1]).toBe(name);
+        },
+    );
+
     it('f011 AS4-3 say how many wait, with held records after Voids', () => {
         state.props = owner({
             pendingVoids: 2,
@@ -83,6 +97,7 @@ describe('the Sales tabs', () => {
         render(<SalesTabs current="stock" />);
         expect(names('Sales')).toEqual([
             'Shifts',
+            'Payments',
             'Voids, 2 waiting',
             'Held, 3 waiting',
             'Items',

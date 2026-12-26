@@ -5,6 +5,7 @@
 mod payments;
 mod photos;
 mod queue;
+mod receipts;
 mod sales;
 mod shifts;
 mod stock;

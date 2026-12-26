@@ -1,12 +1,13 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::later_payments::{LaterSale, PaymentInfo};
 use super::sale_orders::{OfOrder, SaleOrders};
-use super::{MoneyResource, PhotoChangeResource, SaleLineResource, SalePaymentResource};
+use super::{
+    MoneyResource, PaymentResource, PhotoChangeResource, SaleLineResource, later_payments,
+};
 use crate::actions::is_late;
 use crate::models::{
-    Outcome, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    Outcome, Payment, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, Shop, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -60,12 +61,12 @@ pub struct SaleResource {
     pub place: Option<PlaceInfo>,
     /// The phone it came from; none when made on the web.
     pub device: Option<String>,
-    #[serde(flatten)]
-    pub payment: SalePaymentResource,
+    #[serde(skip)]
+    pub payment: Payment,
     /// It was to be paid later and nobody has paid it (014).
     pub owed: bool,
-    /// Every payment made for it later, the first made first.
-    pub payments: Vec<PaymentInfo>,
+    /// Every payment made for it, the first made first.
+    pub payments: Vec<PaymentResource>,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
     /// The last one first (021 AS5-5).
@@ -83,14 +84,15 @@ impl SaleResource {
         sales: Vec<Sale>,
         shifts: &[Shift],
         viewer: &User,
-        currency: &str,
+        shop: &Shop,
     ) -> laravel::Result<Vec<Self>> {
+        let currency = &shop.currency;
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
         let mut lines = SaleLineResource::of_sales(&sales, currency).await?;
         let mut photo_changes = PhotoChangeResource::of_sales(&sales).await?;
-        let mut payments = SalePaymentResource::many(&sales, currency).await?;
-        let mut later = LaterSale::of(&sales, viewer, currency).await?;
+        let mut payments = PaymentResource::of_sales(ids.clone(), viewer, shop).await?;
+        let reachable = later_payments::reachable(&sales, &payments, viewer).await?;
         let mut orders = SaleOrders::of(&ids, currency).await?;
         let mut customers = SaleName::of(ids.iter().copied()).await?;
         let mut voids = VoidHistory::of(&ids).await?;
@@ -117,20 +119,19 @@ impl SaleResource {
 
         Ok(sales
             .into_iter()
-            .filter_map(|sale| {
-                let payment = payments.remove(&sale.id)?;
+            .map(|sale| {
+                let payments = payments.remove(&sale.id).unwrap_or_default();
                 let history = voids.remove(&sale.id).unwrap_or_default();
                 let state = history.state();
                 let shift = shifts.iter().find(|s| Some(s.id) == sale.shift_id);
                 let closed_ms = shift.and_then(|s| s.closed_arrived_ms);
-                let later = later.remove(&sale.id);
-                let reachable = later.as_ref().is_some_and(|l| l.reachable)
+                let reachable = reachable.contains(&sale.id)
                     || viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 let customer = customers.remove(&sale.id);
                 let of_order = orders.take(sale.id);
-                Some(Self {
+                Self {
                     id: sale.id,
                     name: customer.filter(|_| of_order.any().is_none()),
                     of_order,
@@ -146,9 +147,9 @@ impl SaleResource {
                         attendant: name(&s.opened_by),
                     }),
                     device: device(sale.phone_id),
-                    payment,
-                    owed: state != SaleState::Voided && later.as_ref().is_some_and(LaterSale::owed),
-                    payments: later.map(|l| l.payments).unwrap_or_default(),
+                    payment: sale.payment,
+                    owed: state != SaleState::Voided && !payments.iter().any(|p| p.pays),
+                    payments,
                     total: money(sale.total_minor),
                     lines: lines.remove(&sale.id).unwrap_or_default(),
                     photo_changes: photo_changes.remove(&sale.id).unwrap_or_default(),
@@ -178,7 +179,7 @@ impl SaleResource {
                             }),
                         })
                         .collect(),
-                })
+                }
             })
             .collect())
     }

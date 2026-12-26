@@ -100,6 +100,7 @@ export default function Catalogue({
             {open?.form === 'retire' && (
                 <RetireItem
                     name={open.item.name}
+                    offeredBy={open.item.offered_by}
                     onRetire={(answers) => retire(open.item, answers)}
                     onClose={close}
                 />

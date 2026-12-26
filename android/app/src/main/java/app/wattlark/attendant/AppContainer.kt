@@ -185,7 +185,7 @@ class AppContainer(
         records,
         listOf(
             SentPhotos(photos) { enrolment, key, jpeg ->
-                apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg)) }
+                apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg, photos.text(key))) }
             },
             SentPhotos(servicePhotos) { enrolment, key, jpeg ->
                 apiCallNoContent { sendingApi(enrolment.server).sendServicePhoto(enrolment.token, servicePhoto(key, jpeg)) }

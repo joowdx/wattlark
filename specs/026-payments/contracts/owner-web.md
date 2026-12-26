@@ -6,8 +6,8 @@ All addresses are for the owner only (AS1-9). The look is that of [the mock-up](
 
 | Method | Address | What |
 |---|---|---|
-| GET | `/shops/{shop}/payments-taken` | the page |
-| PUT | `/payments-taken/{payment}/received` | tick or take away; needs a sound history (`audit_ok`) |
+| GET | `/shops/{shop}/payments/taken` | the page |
+| PUT | `/payments/taken/{payment}/received` | tick or take away; needs a sound history (`audit_ok`) |
 | GET | `/sales/{sale}/photo`, `/payments/{later_payment}/photo` | as today |
 | POST | `/payments/{later_payment}/undo` | as today |
 | GET | `/methods/{payment_method}/sales` | removed |
@@ -54,7 +54,7 @@ The same in `payments` and in `sale.payments`:
   "method": {"id": "…", "name": "GCash"}, "account": {"number": "0917 555 0142"},
   "amount": {"minor": 14000, "text": "₱140.00"},
   "reference": "204615", "ref_source": "read", "ref_read": null,
-  "photo": "here", "photo_url": "…",
+  "photo": "here", "photo_url": "…", "sale_url": "…",
   "receipt": {"amount": {}, "day": "2026-12-26", "time": "23:54", "reference": "1F70 0A3C 5521",
               "instapay": "204615", "account": "0917 555 0142", "account_name": "LI*A S."},
   "doubts": [{"short": "Receipt says ₱400.00", "text": "The receipt says ₱400.00. The payment is ₱140.00."}],

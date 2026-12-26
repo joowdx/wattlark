@@ -74,7 +74,10 @@ fn plain(value: &Value, alike: bool) -> Value {
         Value::Object(map) => map
             .iter()
             .filter(|(k, _)| !["icon", "colour"].contains(&k.as_str()))
-            .filter(|(k, _)| !alike || !(*k == "id" || k.ends_with("_id") || k.ends_with("_ms")))
+            .filter(|(k, _)| {
+                !alike
+                    || !(*k == "id" || *k == "sale_url" || k.ends_with("_id") || k.ends_with("_ms"))
+            })
             .map(|(k, v)| (k.clone(), plain(v, alike)))
             .collect::<serde_json::Map<_, _>>()
             .into(),

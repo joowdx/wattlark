@@ -27,6 +27,8 @@ data class PaymentMethod(
     val code: PaymentCode? = null,
     /** What the customer types to pay, exactly as the owner wrote it; there is one when there is no code. */
     val number: String? = null,
+    /** Where the money goes: the account of the code, or [number]; null when the server cannot say (026). */
+    val account: String? = null,
 )
 
 /** The content of the method's QR code, with the name in it and the name that the owner typed; one is always there. */
@@ -53,9 +55,48 @@ data class PaymentReference(
     val read: String? = null,
 )
 
-/** The photo of a sale's receipt, which goes to the server after the sale: its hash, and the amount read from it. */
+/** The photo of a sale's receipt, which goes to the server after the sale: its hash, and what was read from it. */
 @Serializable
-data class PhotoNote(val sha256: String, @SerialName("amount_minor") val amountMinor: Long? = null)
+data class PhotoNote(
+    val sha256: String,
+    @SerialName("amount_minor") val amountMinor: Long? = null,
+    /** Null when nothing else was read. */
+    val receipt: ReceiptDetails? = null,
+)
+
+/** What a receipt says beside its amount, each only when it was read for sure (026 contracts/attendant-api.md). */
+@Serializable
+data class ReceiptDetails(
+    /** The main reference as printed; not an InstaPay number. */
+    val reference: String? = null,
+    val instapay: String? = null,
+    /** `2026-12-27` and `10:32`, as printed; a time only with a day. */
+    val day: String? = null,
+    val time: String? = null,
+    /** Whom it was paid to, with `*` for each hidden sign. */
+    val account: String? = null,
+    @SerialName("account_name") val accountName: String? = null,
+    @SerialName("fee_minor") val feeMinor: Long? = null,
+    val state: ReceiptStanding? = null,
+) {
+    private val instaPayKey: String? get() = instapay?.filter(Char::isDigit)?.takeLast(INSTAPAY_DIGITS)?.takeIf { it.isNotEmpty() }
+
+    /** The same InstaPay number, and not another day. */
+    fun hasInstaPayOf(other: ReceiptDetails): Boolean =
+        instaPayKey != null && instaPayKey == other.instaPayKey && (day == null || other.day == null || day == other.day)
+
+    companion object {
+        /** Banks print the same number with and without what is in front of these. */
+        const val INSTAPAY_DIGITS = 6
+    }
+}
+
+@Serializable
+enum class ReceiptStanding {
+    @SerialName("complete") Complete,
+    @SerialName("processing") Processing,
+    @SerialName("failed") Failed,
+}
 
 /** Typed by the attendant, read from the receipt's photo, or read and then corrected. */
 @Serializable

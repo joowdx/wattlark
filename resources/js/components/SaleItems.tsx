@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ItemCards from '@/components/ItemCards';
 import FoundItems from '@/components/pick/FoundItems';
 import ItemSearch from '@/components/pick/ItemSearch';
-import { searchItems } from '@/lib/search';
+import { searchItems } from '@/lib/itemSearch';
 import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 

@@ -1,11 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ShopTime } from '@/components/ShopTime';
+import { isLate } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
-
-/** A record arrived late when it took longer than this (013 data-model.md "Late"). */
-const LATE_MS = 60_000;
 
 /**
  * Both times of a record that arrived late, and whether its time is sure (013 AS6-1); nothing for
@@ -28,7 +26,7 @@ export default function LateTimes({
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
     const [nowMs] = useState(() => Date.now());
-    const late = always || arrivedMs - ms > LATE_MS;
+    const late = always || isLate(ms, arrivedMs);
     const time = (at: number) => (
         <ShopTime
             ms={at}

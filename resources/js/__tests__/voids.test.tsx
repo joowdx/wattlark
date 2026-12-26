@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import VoidRequests from '@/pages/VoidRequests';
-import type { PaymentInfo, Sale, VoidRequestRow } from '@/types';
+import type { Sale, VoidRequestRow } from '@/types';
+import { taken } from './takenPayments';
 
 // Voids (003 T065): the sale shows who asked and the answer, a request carries its reason, and the
 // owner's two answers post the outcome.
@@ -49,6 +50,7 @@ vi.mock('@inertiajs/react', async () => {
             },
             flash: {},
         }),
+        useRemember: React.useState,
         useForm: <T extends Record<string, unknown>>(initial: T) => {
             const [data, setAll] = React.useState(initial);
             const transform = React.useRef(
@@ -90,15 +92,6 @@ const sale: Sale = {
     by_owner: false,
     place: { shift_id: 'shift-1', attendant: 'ana' },
     device: null,
-    payment: 'cash',
-    method: null,
-    reference: null,
-    ref_source: null,
-    ref_read: null,
-    photo: 'none',
-    receipt_amount: null,
-    old_details: false,
-    deleted_method: false,
     total: money(6_000),
     lines: [
         {
@@ -185,31 +178,29 @@ describe('voids', () => {
     });
 
     it('f014 AS8-11 shows a payment to undo beside the voids, with its own answers', () => {
-        const payment: PaymentInfo = {
-            ...sale,
+        const payment = taken({
             id: 'pay-1',
+            method: null,
             by: 'ben',
-            amount: money(6_000),
-            state: 'counts',
-            undos: [],
-            can_undo: false,
-        };
+            taken_by_other: true,
+        });
         const undo = (decided: boolean): VoidRequestRow => ({
             ...request(decided),
             reason: 'wrong order',
             payment,
             sale: {
                 ...sale,
-                payment: 'later',
                 order: { id: 'o', number: 27, name: 'Mira' },
                 name: null,
             },
         });
         render(<VoidRequests requests={[undo(false), undo(true)]} />);
 
-        const [waiting, answered] = screen.getAllByRole('listitem');
+        const [waiting, answered] = screen
+            .getAllByText('Order 27 · Mira · Wash', { exact: false })
+            .map((name) => name.closest('li')!);
         expect(waiting.textContent).toContain('Order 27 · Mira · Wash');
-        expect(waiting.textContent).toMatch(/Paid ₱60\.00, Cash, .*ben/);
+        expect(waiting.textContent).toMatch(/Paid in cash, .*ben/);
         expect(waiting.textContent).toContain('ana asked to undo the payment');
         expect(answered.textContent).toContain(
             'ana asked to undo the payment: “wrong order”',

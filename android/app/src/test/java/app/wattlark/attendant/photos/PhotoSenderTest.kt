@@ -25,6 +25,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -215,6 +216,24 @@ class PhotoSenderTest {
     }
 
     @Test
+    fun f026_as5_7_the_text_of_a_photo_waits_with_it_and_goes_away_with_it() = runTest {
+        photographed("a1", text = "Ref No. 111222")
+        photographed("a2")
+        assertEquals(3, files().size)
+        answer = { ApiResult.Unreachable(IOException()) }
+        val sender = sender()
+        sender.sendWaiting()
+        assertEquals("Ref No. 111222", store().text("a1")?.decodeToString())
+        assertNull(store().text("a2"))
+
+        answer = { STORED }
+        sender.sendWaiting()
+
+        assertEquals(listOf("a1", "a1", "a2"), sentKeys())
+        assertTrue(files().isEmpty())
+    }
+
+    @Test
     fun f021_as2_7_photos_of_services_go_after_the_records_one_at_a_time_and_together_with_receipts() = runTest {
         val sale = serviced("s1", RecordState.Waiting, "left shoe", "right shoe")
         photographed("r1")
@@ -296,8 +315,8 @@ class PhotoSenderTest {
     }
 
     /** The photo of a sale that the server has, unless [state] says that its record is still here. */
-    private suspend fun TestScope.photographed(key: String, state: RecordState? = null): KeptRecord {
-        val photo = ReceiptPhoto("photo of $key".toByteArray())
+    private suspend fun TestScope.photographed(key: String, state: RecordState? = null, text: String? = null): KeptRecord {
+        val photo = ReceiptPhoto("photo of $key".toByteArray(), text)
         store().keep(key, photo)
         val made = newRecord(key, boot = tablet.boot, elapsedMs = tablet.elapsed)
         return records.add(enrolment(), made, state ?: RecordState.Waiting, photo.sha256).also { if (state == null) records.sent(it) }

@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppSale, EarlierPayment, MethodRef, OrderRef, PaymentInfo, SaleResource};
+use super::{AppSale, EarlierPayment, MethodRef, OrderRef, PaymentResource, SaleResource};
 use crate::models::{Order, PaymentUndoRequest, PhotoState, Sale, Shift, Shop, UndoState, User};
 use crate::services::money_taken::{self, Taken};
 use crate::services::shift_places;
@@ -50,16 +50,16 @@ impl From<EarlierPayment> for AppPayment {
 }
 
 impl AppPayment {
-    pub(super) fn new(order: OrderRef, taken: PaymentInfo) -> Self {
-        let photo = taken.payment.photo;
+    pub(super) fn new(order: OrderRef, taken: PaymentResource) -> Self {
+        let photo = taken.photo;
         Self {
             id: taken.id,
             key: taken.key,
             order,
             ts_ms: taken.ts_ms,
             amount_minor: taken.amount.minor,
-            method: taken.payment.method,
-            reference: taken.payment.reference,
+            method: taken.method,
+            reference: taken.reference,
             photo: (photo != PhotoState::None).then_some(photo),
             undo: match taken.undo {
                 UndoState::None => None,
@@ -113,7 +113,7 @@ impl AppOrdersMoney {
                 at_closing(t)
             }
         });
-        let earlier = EarlierPayment::among(&taken, viewer, &shop.currency).await?;
+        let earlier = EarlierPayment::among(&taken, viewer, shop).await?;
         let not_paid = money_taken::not_paid(shift, &placed).await?;
         let orders = Order::with_sales(not_paid.iter().map(|s| s.id)).await?;
         let of_others = taken.iter().map(|t| &t.sale).chain(&not_paid);
@@ -159,7 +159,7 @@ impl AppOrdersMoney {
     ) -> laravel::Result<HashMap<Uuid, AppSale>> {
         let sales = sales.filter(|s| !listed.iter().any(|l| l.id == s.id));
         let shifts = std::slice::from_ref(shift);
-        let sales = SaleResource::many(sales.cloned().collect(), shifts, viewer, &shop.currency);
+        let sales = SaleResource::many(sales.cloned().collect(), shifts, viewer, shop);
         let sales = sales.await?.into_iter().map(AppSale::from);
         Ok(sales.map(|sale| (sale.id, sale)).collect())
     }

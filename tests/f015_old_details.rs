@@ -81,7 +81,7 @@ async fn marks(app: &Application, kit: &Kit) -> Vec<(String, bool)> {
     marks
 }
 
-/// The sales of the open shift, as the owner sees them.
+/// The payments of the open shift's sales, as the owner sees them.
 async fn shown(app: &Application, kit: &Kit) -> Vec<Value> {
     let shift = last_sale().await.shift_id.unwrap();
     let page = app
@@ -89,7 +89,8 @@ async fn shown(app: &Application, kit: &Kit) -> Vec<Value> {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia();
-    page.prop("sales").unwrap().as_array().unwrap().clone()
+    let sales = page.prop("sales").unwrap().as_array().unwrap().iter();
+    sales.map(|s| s["payments"][0].clone()).collect()
 }
 
 #[laravel::test]
@@ -147,12 +148,13 @@ async fn f015_as7_2_the_sale_keeps_the_name_the_tablet_showed(app: Application) 
     assert_eq!(outcomes(&app, &sent).await, ["stored", "stored"]);
 
     let within = format!("shift={}", last_sale().await.shift_id.unwrap());
-    app.get(format!("/methods/{}/sales?{within}", shown.method_id))
+    let payments = format!("/payments/taken?method={}&{within}", shown.method_id);
+    app.get(kit.pos.path(&payments))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
-        .equals("sales.0.method.name", "GCash")
-        .equals("sales.0.old_details", true);
+        .equals("payments.data.0.method.name", "GCash")
+        .equals("payments.data.0.old_details", true);
 }
 
 #[laravel::test]
@@ -261,14 +263,17 @@ async fn f015_as9_8_a_waiting_sale_by_a_deleted_method_is_stored_and_marked(app:
         .satisfies("shift.methods", |m: Value| {
             taken_by(&m, "Card") == 6_000 && taken_by(&m, "GCash") == 3_000
         });
-    let sales = format!("/methods/{}/sales?shift={shift}", card.method_id);
-    app.get(sales)
+    let payments = format!("/payments/taken?method={}&shift={shift}", card.method_id);
+    app.get(kit.pos.path(&payments))
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
-        .has_count("sales", 2)
-        .equals("sales.0.account", json!({ "number": "0917 555 0199" }))
-        .equals("sales.0.deleted_method", true);
+        .has_count("payments.data", 2)
+        .equals(
+            "payments.data.0.account",
+            json!({ "number": "0917 555 0199" }),
+        )
+        .equals("payments.data.0.deleted_method", true);
 }
 
 /// Picked at the counter just before the owner deleted it.

@@ -31,9 +31,9 @@ async fn f015_the_app_gets_the_methods_that_are_on_by_name(app: Application) {
         methods(&app, &token).await,
         json!({ "revision": 3, "methods": [
             { "id": bpi.method_id, "version_id": bpi.id, "name": "bpi", "asks_reference": true,
-              "number": "0917 555 0123" },
+              "number": "0917 555 0123", "account": "0917 555 0123" },
             { "id": p.gcash.method_id, "version_id": p.gcash.id, "name": "GCash",
-              "asks_reference": true, "number": "0917 555 0123" },
+              "asks_reference": true, "number": "0917 555 0123", "account": "0917 555 0123" },
         ] })
     );
 }
@@ -73,6 +73,7 @@ async fn f015_the_app_gets_a_methods_code_and_the_names_on_it(app: Application) 
                 "full_name": "Maria Santos", "takes_amount": false })
     );
     assert_eq!(body["methods"][0].get("number"), None);
+    assert_eq!(body["methods"][0]["account"], "09170004321");
 }
 
 /// Every change raises it, also one that turns a method off or deletes it (research R7).

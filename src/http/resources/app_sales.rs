@@ -7,7 +7,7 @@ use super::families::NamedValues;
 use super::sale_orders::{AddsTo, ExtraAddOn, ExtraSale, OfOrder};
 use super::{
     AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, MethodRef, OrderRef,
-    PaymentInfo, PaymentState, SaleResource, ShiftSummary,
+    PaymentResource, SaleResource, ShiftSummary,
 };
 use crate::models::{ItemKind, Payment, PhotoState, RefSource, SaleState};
 
@@ -134,8 +134,13 @@ pub enum Paid {
 impl From<SaleResource> for AppSale {
     fn from(sale: SaleResource) -> Self {
         let shift = sale.place.map(|p| p.shift_id);
-        let own = |p: &PaymentInfo| p.state == PaymentState::Counts && p.shift_id == shift;
-        let taken = sale.payments.into_iter().find(own);
+        let own = |p: &PaymentResource| p.pays && p.shift_id == shift;
+        let (later, at_once): (Vec<_>, Vec<_>) = sale.payments.into_iter().partition(|p| p.later);
+        let taken = later.into_iter().find(own);
+        let at_once = at_once.into_iter().next();
+        let photo = at_once.as_ref().map(|p| p.photo).unwrap_or_default();
+        let ref_source = at_once.as_ref().and_then(|p| p.ref_source);
+        let (method, reference) = at_once.map_or((None, None), |p| (p.method, p.reference));
         let any = sale.of_order.any().map(|o| o.order);
         let OfOrder {
             order,
@@ -157,19 +162,19 @@ impl From<SaleResource> for AppSale {
             time_certain: sale.time_certain,
             recorded_by: sale.recorded_by,
             by_owner: sale.by_owner,
-            payment: sale.payment.payment,
-            paid: match sale.payment.payment {
+            payment: sale.payment,
+            paid: match sale.payment {
                 Payment::Later if sale.owed => Paid::Owed,
                 Payment::Later => Paid::Later,
                 Payment::Cash | Payment::Method => Paid::AtOnce,
             },
             taken: any
                 .zip(taken)
-                .map(|(order, taken)| AppPayment::new(order, taken)),
-            method: sale.payment.method,
-            reference: sale.payment.reference,
-            ref_source: sale.payment.ref_source,
-            photo: sale.payment.photo,
+                .map(|(order, taken)| AppPayment::new(order, taken.for_its_sale())),
+            method,
+            reference,
+            ref_source,
+            photo,
             total_minor: sale.total.minor,
             state: sale.state,
             lines: sale.lines.into_iter().map(Into::into).collect(),

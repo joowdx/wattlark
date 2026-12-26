@@ -1,7 +1,7 @@
 //! The specs that are checked, and the IDs that wait for a person or a real meter.
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 23] = [
+pub const SPECS: [(&str, &str); 24] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -25,11 +25,12 @@ pub const SPECS: [(&str, &str); 23] = [
     ("023", "023"),
     ("024", "024"),
     ("025", "025"),
+    ("026", "026"),
 ];
 
 /// IDs no test can carry, because they need a person or a real meter.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 54] = [
+pub const OWNER_GATES: [(&str, &str); 57] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording meter"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -84,4 +85,7 @@ pub const OWNER_GATES: [(&str, &str); 54] = [
     ("024/SC-009", "walk-through: an attendant timed adding an add-on to an open order (quickstart, the owner's checks)"),
     ("025/SC-001", "walk-through: the owner timed adding a product with three sizes (quickstart, the owner's checks)"),
     ("025/SC-002", "walk-through: an attendant counted the taps to sell a variant (quickstart, the owner's checks)"),
+    ("026/SC-001", "walk-through: the owner timed finding a payment by its number (quickstart M3)"),
+    ("026/SC-002", "walk-through: the owner timed comparing a day with the bank's list (quickstart step 6)"),
+    ("026/SC-005", "measured with real receipts of the owner, which stay in data/ (quickstart M1)"),
 ];

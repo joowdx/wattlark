@@ -28,17 +28,25 @@ async fn add_number(app: &Application, p: &Pos, name: &str, number: &str) -> Pay
     current(p, name).await
 }
 
-/// The account that the owner's list of the method's sales shows, by the sale's reference.
+/// The account that Payments shows, by the sale's reference.
 async fn account_of(
     app: &Application,
     p: &Pos,
     method: &PaymentMethodVersion,
     sale: &Sale,
 ) -> Value {
-    let url = format!("/methods/{}/sales?from=2020-01-01", method.method_id);
+    let url = p.path(&format!(
+        "/payments/taken?from=2020-01-01&method={}",
+        method.method_id
+    ));
     let page = app.get(url).acting_as(&p.owner).await.assert_inertia();
-    let sales = page.prop("sales").unwrap().as_array().unwrap().clone();
-    let shown = sales.iter().find(|s| s["id"] == json!(sale.id));
+    let payments = page
+        .prop("payments.data")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .clone();
+    let shown = payments.iter().find(|p| p["sale_id"] == json!(sale.id));
     shown.expect("the sale is in the list")["account"].clone()
 }
 

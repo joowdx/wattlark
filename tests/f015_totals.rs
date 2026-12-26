@@ -26,32 +26,50 @@ async fn page(app: &Application, kit: &Kit, path: &str) -> AssertablePage {
     page.assert_inertia()
 }
 
-/// The page with the sales of `method` that `within` selects.
+/// The page Payments with those by `method` that `within` selects.
 async fn sales_of(
     app: &Application,
     kit: &Kit,
     method: &PaymentMethodVersion,
     within: &str,
 ) -> AssertablePage {
-    let path = format!("/methods/{}/sales?{within}", method.method_id);
-    page(app, kit, &path).await
+    let path = format!("/payments/taken?method={}&{within}", method.method_id);
+    page(app, kit, &kit.pos.path(&path)).await
 }
 
+/// Of the payments that count.
 fn references(page: &AssertablePage) -> Vec<String> {
-    let sales = page.prop("sales").unwrap().as_array().unwrap().iter();
-    sales
+    let payments = page
+        .prop("payments.data")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter();
+    payments
+        .filter(|p| p["state"] == "counted")
         .map(|s| s["reference"].as_str().unwrap().to_owned())
         .collect()
 }
 
 fn total(page: &AssertablePage) -> i64 {
-    page.prop("total.minor").unwrap().as_i64().unwrap()
+    let methods = page.prop("totals.methods").unwrap().as_array().unwrap();
+    assert!(methods.len() <= 1);
+    let total = |m: &Value| m["total"]["minor"].as_i64().unwrap();
+    methods.iter().map(total).sum()
 }
 
-/// The total is the figure that led here, and what the listed sales add up to.
+/// The total is the figure that led here, and what the listed payments add up to.
 fn adds_up_to(page: &AssertablePage, figure: i64) {
-    let sales = page.prop("sales").unwrap().as_array().unwrap().iter();
-    let sum: i64 = sales.map(|s| s["total"]["minor"].as_i64().unwrap()).sum();
+    let payments = page
+        .prop("payments.data")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter();
+    let counted = payments.filter(|p| p["state"] == "counted");
+    let sum: i64 = counted
+        .map(|p| p["amount"]["minor"].as_i64().unwrap())
+        .sum();
     assert_eq!((total(page), sum), (figure, figure));
 }
 
@@ -184,7 +202,7 @@ async fn f015_as4_3_a_period_adds_up_shifts_and_sales_without_one(app: Applicati
     let methods = shifts.prop("totals.methods").unwrap();
     assert_eq!(taken_by(methods, "BPI"), 7_500);
     assert_eq!(taken_by(methods, "GCash"), 6_000);
-    let list = sales_of(&app, &kit, &bpi, "").await;
+    let list = sales_of(&app, &kit, &bpi, "of=shifts").await;
     assert_eq!(references(&list), ["BPI0004", "BPI0003", "BPI0001"]);
     adds_up_to(&list, 7_500);
 
@@ -200,7 +218,10 @@ async fn f015_as4_3_a_period_adds_up_shifts_and_sales_without_one(app: Applicati
         let shown = page(&app, &kit, &path).await;
         let methods = shown.prop("totals.methods").unwrap();
         assert_eq!(taken_by(methods, "BPI"), figure, "{filters}");
-        adds_up_to(&sales_of(&app, &kit, &bpi, &filters).await, figure);
+        adds_up_to(
+            &sales_of(&app, &kit, &bpi, &format!("of=shifts&{filters}")).await,
+            figure,
+        );
     }
     // A day without a shift, as its own row and page have it.
     let path = kit.pos.path(&format!("/counter/{today}?owner={owner}"));
@@ -240,19 +261,19 @@ async fn f015_as4_5_a_total_opens_its_sales(app: Application) {
         .first_or_fail()
         .await
         .unwrap();
-    list.component("PaymentMethods/Sales")
-        .equals("method.id", json!(gcash.method_id))
-        .equals("method.name", "GCash")
+    list.component("Payments/Index")
+        .equals("filters.method", json!(gcash.method_id))
+        .equals("totals.methods.0.name", "GCash")
         .equals("filters.shift", json!(shift.id))
-        .equals("attendant", "ana")
-        .equals("at_closing", json!(null))
-        .has_count("sales", 2)
-        .first("sales", |s| {
+        .equals("within.attendant", "ana")
+        .equals("within.at_closing", json!(null))
+        .has_count("payments.data", 2)
+        .first("payments.data", |s| {
             s.equals("id", json!(sale.id))
                 .equals("ts_ms", from + 4 * MINUTE)
-                .equals("total.minor", 3_000)
+                .equals("amount.minor", 3_000)
                 .equals("reference", "GCASH02")
-                .equals("recorded_by", "ana")
+                .equals("by", "ana")
                 .equals("device", "Counter phone")
                 .equals("account", json!({ "number": "0917 555 0123" }))
                 .etc()
@@ -278,7 +299,7 @@ async fn f015_the_sales_of_a_renamed_method_are_in_one_list(app: Application) {
     assert_eq!(taken_by(methods, "BPI"), 0);
     let list = sales_of(&app, &kit, &bpi, &format!("shift={}", shift.id)).await;
     adds_up_to(&list, 6_000);
-    list.equals("method.name", "BPI Savings");
+    list.equals("totals.methods.0.name", "BPI Savings");
 }
 
 /// Its sales came later, from a tablet that did not know. Its link still opens.
@@ -300,10 +321,12 @@ async fn f015_as9_8_the_sales_of_a_deleted_method_are_in_a_list(app: Application
     let list = sales_of(&app, &kit, &card, &within).await;
     assert_eq!(references(&list), ["CARD001"]);
     adds_up_to(&list, 3_000);
-    list.equals("method.name", "Card");
-    let none = sales_of(&app, &kit, &card, "from=2020-01-01&to=2020-01-02").await;
+    list.equals("totals.methods.0.name", "Card");
+    let none = sales_of(&app, &kit, &card, "of=shifts&from=2020-01-01&to=2020-01-02").await;
     assert!(references(&none).is_empty());
-    none.equals("method.name", "Card");
+    none.satisfies("methods", |m: Value| {
+        m.as_array().unwrap().iter().any(|m| m["name"] == "Card")
+    });
 }
 
 /// The figure of a closed shift is the one stored at its closing; the list says so when it has
@@ -331,7 +354,7 @@ async fn f015_a_sale_that_arrives_after_closing_is_in_the_list(app: Application)
     let list = sales_of(&app, &kit, gcash, &within).await;
     assert_eq!(references(&list), ["GCASH02", "GCASH01"]);
     adds_up_to(&list, 6_000);
-    list.equals("at_closing.minor", 3_000);
+    list.equals("within.at_closing.minor", 3_000);
 }
 
 /// A sale made after its shift closed is in no closing figure, but in the period's.
@@ -355,7 +378,7 @@ async fn f015_a_sale_made_after_closing_is_in_the_period_only(app: Application) 
         taken_by(shown.prop("totals.methods").unwrap(), "GCash"),
         3_000
     );
-    adds_up_to(&sales_of(&app, &kit, gcash, "").await, 3_000);
+    adds_up_to(&sales_of(&app, &kit, gcash, "of=shifts").await, 3_000);
 }
 
 #[laravel::test]
@@ -367,18 +390,19 @@ async fn f015_what_selects_no_sales_is_404(app: Application) {
         .await
         .unwrap();
     let method = kit.pos.gcash.method_id;
-    for within in [
-        format!("shift={}", elsewhere.id),
-        "shift=nonsense".to_owned(),
-        "day=yesterday".to_owned(),
-        "day=2026-12-24&owner=nonsense".to_owned(),
-        "from=yesterday".to_owned(),
-        "from=2026-12-24&to=2026-12-23".to_owned(),
-        "attendant=nonsense".to_owned(),
+    for (within, status) in [
+        (format!("shift={}", elsewhere.id), 404),
+        ("shift=nonsense".to_owned(), 404),
+        ("day=yesterday".to_owned(), 404),
+        ("day=2026-12-24&owner=nonsense".to_owned(), 404),
+        ("of=shifts&attendant=nonsense".to_owned(), 404),
+        ("from=yesterday".to_owned(), 400),
+        ("from=2026-12-24&to=2026-12-23".to_owned(), 400),
     ] {
-        app.get(format!("/methods/{method}/sales?{within}"))
+        let page = format!("/payments/taken?method={method}&{within}");
+        app.get(kit.pos.path(&page))
             .acting_as(&kit.pos.owner)
             .await
-            .assert_status(404);
+            .assert_status(status);
     }
 }
