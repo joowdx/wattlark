@@ -1,4 +1,4 @@
-//! A range of the shop's days: sales against what the plugs counted (004 US3).
+//! A range of the shop's days: sales against what the meters counted (004 US3).
 
 use laravel::config::Section;
 use laravel::inertia::{self, Page, props};

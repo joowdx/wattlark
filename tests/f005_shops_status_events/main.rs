@@ -1,14 +1,15 @@
 //! The shop screens (005 AS1-3, AS2, AS3-6, AS4 and 006 US2-AS2): adding a shop, its settings,
 //! the status page, a machine's readings and the events list.
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use std::sync::Arc;
 
 use app::models::{
-    Account, AccountStatus, Assignment, Event, EventKind, GapCause, Machine, Plug, Reading, Shop,
+    Account, AccountStatus, Event, EventKind, Fitting, GapCause, Machine, Meter, Reading, Shop,
     User,
 };
-use app::services::{AuditGate, Clock, LiveFeed, PlugLive, PollState};
+use app::services::{AuditGate, ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use app::support::shop_time;
 use laravel::inertia::AssertablePage;
@@ -24,11 +25,11 @@ struct Fixture {
     owner: User,
     shop: Shop,
     machine: Machine,
-    plug: Plug,
+    meter: Meter,
     now: i64,
 }
 
-/// An owner, a shop with "Washer 1" and its plug, and a clock the test holds still.
+/// An owner, a shop with "Washer 1" and its meter, and a clock the test holds still.
 async fn fixture(app: &Application) -> Fixture {
     let now = laravel::now().timestamp().as_millisecond();
     app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
@@ -44,16 +45,17 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let plug = Plug::factory()
+    let meter = Meter::factory()
+        .with_channels(1)
         .recycle(&shop)
         .state(|p, _| p.last_ip(Some("10.0.0.5".to_owned())))
         .create()
         .await
         .unwrap();
-    create!(Assignment {
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 60_000,
     })
     .await
@@ -62,28 +64,28 @@ async fn fixture(app: &Application) -> Fixture {
         owner,
         shop,
         machine,
-        plug,
+        meter,
         now,
     }
 }
 
 fn reading(f: &Fixture, ts_ms: i64) -> Reading {
     Reading {
-        device_id: f.plug.id,
+        channel_id: channel_of(f.meter.id, 1),
         ts_ms,
         shop_id: f.shop.id,
         machine_id: Some(f.machine.id),
         power_w: 2.0,
         voltage_v: Some(230.0),
         current_a: Some(0.01),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
-/// What the plug's poller would publish.
-async fn publish(app: &Application, plug: Uuid, live: PlugLive) {
+/// What the meter's poller would publish.
+async fn publish(app: &Application, meter: Uuid, live: ChannelLive) {
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(plug, || live, |_| {});
+    feed.update(channel_of(meter, 1), || live, |_| {});
 }
 
 async fn open(app: &Application, user: &User, path: &str) -> AssertablePage {

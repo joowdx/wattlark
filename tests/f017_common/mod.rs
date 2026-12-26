@@ -1,12 +1,12 @@
-//! The 014 floor whose machines have plugs, so that they really run, and the answers about them.
+//! The 014 floor whose machines have meters, so that they really run, and the answers about them.
 #![allow(dead_code)]
 
 #[path = "../f014_common/mod.rs"]
 pub mod f014;
-pub mod plugs;
+pub mod meters;
 
 pub use f014::*;
-pub use plugs::{Plugged, plugged};
+pub use meters::{Metered, metered};
 
 use app::models::Machine;
 use serde_json::{Value, json};
@@ -22,13 +22,13 @@ pub fn moved(run: Value, machine: &Machine) -> Value {
 }
 
 impl Floor<'_> {
-    /// `machine` with a plug that records: free.
-    pub async fn free(&self, machine: &Machine) -> Plugged {
-        plugged(self.app, &self.p.shop, machine, self.now()).await
+    /// `machine` with a meter that records: free.
+    pub async fn free(&self, machine: &Machine) -> Metered {
+        metered(self.app, &self.p.shop, machine, self.now()).await
     }
 
-    /// `machine` with a plug, in a cycle that started 20 minutes ago; and when that was.
-    pub async fn running(&self, machine: &Machine) -> (Plugged, i64) {
+    /// `machine` with a meter, in a cycle that started 20 minutes ago; and when that was.
+    pub async fn running(&self, machine: &Machine) -> (Metered, i64) {
         let on = self.free(machine).await;
         let started = on.starts(self.now() - 20 * MIN).await;
         (on, started)

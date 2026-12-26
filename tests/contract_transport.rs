@@ -1,9 +1,9 @@
 //! T010: one suite every `Transport` must pass, driven by tests/fixtures/{klap,tpap}_vectors.json
-//! against fake plugs on loopback (constitution VII: O). Test credentials only.
+//! against fake meters on loopback (constitution VII: O). Test credentials only.
 
 #[path = "contract_transport/tpap.rs"]
 mod tpap;
-mod tplink_plug;
+mod tplink_meter;
 #[path = "contract_transport/vectors.rs"]
 mod vectors;
 
@@ -11,15 +11,14 @@ use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use app::services::meter_driver::{self, ChannelRead, MeterAddress, MeterConnection, MeterDriver};
 use app::services::transport::Handshake;
-use app::services::{
-    Credentials, DriverError, PlugAddress, PlugConnection, PlugDriver, Secret, Transport,
-};
+use app::services::{Credentials, DriverError, Secret, Transport};
 use app::support::tplink::klap::Klap;
 use app::support::tplink::tpap::Tpap;
 use app::support::tplink::{NewTransport, Random, TplinkDriver};
 use serde_json::Value;
-use tplink_plug::{FakePlug, Kind, USERNAME, hex, klap_vectors, tpap_vectors};
+use tplink_meter::{FakeMeter, Kind, USERNAME, hex, klap_vectors, tpap_vectors};
 
 const T: Duration = Duration::from_secs(5);
 
@@ -92,11 +91,11 @@ fn benches() -> Vec<Bench> {
 #[tokio::test]
 async fn contract_a_handshake_and_requests_replay_the_vectors_byte_for_byte() {
     for bench in benches() {
-        let plug = FakePlug::start(bench.kind, "ok", password());
+        let meter = FakeMeter::start(bench.kind, "ok", password());
         let mut transport = bench.transport();
         assert_eq!(transport.name(), bench.name);
         let shook = transport
-            .handshake(&plug.address(), &creds(password()))
+            .handshake(&meter.address(), &creds(password()))
             .await;
         assert_eq!(shook, Ok(Handshake::Established), "{}", bench.name);
         for exchange in bench.exchanges().as_array().unwrap() {
@@ -114,17 +113,17 @@ async fn contract_a_handshake_and_requests_replay_the_vectors_byte_for_byte() {
             .iter()
             .map(|e| hex(&e["request_body"]))
             .collect();
-        assert_eq!(plug.log().request_bodies, sent, "{}", bench.name);
+        assert_eq!(meter.log().request_bodies, sent, "{}", bench.name);
     }
 }
 
 #[tokio::test]
 async fn contract_a_wrong_password_is_an_auth_error() {
     for bench in benches() {
-        let plug = FakePlug::start(bench.kind, "ok", "another-test-password");
+        let meter = FakeMeter::start(bench.kind, "ok", "another-test-password");
         let err = bench
             .transport()
-            .handshake(&plug.address(), &creds(password()))
+            .handshake(&meter.address(), &creds(password()))
             .await;
         assert_eq!(err, Err(DriverError::Auth), "{}", bench.name);
     }
@@ -162,10 +161,14 @@ fn driver() -> TplinkDriver {
     TplinkDriver::new(order)
 }
 
-fn connect(address: &str, password: &str, timeout: Duration) -> Box<dyn PlugConnection> {
-    driver().connect(PlugAddress {
+fn connect(address: &str, password: &str, timeout: Duration) -> Box<dyn MeterConnection> {
+    driver().connect(MeterAddress {
         ip: address.into(),
-        credentials: creds(password),
+        mac: None,
+        credentials: meter_driver::Credentials::Account {
+            username: USERNAME.into(),
+            password: Secret::new(password.into()).into(),
+        },
         timeout,
     })
 }
@@ -181,22 +184,18 @@ async fn the_driver_reports_every_vector_error() {
         for case in vectors["errors"].as_array().unwrap() {
             let scenario = case["scenario"].as_str().unwrap();
             let matches = case["driver_password_matches"].as_bool().unwrap_or(true);
-            let plug =
-                FakePlug::start(kind, scenario, if matches { password() } else { "another" });
+            let meter =
+                FakeMeter::start(kind, scenario, if matches { password() } else { "another" });
             let address = case["address"]
                 .as_str()
-                .map_or_else(|| plug.address(), String::from);
+                .map_or_else(|| meter.address(), String::from);
             let timeout = if scenario == "silent" {
                 Duration::from_millis(300)
             } else {
                 T
             };
             let mut connection = connect(&address, password(), timeout);
-            let err = match case["call"].as_str().unwrap() {
-                "info" => connection.info().await.map(|_| ()),
-                _ => connection.read().await.map(|_| ()),
-            }
-            .unwrap_err();
+            let err = connection.read().await.unwrap_err();
             let detail = case["error"]["detail"]
                 .as_str()
                 .unwrap_or_default()
@@ -215,7 +214,7 @@ async fn the_driver_reports_every_vector_error() {
                     "{kind:?} {scenario}"
                 );
             }
-            let log = plug.log();
+            let log = meter.log();
             if let Some(paths) = case.get("paths") {
                 assert_eq!(
                     serde_json::to_value(&log.paths).unwrap(),
@@ -236,13 +235,15 @@ async fn the_driver_reports_every_vector_error() {
 
 async fn check_crate(kind: Kind, case: &Value) {
     let scenario = case["scenario"].as_str().unwrap_or("ok");
-    let plug = FakePlug::start(kind, scenario, password());
-    let mut connection = connect(&plug.address(), password(), T);
-    let info = connection.info().await.unwrap();
-    let reading = connection.read().await.unwrap();
+    let meter = FakeMeter::start(kind, scenario, password());
+    let mut connection = connect(&meter.address(), password(), T);
+    let read = connection.read().await.unwrap();
+    let [ChannelRead::Sample(reading)] = read.channels[..] else {
+        panic!("one channel that tells: {:?}", read.channels);
+    };
     let got = serde_json::json!({
-        "mac": info.mac.to_string(), "model": info.model,
-        "on_time_s": info.on_time_s, "relay_on": info.relay_on,
+        "mac": read.mac.to_string(), "model": read.model,
+        "on_time_s": read.running_s, "relay_on": reading.relay_on,
     });
     assert_eq!(got, case["info"], "{scenario}");
     assert_eq!(
@@ -251,7 +252,7 @@ async fn check_crate(kind: Kind, case: &Value) {
     );
     assert_eq!(reading.voltage_v, case["reading"]["voltage_v"].as_f64());
     assert_eq!(reading.current_a, case["reading"]["current_a"].as_f64());
-    let log = serde_json::to_value(plug.log()).unwrap();
+    let log = serde_json::to_value(meter.log()).unwrap();
     for key in [
         "paths",
         "content_types",
@@ -268,7 +269,7 @@ async fn check_crate(kind: Kind, case: &Value) {
 }
 
 #[tokio::test]
-async fn the_driver_reads_a_plug_as_the_crate_did() {
+async fn the_driver_reads_a_meter_as_the_crate_did() {
     check_crate(Kind::Klap, &klap_vectors()["crate_check"]).await;
     for case in tpap_vectors()["crate_check"].as_array().unwrap() {
         check_crate(Kind::Tpap, case).await;
@@ -279,10 +280,10 @@ async fn the_driver_reads_a_plug_as_the_crate_did() {
 /// port says it takes TPAP, so the login goes by that and never falls back to KLAP.
 #[tokio::test]
 async fn tpap_logs_in_by_the_udp_announcement_when_http_discover_is_a_web_page() {
-    let plug = FakePlug::start(Kind::Tpap, "discover_html", password());
+    let meter = FakeMeter::start(Kind::Tpap, "discover_html", password());
     let announcer = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
     let announce_port = announcer.local_addr().unwrap().port();
-    let tpap_port = plug.port();
+    let tpap_port = meter.port();
     tokio::spawn(async move {
         let mut buf = [0u8; 2048];
         while let Ok((_, from)) = announcer.recv_from(&mut buf).await {
@@ -298,7 +299,7 @@ async fn tpap_logs_in_by_the_udp_announcement_when_http_discover_is_a_web_page()
     });
 
     let mut tpap = Tpap::new().announcing_on(announce_port);
-    let handshake = tpap.handshake(&plug.address(), &creds(password())).await;
+    let handshake = tpap.handshake(&meter.address(), &creds(password())).await;
 
     assert!(
         matches!(handshake, Ok(Handshake::Established)),

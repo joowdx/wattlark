@@ -1,4 +1,4 @@
-//! TP-Link Tapo plugs on the LAN: the KLAP and TPAP transports, the driver over them and the
+//! TP-Link Tapo meters on the LAN: the KLAP and TPAP transports, the driver over them and the
 //! discovery datagrams, as the tapo crate 0.13.0 speaks them.
 
 pub mod credential;
@@ -6,16 +6,16 @@ pub mod crypto;
 pub mod discovery;
 mod driver;
 mod errors;
-mod http;
+mod finder;
 pub mod klap;
 pub mod spake2p;
-mod tls;
 pub mod tpap;
 mod tpap_cipher;
 mod tpap_login;
 
 pub use driver::{DRIVER, NewTransport, TplinkDriver, VENDOR};
 pub use errors::sorted_json;
+pub use finder::{TplinkFinder, destination, destinations};
 pub use klap::Klap;
 pub use tpap::Tpap;
 

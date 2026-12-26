@@ -18,7 +18,7 @@ pub enum IncompleteReason {
     StartInGap,
     EndInGap,
     StoppedMidway,
-    PlugChanged,
+    MeterChanged,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -34,7 +34,7 @@ pub struct Cycle {
     pub id: Uuid,
     pub shop_id: Uuid,
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub channel_id: Uuid,
     pub profile_id: Uuid,
     pub started_ms: i64,
     pub ended_ms: Option<i64>,
@@ -53,7 +53,7 @@ pub struct Cycle {
 pub struct Witness {
     pub shop_id: Uuid,
     pub machine_id: Uuid,
-    pub device_id: Uuid,
+    pub channel_id: Uuid,
     pub profile_id: Uuid,
     pub profile_validated: bool,
 }
@@ -72,11 +72,12 @@ impl Cycle {
         let id = str::uuid7();
         let not_validated = i64::from(!w.profile_validated);
         let now = crate::support::now_ms();
-        let (shop, machine, device, profile) = (w.shop_id, w.machine_id, w.device_id, w.profile_id);
+        let (shop, machine, channel, profile) =
+            (w.shop_id, w.machine_id, w.channel_id, w.profile_id);
         db::query!(
-            "INSERT INTO cycles (id, shop_id, machine_id, device_id, profile_id, started_ms,
+            "INSERT INTO cycles (id, shop_id, machine_id, channel_id, profile_id, started_ms,
                                  status, profile_not_validated, created_ms)
-             VALUES ({id}, {shop}, {machine}, {device}, {profile}, {started_ms}, 'in_progress',
+             VALUES ({id}, {shop}, {machine}, {channel}, {profile}, {started_ms}, 'in_progress',
                      {not_validated}, {now})
              ON CONFLICT (machine_id, started_ms) DO NOTHING"
         )
@@ -262,6 +263,6 @@ fn reason_name(r: IncompleteReason) -> &'static str {
         IncompleteReason::StartInGap => "start_in_gap",
         IncompleteReason::EndInGap => "end_in_gap",
         IncompleteReason::StoppedMidway => "stopped_midway",
-        IncompleteReason::PlugChanged => "plug_changed",
+        IncompleteReason::MeterChanged => "meter_changed",
     }
 }

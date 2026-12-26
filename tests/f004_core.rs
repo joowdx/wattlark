@@ -8,7 +8,7 @@ use app::actions::reconciliations::attribution::{Attributed, attribute};
 use app::actions::reconciliations::{Period, ShiftIn};
 use app::http::resources::labels;
 use app::models::{
-    CatalogueItem, GapCause, ItemKind, Machine, Plug, ReconciliationInputs, SaleState,
+    CatalogueItem, GapCause, ItemKind, Machine, Meter, ReconciliationInputs, SaleState,
 };
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -21,10 +21,10 @@ fn shop_wide_causes_are_the_three_server_side_ones() {
         GapCause::ServerStopped,
         GapCause::ServerOffline,
         GapCause::RouterUnreachable,
-        GapCause::PlugUnreachable,
-        GapCause::PlugError,
+        GapCause::MeterUnreachable,
+        GapCause::MeterError,
         GapCause::AuthFailed,
-        GapCause::PlugRestarted,
+        GapCause::MeterRestarted,
     ]
     .into_iter()
     .filter(|c| c.is_shop_wide())
@@ -48,17 +48,22 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
     k.cycle(&k.washer1, "09:15", "09:55").await;
     k.unrecognised(&k.washer1, "11:00", "11:05").await;
     k.gap(
-        &k.plugs[0],
+        &k.meters[0],
         "12:00",
         Some("13:00"),
-        GapCause::PlugUnreachable,
+        GapCause::MeterUnreachable,
     )
     .await;
 
     let other = &k.p.other_shop;
     let theirs = Machine::factory().recycle(other).create().await.unwrap();
-    let plug = Plug::factory().recycle(other).create().await.unwrap();
-    assign(&theirs, &plug, k.at("08:00")).await;
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(other)
+        .create()
+        .await
+        .unwrap();
+    assign(&theirs, &meter, k.at("08:00")).await;
     let shift = open_shift(other.id, &k.p.stranger, k.at("09:00")).await;
     let wash = CatalogueItem::factory()
         .recycle(other)
@@ -72,7 +77,8 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
     close_shift(&shift, k.at("17:00")).await;
     k.cycle(&theirs, "09:30", "10:10").await;
     k.unrecognised(&theirs, "11:00", "11:05").await;
-    k.gap(&plug, "12:00", None, GapCause::PlugUnreachable).await;
+    k.gap(&meter, "12:00", None, GapCause::MeterUnreachable)
+        .await;
 
     let grace = 15 * 60_000;
     for period in [
@@ -97,7 +103,7 @@ async fn f004_loader_reads_only_this_shop(app: Application) {
         assert_eq!(inputs.events.len(), 1);
         assert!(inputs.runs.iter().all(|r| ours.contains(&r.machine_id)));
         assert!(inputs.cycles.iter().all(|c| ours.contains(&c.machine_id)));
-        assert!(inputs.events.iter().all(|e| e.device_id != plug.id));
+        assert!(inputs.events.iter().all(|e| e.meter_id != meter.id));
         assert_eq!(inputs.assignments.len(), 3);
         let mut machines: Vec<_> = inputs.machines.iter().map(|m| m.id).collect();
         machines.sort();
@@ -124,11 +130,11 @@ fn verdict_words_come_from_the_spec() {
     );
     assert_eq!(
         labels::verdict(CannotCheck, None, hour, shift),
-        "Cannot be checked: the plug could not see 1 h of this shift"
+        "Cannot be checked: the meter could not see 1 h of this shift"
     );
     assert_eq!(
         labels::verdict(CannotCheck, None, hour + 20 * 60_000, "these days"),
-        "Cannot be checked: the plug could not see 1 h 20 min of these days"
+        "Cannot be checked: the meter could not see 1 h 20 min of these days"
     );
     assert_eq!(labels::verdict(Uncertain, None, 0, shift), "Uncertain");
     assert_eq!(labels::verdict(NotMetered, None, 0, shift), "Not metered");
@@ -146,11 +152,11 @@ fn verdict_words_come_from_the_spec() {
     );
     assert_eq!(
         labels::verdict_causes(NotMetered, true).as_deref(),
-        Some("no plug fitted")
+        Some("no meter fitted")
     );
     assert_eq!(
         labels::verdict_causes(NotMetered, false).as_deref(),
-        Some("plug disabled for the whole period")
+        Some("meter disabled for the whole period")
     );
     assert_eq!(labels::verdict_causes(Matches, false), None);
 }
@@ -167,16 +173,19 @@ fn the_counted_figure_says_at_least_or_a_range() {
 #[test]
 fn stretch_causes_flags_and_sale_states_have_words() {
     use app::actions::reconciliations::Cause;
-    assert_eq!(labels::stretch_cause(Cause::NoPlug), "No plug fitted");
-    assert_eq!(labels::stretch_cause(Cause::PlugDisabled), "Plug disabled");
-    assert_eq!(labels::stretch_cause(Cause::RelayOff), "Plug switched off");
+    assert_eq!(labels::stretch_cause(Cause::NoMeter), "No meter fitted");
+    assert_eq!(
+        labels::stretch_cause(Cause::MeterDisabled),
+        "Meter disabled"
+    );
+    assert_eq!(labels::stretch_cause(Cause::RelayOff), "Meter switched off");
     assert_eq!(
         labels::stretch_cause(Cause::ServerStopped),
         "Server was stopped"
     );
     assert_eq!(
-        labels::stretch_cause(Cause::PlugUnreachable),
-        "Plug not answering on the network"
+        labels::stretch_cause(Cause::MeterUnreachable),
+        "Meter not answering on the network"
     );
     assert_eq!(labels::sale_state(SaleState::VoidPending), "Void pending");
     assert_eq!(labels::sale_state(SaleState::Voided), "Voided");

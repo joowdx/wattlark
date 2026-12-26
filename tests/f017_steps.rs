@@ -175,7 +175,7 @@ async fn f017_as1_9_moving_to_a_running_machine_asks_the_same(app: Application) 
 #[laravel::test]
 async fn f017_as1_3_nothing_is_asked_when_nobody_knows(app: Application) {
     let f = floor(&app).await;
-    // A cycle, but no plug on the machine any more.
+    // A cycle, but no meter on the machine any more.
     f.starts(&f.p.washer).await;
     let (offline, _) = f.running(&f.washer2).await;
     offline.goes_offline(&app, f.now()).await;

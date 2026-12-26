@@ -138,7 +138,7 @@ pub fn dryers() -> Vec<Recording> {
 }
 
 /// Standby after the last reading, long enough for every confirmation wait. Recordings stop
-/// before the close wait runs out; a shop's plug keeps reading.
+/// before the close wait runs out; a shop's meter keeps reading.
 pub fn standby_tail(params: &ProfileParams, after: &Sample, standby_w: f64) -> Vec<Sample> {
     let wait = params.abandon_quiet_ms() + 2 * POLL_MS;
     (1..=wait / POLL_MS)
@@ -149,7 +149,7 @@ pub fn standby_tail(params: &ProfileParams, after: &Sample, standby_w: f64) -> V
         .collect()
 }
 
-/// The samples followed by standby, as a shop's plug would go on reading.
+/// The samples followed by standby, as a shop's meter would go on reading.
 pub fn with_tail(params: &ProfileParams, samples: &[Sample]) -> Vec<Sample> {
     let standby_w = samples
         .iter()

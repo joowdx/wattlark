@@ -3,13 +3,14 @@
 
 mod f011_common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::models::{
-    Assignment, Cycle, CycleClosing, GapCause, Machine, Plug, Reading, Shop, User, Witness,
+    Cycle, CycleClosing, Fitting, GapCause, Machine, Meter, Reading, Shop, User, Witness,
 };
-use app::services::{Clock, LiveFeed, PlugLive, PollState};
+use app::services::{ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use f011_common::f010::f003::*;
 use f011_common::*;
@@ -51,51 +52,56 @@ async fn machine(shop: &Shop, name: &str) -> Machine {
         .unwrap()
 }
 
-/// A plug fitted to `machine` two hours ago.
-async fn fit(shop: &Shop, machine: &Machine, now: i64) -> Plug {
-    let plug = Plug::factory().recycle(shop).create().await.unwrap();
-    create!(Assignment {
+/// A meter fitted to `machine` two hours ago.
+async fn fit(shop: &Shop, machine: &Machine, now: i64) -> Meter {
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 120 * MIN,
     })
     .await
     .unwrap();
-    plug
+    meter
 }
 
-fn witness(machine: &Machine, plug: &Plug) -> Witness {
+fn witness(machine: &Machine, meter: &Meter) -> Witness {
     Witness {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         profile_id: machine.profile_id,
         profile_validated: true,
     }
 }
 
-fn reading(machine: &Machine, plug: &Plug, ts_ms: i64) -> Reading {
+fn reading(machine: &Machine, meter: &Meter, ts_ms: i64) -> Reading {
     Reading {
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         ts_ms,
         shop_id: machine.shop_id,
         machine_id: Some(machine.id),
         power_w: 2.0,
         voltage_v: Some(230.0),
         current_a: Some(0.01),
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
-/// Tells the live feed what the plug's poller would.
-async fn publish(app: &Application, m: &Machine, p: &Plug, state: PollState, now: i64) {
-    let live = PlugLive {
+/// Tells the live feed what the meter's poller would.
+async fn publish(app: &Application, m: &Machine, p: &Meter, state: PollState, now: i64) {
+    let live = ChannelLive {
+        meter: p.id,
         shop: m.shop_id,
-        account: Some(p.account_id),
         machine: Some(m.id),
         state,
-        gap_cause: (state == PollState::Gap).then_some(GapCause::PlugUnreachable),
+        gap_cause: (state == PollState::Gap).then_some(GapCause::MeterUnreachable),
         since_ms: now - 5 * MIN,
         ip: None,
         last_reading: Some(reading(m, p, now - 1_000)),
@@ -103,7 +109,7 @@ async fn publish(app: &Application, m: &Machine, p: &Plug, state: PollState, now
         status: None,
     };
     let feed = app.resolve::<LiveFeed>().await;
-    feed.update(p.id, || live, |_| {});
+    feed.update(channel_of(p.id, 1), || live, |_| {});
 }
 
 /// The shop's queries for the frame alone, as the page asks for it every 30 s.
@@ -136,38 +142,40 @@ async fn f011_as3_5_the_frame_lists_the_active_machines_washers_first(app: Appli
     page.equals("frame.server_now_ms", now)
         .equals("frame.machines.3.id", p.dryer.id)
         .equals("frame.machines.3.kind", "dryer")
-        .equals("frame.machines.3.device_id", json!(null))
+        .equals("frame.machines.3.channel_id", json!(null))
         .equals("frame.machines.3.status", json!(null))
         .equals("frame.open_shift", json!(null));
 }
 
-/// Every state the side list can say, with the plug's live state known and not.
+/// Every state the side list can say, with the meter's live state known and not.
 #[laravel::test]
 async fn f011_as3_5_the_frame_says_what_the_status_page_says(app: Application) {
     let p = pos().await;
     let now = clock(&app).await;
-    let mut plugs = Vec::new();
+    let mut meters = Vec::new();
     for name in [
         "A run", "B off", "C gap", "D out", "E done", "F still", "G new",
     ] {
         let m = machine(&p.shop, name).await;
-        let plug = fit(&p.shop, &m, now).await;
-        plugs.push((m, plug));
+        let meter = fit(&p.shop, &m, now).await;
+        meters.push((m, meter));
     }
-    let (m, plug) = &plugs[0];
-    Cycle::open(witness(m, plug), now - 32 * MIN).await.unwrap();
-    publish(&app, m, plug, PollState::Recording, now).await;
-    publish(&app, &plugs[1].0, &plugs[1].1, PollState::RelayOff, now).await;
-    publish(&app, &plugs[2].0, &plugs[2].1, PollState::Gap, now).await;
-    update!(Plug::query().filter(Plug::id.eq(plugs[3].1.id)) { enabled: false })
+    let (m, meter) = &meters[0];
+    Cycle::open(witness(m, meter), now - 32 * MIN)
+        .await
+        .unwrap();
+    publish(&app, m, meter, PollState::Recording, now).await;
+    publish(&app, &meters[1].0, &meters[1].1, PollState::RelayOff, now).await;
+    publish(&app, &meters[2].0, &meters[2].1, PollState::Gap, now).await;
+    update!(Meter::query().filter(Meter::id.eq(meters[3].1.id)) { enabled: false })
         .await
         .unwrap();
     for (i, ago) in [(4, 3 * MIN), (5, 40 * MIN)] {
-        let (m, plug) = &plugs[i];
+        let (m, meter) = &meters[i];
         // An older cycle too, so the frame must pick the latest.
         for ended_ms in [now - ago - 60 * MIN, now - ago] {
             let started = ended_ms - 20 * MIN;
-            Cycle::open(witness(m, plug), started).await.unwrap();
+            Cycle::open(witness(m, meter), started).await.unwrap();
             let closing = CycleClosing {
                 ended_ms,
                 reason: None,
@@ -176,7 +184,7 @@ async fn f011_as3_5_the_frame_says_what_the_status_page_says(app: Application) {
             };
             Cycle::close(m.id, started, closing).await.unwrap();
         }
-        publish(&app, m, plug, PollState::Recording, now).await;
+        publish(&app, m, meter, PollState::Recording, now).await;
     }
 
     let frame = events(&app, &p.owner, &p.shop).await;
@@ -271,9 +279,9 @@ async fn f011_as3_5_the_frame_has_no_query_per_machine(app: Application) {
 
     for n in 2..10 {
         let m = machine(&p.shop, &format!("Washer {n}")).await;
-        let plug = fit(&p.shop, &m, now).await;
+        let meter = fit(&p.shop, &m, now).await;
         if n % 2 == 0 {
-            publish(&app, &m, &plug, PollState::Recording, now).await;
+            publish(&app, &m, &meter, PollState::Recording, now).await;
         }
     }
     let ten = queries_of_a_reload(&page).await;

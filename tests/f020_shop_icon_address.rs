@@ -72,7 +72,7 @@ async fn f020_every_other_answer_is_as_strict_as_before(app: Application) {
     assert_strict(&app.get("/login").await);
     assert_strict(&app.get("/no/such/page").await);
     assert_strict(&app.get("/system").await);
-    for page in ["settings", "status", "plugs"] {
+    for page in ["settings", "status", "meters"] {
         let path = format!("/shops/{}/{page}", icon.shop_id);
         assert_strict(&app.get(path).acting_as(&owner).await);
     }

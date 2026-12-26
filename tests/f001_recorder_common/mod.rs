@@ -1,5 +1,5 @@
 //! What the f001 recorder scenario tests share (the old server's `tests/common`): an owner, fake
-//! plugs on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
+//! meters on a fake LAN, a scripted network diagnosis, a manual clock and a started recorder,
 //! stepped one poll period at a time.
 #![allow(dead_code)]
 use laravel::str::Uuid;
@@ -7,23 +7,28 @@ use laravel::str::Uuid;
 use std::sync::Arc;
 use std::time::Duration;
 
-use app::actions::accounts::{self, NewAccount};
-use app::actions::plug_registrations::{self, NewPlug, Registry};
-use app::actions::plug_scans::{self, BROADCAST, ScanRequest, ScannedPlug, Scanning};
-use app::models::{Machine, Plug, Shop, User, Vendor};
+use app::actions::accounts::{self, NewAccount, PasswordServices};
+use app::actions::first_sign_ins::TypedSignIn;
+use app::actions::meter_registrations::{self, NewMeter, Registry};
+use app::actions::meter_scans::{self, ScannedMeter, Scanning};
+use app::models::{Machine, Meter, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
-use app::support::fake::{FAKE_DRIVER, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState};
+use app::support::fake::{FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
+use app::support::{Mac, transaction};
 
 mod queries;
 #[allow(unused_imports)]
 pub use queries::*;
+mod several;
+#[allow(unused_imports)]
+pub use several::*;
 
-pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
-pub const PLUG_IP: &str = "192.168.1.50";
+pub const METER_MAC: &str = "AA:BB:CC:DD:EE:01";
+pub const METER_IP: &str = "192.168.1.50";
 pub const TAPO_USERNAME: &str = "owner@example.test";
-pub const TAPO_PASSWORD: &str = "fake-plug-password-1";
+pub const TAPO_PASSWORD: &str = "fake-meter-password-1";
 
 pub struct Rig {
     pub owner: User,
@@ -36,23 +41,27 @@ pub struct Rig {
     pub recorder: Recorder,
 }
 
-/// A shop with an account and a machine, and one plug found by a scan and registered to it.
+/// A shop with an account and a machine, and one meter found by a scan and registered to it.
 pub struct Fixture {
     pub shop: Shop,
     pub account: Uuid,
     pub machine: Uuid,
     pub device: Uuid,
-    pub plug: FakePlug,
+    pub meter: FakeMeter,
 }
 
 impl Rig {
     /// A started server (heartbeat running) with an owner and nothing registered.
     pub async fn new() -> Self {
+        Self::with_clock(ManualClock::now()).await
+    }
+
+    pub async fn with_clock(clock: ManualClock) -> Self {
         let lan = FakeLan::new();
         let drivers = Drivers::new()
-            .with_driver(Arc::new(lan.driver()))
-            .with_scanner(Arc::new(lan.scanner()));
-        let clock = Arc::new(ManualClock::now());
+            .with_meters(Arc::new(lan.driver()))
+            .with_finder(Arc::new(lan.finder()));
+        let clock = Arc::new(clock);
         let diag = FakeNetDiag::default();
         let secrets = SecretBox::from_bytes([7; 32]);
         let recorder = recorder(&clock, &drivers, &diag, &secrets);
@@ -114,7 +123,7 @@ impl Rig {
             let done = r.beat().next_due_mono() > target
                 && r.running()
                     .into_iter()
-                    .all(|id| r.live().get(id).is_some_and(|l| l.tick_mono >= target));
+                    .all(|id| r.live().ticked(id).is_some_and(|mono| mono >= target));
             if done {
                 return;
             }
@@ -124,7 +133,7 @@ impl Rig {
                 r.beat().next_due_mono(),
                 r.running()
                     .into_iter()
-                    .map(|id| (id, r.live().get(id).map(|l| l.tick_mono)))
+                    .map(|id| (id, r.live().ticked(id)))
                     .collect::<Vec<_>>()
             );
             tokio::time::sleep(Duration::from_millis(1)).await;
@@ -143,70 +152,81 @@ impl Rig {
         }
     }
 
+    pub fn password_services(&self) -> PasswordServices<'_> {
+        PasswordServices {
+            drivers: &self.drivers,
+            secrets: &self.secrets,
+            recorder: &self.recorder,
+        }
+    }
+
     pub async fn shop(&self) -> Shop {
         Shop::factory().create().await.unwrap()
     }
 
     pub async fn account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
         let new = NewAccount {
-            vendor: Vendor::Tplink,
+            vendor: "simulated".to_owned(),
             username: username.into(),
             password: Secret::new(password.into()),
         };
-        accounts::create(self.owner.id, shop, new, &self.secrets, self.now())
-            .await
-            .unwrap()
-            .id
+        transaction::write(async || {
+            accounts::create(self.owner.id, shop, &new, &self.secrets, self.now()).await
+        })
+        .await
+        .unwrap()
+        .id
     }
 
     pub async fn machine(&self, shop: &Shop) -> Uuid {
         Machine::factory().recycle(shop).create().await.unwrap().id
     }
 
-    pub fn add_plug(&self, ip: &str, mac: &str) -> FakePlug {
+    pub fn add_meter(&self, ip: &str, mac: &str) -> FakeMeter {
         self.lan
-            .add(ip, PlugState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
+            .add(ip, MeterState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    pub async fn scan(&self, shop: Uuid, account: Uuid) -> laravel::Result<Vec<ScannedPlug>> {
-        let request = ScanRequest {
-            account_id: account,
-            target: BROADCAST.into(),
-            timeout: Duration::from_secs(1),
-        };
+    pub async fn scan(&self, shop: Uuid) -> laravel::Result<Vec<ScannedMeter>> {
         let with = Scanning {
             drivers: &self.drivers,
             scans: &self.scans,
-            secrets: &self.secrets,
+            recorder: &self.recorder,
         };
-        plug_scans::scan(shop, request, with).await
+        meter_scans::scan(shop, None, with, self.now()).await
     }
 
+    /// Adds the meter with `mac` where a scan of the shop's LAN finds it.
     pub async fn register(
         &self,
         shop: Uuid,
         account: Uuid,
         mac: &str,
         machine: Option<Uuid>,
-    ) -> laravel::Result<Plug> {
-        let new = NewPlug {
-            mac: mac.parse().unwrap(),
-            driver: FAKE_DRIVER.into(),
-            account_id: account,
-            ip: None,
+    ) -> laravel::Result<Meter> {
+        let found = self.scan(shop).await?;
+        let mac: Mac = mac.parse().unwrap();
+        let at = found.into_iter().find(|m| m.mac == mac.to_string());
+        let new = NewMeter {
+            mac,
+            ip: at.expect("the scan finds it").ip,
+            sign_in: TypedSignIn {
+                account_id: Some(account),
+                ..TypedSignIn::default()
+            },
             machine_id: machine,
+            move_it: false,
         };
         let with = Registry {
             drivers: &self.drivers,
-            scans: &self.scans,
+            secrets: &self.secrets,
             recorder: &self.recorder,
         };
-        let (plug, _) =
-            plug_registrations::register(self.owner.id, shop, new, with, self.now()).await?;
-        Ok(plug)
+        let (meter, _) =
+            meter_registrations::register(self.owner.id, shop, new, with, self.now()).await?;
+        Ok(meter)
     }
 
-    /// Scans the shop's LAN, then registers the plug with `mac`.
     pub async fn scan_and_register(
         &self,
         shop: Uuid,
@@ -214,19 +234,18 @@ impl Rig {
         mac: &str,
         machine: Option<Uuid>,
     ) -> Uuid {
-        self.scan(shop, account).await.unwrap();
         self.register(shop, account, mac, machine).await.unwrap().id
     }
 
-    pub async fn register_plug(&self) -> Fixture {
-        self.register_plug_at(PLUG_IP, PLUG_MAC).await
+    pub async fn register_meter(&self) -> Fixture {
+        self.register_meter_at(METER_IP, METER_MAC).await
     }
 
-    pub async fn register_plug_at(&self, ip: &str, mac: &str) -> Fixture {
+    pub async fn register_meter_at(&self, ip: &str, mac: &str) -> Fixture {
         let shop = self.shop().await;
         let account = self.account(shop.id, TAPO_USERNAME, TAPO_PASSWORD).await;
         let machine = self.machine(&shop).await;
-        let plug = self.add_plug(ip, mac);
+        let meter = self.add_meter(ip, mac);
         let device = self
             .scan_and_register(shop.id, account, mac, Some(machine))
             .await;
@@ -235,7 +254,7 @@ impl Rig {
             account,
             machine,
             device,
-            plug,
+            meter,
         }
     }
 }

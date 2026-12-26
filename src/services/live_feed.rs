@@ -1,4 +1,4 @@
-//! Live state per plug, published by the pollers and read by the status pages. Every new reading
+//! Live state of each channel of the meters, published by the pollers and read by the status pages. Every new reading
 //! and every state change is also broadcast to live-feed subscribers (the SSE streams).
 
 use laravel::str::Uuid;
@@ -27,10 +27,9 @@ pub enum PollState {
 }
 
 #[derive(Debug, Clone)]
-pub struct PlugLive {
+pub struct ChannelLive {
+    pub meter: Uuid,
     pub shop: Uuid,
-    /// The plug's account, for an Offline plug's next step.
-    pub account: Option<Uuid>,
     pub machine: Option<Uuid>,
     pub state: PollState,
     pub gap_cause: Option<GapCause>,
@@ -46,7 +45,7 @@ pub struct PlugLive {
 type StatusKey = Option<(machine_statuses::StatusCode, i64, Option<GapCause>)>;
 type StateKey = (PollState, Option<GapCause>, i64, Option<Uuid>, StatusKey);
 
-impl PlugLive {
+impl ChannelLive {
     fn state_key(&self) -> StateKey {
         let status = self.status.as_ref().map(MachineStatus::key);
         (
@@ -73,12 +72,12 @@ pub enum LiveKind {
     Cycle { machine: Uuid, started_ms: i64 },
 }
 
-/// One message: what changed and the plug's state after the change.
+/// One message: what changed and the channel's state after the change.
 #[derive(Debug, Clone)]
 pub struct LiveMsg {
     pub kind: LiveKind,
-    pub plug: Uuid,
-    pub live: PlugLive,
+    pub channel: Uuid,
+    pub live: ChannelLive,
 }
 
 /// A machine's open cycle and its last ended one, as stored.
@@ -90,7 +89,7 @@ struct MachineCycles {
 
 #[derive(Clone)]
 pub struct LiveFeed {
-    map: Arc<Mutex<HashMap<Uuid, PlugLive>>>,
+    map: Arc<Mutex<HashMap<Uuid, ChannelLive>>>,
     // Never locked while waiting for `map`.
     cycles: Arc<Mutex<HashMap<Uuid, MachineCycles>>>,
     run_start: Arc<Mutex<Option<i64>>>,
@@ -116,20 +115,20 @@ impl LiveFeed {
         *self.run_start.lock().unwrap_or_else(|e| e.into_inner()) = Some(ms);
     }
 
-    pub fn get(&self, plug: Uuid) -> Option<PlugLive> {
-        self.lock().get(&plug).cloned()
+    pub fn get(&self, channel: Uuid) -> Option<ChannelLive> {
+        self.lock().get(&channel).cloned()
     }
 
-    /// Changes a plug's live state (creating it with `init` first) and broadcasts what changed.
+    /// Changes a channel's live state (creating it with `init` first) and broadcasts what changed.
     pub fn update(
         &self,
-        plug: Uuid,
-        init: impl FnOnce() -> PlugLive,
-        f: impl FnOnce(&mut PlugLive),
+        channel: Uuid,
+        init: impl FnOnce() -> ChannelLive,
+        f: impl FnOnce(&mut ChannelLive),
     ) {
         // Sent under the lock so subscribers see changes in order.
         let mut map = self.lock();
-        let (before, live) = match map.entry(plug) {
+        let (before, live) = match map.entry(channel) {
             Entry::Occupied(o) => {
                 let l = o.into_mut();
                 (Some((l.state_key(), l.reading_ts())), l)
@@ -149,37 +148,44 @@ impl LiveFeed {
             // A send fails only when nobody is listening.
             let _ = self.feed.send(LiveMsg {
                 kind,
-                plug,
+                channel,
                 live: live.clone(),
             });
         }
     }
 
-    /// Forgets a plug whose poller stopped.
-    pub fn remove(&self, plug: Uuid) {
-        self.lock().remove(&plug);
+    /// The poll tick every channel of `meter` has seen, for the tests that wait for one.
+    pub fn ticked(&self, meter: Uuid) -> Option<i64> {
+        let live = self.lock();
+        let of = live.values().filter(|live| live.meter == meter);
+        of.map(|live| live.tick_mono).min()
     }
 
-    /// Broadcasts a state that is not kept here, such as a plug being disabled.
-    pub fn announce(&self, plug: Uuid, mut live: PlugLive) {
+    /// Forgets the channels of a meter whose poller stopped.
+    pub fn remove(&self, meter: Uuid) {
+        self.lock().retain(|_, live| live.meter != meter);
+    }
+
+    /// Broadcasts a state that is not kept here, such as a meter being disabled.
+    pub fn announce(&self, channel: Uuid, mut live: ChannelLive) {
         live.status = self.status_of(&live);
         let _ = self.feed.send(LiveMsg {
             kind: LiveKind::State,
-            plug,
+            channel,
             live,
         });
     }
 
-    /// Reads the machine's cycles again, then broadcasts that one of them changed, and the plug's
-    /// new status if it changed with it.
-    pub async fn cycle(&self, plug: Uuid, machine: Uuid, started_ms: i64) {
+    /// Reads the machine's cycles again, then broadcasts that one of them changed, and the
+    /// channel's new status if it changed with it.
+    pub async fn cycle(&self, channel: Uuid, machine: Uuid, started_ms: i64) {
         match self.load_cycles(machine).await {
             // The queue shows what its machines do.
             Ok(Some(shop)) => self.queue.tell(shop),
             Ok(None) => {}
             Err(e) => tracing::warn!(%machine, error = %e, "cannot read the machine's cycles"),
         }
-        let Some(live) = self.rederive(plug) else {
+        let Some(live) = self.rederive(channel) else {
             return;
         };
         let _ = self.feed.send(LiveMsg {
@@ -187,12 +193,12 @@ impl LiveFeed {
                 machine,
                 started_ms,
             },
-            plug,
+            channel,
             live,
         });
     }
 
-    pub fn snapshot(&self) -> HashMap<Uuid, PlugLive> {
+    pub fn snapshot(&self) -> HashMap<Uuid, ChannelLive> {
         self.lock().clone()
     }
 
@@ -214,23 +220,23 @@ impl LiveFeed {
         Ok(open.or(last_ended).map(|c| c.shop_id))
     }
 
-    /// Derives the plug's status again, broadcasting it if it changed.
-    fn rederive(&self, plug: Uuid) -> Option<PlugLive> {
+    /// Derives the channel's status again, broadcasting it if it changed.
+    fn rederive(&self, channel: Uuid) -> Option<ChannelLive> {
         let mut map = self.lock();
-        let live = map.get_mut(&plug)?;
+        let live = map.get_mut(&channel)?;
         let before = live.state_key();
         live.status = self.status_of(live);
         if live.state_key() != before {
             let _ = self.feed.send(LiveMsg {
                 kind: LiveKind::State,
-                plug,
+                channel,
                 live: live.clone(),
             });
         }
         Some(live.clone())
     }
 
-    fn status_of(&self, live: &PlugLive) -> Option<MachineStatus> {
+    fn status_of(&self, live: &ChannelLive) -> Option<MachineStatus> {
         let machine = live.machine?;
         let cycles = self
             .lock_cycles()
@@ -247,14 +253,14 @@ impl LiveFeed {
             last_ended: cycles.last_ended,
         };
         let status = machine_statuses::derive(&inputs, self.clock.wall_ms());
-        Some(status.with_next(live.shop, live.account))
+        Some(status.with_next(live.shop, live.meter))
     }
 
     fn lock_cycles(&self) -> MutexGuard<'_, HashMap<Uuid, MachineCycles>> {
         self.cycles.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, PlugLive>> {
+    fn lock(&self) -> MutexGuard<'_, HashMap<Uuid, ChannelLive>> {
         self.map.lock().unwrap_or_else(|e| e.into_inner())
     }
 }

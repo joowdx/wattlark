@@ -1,4 +1,4 @@
-//! A shop's live stream (`GET /api/shops/{shop}/live`, `GET /shops/{shop}/live`): each plug's
+//! A shop's live stream (`GET /api/shops/{shop}/live`, `GET /shops/{shop}/live`): each meter's
 //! current state and reading, then every change of them and of the queue as it happens (compat.md §9;
 //! 014 research R16).
 
@@ -18,7 +18,7 @@ pub async fn show(
     clock: Inject<dyn Clock>,
 ) -> EventStream {
     // Subscribed before the snapshot, so no change falls between the two.
-    let mut plugs = feed.subscribe();
+    let mut meters = feed.subscribe();
     let mut queue = news.subscribe();
     let opening = LiveEvent::opening(shop.id, feed.snapshot());
     EventStream::channel(async move |sender| {
@@ -27,8 +27,8 @@ pub async fn show(
         }
         loop {
             let event = tokio::select! {
-                msg = plugs.recv() => match msg {
-                    Ok(msg) => of_plug(&shop, &msg, clock.wall_ms()).await,
+                msg = meters.recv() => match msg {
+                    Ok(msg) => of_meter(&shop, &msg, clock.wall_ms()).await,
                     Err(RecvError::Lagged(_)) => continue,
                     Err(RecvError::Closed) => return Ok(()),
                 },
@@ -48,7 +48,7 @@ pub async fn show(
     .with_header("cache-control", "no-store")
 }
 
-async fn of_plug(shop: &Shop, msg: &LiveMsg, now_ms: i64) -> Option<LiveEvent> {
+async fn of_meter(shop: &Shop, msg: &LiveMsg, now_ms: i64) -> Option<LiveEvent> {
     let LiveKind::Cycle { .. } = msg.kind else {
         return LiveEvent::change(shop.id, msg);
     };

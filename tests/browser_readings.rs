@@ -232,15 +232,17 @@ const TIME_REDRAWS: &str = "(() => {
   }).observe(chart, { subtree: true, attributes: true, childList: true, characterData: true });
 })()";
 
-/// Twelve hours of a reading a second before now on the fixture's plug.
+/// Twelve hours of a reading a second before now on the fixture's meter.
 async fn twelve_hours(t: &Api, f: &Fixture) {
     use app::services::Clock;
     let now = t.clock.wall_ms() - 2000;
     exec(&format!(
         "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 43200)
-         INSERT OR IGNORE INTO readings (device_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
+         INSERT OR IGNORE INTO readings (channel_id, ts_ms, shop_id, machine_id, power_w, voltage_v, current_a, relay_on)
          SELECT '{}', {now} - i * 1000, '{}', '{}', abs((i % 1200) - 600) * 3.0, 230.0, 1.0, 1 FROM n",
-        f.device, f.shop, f.machine
+        channel(f.device).await,
+        f.shop,
+        f.machine
     ))
     .await;
 }
@@ -306,8 +308,8 @@ async fn places(tab: &Tab) -> Vec<Vec<f64>> {
     at
 }
 
-/// FR-032: nothing on a machine's page moves when its plug stops answering in the middle of a cycle
-/// with an order in it, nor from there to a machine with no plug.
+/// FR-032: nothing on a machine's page moves when its meter stops answering in the middle of a cycle
+/// with an order in it, nor from there to a machine with no meter.
 #[laravel::test(app = browser_common::create)]
 async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
     let Some(chrome) = chrome("f019_fr032").await else {
@@ -327,20 +329,20 @@ async fn f019_fr032_a_machines_page_stays_in_place(app: Application) {
     tab.must(shows("running"), "it does not run").await;
     let running = places(&tab).await;
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gone = tab.wait_for(shows("offline"), GAP_WITHIN).await;
     assert!(gone.is_some(), "it is not offline");
     let words = tab
         .js("document.querySelector('header[data-part=header]').textContent")
         .await;
-    for part in ["Order", "A cycle was running", "scan the network"] {
+    for part in ["Order", "A cycle was running", "look for it on the network"] {
         assert!(words.as_str().unwrap().contains(part), "no {part}: {words}");
     }
     assert_eq!(places(&tab).await, running, "it moved when it went offline");
 
     tab.open(&format!("/shops/{}/machines/{bare}/readings", f.shop))
         .await;
-    assert_eq!(places(&tab).await, running, "no plug stands elsewhere");
+    assert_eq!(places(&tab).await, running, "no meter stands elsewhere");
     chrome.close().await;
 }

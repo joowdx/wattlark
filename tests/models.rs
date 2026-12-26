@@ -1,9 +1,10 @@
 //! Models map the store's columns and enums both ways; secrets stay out of JSON; readings are
-//! stored once per plug and millisecond.
+//! stored once per meter and millisecond.
 
 use app::models::{
-    Account, AccountStatus, Event, EventKind, GapCause, Machine, MachineKind, Plug, Reading, Shop,
+    Account, AccountStatus, Event, EventKind, GapCause, Machine, MachineKind, Meter, Reading, Shop,
 };
+use app::support::fake::channel_of;
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -11,16 +12,24 @@ use laravel::testing::prelude::*;
 async fn factories_build_a_shop_tree(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
-    let account = Account::find(plug.account_id).await.unwrap().unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
+    let account = Account::find(meter.account_id.unwrap())
+        .await
+        .unwrap()
+        .unwrap();
 
     assert_eq!(shop.gap_threshold_s, 10);
     assert_eq!(
         (machine.shop_id, machine.kind, machine.active),
         (shop.id, MachineKind::Washer, true)
     );
-    assert_eq!((plug.shop_id, account.shop_id), (shop.id, shop.id));
-    assert!(plug.enabled);
+    assert_eq!((meter.shop_id, account.shop_id), (shop.id, shop.id));
+    assert!(meter.enabled);
     assert_eq!(account.status, AccountStatus::Ok);
 }
 
@@ -32,32 +41,39 @@ async fn sealed_password_never_serialized(_app: Application) {
 
     assert!(json.get("password_ct").is_none());
     assert!(json.get("password_nonce").is_none());
-    assert_eq!(json["vendor"], "tplink");
+    assert_eq!(json["vendor"], "simulated");
 }
 
 #[laravel::test]
 async fn reading_stored_once_per_millisecond(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     let reading = Reading {
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         ts_ms: 1_000,
         shop_id: shop.id,
         machine_id: None,
         power_w: 512.5,
         voltage_v: Some(229.0),
         current_a: Some(2.2),
-        relay_on: true,
+        relay_on: Some(true),
     };
 
     assert!(reading.record().await.unwrap());
     assert!(!reading.record().await.unwrap());
     assert_eq!(
-        Reading::latest(plug.id).await.unwrap(),
+        Reading::latest(channel_of(meter.id, 1)).await.unwrap(),
         Some(reading.clone())
     );
     assert_eq!(
-        Reading::between(plug.id, 0, 2_000).await.unwrap(),
+        Reading::between(channel_of(meter.id, 1), 0, 2_000)
+            .await
+            .unwrap(),
         vec![reading]
     );
 }
@@ -65,13 +81,18 @@ async fn reading_stored_once_per_millisecond(_app: Application) {
 #[laravel::test]
 async fn gap_event_round_trips_its_cause(_app: Application) {
     let shop = Shop::factory().create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     let gap = create!(Event {
         shop_id: shop.id,
-        device_id: Some(plug.id),
+        meter_id: Some(meter.id),
         machine_id: None,
         kind: EventKind::Gap,
-        cause: Some(GapCause::PlugUnreachable),
+        cause: Some(GapCause::MeterUnreachable),
         started_ms: 5_000,
         ended_ms: None,
         actor_user_id: None,
@@ -82,6 +103,6 @@ async fn gap_event_round_trips_its_cause(_app: Application) {
     let stored = Event::find(gap.id).await.unwrap().unwrap();
     assert_eq!(
         (stored.kind, stored.cause, stored.detail.as_str()),
-        (EventKind::Gap, Some(GapCause::PlugUnreachable), "")
+        (EventKind::Gap, Some(GapCause::MeterUnreachable), "")
     );
 }

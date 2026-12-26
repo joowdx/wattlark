@@ -1,6 +1,6 @@
 [
     { "page": "attendants" },
-    { "page": "plugs" },
+    { "page": "meters" },
     { "icon": "iron", "colour": 10 },
     { "page": "machines" },
     { "page": "phones" },
@@ -13,7 +13,7 @@
     { "page": "items" },
     { "icon": "laundry-bag", "colour": 8 },
     { "page": "attendants" },
-    { "page": "plugs" },
+    { "page": "meters" },
     { "icon": "delivery", "colour": 4 },
     { "page": "machines" },
     { "page": "phones" },

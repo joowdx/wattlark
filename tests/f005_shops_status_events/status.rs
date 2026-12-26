@@ -1,18 +1,19 @@
 //! The status page (005 AS2-1 to AS2-5).
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use super::*;
 
-/// The plug's row among the page's machines and unassigned plugs.
-fn status_device(page: &AssertablePage, plug: Uuid) -> Value {
+/// The meter's row among the page's machines and unassigned meters.
+fn status_device(page: &AssertablePage, meter: Uuid) -> Value {
     let machines = page.prop("machines").unwrap().as_array().unwrap();
-    let fitted = machines.iter().map(|m| &m["device"]);
+    let fitted = machines.iter().map(|m| &m["meter"]);
     let loose = page.prop("unassigned").unwrap().as_array().unwrap().iter();
     fitted
         .chain(loose)
-        .find(|d| d["id"] == json!(plug))
+        .find(|d| d["id"] == json!(meter))
         .cloned()
-        .unwrap_or_else(|| panic!("plug {plug} not on the page"))
+        .unwrap_or_else(|| panic!("meter {meter} not on the page"))
 }
 
 #[laravel::test]
@@ -21,10 +22,10 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
     let last = reading(&f, f.now - 1_000);
     publish(
         &app,
-        f.plug.id,
-        PlugLive {
+        f.meter.id,
+        ChannelLive {
+            meter: f.meter.id,
             shop: f.shop.id,
-            account: None,
             machine: Some(f.machine.id),
             state: PollState::Recording,
             gap_cause: None,
@@ -42,9 +43,9 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
         .equals("machines.0.id", f.machine.id)
         .equals("machines.0.name", "Washer 1")
         .equals("machines.0.kind", "washer");
-    let d = status_device(&page, f.plug.id);
+    let d = status_device(&page, f.meter.id);
     assert_eq!(d["state"], "recording");
-    assert_eq!(d["mac"], f.plug.mac);
+    assert_eq!(d["mac"], f.meter.mac);
     assert_eq!(d["enabled"], true);
     assert_eq!(
         d["last_reading"],
@@ -61,10 +62,10 @@ async fn f005_as2_2_gap_shows_cause_in_words_and_start(app: Application) {
     let started = f.now - 15_000;
     create!(Event {
         shop_id: f.shop.id,
-        device_id: Some(f.plug.id),
+        meter_id: Some(f.meter.id),
         machine_id: Some(f.machine.id),
         kind: EventKind::Gap,
-        cause: Some(GapCause::PlugUnreachable),
+        cause: Some(GapCause::MeterUnreachable),
         started_ms: started,
         ended_ms: None,
         detail: String::new(),
@@ -74,22 +75,23 @@ async fn f005_as2_2_gap_shows_cause_in_words_and_start(app: Application) {
     .unwrap();
 
     let page = open(&app, &f.owner, &format!("/shops/{}/status", f.shop.id)).await;
-    let d = status_device(&page, f.plug.id);
+    let d = status_device(&page, f.meter.id);
     // The page links "Scan its IP" for exactly this state.
     assert_eq!(
         (&d["state"], &d["gap_cause"], &d["since_ms"]),
-        (&json!("gap"), &json!("plug_unreachable"), &json!(started))
+        (&json!("gap"), &json!("meter_unreachable"), &json!(started))
     );
     page.equals(
-        "labels.causes.plug_unreachable",
-        "Plug not answering on the network",
+        "labels.causes.meter_unreachable",
+        "Meter not answering on the network",
     );
 }
 
 #[laravel::test]
-async fn f005_as2_4_unassigned_plugs_grouped(app: Application) {
+async fn f005_as2_4_unassigned_meters_grouped(app: Application) {
     let f = fixture(&app).await;
-    let loose = Plug::factory()
+    let loose = Meter::factory()
+        .with_channels(1)
         .recycle(&f.shop)
         .state(|p, _| p.last_ip(Some("10.0.0.9".to_owned())))
         .create()
@@ -102,7 +104,7 @@ async fn f005_as2_4_unassigned_plugs_grouped(app: Application) {
         .await
         .unwrap();
     Reading {
-        device_id: loose.id,
+        channel_id: channel_of(loose.id, 1),
         machine_id: None,
         ..reading(&f, f.now - 2_000)
     }
@@ -111,10 +113,10 @@ async fn f005_as2_4_unassigned_plugs_grouped(app: Application) {
     .unwrap();
 
     let page = open(&app, &f.owner, &format!("/shops/{}/status", f.shop.id)).await;
-    // The machine has no plug; the plug has no machine and sits in its own group. Machines
+    // The machine has no meter; the meter has no machine and sits in its own group. Machines
     // are listed by name.
     page.equals("machines.0.id", bare.id)
-        .equals("machines.0.device", Value::Null)
+        .equals("machines.0.meter", Value::Null)
         .has_count("unassigned", 1)
         .equals("unassigned.0.id", loose.id)
         .equals("unassigned.0.mac", loose.mac.as_str())
@@ -125,7 +127,10 @@ async fn f005_as2_4_unassigned_plugs_grouped(app: Application) {
 #[laravel::test]
 async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     let f = fixture(&app).await;
-    let account = Account::find(f.plug.account_id).await.unwrap().unwrap();
+    let account = Account::find(f.meter.account_id.unwrap())
+        .await
+        .unwrap()
+        .unwrap();
     laravel::model::update!(Account::query().filter(Account::id.eq(account.id)) {
         status: AccountStatus::NeedsPassword,
     })
@@ -133,10 +138,10 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     .unwrap();
     publish(
         &app,
-        f.plug.id,
-        PlugLive {
+        f.meter.id,
+        ChannelLive {
+            meter: f.meter.id,
             shop: f.shop.id,
-            account: None,
             machine: Some(f.machine.id),
             state: PollState::Gap,
             gap_cause: Some(GapCause::AuthFailed),
@@ -158,9 +163,9 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     assert!(banner["text"].as_str().unwrap().contains(&account.username));
     assert_eq!(
         banner["href"],
-        format!("/shops/{}/plugs#account-{}", f.shop.id, account.id)
+        format!("/shops/{}/meters#password-{}", f.shop.id, f.meter.id)
     );
-    let d = status_device(&page, f.plug.id);
+    let d = status_device(&page, f.meter.id);
     assert_eq!(
         (&d["state"], &d["gap_cause"]),
         (&json!("gap"), &json!("auth_failed"))

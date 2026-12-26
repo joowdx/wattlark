@@ -4,14 +4,14 @@
 use laravel::model::create;
 use laravel::str::Uuid;
 
-use crate::models::{Assignment, Event, EventKind, GapCause, Plug, Reading, ServerRun, Shop};
+use crate::models::{Event, EventKind, Fitting, GapCause, Meter, Reading, ServerRun, Shop};
 use crate::services::recorder::STOPPED_MIN_MS;
 use crate::support::transaction;
 
 /// A wall-clock change larger than this (either way) is recorded as `clock_adjusted`.
 pub const CLOCK_JUMP_MS: i64 = 60_000;
 
-/// Closes the events a stopped server left open at its last heartbeat, gives every enabled plug
+/// Closes the events a stopped server left open at its last heartbeat, gives every enabled meter
 /// a `server_stopped` gap when the stop lasted [`STOPPED_MIN_MS`] or more, and starts a new run.
 pub async fn start(now: i64) -> laravel::Result<ServerRun> {
     transaction::write(async || {
@@ -27,29 +27,25 @@ pub async fn start(now: i64) -> laravel::Result<ServerRun> {
 }
 
 async fn stopped_gaps(beat: i64, now: i64, in_gap: &[Uuid]) -> laravel::Result<()> {
-    let plugs = Plug::query()
-        .filter(Plug::enabled.eq(true))
-        .order_by(Plug::created_ms)
-        .order_by(Plug::mac)
+    let meters = Meter::query()
+        .filter(Meter::enabled.eq(true))
+        .order_by(Meter::created_ms)
+        .order_by(Meter::mac)
         .get()
         .await?;
-    for plug in plugs {
-        let machine = Assignment::query()
-            .filter(Assignment::device_id.eq(plug.id))
-            .filter(Assignment::to_ms.is_null())
-            .first()
-            .await?
-            .map(|a| a.machine_id);
-        // A plug already in a gap was last witnessed when that gap was closed (the heartbeat).
-        let last = Reading::latest(plug.id).await?.map(|r| r.ts_ms);
-        let started = if in_gap.contains(&plug.id) {
+    for meter in meters {
+        let machine = Fitting::only_machine_of(meter.id).await?;
+        // A meter already in a gap was last witnessed when that gap was closed (the heartbeat).
+        let last = Reading::latest_of_meter(meter.id).await?.map(|r| r.ts_ms);
+        let started = if in_gap.contains(&meter.id) {
             beat
         } else {
             last.unwrap_or(beat)
         };
         create!(Event {
-            shop_id: plug.shop_id,
-            device_id: Some(plug.id),
+            shop_id: meter.shop_id,
+            meter_id: Some(meter.id),
+            channel_id: None,
             machine_id: machine,
             kind: EventKind::Gap,
             cause: Some(GapCause::ServerStopped),
@@ -85,7 +81,8 @@ pub async fn beat(run: Uuid, wall: i64, jump: i64) -> laravel::Result<()> {
         {
             create!(Event {
                 shop_id: shop.id,
-                device_id: None,
+                meter_id: None,
+                channel_id: None,
                 machine_id: None,
                 kind: EventKind::ClockAdjusted,
                 cause: None,

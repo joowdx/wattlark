@@ -136,12 +136,8 @@ export const machineReadings = {
     index: route('get', '/shops/{shop}/machines/{machine}/readings'),
 };
 
-export const machinePlugs = {
-    update: route('put', '/machines/{machine}/plug'),
-};
-
-export const accounts = {
-    store: route('post', '/shops/{shop}/accounts'),
+export const machineChannels = {
+    update: route('put', '/machines/{machine}/channel'),
 };
 
 export const accountPasswords = {
@@ -277,17 +273,25 @@ export const heldDecisions = {
     store: route('post', '/held/{phone_record}/decision'),
 };
 
-export const plugs = {
-    index: route('get', '/shops/{shop}/plugs'),
-    store: route('post', '/shops/{shop}/plugs'),
+export const meters = {
+    index: route('get', '/shops/{shop}/meters'),
+    store: route('post', '/shops/{shop}/meters'),
 };
 
-export const plugEnablements = {
-    store: route('post', '/plugs/{plug}/enable'),
-    destroy: route('post', '/plugs/{plug}/disable'),
+export const meterPasswords = {
+    update: route('put', '/meters/{meter}/password'),
 };
 
-export const plugScans = {
+export const meterChannels = {
+    update: route('put', '/meters/{meter}/channels'),
+};
+
+export const meterEnablements = {
+    store: route('post', '/meters/{meter}/enable'),
+    destroy: route('post', '/meters/{meter}/disable'),
+};
+
+export const meterScans = {
     store: route('post', '/shops/{shop}/scan'),
 };
 

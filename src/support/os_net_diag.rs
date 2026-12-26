@@ -1,6 +1,6 @@
 //! The operating system's view of a failed poll, a port of `labs/netcheck.py` (001 research R6).
-//! Checks are local and cheap: the server's route to the plug, its default gateway, a ping of the
-//! router, then a ping and a TCP 80 probe of the plug. Commands run behind [`Runner`] so tests
+//! Checks are local and cheap: the server's route to the meter, its default gateway, a ping of the
+//! router, then a ping and a TCP 80 probe of the meter. Commands run behind [`Runner`] so tests
 //! can script them.
 
 use std::net::{Ipv4Addr, UdpSocket};
@@ -85,8 +85,8 @@ impl OsNetDiag<SystemRunner> {
 
 #[async_trait]
 impl<R: Runner> NetDiag for OsNetDiag<R> {
-    async fn diagnose(&self, plug_ip: Option<&str>) -> Diagnosis {
-        if let Some(ip) = plug_ip
+    async fn diagnose(&self, meter_ip: Option<&str>) -> Diagnosis {
+        if let Some(ip) = meter_ip
             && self.runner.local_ip_for(ip).is_none()
         {
             return Diagnosis::ServerOffline(format!("server has no network route to {ip}"));
@@ -99,16 +99,16 @@ impl<R: Runner> NetDiag for OsNetDiag<R> {
                 "server could not reach its router {gw} (server network or router down)"
             ));
         }
-        let Some(ip) = plug_ip else {
-            return Diagnosis::PlugUnreachable(format!(
-                "router {gw} answered; the plug's address is not known"
+        let Some(ip) = meter_ip else {
+            return Diagnosis::MeterUnreachable(format!(
+                "router {gw} answered; the meter's address is not known"
             ));
         };
         if self.ping(ip).await || self.runner.tcp_probe(ip, 80).await {
-            return Diagnosis::PlugAnswers(format!("plug {ip} answers but its API failed"));
+            return Diagnosis::MeterAnswers(format!("meter {ip} answers but its API failed"));
         }
-        Diagnosis::PlugUnreachable(format!(
-            "router {gw} answered, plug {ip} did not (plug unpowered or off Wi-Fi)"
+        Diagnosis::MeterUnreachable(format!(
+            "router {gw} answered, meter {ip} did not (meter unpowered or off Wi-Fi)"
         ))
     }
 }

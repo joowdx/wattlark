@@ -14,6 +14,7 @@ use f003_common::{last_entry, method_of};
 use laravel::model::{create, update};
 use laravel::str::{Uuid, uuid7};
 use laravel::testing::prelude::*;
+use std::time::Duration;
 
 /// The ledger's shop with the method BPI, its code and a sale paid by it, each with its entry.
 struct Paid {
@@ -217,6 +218,8 @@ async fn f015_a_method_deleted_past_the_app_is_found(_app: Application) {
 async fn f015_a_deletion_that_did_not_happen_is_found(_app: Application) {
     let p = paid().await;
     let spare = spare(&p).await;
+    // Entries of one millisecond have no order.
+    tokio::time::sleep(Duration::from_millis(2)).await;
     entered(&p, &spare, AuditAction::Delete).await;
     assert_broken(spare.method_id).await;
 }

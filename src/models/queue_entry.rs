@@ -29,7 +29,7 @@ pub enum QueueStep {
 pub enum Running {
     /// The clothes were in it when it started.
     InIt,
-    /// It had stopped; only its plug still said that it runs.
+    /// It had stopped; only its meter still said that it runs.
     Stopped,
 }
 

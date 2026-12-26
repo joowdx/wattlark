@@ -1,36 +1,56 @@
-//! The recorder: one poller per enabled plug (001 FR-016, constitution VI). Changes to a plug,
+//! The recorder: one poller per enabled meter (001 FR-016, constitution VI). Changes to a meter,
 //! its machine or its account call [`Recorder::reload`]; a reconcile tick restarts pollers that
 //! stopped and catches anything missed.
 
+pub mod channels;
 mod conf;
+mod connection;
 mod cycles;
+mod first_reading;
 pub mod heartbeat;
+mod load;
 pub mod minutes;
 mod poller;
 pub mod rediscovery;
 pub mod rules;
 mod witness;
 
+use futures::future::join_all;
 use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
+use tokio::time::timeout;
 
-pub use conf::{AUTH_RETRY_MS, Deps, POLL_MS, PlugConf, REQUEST_TIMEOUT, STOPPED_MIN_MS};
+pub use channels::SIGN_FROM_W;
+pub use conf::{ChannelConf, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS};
 pub use heartbeat::Beat;
 
-use crate::actions::accounts;
-use crate::actions::plugs::PlugRef;
-use crate::models::{Account, AccountStatus, Assignment, Machine, Plug, Shop};
+use crate::models::Meter;
 use crate::services::SecretBox;
 use crate::services::live_feed::LiveFeed;
-use crate::services::plug_driver::Credentials;
 
 struct Running {
-    conf: watch::Sender<PlugConf>,
+    conf: watch::Sender<MeterConf>,
     task: JoinHandle<()>,
+}
+
+/// How long a poller that is stopped may finish its tick.
+const FINISH: Duration = Duration::from_secs(2);
+
+impl Running {
+    /// Lets the poller finish what it saves; one that still waits for its meter is cut off.
+    async fn end(self) {
+        let Self { conf, mut task } = self;
+        drop(conf);
+        if timeout(FINISH, &mut task).await.is_err() {
+            task.abort();
+            let _ = task.await;
+        }
+    }
 }
 
 /// The current server run id and its heartbeat task.
@@ -68,7 +88,7 @@ impl Recorder {
     }
 
     /// The recorder tick: starts the recorder when it is not running (first tick, or after
-    /// `stop_all`), otherwise keeps one poller per enabled plug.
+    /// `stop_all`), otherwise keeps one poller per enabled meter.
     pub async fn tick(&self) -> laravel::Result<()> {
         let running = self
             .lock_run()
@@ -92,11 +112,11 @@ impl Recorder {
         self.reconcile().await
     }
 
-    /// Starts a poller for each enabled plug that has none (or whose poller ended) and stops the
-    /// pollers of plugs that are no longer enabled.
+    /// Starts a poller for each enabled meter that has none (or whose poller ended) and stops the
+    /// pollers of meters that are no longer enabled.
     pub async fn reconcile(&self) -> laravel::Result<()> {
-        let enabled: Vec<Uuid> = Plug::query()
-            .filter(Plug::enabled.eq(true))
+        let enabled: Vec<Uuid> = Meter::query()
+            .filter(Meter::enabled.eq(true))
             .get()
             .await?
             .into_iter()
@@ -125,56 +145,55 @@ impl Recorder {
         Ok(())
     }
 
-    /// Re-reads the plug's configuration and starts, updates or stops its poller.
-    pub async fn reload(&self, plug: Uuid) -> laravel::Result<()> {
+    /// Re-reads the meter's configuration and starts, updates or stops its poller.
+    pub async fn reload(&self, meter: Uuid) -> laravel::Result<()> {
         let _serial = self.reloading.lock().await;
-        let conf = self.load(plug).await?;
+        let conf = self.load(meter).await?;
         let mut running = self.lock();
         match conf {
-            Some(conf) => match running.get(&plug) {
+            Some(conf) => match running.get(&meter) {
                 Some(r) if !r.task.is_finished() => {
                     r.conf.send_replace(conf);
                 }
                 _ => {
                     let (tx, rx) = watch::channel(conf);
                     let task = laravel::task::spawn(poller::run(self.deps.clone(), rx));
-                    running.insert(plug, Running { conf: tx, task });
+                    running.insert(meter, Running { conf: tx, task });
                 }
             },
             None => {
-                if let Some(r) = running.remove(&plug) {
+                if let Some(r) = running.remove(&meter) {
                     r.task.abort();
                 }
-                self.deps.live.remove(plug);
+                self.deps.live.remove(meter);
             }
         }
         Ok(())
     }
 
     pub async fn reload_account(&self, account: Uuid) -> laravel::Result<()> {
-        for plug in Plug::query()
-            .filter(Plug::account_id.eq(account))
+        for meter in Meter::query()
+            .filter(Meter::account_id.eq(Some(account)))
             .get()
             .await?
         {
-            self.reload(plug.id).await?;
+            self.reload(meter.id).await?;
         }
         Ok(())
     }
 
-    /// Stops a plug's poller and waits until it has stopped, so nothing it was doing can still
+    /// Stops a meter's poller and waits until it has stopped, so nothing it was doing can still
     /// reach the database.
-    pub async fn stop(&self, plug: Uuid) {
+    pub async fn stop(&self, meter: Uuid) {
         let _serial = self.reloading.lock().await;
-        let r = self.lock().remove(&plug);
+        let r = self.lock().remove(&meter);
         if let Some(r) = r {
-            r.task.abort();
-            let _ = r.task.await;
+            r.end().await;
         }
-        self.deps.live.remove(plug);
+        self.deps.live.remove(meter);
     }
 
-    /// Plugs with a running poller.
+    /// Meters with a running poller.
     pub fn running(&self) -> Vec<Uuid> {
         self.lock().keys().copied().collect()
     }
@@ -182,76 +201,14 @@ impl Recorder {
     /// Shutdown: stops every poller and the heartbeat, then writes a last heartbeat so the next
     /// start knows when this run ended.
     pub async fn stop_all(&self) {
-        let tasks: Vec<_> = self.lock().drain().map(|(_, r)| r.task).collect();
-        for t in tasks {
-            t.abort();
-            let _ = t.await;
-        }
+        let pollers: Vec<_> = self.lock().drain().map(|(_, r)| r.end()).collect();
+        join_all(pollers).await;
         let run = self.lock_run().take();
         if let Some((id, task)) = run {
             task.abort();
             let _ = task.await;
             if let Err(e) = heartbeat::heartbeat(id, self.deps.clock.wall_ms(), 0).await {
                 tracing::warn!(error = %e, "final heartbeat not written");
-            }
-        }
-    }
-
-    /// The poller configuration, or None when the plug is disabled or unknown.
-    async fn load(&self, id: Uuid) -> laravel::Result<Option<PlugConf>> {
-        let Some(plug) = Plug::find(id).await? else {
-            return Ok(None);
-        };
-        if !plug.enabled {
-            return Ok(None);
-        }
-        let threshold_s = Shop::find(plug.shop_id)
-            .await?
-            .map_or(0, |s| s.gap_threshold_s);
-        let machine = Assignment::query()
-            .filter(Assignment::device_id.eq(id))
-            .filter(Assignment::to_ms.is_null())
-            .first()
-            .await?
-            .map(|a| a.machine_id);
-        let profile = match machine {
-            Some(m) => Machine::find(m).await?.map(|m| m.profile_id),
-            None => None,
-        };
-        let credentials = match Account::find(plug.account_id).await? {
-            Some(a) => self.credentials(a).await?,
-            None => None,
-        };
-        Ok(Some(PlugConf {
-            at: PlugRef {
-                plug: id,
-                shop: plug.shop_id,
-                machine,
-            },
-            mac: plug.mac.parse().expect("the store keeps canonical MACs"),
-            driver: plug.driver,
-            account: plug.account_id,
-            model_known: plug.model.is_some(),
-            ip: plug.last_ip,
-            credentials,
-            gap_threshold_ms: threshold_s * 1000,
-            profile,
-        }))
-    }
-
-    /// The account's login, or None when its password cannot be opened with this master key
-    /// (the ciphertext stays; the owner enters the password again).
-    async fn credentials(&self, a: Account) -> laravel::Result<Option<Credentials>> {
-        match self.secrets.open(a.id, &a.password_ct, &a.password_nonce) {
-            Ok(password) => Ok(Some(Credentials {
-                username: a.username,
-                password,
-            })),
-            Err(_) => {
-                let reason = "stored password cannot be decrypted with this master key";
-                tracing::warn!(account = %a.id, reason);
-                accounts::change_status(a.id, AccountStatus::NeedsPassword, reason).await?;
-                Ok(None)
             }
         }
     }

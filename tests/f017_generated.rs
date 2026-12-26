@@ -4,8 +4,8 @@
 mod f004_common;
 mod f014_days;
 mod f014_tablet;
-#[path = "f017_common/plugs.rs"]
-mod plugs;
+#[path = "f017_common/meters.rs"]
+mod meters;
 
 use app::actions::reconciliations::{Period, Totals, Verdict};
 use app::models::{Machine, MachineKind, Running};
@@ -16,7 +16,7 @@ use f014_tablet::{
     Signed, f010, hour, laundry, marks, marks_now, opening, order, outcomes, put_in,
 };
 use laravel::testing::prelude::*;
-use plugs::{Plugged, plugged};
+use meters::{Metered, metered};
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 use serde_json::{Value, json};
@@ -24,9 +24,9 @@ use serde_json::{Value, json};
 const SEC: i64 = 1_000;
 const ORDERS: i64 = 50;
 
-/// A washer that starts, ends and loses its plug at random.
+/// A washer that starts, ends and loses its meter at random.
 struct Washer {
-    on: Plugged,
+    on: Metered,
     started: Option<i64>,
     seen: bool,
 }
@@ -101,7 +101,7 @@ async fn f017_sc001_no_load_goes_in_a_running_machine_unsaid(app: Application) {
     let mut washers = Vec::new();
     for machine in [&kit.pos.washer, &washer2] {
         washers.push(Washer {
-            on: plugged(&app, &kit.pos.shop, machine, from).await,
+            on: metered(&app, &kit.pos.shop, machine, from).await,
             started: None,
             seen: true,
         });

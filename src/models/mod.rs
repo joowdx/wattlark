@@ -1,16 +1,18 @@
 mod account;
 mod appliance_profile;
 mod asks;
-mod assignment;
 pub mod audit_entry;
 mod catalogue_item;
 mod cycle;
 mod event;
+mod fitting;
 mod held_decision;
 mod held_name;
 pub mod item_picture;
 mod later_payment;
 mod machine;
+mod meter;
+mod meter_channel;
 mod no_shift_day;
 mod order;
 mod order_number;
@@ -24,7 +26,6 @@ mod phone_record;
 mod phone_session;
 mod phone_sign_in;
 mod phone_stretch;
-mod plug;
 mod queue_entry;
 mod reading;
 mod reading_minute;
@@ -43,12 +44,11 @@ mod unrecognised_activity;
 mod user;
 mod void;
 
-pub use account::{Account, AccountFactory, AccountStatus, Vendor};
+pub use account::{Account, AccountFactory, AccountStatus};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };
 pub use asks::{AskedFor, Asks, NoPhoto};
-pub use assignment::Assignment;
 pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
 pub use catalogue_item::{
     CatalogueItem, CatalogueItemFactory, CatalogueItemPolicy, ItemKind, ItemPrice,
@@ -57,10 +57,13 @@ pub use cycle::{
     Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason, Witness,
 };
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
+pub use fitting::Fitting;
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use held_name::HeldName;
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
+pub use meter::{Meter, MeterFactory, PasswordStatus};
+pub use meter_channel::MeterChannel;
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
 pub use order_number::OrderNumber;
@@ -81,7 +84,6 @@ pub use phone_record::{
 pub use phone_session::{EndReason, PhoneSession, PhoneSessionFactory};
 pub use phone_sign_in::{PhoneSignIn, PhoneSignInFactory, SignInEnd};
 pub use phone_stretch::{PhoneStretch, PhoneStretchFactory};
-pub use plug::{Plug, PlugFactory};
 pub use queue_entry::{Others, QueueEntry, QueueStep, Running};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;

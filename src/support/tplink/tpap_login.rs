@@ -8,9 +8,9 @@ use tokio::net::UdpSocket;
 
 use super::discovery;
 use super::errors::{device_error, empty_result, http_error, sorted_json, unsupported_tpap};
-use super::http::{self, HttpError};
 use super::tpap::serde;
 use crate::services::DriverError;
+use crate::support::lan_http;
 
 const DISCOVER: &str = r#"{"method":"login","params":{"sub_method":"discover"}}"#;
 
@@ -65,14 +65,14 @@ async fn announced(ip: &str, port: u16) -> Result<Option<Info>, DriverError> {
 
 async fn over_http(ip: &str) -> Result<Option<Info>, DriverError> {
     let url = format!("http://{ip}/");
-    let reply = match http::post(
+    let reply = match lan_http::post(
         &url,
         &[("content-type", "application/json")],
         DISCOVER.as_bytes(),
     )
     .await
     {
-        Err(HttpError::Connect) => return Err(HttpError::Connect.at(&url)),
+        Err(e) if e.never_connected() => return Err(e.at(&url)),
         Err(e) => return not_offered(&url, &format!("{e:?}")),
         Ok(reply) if !reply.ok() => return not_offered(&url, &format!("HTTP {}", reply.status)),
         Ok(reply) => reply,
@@ -152,7 +152,7 @@ impl Info {
 /// One login step: POST `body` to `{url}/` and return its result.
 pub(super) async fn step(url: &str, sub_method: &str, body: &str) -> Result<Value, DriverError> {
     let url = format!("{url}/");
-    let reply = http::post(
+    let reply = lan_http::post(
         &url,
         &[("content-type", "application/json")],
         body.as_bytes(),
@@ -169,7 +169,7 @@ pub(super) async fn step(url: &str, sub_method: &str, body: &str) -> Result<Valu
         )));
     };
     if code != 0 {
-        tracing::warn!(%url, sub_method, code, "the plug refused a TPAP login step");
+        tracing::warn!(%url, sub_method, code, "the meter refused a TPAP login step");
         return Err(device_error(code));
     }
     match &answer["result"] {

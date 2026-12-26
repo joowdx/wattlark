@@ -1,46 +1,46 @@
-//! Feeds each stored reading to the cycle detector of the machine the plug meters (spec 002).
+//! Feeds each stored reading to the cycle detector of the machine on its channel (spec 002).
 
 use laravel::str::Uuid;
 
-use super::poller::Poller;
+use super::channels::{Channel, On};
 use crate::models::ApplianceProfile;
 use crate::services::cycles::Sample;
 use crate::services::cycles::journal;
 
-impl Poller {
-    /// The detector for the plug's current machine, rebuilt from stored readings. A plug moved
+impl Channel {
+    /// The detector for the channel's current machine, rebuilt from stored readings. A channel moved
     /// off a machine ends that machine's open cycle.
-    pub(super) async fn follow_machine(&mut self, wall: i64) {
-        let machine = self.conf.at.machine;
+    pub(super) async fn follow_machine(&mut self, on: On<'_>, wall: i64) {
+        let machine = self.conf.machine;
         if self.cycles.as_ref().map(|f| f.witness.machine_id) == machine {
-            self.follow_profile(wall).await;
+            self.follow_profile(on, wall).await;
             return;
         }
         if let Some(mut old) = self.cycles.take() {
-            match old.plug_changed().await {
-                Ok(starts) => self.announce(old.witness.machine_id, starts).await,
+            match old.meter_changed().await {
+                Ok(starts) => self.announce(on, old.witness.machine_id, starts).await,
                 Err(e) => {
-                    tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the open cycle")
+                    tracing::warn!(channel = %self.conf.id, error = %e, "cannot end the open cycle")
                 }
             }
         }
         let Some(machine) = machine else { return };
-        if let Err(e) = self.deps.live.load_cycles(machine).await {
+        if let Err(e) = on.deps.live.load_cycles(machine).await {
             tracing::warn!(%machine, error = %e, "cannot read the machine's cycles");
         }
-        match journal::resume(machine, self.conf.at.plug, wall).await {
+        match journal::resume(machine, self.conf.id, wall).await {
             Ok((f, starts)) => {
                 self.cycles = Some(f);
-                self.announce(machine, starts).await;
+                self.announce(on, machine, starts).await;
             }
             Err(e) => {
-                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot start cycle detection")
+                tracing::warn!(channel = %self.conf.id, error = %e, "cannot start cycle detection")
             }
         }
     }
 
     /// A changed profile takes over now, or after the open cycle (US5-AS3).
-    async fn follow_profile(&mut self, wall: i64) {
+    async fn follow_profile(&mut self, on: On<'_>, wall: i64) {
         let (Some(f), Some(id)) = (self.cycles.as_mut(), self.conf.profile) else {
             return;
         };
@@ -54,47 +54,44 @@ impl Poller {
             Err(e) => Err(e),
         };
         match changed {
-            Ok(starts) => self.announce(machine, starts).await,
+            Ok(starts) => self.announce(on, machine, starts).await,
             Err(e) => {
-                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot change the profile")
+                tracing::warn!(channel = %self.conf.id, error = %e, "cannot change the profile")
             }
         }
     }
 
-    pub(super) async fn detect(&mut self, ts_ms: i64, power_w: f64) {
+    pub(super) async fn detect(&mut self, on: On<'_>, ts_ms: i64, power_w: f64) {
         let Some(f) = self.cycles.as_mut() else {
             return;
         };
         let machine = f.witness.machine_id;
         match f.feed(Sample { ts_ms, power_w }).await {
-            Ok(starts) => self.announce(machine, starts).await,
+            Ok(starts) => self.announce(on, machine, starts).await,
             Err(e) => {
-                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot store cycle outputs")
+                tracing::warn!(channel = %self.conf.id, error = %e, "cannot store cycle outputs")
             }
         }
     }
 
-    /// The plug did not answer: a cycle silent for its abandon wait ends in the gap (US3-AS8).
-    pub(super) async fn quiet(&mut self, wall: i64) {
+    /// The meter did not answer: a cycle silent for its abandon wait ends in the gap (US3-AS8).
+    pub(super) async fn quiet(&mut self, on: On<'_>, wall: i64) {
         let Some(f) = self.cycles.as_mut() else {
             return;
         };
         let machine = f.witness.machine_id;
         match f.quiet_until(wall).await {
-            Ok(starts) => self.announce(machine, starts).await,
+            Ok(starts) => self.announce(on, machine, starts).await,
             Err(e) => {
-                tracing::warn!(plug = %self.conf.at.plug, error = %e, "cannot end the silent cycle")
+                tracing::warn!(channel = %self.conf.id, error = %e, "cannot end the silent cycle")
             }
         }
     }
 
     /// Tells the live screens about cycles that were just stored.
-    async fn announce(&self, machine: Uuid, starts: Vec<i64>) {
+    async fn announce(&self, on: On<'_>, machine: Uuid, starts: Vec<i64>) {
         for started_ms in starts {
-            self.deps
-                .live
-                .cycle(self.conf.at.plug, machine, started_ms)
-                .await;
+            on.deps.live.cycle(self.conf.id, machine, started_ms).await;
         }
     }
 }

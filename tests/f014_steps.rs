@@ -1,8 +1,8 @@
 //! 014 US2: what each step does to an order, and what is refused.
 
 mod f014_common;
-#[path = "f017_common/plugs.rs"]
-mod plugs;
+#[path = "f017_common/meters.rs"]
+mod meters;
 
 use app::models::{Machine, MachineKind, QueueStep, SaleName};
 use app::services::AuditGate;
@@ -36,7 +36,7 @@ async fn f014_as2_3_an_order_put_in_a_washer_is_washing_in_it(app: Application) 
 #[laravel::test]
 async fn f014_as2_4_a_running_washer_takes_an_order_after_the_answer(app: Application) {
     let f = floor(&app).await;
-    let on = plugs::plugged(&app, &f.p.shop, &f.washer2, f.now()).await;
+    let on = meters::metered(&app, &f.p.shop, &f.washer2, f.now()).await;
     on.starts(f.now()).await;
     f.wait(5 * MIN);
     let order = f.sell(1, 0, None).await;

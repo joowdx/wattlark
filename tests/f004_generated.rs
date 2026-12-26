@@ -2,7 +2,7 @@
 //! here from the spec (R3 attribution, R5 stretches, R6 ranges, R7 verdicts), never from the core.
 
 use app::actions::reconciliations::{
-    AssignmentIn, CycleIn, EventIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, Verdict,
+    CycleIn, EventIn, FittingIn, Inputs, MachineIn, MachineRow, Period, RunIn, ShiftIn, Verdict,
     reconcile,
 };
 use app::models::{CycleStatus, EventKind, GapCause, IncompleteReason, MachineKind, SaleState};
@@ -16,10 +16,10 @@ const CAUSES: [GapCause; 7] = [
     GapCause::ServerStopped,
     GapCause::ServerOffline,
     GapCause::RouterUnreachable,
-    GapCause::PlugUnreachable,
-    GapCause::PlugError,
+    GapCause::MeterUnreachable,
+    GapCause::MeterError,
     GapCause::AuthFailed,
-    GapCause::PlugRestarted,
+    GapCause::MeterRestarted,
 ];
 const STATES: [SaleState; 4] = [
     SaleState::Recorded,
@@ -58,7 +58,9 @@ fn generate(seed: u64, gaps: usize) -> Shop {
         t += len + rng.random_range(0..40) * MIN;
     }
     let now = t + 30 * MIN;
-    let devices: Vec<Uuid> = (0..4).map(|_| uuid7()).collect();
+    // Four channels: two of one meter, and two meters of one each.
+    let double = uuid7();
+    let channels = [double, double, uuid7(), uuid7()].map(|meter| (meter, uuid7()));
     let machines: Vec<MachineIn> = (0..3)
         .map(|i| MachineIn {
             id: uuid7(),
@@ -74,25 +76,29 @@ fn generate(seed: u64, gaps: usize) -> Shop {
         if rng.random_bool(0.1) {
             continue;
         }
-        let first = pick(rng, &devices);
+        let (meter_id, channel_id) = pick(rng, &channels);
         if rng.random_bool(0.3) {
+            let next = pick(rng, &channels);
             let moved = rng.random_range(1..now / MIN) * MIN;
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
-                device_id: first,
+                meter_id,
+                channel_id,
                 from_ms: 0,
                 to_ms: Some(moved),
             });
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
-                device_id: pick(rng, &devices),
+                meter_id: next.0,
+                channel_id: next.1,
                 from_ms: moved,
                 to_ms: None,
             });
         } else {
-            assignments.push(AssignmentIn {
+            assignments.push(FittingIn {
                 machine_id: m.id,
-                device_id: first,
+                meter_id,
+                channel_id,
                 from_ms: 0,
                 to_ms: None,
             });
@@ -103,8 +109,10 @@ fn generate(seed: u64, gaps: usize) -> Shop {
     for _ in 0..rng.random_range(0..=gaps) {
         let start = rng.random_range(0..now / MIN) * MIN;
         let relay = rng.random_bool(0.15);
+        let (meter_id, channel) = pick(rng, &channels);
         events.push(EventIn {
-            device_id: pick(rng, &devices),
+            meter_id,
+            channel_id: (relay || rng.random_bool(0.2)).then_some(channel),
             kind: if relay {
                 EventKind::RelayOff
             } else {
@@ -157,7 +165,7 @@ fn generate(seed: u64, gaps: usize) -> Shop {
             );
             cycles.push(CycleIn {
                 machine_id: m.id,
-                device_id: pick(rng, &devices),
+                channel_id: pick(rng, &channels).1,
                 started_ms: start,
                 ended_ms: (status != CycleStatus::InProgress).then_some(start + 40 * MIN),
                 status,
@@ -260,11 +268,16 @@ fn naive(shop: &Shop, chosen: &[&ShiftIn], m: &MachineIn) -> Naive {
         }
     }
 
-    let held: Vec<(Uuid, (i64, i64))> = i
+    let held: Vec<((Uuid, Uuid), (i64, i64))> = i
         .assignments
         .iter()
         .filter(|a| a.machine_id == m.id)
-        .map(|a| (a.device_id, (a.from_ms, a.to_ms.unwrap_or(i64::MAX))))
+        .map(|a| {
+            (
+                (a.meter_id, a.channel_id),
+                (a.from_ms, a.to_ms.unwrap_or(i64::MAX)),
+            )
+        })
         .collect();
     let unknown = i.events.iter().any(|e| {
         let span = (e.started_ms, e.ended_ms.unwrap_or(i64::MAX));
@@ -273,8 +286,9 @@ fn naive(shop: &Shop, chosen: &[&ShiftIn], m: &MachineIn) -> Naive {
             if shop_wide {
                 overlaps(span, *w)
             } else {
-                held.iter().any(|(d, h)| {
-                    *d == e.device_id
+                held.iter().any(|((meter, channel), h)| {
+                    *meter == e.meter_id
+                        && e.channel_id.is_none_or(|c| c == *channel)
                         && overlaps(span, *h)
                         && overlaps((span.0.max(h.0), span.1.min(h.1)), *w)
                 })

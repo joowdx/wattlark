@@ -7,7 +7,7 @@ use app::support::tplink::{credential, crypto};
 use serde_json::Value;
 
 use super::password;
-use super::tplink_plug::{USERNAME, hex, klap_vectors, tpap_vectors};
+use super::tplink_meter::{USERNAME, hex, klap_vectors, tpap_vectors};
 
 #[test]
 fn klap_cipher_matches_the_vectors() {

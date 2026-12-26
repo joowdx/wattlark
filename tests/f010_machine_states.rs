@@ -4,13 +4,14 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{
-    Assignment, Cycle, CycleClosing, GapCause, IDLE_LIMIT_MS, Machine, Phone, PhoneSession, Plug,
+    Cycle, CycleClosing, Fitting, GapCause, IDLE_LIMIT_MS, Machine, Meter, Phone, PhoneSession,
     Reading, ServerRun, Witness,
 };
-use app::services::{Clock, LiveFeed, PlugLive, PollState};
+use app::services::{ChannelLive, Clock, LiveFeed, PollState};
 use app::support::fake::ManualClock;
 use app::support::now_ms;
 use common::{APP, Kit, api_get, kit};
@@ -22,10 +23,10 @@ use serde_json::{Value, json};
 
 const MIN: i64 = 60_000;
 
-/// The kit with a plug on "Washer 1"; "Dryer 1" has none.
+/// The kit with a meter on "Washer 1"; "Dryer 1" has none.
 struct Floor {
     kit: Kit,
-    plug: Plug,
+    meter: Meter,
     token: String,
     now: i64,
 }
@@ -35,11 +36,16 @@ async fn floor(app: &Application) -> Floor {
     app.swap_as(Arc::new(ManualClock::new(now)) as Arc<dyn Clock>);
     let kit = kit().await;
     let shop = &kit.pos.shop;
-    let plug = Plug::factory().recycle(shop).create().await.unwrap();
-    create!(Assignment {
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(shop)
+        .create()
+        .await
+        .unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: kit.pos.washer.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 120 * MIN,
     })
     .await
@@ -47,37 +53,37 @@ async fn floor(app: &Application) -> Floor {
     let token = kit.session(&kit.pos.ana).await;
     Floor {
         kit,
-        plug,
+        meter,
         token,
         now,
     }
 }
 
 impl Floor {
-    async fn plug_is(&self, app: &Application, state: PollState, gap_cause: Option<GapCause>) {
-        let live = PlugLive {
+    async fn meter_is(&self, app: &Application, state: PollState, gap_cause: Option<GapCause>) {
+        let live = ChannelLive {
+            meter: self.meter.id,
             shop: self.kit.pos.shop.id,
-            account: Some(self.plug.account_id),
             machine: Some(self.kit.pos.washer.id),
             state,
             gap_cause,
             since_ms: self.now - 60 * MIN,
             ip: None,
             last_reading: Some(Reading {
-                device_id: self.plug.id,
+                channel_id: channel_of(self.meter.id, 1),
                 ts_ms: self.now - 1_000,
                 shop_id: self.kit.pos.shop.id,
                 machine_id: Some(self.kit.pos.washer.id),
                 power_w: 300.0,
                 voltage_v: Some(230.0),
                 current_a: Some(1.4),
-                relay_on: true,
+                relay_on: Some(true),
             }),
             tick_mono: 0,
             status: None,
         };
         let feed = app.resolve::<LiveFeed>().await;
-        feed.update(self.plug.id, || live, |_| {});
+        feed.update(channel_of(self.meter.id, 1), || live, |_| {});
     }
 
     /// A cycle that began 20 minutes ago; returns its start.
@@ -87,7 +93,7 @@ impl Floor {
         let witness = Witness {
             shop_id: washer.shop_id,
             machine_id: washer.id,
-            device_id: self.plug.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: washer.profile_id,
             profile_validated: true,
         };
@@ -127,7 +133,7 @@ fn states(body: &Value) -> Vec<(String, bool)> {
 #[laravel::test]
 async fn f010_as8_5_a_machine_in_a_cycle_is_running(app: Application) {
     let f = floor(&app).await;
-    f.plug_is(&app, PollState::Recording, None).await;
+    f.meter_is(&app, PollState::Recording, None).await;
     f.open_cycle().await;
 
     assert!(f.washer_runs(&app).await);
@@ -137,7 +143,7 @@ async fn f010_as8_5_a_machine_in_a_cycle_is_running(app: Application) {
 #[laravel::test]
 async fn f010_as8_6_an_idle_or_finished_machine_is_not_running(app: Application) {
     let f = floor(&app).await;
-    f.plug_is(&app, PollState::Recording, None).await;
+    f.meter_is(&app, PollState::Recording, None).await;
     assert!(!f.washer_runs(&app).await, "idle");
 
     let started = f.open_cycle().await;
@@ -154,22 +160,22 @@ async fn f010_as8_6_an_idle_or_finished_machine_is_not_running(app: Application)
 }
 
 #[laravel::test]
-async fn f010_as8_6_a_machine_whose_plug_says_nothing_is_not_running(app: Application) {
+async fn f010_as8_6_a_machine_whose_meter_says_nothing_is_not_running(app: Application) {
     let f = floor(&app).await;
     f.open_cycle().await;
     for (state, cause) in [
-        (PollState::Gap, Some(GapCause::PlugUnreachable)),
+        (PollState::Gap, Some(GapCause::MeterUnreachable)),
         (PollState::Gap, Some(GapCause::ServerStopped)),
         (PollState::RelayOff, None),
     ] {
-        f.plug_is(&app, state, cause).await;
+        f.meter_is(&app, state, cause).await;
         assert!(!f.washer_runs(&app).await, "{state:?} {cause:?}");
     }
 
-    update!(Plug::query().filter(Plug::id.eq(f.plug.id)) { enabled: false })
+    update!(Meter::query().filter(Meter::id.eq(f.meter.id)) { enabled: false })
         .await
         .unwrap();
-    f.plug_is(&app, PollState::Disabled, None).await;
+    f.meter_is(&app, PollState::Disabled, None).await;
     assert!(!f.washer_runs(&app).await, "disabled");
 }
 
@@ -177,7 +183,7 @@ async fn f010_as8_6_a_machine_whose_plug_says_nothing_is_not_running(app: Applic
 async fn f010_as8_6_a_machine_not_read_since_the_server_started_is_not_running(app: Application) {
     let f = floor(&app).await;
     f.open_cycle().await;
-    f.plug_is(&app, PollState::Recording, None).await;
+    f.meter_is(&app, PollState::Recording, None).await;
     ServerRun::start(f.now).await.unwrap();
     assert!(!f.washer_runs(&app).await);
 }
@@ -206,7 +212,7 @@ async fn f010_as8_10_watching_the_machines_does_not_count_as_use(app: Applicatio
 #[laravel::test]
 async fn f010_as8_11_only_running_or_not_is_sent_for_the_shops_active_machines(app: Application) {
     let f = floor(&app).await;
-    f.plug_is(&app, PollState::Gap, Some(GapCause::PlugUnreachable))
+    f.meter_is(&app, PollState::Gap, Some(GapCause::MeterUnreachable))
         .await;
     let pos = &f.kit.pos;
     for (shop, active) in [(&pos.shop, false), (&pos.other_shop, true)] {

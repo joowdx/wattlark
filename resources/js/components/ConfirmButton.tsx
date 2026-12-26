@@ -14,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 
 /**
- * A change that needs a second step (005 FR-009: disable plug, move plug, deactivate machine).
+ * A change that needs a second step (005 FR-009: disable meter, move meter, deactivate machine).
  * The trigger opens an AlertDialog; confirming calls `onConfirm`. While the form is processing
  * both buttons are disabled and the action says so (005 FR-022, research R23).
  */

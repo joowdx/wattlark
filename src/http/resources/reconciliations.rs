@@ -12,7 +12,7 @@ use crate::actions::reconciliations::{
 };
 use crate::models::User;
 
-/// The period a page is about, with the words for "the time the plug could not see".
+/// The period a page is about, with the words for "the time the meter could not see".
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum PeriodResource {
@@ -116,7 +116,7 @@ impl RowResource {
     }
 
     fn over(row: &MachineRow, period: &PeriodResource, time: &str) -> Self {
-        let no_plug = row.stretches.iter().any(|s| s.cause == Cause::NoPlug);
+        let no_meter = row.stretches.iter().any(|s| s.cause == Cause::NoMeter);
         Self {
             machine: row.machine.clone(),
             sold: row.sold,
@@ -135,7 +135,7 @@ impl RowResource {
             verdict: row.verdict,
             by: row.by,
             verdict_label: labels::verdict(row.verdict, row.by, row.unknown_ms, time),
-            causes_label: labels::verdict_causes(row.verdict, no_plug),
+            causes_label: labels::verdict_causes(row.verdict, no_meter),
             hint_label: row.maybe_unmarked.then_some(labels::MAYBE_UNMARKED),
             stretches: row.stretches.iter().map(StretchResource::from).collect(),
             href: format!(

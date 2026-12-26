@@ -10,10 +10,11 @@ use app::actions::reconciliations::{
 use app::actions::sales::NewLine;
 use app::actions::void_decisions;
 use app::models::{
-    ApplianceProfile, Assignment, Cycle, CycleStatus, Machine, MachineKind, Outcome, Plug,
+    ApplianceProfile, Cycle, CycleStatus, Fitting, Machine, MachineKind, Meter, Outcome,
     ReconciliationInputs, Sale, SaleState, Shift, StockEntry, StockType, VoidRequest,
 };
 use app::services::{shift_totals, stock_figures};
+use app::support::fake::channel_of;
 use app::support::now_ms;
 use f013_common::f010::f003::queue::put_in;
 use f013_common::f010::{Kit, kit};
@@ -62,18 +63,19 @@ async fn check(shop: Uuid, period: Period, now: i64) -> Reconciliation {
     reconcile(&inputs, &period, GRACE, now)
 }
 
-/// One plug per machine of the kit, each machine with a profile that was validated.
+/// One meter per machine of the kit, each machine with a profile that was validated.
 async fn metered(kit: &Kit) -> [(Machine, Uuid); 2] {
-    let with_plug = async |machine: &Machine, profile: Uuid| {
-        let plug = Plug::factory()
+    let with_meter = async |machine: &Machine, profile: Uuid| {
+        let meter = Meter::factory()
+            .with_channels(1)
             .recycle(&kit.pos.shop)
             .create()
             .await
             .unwrap();
-        create!(Assignment {
+        create!(Fitting {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: plug.id,
+            channel_id: channel_of(meter.id, 1),
             from_ms: 0,
         })
         .await
@@ -83,15 +85,15 @@ async fn metered(kit: &Kit) -> [(Machine, Uuid); 2] {
             .update()
             .await
             .unwrap();
-        (Machine::find_or_fail(id).await.unwrap(), plug.id)
+        (Machine::find_or_fail(id).await.unwrap(), meter.id)
     };
     [
-        with_plug(
+        with_meter(
             &kit.pos.washer,
             ApplianceProfile::shipped_id("lg-front-loader", 2),
         )
         .await,
-        with_plug(
+        with_meter(
             &kit.pos.dryer,
             ApplianceProfile::shipped_id("bench-dryer", 1),
         )
@@ -100,11 +102,11 @@ async fn metered(kit: &Kit) -> [(Machine, Uuid); 2] {
 }
 
 /// The server counted a cycle of `machine` from `from_ms`, whatever the tablet did.
-async fn cycle((machine, plug): &(Machine, Uuid), from_ms: i64) {
+async fn cycle((machine, meter): &(Machine, Uuid), from_ms: i64) {
     create!(Cycle {
         shop_id: machine.shop_id,
         machine_id: machine.id,
-        device_id: *plug,
+        channel_id: channel_of(*meter, 1),
         profile_id: machine.profile_id,
         started_ms: from_ms,
         ended_ms: Some(from_ms + 2 * MINUTE),
@@ -264,13 +266,13 @@ async fn approve(kit: &Kit) {
 }
 
 /// The day as it goes with the server there: each record is answered when it is made.
-async fn online(app: &Application, kit: &Kit, plugs: &[(Machine, Uuid); 2], day: Vec<Step>) {
+async fn online(app: &Application, kit: &Kit, meters: &[(Machine, Uuid); 2], day: Vec<Step>) {
     let ana = sign_in(app, "ana").await;
     let mut seq = 0;
     for step in day {
         app.travel(5.minutes());
         match step {
-            Step::Cycle(machine) => cycle(&plugs[machine], now_ms()).await,
+            Step::Cycle(machine) => cycle(&meters[machine], now_ms()).await,
             Step::Record(kind, data) => {
                 seq += 1;
                 let answer = ask(app, &ana.token, &ana.record(seq, kind, now_ms(), data)).await;
@@ -285,13 +287,13 @@ async fn online(app: &Application, kit: &Kit, plugs: &[(Machine, Uuid); 2], day:
 }
 
 /// The same day with the server away from the tablet, though it still counted the machines.
-async fn offline(app: &Application, ana: &Signed, plugs: &[(Machine, Uuid); 2], day: Vec<Step>) {
+async fn offline(app: &Application, ana: &Signed, meters: &[(Machine, Uuid); 2], day: Vec<Step>) {
     let mut seq = 1_000;
     let mut records = vec![];
     for step in day {
         app.travel(5.minutes());
         match step {
-            Step::Cycle(machine) => cycle(&plugs[machine], now_ms()).await,
+            Step::Cycle(machine) => cycle(&meters[machine], now_ms()).await,
             Step::Record(kind, data) => {
                 records.push(ana.record(seq, kind, now_ms(), data));
                 seq += 1;
@@ -308,7 +310,7 @@ async fn offline(app: &Application, ana: &Signed, plugs: &[(Machine, Uuid); 2], 
 #[laravel::test]
 async fn f013_sc006_a_day_reads_the_same_made_online_or_offline(app: Application) {
     let kit = kit().await;
-    let plugs = metered(&kit).await;
+    let meters = metered(&kit).await;
     let seed = 0x5eed_2026_1226;
     let mut with_server = day(&kit, &mut Dice(seed), 1);
     let mut without = day(&kit, &mut Dice(seed), 1_000);
@@ -319,11 +321,11 @@ async fn f013_sc006_a_day_reads_the_same_made_online_or_offline(app: Application
         day.insert(day.len() - 1, Step::Record("stock", count.clone()));
     }
 
-    online(&app, &kit, &plugs, with_server).await;
+    online(&app, &kit, &meters, with_server).await;
     let first = read(&kit, 1).await;
     app.travel(10.hours());
     let ana = sign_in(&app, "ana").await;
-    offline(&app, &ana, &plugs, without).await;
+    offline(&app, &ana, &meters, without).await;
     approve(&kit).await;
     let mut second = read(&kit, 1_000).await;
     // The shelf before the first count of a day differs: 24 on the first, 100 on the second.
@@ -376,7 +378,7 @@ fn crowded(dice: &mut Dice) -> Inputs {
             let started_ms = dice.roll(1_300) * MINUTE;
             CycleIn {
                 machine_id: machine.id,
-                device_id: uuid7(),
+                channel_id: uuid7(),
                 started_ms,
                 ended_ms: Some(started_ms + 30 * MINUTE),
                 status: CycleStatus::Complete,
@@ -458,7 +460,7 @@ fn f013_as6_7_shifts_open_at_once_are_checked_as_one() {
 #[laravel::test]
 async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Application) {
     let (kit, ana, ben, from) = f013_common::hour_of_two(&app, "ben").await;
-    let plugs = metered(&kit).await;
+    let meters = metered(&kit).await;
     let wash = |shift: i64, order: i64| {
         json!({ "shift": { "key": key(shift) }, "payment": "cash",
                 "order_number": order,
@@ -466,7 +468,7 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
     };
     // Two washes in each shift; the machine cannot tell whose were whose.
     for minute in [3, 8, 14, 17] {
-        cycle(&plugs[0], from + minute * MINUTE).await;
+        cycle(&meters[0], from + minute * MINUTE).await;
     }
     let one = [
         ana.record(1, "shift_open", from, opening()),
@@ -504,7 +506,7 @@ async fn f013_as6_7_two_shifts_at_once_get_one_verdict_on_both_pages(app: Applic
 #[laravel::test]
 async fn f013_as6_7_a_sale_made_after_closing_goes_by_its_time(app: Application) {
     let (kit, ana, from) = f013_common::hour(&app).await;
-    let plugs = metered(&kit).await;
+    let meters = metered(&kit).await;
     assert_eq!(
         outcomes(&app, &[ana.record(1, "shift_open", from, opening())]).await,
         ["stored"]
@@ -521,7 +523,7 @@ async fn f013_as6_7_a_sale_made_after_closing_goes_by_its_time(app: Application)
         };
         let sale = owner_sells_line(&kit, Some(&shift), line).await;
         put_in(&sale, kit.pos.washer.id, now_ms()).await;
-        cycle(&plugs[0], now_ms()).await;
+        cycle(&meters[0], now_ms()).await;
     };
     // One in the shift, one inside the grace window after it, one past that window.
     wash().await;

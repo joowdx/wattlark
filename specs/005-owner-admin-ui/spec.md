@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Changed by**: `022-meters`: see "Rules this feature changes" in [its spec](../022-meters/spec.md)
+
 **Input**: User description: "Owner admin UI for the wattlark shop server: browser screens served by
 the server itself on the shop LAN (no internet, no separate app) so the owner never has to send
 JSON by hand. Covers everything spec 001 exposes: first-run setup, login/logout, shops, machines,

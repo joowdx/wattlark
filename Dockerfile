@@ -37,7 +37,7 @@ RUN cargo build --release --locked && cp target/release/wattlark /wattlark
 FROM alpine:${ALPINE_VERSION}
 ARG WATTLARK_VERSION=dev
 LABEL org.opencontainers.image.title="wattlark" \
-      org.opencontainers.image.description="Wattlark plug recorder and web server" \
+      org.opencontainers.image.description="Wattlark meter recorder and web server" \
       org.opencontainers.image.source="https://github.com/joowdx/wattlark" \
       org.opencontainers.image.version="${WATTLARK_VERSION}"
 

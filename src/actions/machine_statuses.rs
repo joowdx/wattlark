@@ -6,9 +6,9 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
-use crate::actions::plug_states::{self, PlugState, StatusState};
+use crate::actions::meter_states::{self, MeterState, StatusState};
 use crate::models::{Cycle, CycleStatus, GapCause, IncompleteReason, Machine, ServerRun};
-use crate::services::PlugLive;
+use crate::services::ChannelLive;
 
 /// How long a machine says Finished after its cycle ended (009 R4).
 pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
@@ -16,7 +16,7 @@ pub const FINISHED_FOR_MS: i64 = 15 * 60_000;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum StatusCode {
-    NoPlug,
+    NoMeter,
     Disabled,
     NoReading,
     Connecting,
@@ -78,10 +78,10 @@ impl MachineStatus {
         (self.code, self.since_ms, self.cause)
     }
 
-    /// Adds what the owner can do about an Offline plug (contract `next` by cause).
-    pub fn with_next(mut self, shop: Uuid, account: Option<Uuid>) -> Self {
+    /// Adds what the owner can do about an Offline meter (contract `next` by cause).
+    pub fn with_next(mut self, shop: Uuid, meter: Uuid) -> Self {
         if let (StatusCode::Offline, Some(cause)) = (self.code, self.cause) {
-            self.next = next_step(cause, shop, account);
+            self.next = next_step(cause, shop, meter);
         }
         self
     }
@@ -90,7 +90,7 @@ impl MachineStatus {
 /// Everything the status depends on, gathered by a page or by the live feed.
 #[derive(Clone, Copy, Debug)]
 pub struct StatusInputs {
-    /// The plug-level state (001), with when it began.
+    /// The meter-level state (001), with when it began.
     pub state: StatusState,
     pub gap_cause: Option<GapCause>,
     pub since_ms: i64,
@@ -101,7 +101,7 @@ pub struct StatusInputs {
     pub last_ended: Option<CycleNote>,
 }
 
-/// The cycles of a shop's machines and this run's start, read at once: what a plug's state leaves
+/// The cycles of a shop's machines and this run's start, read at once: what a meter's state leaves
 /// out of a status.
 pub struct StoredCycles {
     run_start_ms: Option<i64>,
@@ -122,38 +122,42 @@ impl StoredCycles {
         })
     }
 
-    /// The machine's status, with what the owner can do about it.
+    /// The machine's status as `on` tells it, with what the owner can do about its meter.
     pub fn status(
         &self,
         machine: &Machine,
-        account: Option<Uuid>,
-        plug: &PlugState,
+        meter: Option<Uuid>,
+        on: &MeterState,
         now_ms: i64,
     ) -> MachineStatus {
         let inputs = StatusInputs {
-            state: plug.state,
-            gap_cause: plug.gap_cause,
-            since_ms: plug.since_ms,
-            last_reading_ms: plug.last_reading.as_ref().map(|r| r.ts_ms),
+            state: on.state,
+            gap_cause: on.gap_cause,
+            since_ms: on.since_ms,
+            last_reading_ms: on.last_reading.as_ref().map(|r| r.ts_ms),
             run_start_ms: self.run_start_ms,
             open_cycle: self.open.get(&machine.id).copied(),
             last_ended: self.last_ended.get(&machine.id).copied(),
         };
-        derive(&inputs, now_ms).with_next(machine.shop_id, account)
+        let status = derive(&inputs, now_ms);
+        match meter {
+            Some(meter) => status.with_next(machine.shop_id, meter),
+            None => status,
+        }
     }
 }
 
-/// Whether the screens show `machine` as running now; not when its plug cannot tell (017 R1).
+/// Whether the screens show `machine` as running now; not when its meter cannot tell (017 R1).
 pub async fn is_running(
     machine: &Machine,
-    live: &HashMap<Uuid, PlugLive>,
+    live: &HashMap<Uuid, ChannelLive>,
     now_ms: i64,
 ) -> laravel::Result<bool> {
-    let Some(plug) = plug_states::on_machine(machine, live, now_ms).await? else {
+    let Some(meter) = meter_states::on_machine(machine, live, now_ms).await? else {
         return Ok(false);
     };
     let cycles = StoredCycles::of(machine.shop_id).await?;
-    Ok(cycles.status(machine, None, &plug, now_ms).code == StatusCode::Running)
+    Ok(cycles.status(machine, None, &meter, now_ms).code == StatusCode::Running)
 }
 
 /// The status in the FR-001 order: the first that holds wins.
@@ -173,7 +177,7 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
     };
 
     match i.state {
-        StatusState::Unassigned => return status(StatusCode::NoPlug, i.since_ms),
+        StatusState::Unassigned => return status(StatusCode::NoMeter, i.since_ms),
         StatusState::Disabled => return status(StatusCode::Disabled, i.since_ms),
         StatusState::Gap if server_side => {
             return MachineStatus {
@@ -214,14 +218,14 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
     }
 }
 
-/// Where the owner puts an Offline plug right (contract `next` by cause); the page has the words.
-pub fn next_step(cause: GapCause, shop: Uuid, account: Option<Uuid>) -> Option<NextStep> {
+/// Where the owner puts an Offline meter right (contract `next` by cause); the page has the words.
+pub fn next_step(cause: GapCause, shop: Uuid, meter: Uuid) -> Option<NextStep> {
     let anchor = match cause {
-        GapCause::PlugUnreachable | GapCause::PlugRestarted => "scan".to_owned(),
-        GapCause::AuthFailed => format!("account-{}", account?),
+        GapCause::MeterUnreachable | GapCause::MeterRestarted => "add".to_owned(),
+        GapCause::AuthFailed => format!("password-{meter}"),
         _ => return None,
     };
     Some(NextStep {
-        href: format!("/shops/{shop}/plugs#{anchor}"),
+        href: format!("/shops/{shop}/meters#{anchor}"),
     })
 }

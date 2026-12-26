@@ -1,4 +1,4 @@
-//! US5: the readings page, the plugs page and the event list use the status page's words.
+//! US5: the readings page, the meters page and the event list use the status page's words.
 use app::models::{Event, EventKind, GapCause};
 
 use super::*;
@@ -6,7 +6,7 @@ use super::*;
 async fn gap(f: &Fixture, cause: GapCause, started_ms: i64) -> Uuid {
     create!(Event {
         shop_id: f.shop.id,
-        device_id: Some(f.plug.id),
+        meter_id: Some(f.meter.id),
         machine_id: Some(f.machine.id),
         kind: EventKind::Gap,
         cause: Some(cause),
@@ -21,17 +21,17 @@ async fn gap(f: &Fixture, cause: GapCause, started_ms: i64) -> Uuid {
 }
 
 async fn offline(app: &Application, f: &Fixture, cause: GapCause) {
-    let live = PlugLive {
+    let live = ChannelLive {
         gap_cause: Some(cause),
         ..f.live(PollState::Gap, f.now - 5 * MIN)
     };
-    publish(app, f.plug.id, live).await;
+    publish(app, f.meter.id, live).await;
 }
 
 #[laravel::test]
 async fn f009_as5_1_the_readings_page_says_what_the_status_page_says(app: Application) {
     let f = fixture(&app).await;
-    offline(&app, &f, GapCause::PlugUnreachable).await;
+    offline(&app, &f, GapCause::MeterUnreachable).await;
 
     let path = format!("/shops/{}/machines/{}/readings", f.shop.id, f.machine.id);
     let page = open(&app, &f.owner, &path).await;
@@ -41,9 +41,9 @@ async fn f009_as5_1_the_readings_page_says_what_the_status_page_says(app: Applic
 }
 
 #[laravel::test]
-async fn f009_as5_2_a_gap_reads_plug_offline_or_no_reading_by_its_side(app: Application) {
+async fn f009_as5_2_a_gap_reads_meter_offline_or_no_reading_by_its_side(app: Application) {
     let f = fixture(&app).await;
-    let plug_side = gap(&f, GapCause::PlugUnreachable, f.now - 20 * MIN).await;
+    let meter_side = gap(&f, GapCause::MeterUnreachable, f.now - 20 * MIN).await;
     let server_side = gap(&f, GapCause::ServerOffline, f.now - 10 * MIN).await;
 
     let page = open(&app, &f.owner, &format!("/shops/{}/events", f.shop.id)).await;
@@ -55,27 +55,27 @@ async fn f009_as5_2_a_gap_reads_plug_offline_or_no_reading_by_its_side(app: Appl
             .unwrap()["word"]
             .clone()
     };
-    assert_eq!(word(plug_side), "Plug offline");
+    assert_eq!(word(meter_side), "Meter offline");
     assert_eq!(word(server_side), "No reading");
 
     offline(&app, &f, GapCause::ServerOffline).await;
-    let page = open(&app, &f.owner, &format!("/shops/{}/plugs", f.shop.id)).await;
-    page.equals("devices.0.state", "gap")
-        .equals("devices.0.word", "No reading");
+    let page = open(&app, &f.owner, &format!("/shops/{}/meters", f.shop.id)).await;
+    page.equals("meters.0.state", "gap")
+        .equals("meters.0.word", "No reading");
 }
 
 #[laravel::test]
-async fn f009_as5_3_plug_words_say_online_offline_switched_off(app: Application) {
+async fn f009_as5_3_meter_words_say_online_offline_switched_off(app: Application) {
     let f = fixture(&app).await;
-    let page = open(&app, &f.owner, &format!("/shops/{}/plugs", f.shop.id)).await;
+    let page = open(&app, &f.owner, &format!("/shops/{}/meters", f.shop.id)).await;
     page.equals("labels.states.recording", "Online")
         .equals("labels.states.gap", "Offline")
         .equals("labels.states.relay_off", "Switched off")
         .equals("labels.states.disabled", "Disabled")
-        .equals("labels.kinds.gap", "Plug offline")
+        .equals("labels.kinds.gap", "Meter offline")
         .equals("labels.kinds.relay_off", "Switched off");
 
-    offline(&app, &f, GapCause::PlugUnreachable).await;
-    let page = open(&app, &f.owner, &format!("/shops/{}/plugs", f.shop.id)).await;
-    page.equals("devices.0.word", "Offline");
+    offline(&app, &f, GapCause::MeterUnreachable).await;
+    let page = open(&app, &f.owner, &format!("/shops/{}/meters", f.shop.id)).await;
+    page.equals("meters.0.word", "Offline");
 }

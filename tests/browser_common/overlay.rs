@@ -28,7 +28,8 @@ impl Tab {
     /// Waits until nothing slides in or out.
     pub async fn still(&self) {
         self.must(
-            "document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)",
+            "document.getAnimations().every(a => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity
+                || a.effect.target?.closest('#nprogress'))",
             "still moving",
         )
         .await;

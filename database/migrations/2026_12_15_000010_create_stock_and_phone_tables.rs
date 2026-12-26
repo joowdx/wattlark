@@ -1,6 +1,6 @@
 use laravel::db::AnyTransaction;
 
-// Spec 010: the shop's Android phones (named `phones`; `devices` are the metering plugs), their
+// Spec 010: the shop's Android phones (named `phones`), their
 // one-time enrolment codes and attendant sessions, and the append-only stock ledger.
 const SQL: &str = r#"
 CREATE TABLE phones (

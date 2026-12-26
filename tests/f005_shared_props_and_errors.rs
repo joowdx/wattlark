@@ -5,7 +5,7 @@ mod common;
 
 use app::actions::accounts::{self, NewAccount};
 use app::actions::{setup, shops};
-use app::models::{Account, AccountStatus, Shop, User, Vendor};
+use app::models::{Account, AccountStatus, Meter, Shop, User};
 use app::services::{AuditGate, Secret, SecretBox};
 use common::{PASSWORD, USERNAME};
 use laravel::model::update;
@@ -30,14 +30,16 @@ async fn shop(owner: &User, name: &str) -> Shop {
 
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
-        vendor: Vendor::Tplink,
+        vendor: "simulated".to_owned(),
         username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };
     let secrets = SecretBox::from_bytes([7; 32]);
-    accounts::create(owner.id, shop.id, new, &secrets, now())
-        .await
-        .unwrap()
+    app::support::transaction::write(async || {
+        accounts::create(owner.id, shop.id, &new, &secrets, now()).await
+    })
+    .await
+    .unwrap()
 }
 
 fn now() -> i64 {
@@ -64,10 +66,7 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .equals("currentShop.id", main.id)
         .equals("currentShop.gap_threshold_s", 10)
         .equals("banners", json!([]))
-        .equals(
-            "labels.causes.auth_failed",
-            "Plug refused the account password",
-        )
+        .equals("labels.causes.auth_failed", "Meter refused the password")
         .equals("labels.statuses.no_reading", "No reading")
         .equals("labels.statuses.switched_off", "Switched off");
 }
@@ -82,6 +81,13 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
     })
     .await
     .unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&main)
+        .recycle(&refused)
+        .create()
+        .await
+        .unwrap();
     app.swap(AuditGate::new(false));
 
     app.get("/system")
@@ -98,8 +104,8 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
                 },
                 {
                     "kind": "needs_password",
-                    "text": "The plugs refused the password of account tapo@example.test, so its plugs are not recording.",
-                    "href": format!("/shops/{}/plugs#account-{}", main.id, refused.id),
+                    "text": "The meters refused the password of account tapo@example.test, so its meters are not recording.",
+                    "href": format!("/shops/{}/meters#password-{}", main.id, meter.id),
                 },
             ]),
         );

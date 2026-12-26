@@ -1,19 +1,20 @@
 //! What the action tests share: an owner, a shop, a fake LAN and a recorder polling it.
 #![allow(dead_code)]
 
-pub mod plug_shop;
+pub mod meter_shop;
 
 use laravel::str::Uuid;
 
 use std::sync::Arc;
 
 use app::actions::Refusal;
-use app::actions::accounts::{self, NewAccount};
-use app::models::{Account, AuditEntry, Shop, User, Vendor};
+use app::actions::accounts::{self, NewAccount, PasswordServices};
+use app::models::{Account, AuditEntry, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
 use app::support::fake::{FakeLan, FakeNetDiag, ManualClock};
+use app::support::transaction;
 
 pub const USERNAME: &str = "owner@example.test";
 pub const PASSWORD: &str = "fake-password";
@@ -34,8 +35,8 @@ pub async fn kit() -> Kit {
     let shop = Shop::factory().create().await.unwrap();
     let lan = FakeLan::new();
     let drivers = Drivers::new()
-        .with_driver(Arc::new(lan.driver()))
-        .with_scanner(Arc::new(lan.scanner()));
+        .with_meters(Arc::new(lan.driver()))
+        .with_finder(Arc::new(lan.finder()));
     let clock = Arc::new(ManualClock::now());
     let secrets = SecretBox::from_bytes([7; 32]);
     let deps = Deps {
@@ -59,19 +60,29 @@ pub async fn kit() -> Kit {
 }
 
 impl Kit {
+    pub fn password_services(&self) -> PasswordServices<'_> {
+        PasswordServices {
+            drivers: &self.drivers,
+            secrets: &self.secrets,
+            recorder: &self.recorder,
+        }
+    }
+
     pub fn now(&self) -> i64 {
         app::services::Clock::wall_ms(&*self.clock)
     }
 
     pub async fn account(&self, shop: Uuid, username: &str) -> Account {
         let new = NewAccount {
-            vendor: Vendor::Tplink,
+            vendor: "simulated".to_owned(),
             username: username.into(),
             password: Secret::new(PASSWORD.into()),
         };
-        accounts::create(self.owner, shop, new, &self.secrets, self.now())
-            .await
-            .unwrap()
+        transaction::write(async || {
+            accounts::create(self.owner, shop, &new, &self.secrets, self.now()).await
+        })
+        .await
+        .unwrap()
     }
 }
 

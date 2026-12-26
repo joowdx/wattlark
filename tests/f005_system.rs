@@ -7,7 +7,7 @@ use std::sync::Arc;
 use app::actions::accounts::{self, NewAccount};
 use app::actions::machines::{self, NewMachine};
 use app::actions::{setup, shops};
-use app::models::{Account, AuditEntry, MachineKind, Shop, User, Vendor};
+use app::models::{Account, AuditEntry, MachineKind, Shop, User};
 use app::services::storage::StorageMonitor;
 use app::services::{Secret, SecretBox};
 use app::support::fake::FakeFreeSpace;
@@ -45,14 +45,16 @@ async fn machine(owner: &User, shop: &Shop, name: &str) {
 
 async fn account(owner: &User, shop: &Shop) -> Account {
     let new = NewAccount {
-        vendor: Vendor::Tplink,
+        vendor: "simulated".to_owned(),
         username: "tapo@example.test".into(),
         password: Secret::new(TAPO_PASSWORD.into()),
     };
     let secrets = SecretBox::from_bytes([7; 32]);
-    accounts::create(owner.id, shop.id, new, &secrets, now())
-        .await
-        .unwrap()
+    app::support::transaction::write(async || {
+        accounts::create(owner.id, shop.id, &new, &secrets, now()).await
+    })
+    .await
+    .unwrap()
 }
 
 fn now() -> i64 {
@@ -92,14 +94,16 @@ async fn chain() -> Vec<Uuid> {
         .collect()
 }
 
-/// 120 readings over the last two minutes of one plug of `shop`.
+/// 120 readings over the last two minutes of one meter of `shop`.
 async fn readings(shop: &Shop, account: &Account) {
     let conn = db::default_connection().unwrap();
     let (shop, account, now) = (shop.id, account.id, now());
+    let meter = laravel::str::uuid7();
     let device = format!(
-        "INSERT INTO devices (id, shop_id, mac, driver, account_id, created_ms) \
-         VALUES ('{}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'fake.plug', '{account}', {now})",
-        laravel::str::uuid7()
+        "INSERT INTO meters (id, shop_id, mac, driver, model, account_id, created_ms) \
+         VALUES ('{meter}', '{shop}', 'AA:BB:CC:DD:EE:FF', 'simulated', 'P110M', '{account}', {now}); \
+         INSERT INTO meter_channels (id, shop_id, meter_id, number) \
+         VALUES ('{meter}', '{shop}', '{meter}', 1)"
     );
     conn.query(db::sqlx::AssertSqlSafe(device))
         .statement()
@@ -108,8 +112,8 @@ async fn readings(shop: &Shop, account: &Account) {
     for i in 1..=120 {
         let ts = now - i * 1000;
         let sql = format!(
-            "INSERT INTO readings (device_id, ts_ms, shop_id, power_w, relay_on) \
-             SELECT id, {ts}, '{shop}', 1.5, 1 FROM devices WHERE shop_id = '{shop}'"
+            "INSERT INTO readings (channel_id, ts_ms, shop_id, power_w, relay_on) \
+             SELECT id, {ts}, '{shop}', 1.5, 1 FROM meter_channels WHERE shop_id = '{shop}'"
         );
         conn.query(db::sqlx::AssertSqlSafe(sql))
             .statement()

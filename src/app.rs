@@ -21,16 +21,17 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, QueueNews, Scans, SecretBox,
-    SetupCode, SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SetupCode,
+    SystemClock,
 };
 use crate::services::{name_retention, photo_drafts, photo_retention, retention, setup_code};
 use crate::support::disk_free_space::DiskFreeSpace;
+use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
-use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
+use crate::support::shelly::{ShellyDriver, ShellyFinder};
 use crate::support::tls_front::{TlsFront, identity_dir};
-use crate::support::tplink::{self, TplinkDriver};
+use crate::support::tplink::{self, TplinkDriver, TplinkFinder};
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -43,12 +44,17 @@ pub fn configure() -> ApplicationBuilder {
                 Ok(secrets)
             });
             app.singleton(async |app| {
-                let names = &app.config().section::<Wattlark>().transports;
-                let transports = tplink::transports(names).map_err(std::io::Error::other)?;
-                let driver = Arc::new(TplinkDriver::new(transports)) as Arc<dyn PlugDriver>;
+                let wattlark = app.config().section::<Wattlark>();
+                if wattlark.simulated {
+                    return Ok(check_meters::drivers());
+                }
+                let transports =
+                    tplink::transports(&wattlark.transports).map_err(std::io::Error::other)?;
                 Ok(Drivers::new()
-                    .with_driver(driver.clone())
-                    .with_scanner(Arc::new(LanScanner::new(driver))))
+                    .with_meters(Arc::new(TplinkDriver::new(transports)))
+                    .with_finder(Arc::new(TplinkFinder::default()))
+                    .with_meters(Arc::new(ShellyDriver))
+                    .with_finder(Arc::new(ShellyFinder::default())))
             });
             app.instance_as(Arc::new(SystemClock::default()) as Arc<dyn Clock>);
             app.instance_as(Arc::new(OsNetDiag::system()) as Arc<dyn NetDiag>);

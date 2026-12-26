@@ -1,9 +1,9 @@
-//! 004 User Story 2: what the plug could not see is never shown as zero.
+//! 004 User Story 2: what the meter could not see is never shown as zero.
 
 mod f003_common;
 mod f004_common;
 
-use app::models::{GapCause, Plug, Shift};
+use app::models::{GapCause, Meter, Shift};
 use f004_common::witness::Mark;
 use f004_common::*;
 use laravel::db;
@@ -28,10 +28,10 @@ async fn f004_as2_1_a_gap_gives_at_least_and_cannot_be_checked(app: Application)
     k.cycle(&k.washer1, "08:20", "09:20").await;
     k.cycle(&k.washer1, "11:30", "12:30").await;
     k.gap(
-        &k.plugs[0],
+        &k.meters[0],
         "10:00",
         Some("11:00"),
-        GapCause::PlugUnreachable,
+        GapCause::MeterUnreachable,
     )
     .await;
     let s = k.close(&s, "14:00").await;
@@ -42,7 +42,7 @@ async fn f004_as2_1_a_gap_gives_at_least_and_cannot_be_checked(app: Application)
     assert_eq!(w1["verdict"], "cannot_check");
     assert_eq!(
         w1["verdict_label"],
-        "Cannot be checked: the plug could not see 1 h of this shift"
+        "Cannot be checked: the meter could not see 1 h of this shift"
     );
     assert_eq!(w1["causes_label"], Value::Null);
     let gap = &stretches(&w1)[0];
@@ -50,7 +50,7 @@ async fn f004_as2_1_a_gap_gives_at_least_and_cannot_be_checked(app: Application)
         (gap["from_ms"].clone(), gap["to_ms"].clone()),
         (json!(k.at("10:00")), json!(k.at("11:00")))
     );
-    assert_eq!(gap["cause"], "plug_unreachable");
+    assert_eq!(gap["cause"], "meter_unreachable");
     assert_eq!(gap["shop_wide"], false);
     assert!(gap["cause_label"].as_str().is_some_and(|l| !l.is_empty()));
 }
@@ -63,7 +63,7 @@ async fn f004_as2_2_more_counted_than_sold_survives_a_gap(app: Application) {
     for (start, end) in [("08:20", "09:20"), ("09:30", "10:30"), ("10:40", "11:40")] {
         k.cycle(&k.washer1, start, end).await;
     }
-    k.gap(&k.plugs[0], "12:00", Some("12:30"), GapCause::PlugError)
+    k.gap(&k.meters[0], "12:00", Some("12:30"), GapCause::MeterError)
         .await;
     let s = k.close(&s, "14:00").await;
 
@@ -80,8 +80,8 @@ async fn f004_as2_2_more_counted_than_sold_survives_a_gap(app: Application) {
 async fn f004_as2_3_a_server_outage_is_listed_once_for_the_shop(app: Application) {
     let k = kit(&app).await;
     let s = k.shift(&k.p.ana, "08:00").await;
-    for plug in &k.plugs {
-        k.gap(plug, "10:00", Some("10:20"), GapCause::ServerStopped)
+    for meter in &k.meters {
+        k.gap(meter, "10:00", Some("10:20"), GapCause::ServerStopped)
             .await;
     }
     let s = k.close(&s, "14:00").await;
@@ -166,10 +166,10 @@ async fn f004_as2_5_boundary_uncertain_cycles_make_a_range(app: Application) {
 }
 
 #[laravel::test]
-async fn f004_as2_6_no_plug_disabled_plug_and_unvalidated_profile(app: Application) {
+async fn f004_as2_6_no_meter_disabled_meter_and_unvalidated_profile(app: Application) {
     let k = kit(&app).await;
     k.unassign(&k.washer1, "07:00").await;
-    k.disable(&k.plugs[1], "07:00").await;
+    k.disable(&k.meters[1], "07:00").await;
     let s = k.shift(&k.p.ana, "08:00").await;
     k.sell(&s, &k.washer1, 1, "08:10").await;
     k.sell(&s, &k.washer2, 1, "08:10").await;
@@ -184,10 +184,10 @@ async fn f004_as2_6_no_plug_disabled_plug_and_unvalidated_profile(app: Applicati
         (w1["verdict"].clone(), w1["by"].clone(), w1["sold"].clone()),
         (json!("not_metered"), Value::Null, json!(1))
     );
-    assert_eq!(w1["causes_label"], "no plug fitted");
+    assert_eq!(w1["causes_label"], "no meter fitted");
     let w2 = row(&p, "Washer 2");
     assert_eq!(w2["verdict"], "not_metered");
-    assert_eq!(w2["causes_label"], "plug disabled for the whole period");
+    assert_eq!(w2["causes_label"], "meter disabled for the whole period");
     let d1 = row(&p, "Dryer 1");
     assert_eq!(d1["verdict"], "not_validated");
     assert_eq!(d1["sold"], 1);
@@ -235,19 +235,24 @@ async fn f004_as2_7_unrecognised_activity_is_noted_not_counted(app: Application)
 }
 
 #[laravel::test]
-async fn a_machine_moved_mid_shift_counts_both_plugs_over_their_own_time(app: Application) {
+async fn a_machine_moved_mid_shift_counts_both_meters_over_their_own_time(app: Application) {
     let k = kit(&app).await;
-    let new_plug = Plug::factory().recycle(&k.p.shop).create().await.unwrap();
+    let new_meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.p.shop)
+        .create()
+        .await
+        .unwrap();
     let s = k.shift(&k.p.ana, "08:00").await;
     k.sell(&s, &k.washer1, 2, "08:10").await;
     k.cycle(&k.washer1, "09:00", "10:00").await;
-    k.move_to(&k.washer1, &new_plug, "11:00").await;
+    k.move_to(&k.washer1, &new_meter, "11:00").await;
     k.cycle(&k.washer1, "12:00", "13:00").await;
     k.gap(
-        &k.plugs[0],
+        &k.meters[0],
         "12:00",
         Some("13:00"),
-        GapCause::PlugUnreachable,
+        GapCause::MeterUnreachable,
     )
     .await;
     let s = k.close(&s, "14:00").await;
@@ -263,7 +268,7 @@ async fn a_machine_moved_mid_shift_counts_both_plugs_over_their_own_time(app: Ap
 async fn an_open_gap_runs_to_now_on_an_open_shift(app: Application) {
     let k = kit(&app).await;
     let s = k.shift(&k.p.ana, "08:00").await;
-    k.gap(&k.plugs[0], "10:00", None, GapCause::PlugUnreachable)
+    k.gap(&k.meters[0], "10:00", None, GapCause::MeterUnreachable)
         .await;
 
     let p = page(&app, &k, &s).await;

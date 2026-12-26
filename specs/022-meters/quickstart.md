@@ -79,3 +79,63 @@ the air conditioner is left alone.
 with their machines and accounts, and the server reads them without a new password.
 
 **SC-002 and SC-009** need a person who has not seen the page, and a clock.
+
+## Before this feature
+
+Run on 2026-12-26 on the tip of 021 (`8b52ca7`), without any code of 022. 021 was not in `master` yet, so this branch
+stands on 021's branch, and `master` is merged into it later.
+
+- Server: 1,699 tests in 244 programs and 1 ignored; all pass, but two failed once in a run of all of them together and
+  passed in three runs alone. `f015_a_deletion_that_did_not_happen_is_found` can put two entries of one millisecond in
+  the other order; `f021_fr018_an_order_voided_after_its_release_keeps_its_name_30_days_after_the_void` found the
+  database of the test locked by another program.
+- Browser: 154 tests, all pass. Site: 608 tests, types, lint, format and both checks of the bundle pass.
+- App: lint and unit tests pass. Clippy and the format of Rust: nothing to say.
+- The figures of T003 cover the pages of the owner and the answers of the API. The program has no export, so the
+  "export" of SC-007 and SC-008 is the owner's API.
+
+Repeated on 2026-12-26 on the finished 021 (`6fcee0d`), again without any code of 022: the figures of T003 and the
+tables of `tests/f017_common/before_022.sql` are those of that commit. The figures differ from the first ones only by
+what 021 added to photos.
+
+## Checked by hand
+
+On 2026-12-26 on `wattlark-simulated` (port 8770), signed in as an owner made for it, in the desktop size and at 360 px.
+
+- **US1**: the list and the details show the machine, the maker's model, the state, the power, the addresses and since
+  when the password is set. No account is listed and the word plug stands only in the kind "Smart plug". A new password
+  that the meter refuses is said at the field, which is emptied; the right one brings the details back. Disable asks
+  first and says which machine is not counted; Enable reads again within three seconds. With the keyboard alone the
+  details open, Escape closes them and the meter in the list has the focus again.
+- **US2**: an empty Status leads to Add meter, which scans at once. Checked: a model that is not supported, an address
+  where nothing is, one that is something else, a meter by its address, a wrong password, an account and "Another
+  account", a meter without sign-in and one with three channels. The form stays after each refusal.
+- **US4**: two channels of one meter on two machines, each with its own power on Status. A machine that is on another
+  meter is named in the list with its place, and moving it asks first.
+- **360 px**: nothing scrolls sideways, and every button of the forms is at least 44 px high.
+- **An older shop**: the made-up shop of the tests as it was before 022, brought over by `wattlark:rebuild --yes`. The
+  five meters, the two that are disabled, their account and the three machines on them are the same before and after, and
+  the Meters page shows them. That a real password still opens its meter is checked by the tests (`f017_rebuild_*`).
+
+## Checked by program
+
+On 2026-12-26 on the finished 022, with 021 and 023 in it.
+
+- Server: 1,972 tests in 262 programs and 1 ignored. Three failed in the run of all of them: the search for makers'
+  names met the lists of `parity`, which have a new file, and `f014_fr035_an_undo_made_before_a_refused_one_counts` and
+  `f015_a_deletion_that_did_not_happen_is_found` depended on two things made in one millisecond. The tests are
+  corrected; the last two then passed 100 and 60 times in a row. Clippy and the format: nothing to say.
+- Browser: 169 tests, all pass. Site: types, lint, format, unit tests and both checks of the bundle pass.
+- App: build, lint and unit tests pass.
+
+## At the shop
+
+On 2026-12-26, with the owner's yes, after two rehearsals on a copy of the shop's data.
+
+- `wattlark:rebuild --yes` on the shop's data; the server was away for about 6 seconds. The same before and after: the
+  six meters with their addresses, models and machines, the six machines, the four accounts, the stock and the tablet.
+  All six meters are `ok` and gave readings within seconds. Left out, and kept in the copies: 3 sales, 3 orders, the
+  open shift, the readings and the history.
+- The meters there are simulated ones. A real plug and a real Shelly were not part of this.
+- Version 9 of the app is installed on the tablet over version 7. It was not opened then, since the tablet was in use.
+- Copies from before: `before-022-20261226` beside the shop's data and beside its program.

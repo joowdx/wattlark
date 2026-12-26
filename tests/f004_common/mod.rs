@@ -1,15 +1,16 @@
 //! What the 004 tests share: the 003 shop (`ana`, `ben`, Wash, Dry, Detergent) with Washer 1,
-//! Washer 2 and Dryer 1, each on its own plug with a validated profile, and a manual clock.
+//! Washer 2 and Dryer 1, each on its own meter with a validated profile, and a manual clock.
 //! Times are shop-local `HH:MM` on 1 December 2026, or full `YYYY-MM-DDTHH:MM`.
 #![allow(dead_code)]
 
 pub mod witness;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::models::{
-    ApplianceProfile, Assignment, CatalogueItem, LineSpec, Machine, MachineKind, Outcome, Plug,
-    Sale, Shift, User, VoidDecision, VoidRequest,
+    ApplianceProfile, CatalogueItem, Fitting, LineSpec, Machine, MachineKind, Meter, Outcome, Sale,
+    Shift, User, VoidDecision, VoidRequest,
 };
 use app::services::Clock;
 use app::support::fake::ManualClock;
@@ -30,8 +31,8 @@ pub struct Kit {
     pub washer1: Machine,
     pub washer2: Machine,
     pub dryer1: Machine,
-    /// The plug first assigned to each machine, in the order above.
-    pub plugs: [Plug; 3],
+    /// The meter first assigned to each machine, in the order above.
+    pub meters: [Meter; 3],
 }
 
 pub const DAY: &str = "2026-12-01";
@@ -65,14 +66,19 @@ pub async fn kit(app: &Application) -> Kit {
         .await
         .unwrap();
     let since = clock.wall_ms() - 30 * 86_400_000;
-    let mut plugs = Vec::new();
+    let mut meters = Vec::new();
     for m in [&washer1, &washer2, &dryer1] {
-        let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
-        assign(m, &plug, since).await;
-        plugs.push(plug);
+        let meter = Meter::factory()
+            .with_channels(1)
+            .recycle(&p.shop)
+            .create()
+            .await
+            .unwrap();
+        assign(m, &meter, since).await;
+        meters.push(meter);
     }
     Kit {
-        plugs: plugs.try_into().unwrap_or_else(|_| unreachable!()),
+        meters: meters.try_into().unwrap_or_else(|_| unreachable!()),
         p,
         clock,
         washer1,
@@ -81,11 +87,11 @@ pub async fn kit(app: &Application) -> Kit {
     }
 }
 
-pub async fn assign(m: &Machine, plug: &Plug, from_ms: i64) {
-    create!(Assignment {
+pub async fn assign(m: &Machine, meter: &Meter, from_ms: i64) {
+    create!(Fitting {
         shop_id: m.shop_id,
         machine_id: m.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms,
     })
     .await
@@ -107,12 +113,12 @@ impl Kit {
         self.clock.advance(self.at(text) - self.clock.wall_ms());
     }
 
-    pub fn plug_of(&self, m: &Machine) -> &Plug {
+    pub fn meter_of(&self, m: &Machine) -> &Meter {
         let i = [&self.washer1, &self.washer2, &self.dryer1]
             .iter()
             .position(|x| x.id == m.id)
             .expect("a kit machine");
-        &self.plugs[i]
+        &self.meters[i]
     }
 
     /// `user` opens a shift at `opened`; sell into it, then [`Self::close`] it.

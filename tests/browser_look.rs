@@ -31,7 +31,7 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if ends("/readings") => ("Washer", "#0B2C70"),
         _ if ends("/events") => ("Events", "#7D2013"),
         _ if ends("/machines") => ("Setup", "#14566b"),
-        _ if ends("/plugs") => ("Setup", "#6b4f14"),
+        _ if ends("/meters") => ("Setup", "#6b4f14"),
         _ if ends("/prices") => ("Setup", "#4B2A86"),
         _ if ends("/payments") => ("Setup", "#14604f"),
         _ if ends("/attendants") => ("Setup", "#7a2447"),
@@ -285,10 +285,10 @@ async fn f011_as5_4_the_highlight_leaves_good_warning_and_problem_alone(app: App
     let status = format!("/shops/{}/status", f.shop);
     tab.sign_in(&status).await;
 
-    // A problem (the plug stops answering) and a warning (a machine with no plug) on Status.
+    // A problem (the meter stops answering) and a warning (a machine with no meter) on Status.
     let shop = Shop::find(f.shop).await.unwrap().expect("the shop");
     Machine::factory().recycle(&shop).create().await.unwrap();
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gap = "document.querySelector('[data-status=offline]') !== null";
     let within = std::time::Duration::from_secs(THRESHOLD_S + 3);

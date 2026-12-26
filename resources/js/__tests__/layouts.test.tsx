@@ -192,7 +192,7 @@ describe('the frame (011 US3)', () => {
         id: `m${n}`,
         name: `Washer ${n}`,
         kind: 'washer' as const,
-        device_id: `d${n}`,
+        channel_id: `d${n}`,
         status: { code, since_ms: NOW - n * MIN },
     });
 
@@ -213,7 +213,7 @@ describe('the frame (011 US3)', () => {
                     running: 'Running',
                     idle: 'Idle',
                     offline: 'Offline',
-                    no_plug: 'No plug',
+                    no_meter: 'No meter',
                 },
             } as unknown as SharedProps['labels'],
             ...over,
@@ -238,7 +238,7 @@ describe('the frame (011 US3)', () => {
             machines: [
                 washer(1, 'running'),
                 washer(2, 'offline'),
-                { ...washer(3, 'x'), device_id: null, status: null },
+                { ...washer(3, 'x'), channel_id: null, status: null },
             ],
         });
         const list = screen.getByRole('navigation', { name: 'Your machines' });
@@ -252,7 +252,7 @@ describe('the frame (011 US3)', () => {
         expect(links[0].textContent).toContain('Washer 1');
         expect(links[0].textContent).toContain('Running');
         expect(links[1].textContent).toContain('Offline');
-        expect(links[2].textContent).toContain('No plug');
+        expect(links[2].textContent).toContain('No meter');
         expect(links[1].querySelector('[data-dimmed]')).toBeTruthy();
         // The page's own cards announce a change; the list would say it a second time.
         expect(list.closest('[aria-live]')).toBeNull();
@@ -268,14 +268,14 @@ describe('the frame (011 US3)', () => {
             const es = FakeEventSource.last();
             es.open();
             es.send('state', {
-                device_id: 'd1',
+                channel_id: 'd1',
                 machine_id: 'm1',
                 state: 'recording',
                 gap_cause: null,
                 since_ms: NOW,
                 status: { code: 'running', since_ms: NOW },
             });
-            es.send('reading', { device_id: 'd1', ts_ms: NOW, power_w: 1235 });
+            es.send('reading', { channel_id: 'd1', ts_ms: NOW, power_w: 1235 });
         });
 
         expect(list.querySelector('[data-moves]')).toBeTruthy();

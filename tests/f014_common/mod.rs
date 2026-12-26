@@ -6,6 +6,7 @@
 pub mod f003;
 pub mod money;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::actions::Made;
@@ -13,7 +14,7 @@ use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale};
 use app::models::{
-    ApplianceProfile, Cycle, CycleClosing, Machine, MachineKind, Order, Plug, QueueEntry, Sale,
+    ApplianceProfile, Cycle, CycleClosing, Machine, MachineKind, Meter, Order, QueueEntry, Sale,
     Shop, Witness,
 };
 use app::services::order_replay::{Run, Stage};
@@ -217,7 +218,8 @@ impl Floor<'_> {
 
     /// A cycle of `machine` that starts now.
     pub async fn starts(&self, machine: &Machine) -> i64 {
-        let plug = Plug::factory()
+        let meter = Meter::factory()
+            .with_channels(1)
             .recycle(&self.p.shop)
             .create()
             .await
@@ -225,7 +227,7 @@ impl Floor<'_> {
         let witness = Witness {
             shop_id: machine.shop_id,
             machine_id: machine.id,
-            device_id: plug.id,
+            channel_id: channel_of(meter.id, 1),
             profile_id: machine.profile_id,
             profile_validated: true,
         };

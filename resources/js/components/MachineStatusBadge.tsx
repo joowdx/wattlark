@@ -7,6 +7,7 @@ import { statusText, useLabels } from '@/lib/labels';
 import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import type { MachineStatus } from '@/types';
+import type { StatusMeter } from '@/types/status';
 
 type Props = {
     status: MachineStatus;
@@ -20,7 +21,7 @@ const INK: Record<string, string> = {
     running: 'text-foreground',
     finished: 'text-good',
     offline: 'text-destructive-foreground',
-    no_plug: 'text-warning',
+    no_meter: 'text-warning',
     no_reading: 'text-warning',
 };
 
@@ -96,9 +97,17 @@ function Since({
  * On the machine's own page, under a status that says it is not read: why, whether a cycle was
  * cut, and what to do (009 FR-005), in the words of Status.
  */
-export function OfflineDetail({ status }: { status: MachineStatus }) {
-    const { advice, link } = fixFor(status);
-    const [before, after] = link ? advice.split(link) : [advice];
+export function OfflineDetail({
+    status,
+    machine,
+    meter,
+}: {
+    status: MachineStatus;
+    /** Its name. */
+    machine: string;
+    meter: StatusMeter | null;
+}) {
+    const { advice, button } = fixFor(status, [machine], meter);
 
     return (
         <>
@@ -108,18 +117,18 @@ export function OfflineDetail({ status }: { status: MachineStatus }) {
                 {status.cycle && <span>A cycle was running</span>}
             </p>
             <p>
-                {before}
-                {link && status.next ? (
-                    <Link
-                        href={status.next.href}
-                        className="-my-3 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
-                    >
-                        {link}
-                    </Link>
-                ) : (
-                    link
+                {advice}
+                {button && status.next && (
+                    <>
+                        {' '}
+                        <Link
+                            href={status.next.href}
+                            className="-my-3 inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4"
+                        >
+                            {button}
+                        </Link>
+                    </>
                 )}
-                {after}
             </p>
         </>
     );

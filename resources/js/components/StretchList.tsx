@@ -1,7 +1,7 @@
 import { DayTime } from '@/components/ShopTime';
 import type { Stretch } from '@/types';
 
-/** Stretches the plug could not see, each with its start, end and cause (004 US2). */
+/** Stretches the meter could not see, each with its start, end and cause (004 US2). */
 export default function StretchList({
     stretches,
     tz,

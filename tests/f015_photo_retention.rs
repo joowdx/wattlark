@@ -114,7 +114,7 @@ async fn f015_a_photo_is_erased_once(app: Application) {
     assert_eq!(photo_of(&sale).await.erased_ms, erased);
 }
 
-/// What goes wrong with the plugs' readings does not keep photos for longer.
+/// What goes wrong with the meters' readings does not keep photos for longer.
 #[laravel::test]
 async fn f015_sc009_photos_are_erased_when_the_readings_task_fails(app: Application) {
     let disk = storage::fake("receipts").unwrap();

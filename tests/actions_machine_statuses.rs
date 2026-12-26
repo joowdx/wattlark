@@ -2,7 +2,7 @@
 use app::actions::machine_statuses::{
     CycleNote, FINISHED_FOR_MS, MachineStatus, StatusCode, StatusInputs, derive, next_step,
 };
-use app::actions::plug_states::StatusState;
+use app::actions::meter_states::StatusState;
 use app::models::{CycleStatus, GapCause, IncompleteReason};
 use laravel::str::Uuid;
 
@@ -10,7 +10,7 @@ const NOW: i64 = 1_000_000_000;
 const RUN: i64 = NOW - 3_600_000;
 const MIN: i64 = 60_000;
 
-/// An answering plug, read in this server run, with no cycles.
+/// An answering meter, read in this server run, with no cycles.
 fn idle() -> StatusInputs {
     StatusInputs {
         state: StatusState::Recording,
@@ -71,9 +71,9 @@ fn each_status_from_its_inputs_with_its_since() {
     let s = derive(&finished, NOW);
     assert_eq!((s.code, s.since_ms), (StatusCode::Finished, NOW - 4 * MIN));
 
-    let s = derive(&gap(GapCause::PlugUnreachable), NOW);
+    let s = derive(&gap(GapCause::MeterUnreachable), NOW);
     assert_eq!((s.code, s.since_ms), (StatusCode::Offline, NOW - 5 * MIN));
-    assert_eq!(s.cause, Some(GapCause::PlugUnreachable));
+    assert_eq!(s.cause, Some(GapCause::MeterUnreachable));
 
     let s = derive(&gap(GapCause::ServerOffline), NOW);
     assert_eq!((s.code, s.since_ms), (StatusCode::NoReading, NOW - 5 * MIN));
@@ -102,7 +102,7 @@ fn each_status_from_its_inputs_with_its_since() {
         ..idle()
     };
     let s = derive(&bare, NOW);
-    assert_eq!((s.code, s.since_ms), (StatusCode::NoPlug, 7));
+    assert_eq!((s.code, s.since_ms), (StatusCode::NoMeter, 7));
 
     let fresh = StatusInputs {
         last_reading_ms: Some(RUN - 1),
@@ -113,7 +113,7 @@ fn each_status_from_its_inputs_with_its_since() {
 }
 
 #[test]
-fn idle_counts_from_the_later_of_the_last_end_and_the_plug_state() {
+fn idle_counts_from_the_later_of_the_last_end_and_the_meter_state() {
     let long_ago = StatusInputs {
         last_ended: Some(cycle(NOW - 90 * MIN, Some(NOW - 60 * MIN))),
         since_ms: NOW - 120 * MIN,
@@ -133,7 +133,7 @@ fn each_status_wins_over_the_next_one_in_fr001_order() {
                 state: StatusState::Unassigned,
                 ..idle()
             },
-            StatusCode::NoPlug,
+            StatusCode::NoMeter,
         ),
         (
             StatusInputs {
@@ -161,7 +161,7 @@ fn each_status_wins_over_the_next_one_in_fr001_order() {
         (
             StatusInputs {
                 open_cycle: open,
-                ..gap(GapCause::PlugUnreachable)
+                ..gap(GapCause::MeterUnreachable)
             },
             StatusCode::Offline,
         ),
@@ -238,7 +238,7 @@ fn offline_during_a_cycle_carries_the_cycle() {
     let s = derive(
         &StatusInputs {
             open_cycle: Some(cycle(NOW - 10 * MIN, None)),
-            ..gap(GapCause::PlugUnreachable)
+            ..gap(GapCause::MeterUnreachable)
         },
         NOW,
     );
@@ -269,7 +269,7 @@ fn an_incomplete_finish_keeps_its_note() {
 fn only_offline_and_no_reading_carry_a_cause() {
     let off = StatusInputs {
         state: StatusState::RelayOff,
-        gap_cause: Some(GapCause::PlugUnreachable),
+        gap_cause: Some(GapCause::MeterUnreachable),
         ..idle()
     };
     assert_eq!(derive(&off, NOW).cause, None);
@@ -284,11 +284,11 @@ fn absent_fields_are_left_out_of_the_json() {
 }
 
 #[test]
-fn only_a_recording_plug_is_connecting() {
+fn only_a_recording_meter_is_connecting() {
     let not_yet = |state| StatusInputs {
         state,
         last_reading_ms: None,
-        ..gap(GapCause::PlugUnreachable)
+        ..gap(GapCause::MeterUnreachable)
     };
     assert_eq!(code(&not_yet(StatusState::Gap)), StatusCode::Offline);
     assert_eq!(
@@ -304,20 +304,19 @@ fn only_a_recording_plug_is_connecting() {
 #[test]
 fn each_offline_cause_has_its_next_step_or_none() {
     let shop = Uuid::from_u128(1);
-    let account = Uuid::from_u128(2);
-    let href = |c| next_step(c, shop, Some(account)).map(|n| n.href);
-    let scan = Some(format!("/shops/{shop}/plugs#scan"));
-    assert_eq!(href(GapCause::PlugUnreachable), scan);
-    assert_eq!(href(GapCause::PlugRestarted), scan);
+    let meter = Uuid::from_u128(2);
+    let href = |c| next_step(c, shop, meter).map(|n| n.href);
+    let add = Some(format!("/shops/{shop}/meters#add"));
+    assert_eq!(href(GapCause::MeterUnreachable), add);
+    assert_eq!(href(GapCause::MeterRestarted), add);
     assert_eq!(
         href(GapCause::AuthFailed),
-        Some(format!("/shops/{shop}/plugs#account-{account}"))
+        Some(format!("/shops/{shop}/meters#password-{meter}"))
     );
-    assert_eq!(href(GapCause::PlugError), None);
-    assert_eq!(next_step(GapCause::AuthFailed, shop, None), None);
+    assert_eq!(href(GapCause::MeterError), None);
 
-    let offline = derive(&gap(GapCause::PlugRestarted), NOW).with_next(shop, Some(account));
-    assert_eq!(offline.next.map(|n| n.href), scan);
-    let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, Some(account));
+    let offline = derive(&gap(GapCause::MeterRestarted), NOW).with_next(shop, meter);
+    assert_eq!(offline.next.map(|n| n.href), add);
+    let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, meter);
     assert_eq!(no_reading.next, None);
 }

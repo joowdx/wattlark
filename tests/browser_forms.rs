@@ -1,13 +1,10 @@
-//! The owner's forms in a real browser (005 US1, US3, SC-005, FR-022): scanning and adding plugs,
-//! switching one off and moving one through their confirms, a double-click sent once, a busy
-//! scan button, and no password left in the browser.
+//! The owner's forms in a real browser (005 US1, US3, SC-005, FR-022): scanning and adding meters,
+//! disabling one and moving one through their confirms, a double-click sent once, a busy
+//! scan, and no password left in the browser.
 
 use laravel::str::Uuid;
 mod browser_common;
 
-use app::actions::accounts;
-use app::models::AccountStatus;
-use app::support::fake::FAKE_DRIVER;
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -15,18 +12,18 @@ const SECOND_MAC: &str = "AA:BB:CC:DD:EE:02";
 const SECOND_IP: &str = "192.168.1.51";
 const TYPED_PASSWORD: &str = "typed-in-the-browser-1";
 
-/// Owner, shop "Main" with an account and machine "Washer 1", no plug yet; two plugs on the LAN.
-async fn two_plugs_on_the_lan(t: &Api) -> (Uuid, Uuid) {
+/// Owner, shop "Main" with an account and machine "Washer 1", no meter yet; two meters on the LAN.
+async fn two_meters_on_the_lan(t: &Api) -> Uuid {
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
+    t.save_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
     t.create_machine(shop, "Washer 1").await;
-    t.add_plug(PLUG_IP, PLUG_MAC);
-    t.add_plug(SECOND_IP, SECOND_MAC);
-    (shop, account)
+    t.add_meter(METER_IP, METER_MAC);
+    t.add_meter(SECOND_IP, SECOND_MAC);
+    shop
 }
 
 fn registered(mac: &str) -> String {
-    format!("SELECT count(*) FROM devices WHERE mac = '{mac}'")
+    format!("SELECT count(*) FROM meters WHERE mac = '{mac}'")
 }
 
 #[laravel::test(app = browser_common::create)]
@@ -38,14 +35,16 @@ async fn f005_sc005_no_password_in_browser_storage(app: Application) {
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/meters", f.shop)).await;
 
-    let row = format!("#account-{}", f.account);
-    let title = format!("New password for {TAPO_USERNAME}");
-    tab.open_form(&button(&row, "New password"), &title).await;
-    tab.fill(&format!("{row}-password"), TYPED_PASSWORD).await;
+    tab.open_form(&meter_row(f.device), "Simulated P110M").await;
+    tab.click(&button(OVERLAY, "New password")).await;
+    tab.titled(&format!("New password for {TAPO_USERNAME}"))
+        .await;
+    f.meter.set(|m| m.password = TYPED_PASSWORD.into());
+    tab.fill("#meter-password", TYPED_PASSWORD).await;
     tab.click(&button(OVERLAY, "Save the password")).await;
-    tab.form_closed().await;
+    tab.titled("Simulated P110M").await;
 
     for path in owner_pages(&app, &f).await {
         tab.open(&path).await;
@@ -105,85 +104,76 @@ async fn f005_fr022_double_click_submits_once(app: Application) {
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f005_as1_6_scan_button_shows_busy_label(app: Application) {
-    let Some(chrome) = chrome("f005_as1_6_scan_button_shows_busy_label").await else {
+async fn f005_as1_6_the_scan_says_that_it_looks(app: Application) {
+    let Some(chrome) = chrome("f005_as1_6_the_scan_says_that_it_looks").await else {
         return;
     };
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
-    tab.open_form(&button("main", "Scan the network"), "Scan the network")
-        .await;
+    tab.sign_in(&format!("/shops/{}/meters", f.shop)).await;
     tab.hold_writes(1500).await;
 
-    tab.click(&button(OVERLAY, "Scan the network")).await;
-    let submit = q(&format!("{OVERLAY} button[type=submit]"));
-    let busy = format!(
-        "(b => b !== null && b.textContent === 'Scanning…' && b.getAttribute('aria-busy') === 'true' && b.disabled)({submit})"
-    );
-    let within = std::time::Duration::from_secs(1);
-    let shown = tab.wait_for(busy, within).await;
-    let html = tab.js(format!("{submit}?.outerHTML")).await;
-    assert!(shown.is_some(), "no busy label: {html}");
+    tab.open_form(&button("main", ADD_METER), ADD_METER).await;
+    tab.summary("Looking on the shop's network…").await;
+    let again = format!("({}) == null", button(OVERLAY, "Scan again"));
+    assert_eq!(tab.js(again).await, true, "a second scan is offered");
+    tab.summary("1 meter found.").await;
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f005_as1_6_as1_8_scan_then_add_a_found_plug_in_the_browser(app: Application) {
-    let Some(chrome) = chrome("f005_as1_6_as1_8_scan_then_add_a_found_plug_in_the_browser").await
+async fn f005_as1_6_as1_8_scan_then_add_a_found_meter_in_the_browser(app: Application) {
+    let Some(chrome) = chrome("f005_as1_6_as1_8_scan_then_add_a_found_meter_in_the_browser").await
     else {
         return;
     };
     let t = Api::with_owner(&app).await;
-    let (shop, _) = two_plugs_on_the_lan(&t).await;
+    let shop = two_meters_on_the_lan(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{shop}/plugs")).await;
+    tab.sign_in(&format!("/shops/{shop}/meters")).await;
 
-    tab.open_form(&button("main", "Scan the network"), "Scan the network")
-        .await;
-    tab.click(&button(OVERLAY, "Scan the network")).await;
-    let both = "document.querySelectorAll('li[data-mac]').length === 2";
-    tab.must(both, "scan did not list both plugs").await;
-    tab.click(&q(&format!(
-        "li[data-mac='{PLUG_MAC}'] button[type=submit]"
-    )))
-    .await;
-    assert_eq!(eventually(&registered(PLUG_MAC), 1).await, 1);
-    assert_eq!(count("devices").await, 1);
+    tab.look_for_meters("2 meters found, 2 to add.").await;
+    tab.choose_found(METER_MAC, "Simulated P110M").await;
+    tab.save_new_meter().await;
+    assert_eq!(eventually(&registered(METER_MAC), 1).await, 1);
+    assert_eq!(count("meters").await, 1);
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f005_register_by_hand_in_the_browser(app: Application) {
-    let Some(chrome) = chrome("f005_register_by_hand_in_the_browser").await else {
+async fn f005_register_by_its_address_in_the_browser(app: Application) {
+    let Some(chrome) = chrome("f005_register_by_its_address_in_the_browser").await else {
         return;
     };
     let t = Api::with_owner(&app).await;
-    let (shop, _) = two_plugs_on_the_lan(&t).await;
+    let shop = two_meters_on_the_lan(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{shop}/plugs")).await;
+    tab.sign_in(&format!("/shops/{shop}/meters")).await;
 
-    tab.open_form(&button("main", "Add by hand"), "Add a plug by hand")
+    tab.look_for_meters("2 meters found, 2 to add.").await;
+    tab.fill("#meter-address", SECOND_IP).await;
+    tab.enter().await;
+    tab.focused(&q(&found(SECOND_MAC)), "the meter at that address")
         .await;
-    tab.fill("#plug-mac", &SECOND_MAC.to_lowercase()).await;
-    tab.fill("#plug-ip", SECOND_IP).await;
-    tab.choose("plug-driver", FAKE_DRIVER).await;
-    tab.choose("plug-account", TAPO_USERNAME).await;
-    tab.click(&button(OVERLAY, "Add the plug")).await;
+    tab.choose_found(SECOND_MAC, "Simulated P110M").await;
+    tab.save_new_meter().await;
     assert_eq!(eventually(&registered(SECOND_MAC), 1).await, 1);
-    assert_eq!(count("devices").await, 1);
-    let listed = format!("document.querySelector('main').textContent.includes({SECOND_MAC:?})");
-    tab.must(listed, "plug not listed").await;
+    assert_eq!(count("meters").await, 1);
+    tab.must(
+        "document.querySelectorAll('main li[data-meter]').length === 1",
+        "meter not listed",
+    )
+    .await;
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f005_disable_a_plug_through_its_confirm_in_the_browser(app: Application) {
-    let Some(chrome) = chrome("f005_disable_a_plug_through_its_confirm_in_the_browser").await
+async fn f005_disable_a_meter_through_its_confirm_in_the_browser(app: Application) {
+    let Some(chrome) = chrome("f005_disable_a_meter_through_its_confirm_in_the_browser").await
     else {
         return;
     };
@@ -191,30 +181,29 @@ async fn f005_disable_a_plug_through_its_confirm_in_the_browser(app: Application
     let f = seed(&t).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
+    tab.sign_in(&format!("/shops/{}/meters", f.shop)).await;
 
-    tab.click(&button(&format!("#plug-{}", f.device), "Disable"))
-        .await;
+    tab.open_form(&meter_row(f.device), "Simulated P110M").await;
+    tab.click(&button(OVERLAY, "Disable")).await;
     tab.must(
         "document.querySelector('[role=alertdialog]') !== null",
         "no confirm",
     )
     .await;
-    tab.click(&button("[role=alertdialog]", "Disable plug"))
-        .await;
+    tab.click(&button(QUESTION, "Disable")).await;
     tab.must(
         "document.querySelector('[role=alertdialog]') === null",
         "confirm stayed open",
     )
     .await;
-    let enabled = format!("SELECT enabled FROM devices WHERE id = '{}'", f.device);
+    let enabled = format!("SELECT enabled FROM meters WHERE id = '{}'", f.device);
     assert_eq!(eventually(&enabled, 0).await, 0);
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f005_as3_2_move_plug_through_the_confirm_in_the_browser(app: Application) {
-    let Some(chrome) = chrome("f005_as3_2_move_plug_through_the_confirm_in_the_browser").await
+async fn f005_as3_2_move_meter_through_the_confirm_in_the_browser(app: Application) {
+    let Some(chrome) = chrome("f005_as3_2_move_meter_through_the_confirm_in_the_browser").await
     else {
         return;
     };
@@ -227,19 +216,16 @@ async fn f005_as3_2_move_plug_through_the_confirm_in_the_browser(app: Applicatio
 
     tab.open_form(&button("main", "Edit Washer 2"), "Edit Washer 2")
         .await;
-    tab.choose(
-        &format!("machine-{b}-plug"),
-        &format!("{PLUG_MAC} — on Washer 1"),
-    )
-    .await;
-    tab.click(&button(OVERLAY, "Move the plug here")).await;
+    tab.choose(&format!("machine-{b}-meter"), "· Washer 1")
+        .await;
+    tab.click(&button(OVERLAY, "Move the meter here")).await;
     let asked = "document.querySelector('[role=alertdialog]')?.textContent.includes('It is on Washer 1 now.') === true";
     tab.must(asked, "no move confirm").await;
-    tab.click(&button("[role=alertdialog]", "Move the plug"))
+    tab.click(&button("[role=alertdialog]", "Move the meter"))
         .await;
 
     let holder = format!(
-        "SELECT count(*) FROM machine_devices WHERE device_id = '{}' AND machine_id = '{b}' AND to_ms IS NULL",
+        "SELECT count(*) FROM machine_channels WHERE channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}') AND machine_id = '{b}' AND to_ms IS NULL",
         f.device
     );
     assert_eq!(eventually(&holder, 1).await, 1);
@@ -274,10 +260,10 @@ async fn f013_as6_4_a_refused_answer_stays_on_the_held_records(app: Application)
     chrome.close().await;
 }
 
-/// A machine's details and its plug are two parts of one form. Saving either keeps it open, and Done
+/// A machine's details and its meter are two parts of one form. Saving either keeps it open, and Done
 /// asks about a part that is not saved.
 #[laravel::test(app = browser_common::create)]
-async fn f016_as4_2_a_machine_and_its_plug_in_one_form(app: Application) {
+async fn f016_as4_2_a_machine_and_its_meter_in_one_form(app: Application) {
     let Some(chrome) = chrome("f016_as4_2").await else {
         return;
     };
@@ -300,21 +286,20 @@ async fn f016_as4_2_a_machine_and_its_plug_in_one_form(app: Application) {
     );
     tab.must(title, "closed, or with the old name").await;
 
-    let plug = format!("machine-{b}-plug");
-    tab.choose(&plug, &format!("{PLUG_MAC} — on Washer 1"))
-        .await;
+    let meter = format!("machine-{b}-meter");
+    tab.choose(&meter, "· Washer 1").await;
     tab.click(&button(OVERLAY, "Done")).await;
     tab.asks("Throw away your changes?").await;
     tab.answer("Keep editing").await;
     tab.still().await;
 
     let here =
-        format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
-    tab.click(&button(OVERLAY, "Move the plug here")).await;
-    tab.asks("Move this plug to Washer 9?").await;
-    tab.answer("Move the plug").await;
+        format!("SELECT count(*) FROM machine_channels WHERE machine_id = '{b}' AND to_ms IS NULL");
+    tab.click(&button(OVERLAY, "Move the meter here")).await;
+    tab.asks("Move this meter to Washer 9?").await;
+    tab.answer("Move the meter").await;
     assert_eq!(eventually(&here, 1).await, 1, "not moved");
-    assert!(tab.form_is_open().await, "closed after the plug");
+    assert!(tab.form_is_open().await, "closed after the meter");
 
     // Both parts are saved, so Done has nothing to ask.
     tab.still().await;
@@ -326,13 +311,13 @@ async fn f016_as4_2_a_machine_and_its_plug_in_one_form(app: Application) {
     tab.click(&button(OVERLAY, "Done")).await;
     tab.form_closed().await;
     let shown =
-        format!("document.getElementById('machine-{b}').textContent.includes('{PLUG_MAC}')");
-    tab.must(shown, "the plug is not on the page").await;
+        format!("document.getElementById('machine-{b}').textContent.includes('{METER_MAC}')");
+    tab.must(shown, "the meter is not on the page").await;
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f016_as4_3_a_plug_of_another_machine_moves_after_a_yes(app: Application) {
+async fn f016_as4_3_a_meter_of_another_machine_moves_after_a_yes(app: Application) {
     let Some(chrome) = chrome("f016_as4_3").await else {
         return;
     };
@@ -344,23 +329,20 @@ async fn f016_as4_3_a_plug_of_another_machine_moves_after_a_yes(app: Application
     tab.sign_in(&format!("/shops/{}/machines", f.shop)).await;
     tab.open_form(&button("main", "Edit Washer 2"), "Edit Washer 2")
         .await;
-    tab.choose(
-        &format!("machine-{b}-plug"),
-        &format!("{PLUG_MAC} — on Washer 1"),
-    )
-    .await;
+    tab.choose(&format!("machine-{b}-meter"), "· Washer 1")
+        .await;
 
     let here =
-        format!("SELECT count(*) FROM machine_devices WHERE machine_id = '{b}' AND to_ms IS NULL");
-    tab.click(&button(OVERLAY, "Move the plug here")).await;
-    tab.asks("Move this plug to Washer 2?").await;
+        format!("SELECT count(*) FROM machine_channels WHERE machine_id = '{b}' AND to_ms IS NULL");
+    tab.click(&button(OVERLAY, "Move the meter here")).await;
+    tab.asks("Move this meter to Washer 2?").await;
     assert!(tab.form_is_open().await, "not asked over the form");
     tab.answer("Cancel").await;
     assert_eq!(scalar(&here).await, 0, "moved without a yes");
     tab.still().await;
-    tab.click(&button(OVERLAY, "Move the plug here")).await;
-    tab.asks("Move this plug to Washer 2?").await;
-    tab.answer("Move the plug").await;
+    tab.click(&button(OVERLAY, "Move the meter here")).await;
+    tab.asks("Move this meter to Washer 2?").await;
+    tab.answer("Move the meter").await;
     assert_eq!(eventually(&here, 1).await, 1, "not moved");
     chrome.close().await;
 }
@@ -431,35 +413,23 @@ async fn f016_as4_5_reverse_and_void_ask_no_second_question(app: Application) {
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f016_as4_6_a_refused_account_says_so_in_its_row(app: Application) {
+async fn f016_as4_6_a_refused_account_says_so_at_its_meter(app: Application) {
     let Some(chrome) = chrome("f016_as4_6").await else {
         return;
     };
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
-    // No plug signs in with it, so nothing takes the refusal back.
-    let refused = "refused@example.com";
-    let account = t.create_account(f.shop, refused, TAPO_PASSWORD).await;
-    accounts::change_status(account, AccountStatus::NeedsPassword, "auth_failed")
-        .await
-        .unwrap();
+    the_password_is_refused(&t, &f.meter).await;
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
-    tab.sign_in(&format!("/shops/{}/plugs", f.shop)).await;
-    let row = format!("[id=\"account-{account}\"]");
-    let said = format!(
-        "{}.textContent.includes('Password needs re-entry')",
-        q(&row)
-    );
-    tab.must(said, "the row does not say it was refused").await;
-    assert_eq!(
-        tab.js("document.querySelector('form [type=password]') === null")
-            .await,
-        true,
-        "a form opened by itself"
-    );
-    let title = format!("New password for {refused}");
-    tab.open_form(&button(&row, "New password"), &title).await;
+    tab.sign_in(&format!("/shops/{}/meters", f.shop)).await;
+    assert!(!tab.form_is_open().await, "a form opened by itself");
+    tab.open_form(&meter_row(f.device), "Simulated P110M").await;
+    tab.holds(&q(OVERLAY), &[TAPO_USERNAME, "A password is needed"])
+        .await;
+    tab.click(&button(OVERLAY, "New password")).await;
+    tab.titled(&format!("New password for {TAPO_USERNAME}"))
+        .await;
     chrome.close().await;
 }
 
@@ -475,13 +445,17 @@ async fn f016_fr024_a_refused_form_keeps_all_but_the_password(app: Application) 
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in("/system").await;
-    for page in ["machines", "plugs", "attendants", "devices"] {
+    for page in ["machines", "attendants", "devices"] {
         tab.open(&format!("/shops/{shop}/{page}")).await;
         assert!(!tab.form_is_open().await, "{page}: a form opened by itself");
         let empty = "document.querySelector('main [data-slot=empty] button') !== null
             && document.querySelector('main form') === null";
         assert_eq!(tab.js(empty).await, true, "{page}: no first entry offered");
     }
+    tab.open(&format!("/shops/{shop}/meters")).await;
+    assert!(!tab.form_is_open().await, "meters: a form opened by itself");
+    let offered = format!("({}) != null", button("main", ADD_METER));
+    assert_eq!(tab.js(offered).await, true, "no first meter offered");
 
     tab.open(&format!("/shops/{shop}/attendants")).await;
     tab.open_form(&button("main", "Add attendant"), "Add attendant")

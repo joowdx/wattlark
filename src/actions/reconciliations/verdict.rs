@@ -2,7 +2,7 @@
 
 use super::Verdict;
 
-/// What a verdict is decided from: `sold`, the counted range `low..=high`, and whether the plug
+/// What a verdict is decided from: `sold`, the counted range `low..=high`, and whether the meter
 /// could not see some of the period.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Facts {
@@ -15,7 +15,7 @@ pub struct Facts {
 }
 
 /// The verdict and, for a disagreement, by how many. "More counted" uses the lower bound so it
-/// is never overstated, and stands even when the plug was blind for a while (FR-010).
+/// is never overstated, and stands even when the meter was blind for a while (FR-010).
 pub fn decide(f: &Facts) -> (Verdict, Option<i64>) {
     if f.not_metered {
         (Verdict::NotMetered, None)

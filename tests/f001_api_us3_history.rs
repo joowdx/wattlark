@@ -8,15 +8,16 @@ use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-const EVENT: [&str; 10] = [
+const EVENT: [&str; 11] = [
     "actor_user_id",
     "cause",
+    "channel_id",
     "detail",
-    "device_id",
     "ended_ms",
     "id",
     "kind",
     "machine_id",
+    "meter_id",
     "shop_id",
     "started_ms",
 ];
@@ -43,14 +44,14 @@ fn ids(r: &TestResponse) -> Vec<String> {
 #[laravel::test]
 async fn events_route_filters_and_pages(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let base = t.now() - 600_000;
     let mut made = Vec::new();
     for i in 0..5 {
         let id = laravel::str::uuid7();
         exec(&format!(
-            "INSERT INTO events (id, shop_id, device_id, machine_id, kind, cause, started_ms, ended_ms)
-             VALUES ('{id}', '{}', '{}', '{}', 'gap', 'plug_error', {}, {})",
+            "INSERT INTO events (id, shop_id, meter_id, machine_id, kind, cause, started_ms, ended_ms)
+             VALUES ('{id}', '{}', '{}', '{}', 'gap', 'meter_error', {}, {})",
             f.shop,
             f.device,
             f.machine,
@@ -62,7 +63,7 @@ async fn events_route_filters_and_pages(app: Application) {
     }
     made.reverse();
 
-    let q = format!("/api/events?shop_id={}&cause=plug_error", f.shop);
+    let q = format!("/api/events?shop_id={}&cause=meter_error", f.shop);
     let r = t.get(&format!("{q}&limit=2")).await;
     r.assert_ok();
     let page = ids(&r);
@@ -103,14 +104,15 @@ async fn events_route_filters_and_pages(app: Application) {
 #[laravel::test]
 async fn readings_route(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let now = t.now();
+    let channel = channel(f.device).await;
 
     let q = |from: i64, to: i64| {
         format!(
-            "/api/readings?device_id={}&from_ms={from}&to_ms={to}",
-            f.device
+            "/api/readings?channel_id={}&from_ms={from}&to_ms={to}",
+            channel
         )
     };
     let r = t.get(&q(now - 10_000, now + 1)).await;
@@ -127,11 +129,11 @@ async fn readings_route(app: Application) {
     // Older than a year: minute summaries.
     let minute = (now - 400 * 86_400_000) / 60_000 * 60_000;
     exec(&format!(
-        "INSERT INTO readings_minute (device_id, minute_ms, shop_id, machine_id, samples,
+        "INSERT INTO readings_minute (channel_id, minute_ms, shop_id, machine_id, samples,
              power_avg_w, power_min_w, power_max_w, voltage_avg_v, current_avg_a, energy_wh,
              relay_off_any)
          VALUES ('{}', {minute}, '{}', '{}', 60, 100.0, 90.0, 110.0, 230.0, 0.5, 1.6, 0)",
-        f.device, f.shop, f.machine
+        channel, f.shop, f.machine
     ))
     .await;
     let r = t.get(&q(minute - 60_000, minute + 60_000)).await;
@@ -162,7 +164,7 @@ async fn readings_route(app: Application) {
     }
     t.get(&q(now - 86_400_000, now)).await.assert_ok();
     t.get(&format!(
-        "/api/readings?device_id={}&from_ms={}&to_ms={now}",
+        "/api/readings?channel_id={}&from_ms={}&to_ms={now}",
         laravel::str::Uuid::nil(),
         now - 1000
     ))

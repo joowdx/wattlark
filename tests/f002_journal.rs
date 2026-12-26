@@ -5,12 +5,12 @@ mod f002_cycles_common;
 
 use std::collections::HashSet;
 
-use app::actions::{machine_plugs, plug_enablements};
+use app::actions::{machine_channels, meter_enablements};
 use app::models::{Cycle, CycleStatus, IncompleteReason, Machine, MachineKind};
 use app::services::cycles::journal;
-use app::services::plug_driver::DriverError;
+use app::services::meter_driver::DriverError;
 use app::support::fake::Behaviour;
-use f001_recorder_common::Rig;
+use f001_recorder_common::{Rig, channel};
 use f002_cycles_common::{recording, store, with_tail};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -49,12 +49,12 @@ async fn f002_us1_as1_replayed_cycle_is_stored_once(_app: Application) {
     assert_eq!((again[0].id, again[0].ended_ms), (c.id, c.ended_ms));
 }
 
-/// rec-01 played through a fake plug one poll a second: each second shows the newest recorded
-/// power, and the recording's hole is a stretch where the plug does not answer.
+/// rec-01 played through a fake meter one poll a second: each second shows the newest recorded
+/// power, and the recording's hole is a stretch where the meter does not answer.
 #[laravel::test]
 async fn f002_us1_as1_live_poller_records_the_cycle(_app: Application) {
     let mut rig = Rig::new().await;
-    let f = rig.register_plug().await;
+    let f = rig.register_meter().await;
     let rec = recording("rec-01.csv");
     let samples = with_tail(&rec.params(), &rec.samples);
     let (t0, end) = (samples[0].ts_ms, samples.last().unwrap().ts_ms);
@@ -64,7 +64,7 @@ async fn f002_us1_as1_live_poller_records_the_cycle(_app: Application) {
             i += 1;
         }
         let in_hole = i + 1 < samples.len() && samples[i + 1].ts_ms - samples[i].ts_ms > 10_000;
-        f.plug.set(|p| {
+        f.meter.set(|p| {
             p.power_w = samples[i].power_w;
             p.behaviour = if in_hole {
                 Behaviour::Fail(DriverError::Unreachable("bench hole".into()))
@@ -99,17 +99,17 @@ async fn f002_us1_as1_live_poller_records_the_cycle(_app: Application) {
     assert_eq!(replayed[0].ended_ms, live[0].ended_ms);
 }
 
-/// Moving the plug to another machine mid-cycle ends the cycle there; the new machine starts
+/// Moving the meter to another machine mid-cycle ends the cycle there; the new machine starts
 /// with nothing carried over.
 #[laravel::test]
-async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
+async fn f002_us3_meter_moved_mid_cycle_closes_incomplete(_app: Application) {
     let rig = Rig::new().await;
-    let f = rig.register_plug().await;
+    let f = rig.register_meter().await;
     let rec = recording("rec-01.csv");
     let m = rec.marks[0];
     let to = rec.index_of(m.start_ms) + 120;
     for s in &rec.samples[..to] {
-        f.plug.set(|p| p.power_w = s.power_w);
+        f.meter.set(|p| p.power_w = s.power_w);
         rig.step().await;
     }
     let open = all_cycles(f.machine).await;
@@ -121,10 +121,10 @@ async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
         .unwrap()
         .unwrap();
     let now = rig.now();
-    machine_plugs::change(
+    machine_channels::change(
         rig.owner.id,
         &other,
-        Some(f.device),
+        Some(channel(f.device).await),
         true,
         now,
         &rig.recorder,
@@ -132,7 +132,7 @@ async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
     .await
     .unwrap();
     rig.settle().await;
-    f.plug.set(|p| p.power_w = rec.standby_w());
+    f.meter.set(|p| p.power_w = rec.standby_w());
     rig.run_secs(5).await;
     rig.stop().await;
 
@@ -141,18 +141,18 @@ async fn f002_us3_plug_moved_mid_cycle_closes_incomplete(_app: Application) {
     assert_eq!(closed[0].status, CycleStatus::Incomplete);
     assert_eq!(
         closed[0].incomplete_reason,
-        Some(IncompleteReason::PlugChanged)
+        Some(IncompleteReason::MeterChanged)
     );
     assert!(closed[0].ended_ms.is_some_and(|e| e <= now));
     assert!(all_cycles(other.id).await.is_empty());
 }
 
-/// Plays the first part of rec-01's cycle through the plug and returns the open cycle's start.
+/// Plays the first part of rec-01's cycle through the meter and returns the open cycle's start.
 async fn open_cycle(rig: &Rig, f: &f001_recorder_common::Fixture) -> i64 {
     let rec = recording("rec-01.csv");
     let to = rec.index_of(rec.marks[0].start_ms) + 120;
     for s in &rec.samples[..to] {
-        f.plug.set(|p| p.power_w = s.power_w);
+        f.meter.set(|p| p.power_w = s.power_w);
         rig.step().await;
     }
     let open = all_cycles(f.machine).await;
@@ -167,16 +167,16 @@ fn ended_in_gap(c: &Cycle, before: i64) {
     assert!(c.ended_ms.is_some_and(|e| e <= before), "{c:?}");
 }
 
-/// US3-AS8: a plug that stops answering mid-cycle ends the cycle once the profile's abandon
+/// US3-AS8: a meter that stops answering mid-cycle ends the cycle once the profile's abandon
 /// wait has passed with no reading.
 #[laravel::test]
-async fn f002_us3_as8_unreachable_plug_ends_the_open_cycle(_app: Application) {
+async fn f002_us3_as8_unreachable_meter_ends_the_open_cycle(_app: Application) {
     let rig = Rig::new().await;
-    let f = rig.register_plug().await;
+    let f = rig.register_meter().await;
     open_cycle(&rig, &f).await;
     let last = rig.now();
     let wait = recording("rec-01.csv").params().abandon_quiet_ms();
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("gone".into())));
     rig.run_secs((wait / 1000 - 30) as u32).await;
     assert_eq!(all_cycles(f.machine).await[0].ended_ms, None, "too early");
@@ -188,15 +188,15 @@ async fn f002_us3_as8_unreachable_plug_ends_the_open_cycle(_app: Application) {
     ended_in_gap(&closed[0], last);
 }
 
-/// US3-AS8: disabling the plug mid-cycle ends the cycle at once.
+/// US3-AS8: disabling the meter mid-cycle ends the cycle at once.
 #[laravel::test]
-async fn f002_us3_as8_disabled_plug_ends_the_open_cycle(_app: Application) {
+async fn f002_us3_as8_disabled_meter_ends_the_open_cycle(_app: Application) {
     let rig = Rig::new().await;
-    let f = rig.register_plug().await;
+    let f = rig.register_meter().await;
     open_cycle(&rig, &f).await;
     let now = rig.now();
-    let plug = app::models::Plug::find(f.device).await.unwrap().unwrap();
-    plug_enablements::disable(rig.owner.id, plug, &rig.recorder, now)
+    let meter = app::models::Meter::find(f.device).await.unwrap().unwrap();
+    meter_enablements::disable(rig.owner.id, meter, &rig.recorder, now)
         .await
         .unwrap();
     rig.stop().await;

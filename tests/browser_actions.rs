@@ -1,5 +1,5 @@
 //! 011 User Story 4 in a real browser: everything the owner could do before the new look is still
-//! on its page and still works (`contracts/web-ui.md` "Pages"). Plugs, scans and held records are
+//! on its page and still works (`contracts/web-ui.md` "Pages"). Meters, scans and held records are
 //! worked in `browser_forms.rs` and `browser_setup.rs`, zoom and move in `browser_readings.rs`.
 
 mod browser_common;
@@ -123,19 +123,13 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         &[],
     )
     .await;
-    has(
-        &tab,
-        &shop("/plugs"),
-        &[
-            "Add account",
-            "New password",
-            "Scan the network",
-            "Add by hand",
-            "Disable",
-        ],
-        &[],
-    )
-    .await;
+    has(&tab, &shop("/meters"), &["Add meter", "Washer 1"], &[]).await;
+    tab.click(&meter_row(f.device)).await;
+    tab.titled("Simulated P110M").await;
+    for label in ["Change", "New password", "Disable"] {
+        let there = tab.js(format!("({}) != null", button(OVERLAY, label)));
+        assert_eq!(there.await, true, "no {label:?} in the meter's details");
+    }
     has(&tab, &shop("/prices"), &["Add item", "Edit", "Retire"], &[]).await;
     has(
         &tab,

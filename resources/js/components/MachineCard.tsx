@@ -26,7 +26,7 @@ export type MachineCardProps = {
     href: string;
     /** The machine's one status from the server (spec 009). */
     status: MachineStatus;
-    /** The plug-level state code. */
+    /** The meter-level state code. */
     state?: string;
     /** The live reading; `null` when there is none to show (a gap, a stale value). */
     watts: number | null;

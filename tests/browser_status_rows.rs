@@ -1,5 +1,5 @@
 //! 019 User Story 4 in a real browser: what is wrong on Status, once, with the button that solves
-//! it, and fitting a plug without leaving the page.
+//! it, and fitting a meter without leaving the page.
 
 mod browser_common;
 
@@ -11,8 +11,10 @@ use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const FIT: &str = "Fit a plug";
-const SAVE: &str = "Fit the plug";
+const FIT: &str = "Fit a meter";
+/// The way to that form from a machine without a meter.
+const ADD: &str = "Add a meter";
+const SAVE: &str = "Fit the meter";
 const SECOND_MAC: &str = "AA:BB:CC:DD:EE:02";
 const SECOND_IP: &str = "192.168.1.51";
 const THIRD_MAC: &str = "AA:BB:CC:DD:EE:03";
@@ -21,7 +23,7 @@ const THIRD_IP: &str = "192.168.1.52";
 const LOOK: &str = "main section[aria-labelledby=look-heading]";
 const UNASSIGNED: &str = "main section[aria-labelledby=unassigned-heading]";
 
-/// "Washer 1" with its plug, "Dryer 2" without one, and a plug on no machine.
+/// "Washer 1" with its meter, "Dryer 2" without one, and a meter on no machine.
 struct Morning {
     f: Fixture,
     dryer: Uuid,
@@ -31,16 +33,18 @@ struct Morning {
 async fn a_morning(t: &Api) -> Morning {
     let f = seed(t).await;
     let dryer = t.create_machine(f.shop, "Dryer 2").await;
-    let spare = a_plug(t, &f, SECOND_IP, SECOND_MAC, None).await;
+    let spare = a_meter(t, &f, SECOND_IP, SECOND_MAC, None).await;
     Morning { f, dryer, spare }
 }
 
-async fn a_plug(t: &Api, f: &Fixture, ip: &str, mac: &str, machine: Option<Uuid>) -> Uuid {
-    t.add_plug(ip, mac);
-    t.scan(f.shop, f.account).await.assert_ok();
-    let plug = t.register(f.shop, f.account, mac, machine).await;
-    plug.assert_status(201);
-    id(&plug)
+async fn a_meter(t: &Api, f: &Fixture, ip: &str, mac: &str, machine: Option<Uuid>) -> Uuid {
+    t.meter_in(f.shop, f.account, (ip, mac), machine).await
+}
+
+/// A meter on no machine, told from the others by its 73 W.
+async fn a_third_meter(t: &Api, f: &Fixture) -> Uuid {
+    t.add_meter(THIRD_IP, THIRD_MAC).set(|p| p.power_w = 73.0);
+    a_meter(t, f, THIRD_IP, THIRD_MAC, None).await
 }
 
 fn row_of(section: &str, id: Uuid) -> String {
@@ -63,7 +67,7 @@ async fn options(tab: &Tab, id: &str) -> Value {
 
 async fn fitted(tab: &Tab, machine: &str) {
     tab.form_closed().await;
-    let said = format!("document.body.textContent.includes('Plug fitted to {machine}.')");
+    let said = format!("document.body.textContent.includes('Meter fitted to {machine}.')");
     tab.must(said, "the page does not say what was fitted")
         .await;
     tab.must(
@@ -75,8 +79,8 @@ async fn fitted(tab: &Tab, machine: &str) {
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_as4_2_scan_the_network_opens_plugs_with_the_form_open(app: Application) {
-    let test = "f019_as4_2_scan_the_network_opens_plugs_with_the_form_open";
+async fn f019_as4_2_find_meter_opens_meters_with_the_form_open(app: Application) {
+    let test = "f019_as4_2_find_meter_opens_meters_with_the_form_open";
     let Some(chrome) = chrome(test).await else {
         return;
     };
@@ -86,23 +90,24 @@ async fn f019_as4_2_scan_the_network_opens_plugs_with_the_form_open(app: Applica
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &f).await;
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
-    let scan = q(&format!("{LOOK} a[data-slot=button]"));
-    let there = tab.wait_for(format!("{scan} !== null"), GAP_WITHIN).await;
+    let find = q(&format!("{LOOK} a[data-slot=button]"));
+    let there = tab.wait_for(format!("{find} !== null"), GAP_WITHIN).await;
     assert!(there.is_some(), "no button in the row");
-    tab.open_form(&scan, "Scan the network").await;
+    assert_eq!(tab.js(format!("{find}.textContent")).await, "Find meter");
+    tab.open_form(&find, ADD_METER).await;
     assert_eq!(
         tab.js("location.pathname").await,
-        format!("/shops/{}/plugs", f.shop)
+        format!("/shops/{}/meters", f.shop)
     );
     chrome.close().await;
 }
 
 /// The whole way by keyboard.
 #[laravel::test(app = browser_common::create)]
-async fn f019_as4_4_a_plug_is_fitted_from_the_machine_without_one(app: Application) {
-    let test = "f019_as4_4_a_plug_is_fitted_from_the_machine_without_one";
+async fn f019_as4_4_a_meter_is_fitted_from_the_machine_without_one(app: Application) {
+    let test = "f019_as4_4_a_meter_is_fitted_from_the_machine_without_one";
     let Some(chrome) = chrome(test).await else {
         return;
     };
@@ -112,18 +117,18 @@ async fn f019_as4_4_a_plug_is_fitted_from_the_machine_without_one(app: Applicati
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
 
-    tab.tab_to(&button(LOOK, FIT)).await;
+    tab.tab_to(&button(LOOK, ADD)).await;
     tab.enter().await;
     tab.must(format!("{} !== null", q(OVERLAY)), "no form")
         .await;
     tab.still().await;
-    let plug = chosen("fit-plug");
+    let meter = chosen("fit-meter");
     tab.must(
-        format!("/^P110M · EE:02 · \\d+ W$/.test({plug})"),
-        "the plug is not told by its power",
+        format!("/^Simulated P110M · \\d+ W$/.test({meter})"),
+        "the meter is not told by its power",
     )
     .await;
-    assert_eq!(tab.js(chosen("fit-machine")).await, "Dryer 2 · no plug");
+    assert_eq!(tab.js(chosen("fit-machine")).await, "Dryer 2 · no meter");
     tab.tab_to(&button(OVERLAY, SAVE)).await;
     tab.enter().await;
 
@@ -131,7 +136,7 @@ async fn f019_as4_4_a_plug_is_fitted_from_the_machine_without_one(app: Applicati
     let gone = format!("{} === null && {} === null", q(LOOK), q(UNASSIGNED));
     tab.must(gone, "a row is still there").await;
     let on = format!(
-        "SELECT COUNT(*) FROM machine_devices WHERE to_ms IS NULL AND machine_id = '{}' AND device_id = '{}'",
+        "SELECT COUNT(*) FROM machine_channels WHERE to_ms IS NULL AND machine_id = '{}' AND channel_id IN (SELECT id FROM meter_channels WHERE meter_id = '{}')",
         m.dryer, m.spare
     );
     assert_eq!(scalar(&on).await, 1);
@@ -139,30 +144,33 @@ async fn f019_as4_4_a_plug_is_fitted_from_the_machine_without_one(app: Applicati
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_as4_7_a_plug_is_fitted_from_its_own_row_to_a_machine_that_has_one(app: Application) {
-    let test = "f019_as4_7_a_plug_is_fitted_from_its_own_row_to_a_machine_that_has_one";
+async fn f019_as4_7_a_meter_is_fitted_from_its_own_row_to_a_machine_that_has_one(app: Application) {
+    let test = "f019_as4_7_a_meter_is_fitted_from_its_own_row_to_a_machine_that_has_one";
     let Some(chrome) = chrome(test).await else {
         return;
     };
     let t = Api::with_owner(&app).await;
     let m = a_morning(&t).await;
-    let third = a_plug(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
+    let third = a_third_meter(&t, &m.f).await;
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
 
-    let row = format!("{UNASSIGNED} [id='device-{third}']");
+    let row = format!("{UNASSIGNED} [id='meter-{third}']");
     tab.open_form(&button(&row, "Choose machine"), FIT).await;
-    let plug = tab.js(chosen("fit-plug")).await;
+    let meter = tab.js(chosen("fit-meter")).await;
     assert!(
-        plug.as_str().unwrap().starts_with("P110M · EE:03 · "),
-        "{plug}"
+        meter
+            .as_str()
+            .unwrap()
+            .starts_with("Simulated P110M · 73 W"),
+        "{meter}"
     );
     let hint = "document.getElementById('fit-machine-hint')?.textContent ?? null";
-    assert_eq!(tab.js(hint).await, Value::Null, "Dryer 2 has no plug");
+    assert_eq!(tab.js(hint).await, Value::Null, "Dryer 2 has no meter");
     assert_eq!(
         options(&tab, "fit-machine").await,
-        json!(["Dryer 2 · no plug", "Washer 1"])
+        json!(["Dryer 2 · no meter", "Washer 1"])
     );
     tab.escape().await;
     tab.must("document.querySelector('[role=listbox]') === null", "open")
@@ -171,7 +179,7 @@ async fn f019_as4_7_a_plug_is_fitted_from_its_own_row_to_a_machine_that_has_one(
     tab.choose("fit-machine", "Washer 1").await;
     assert_eq!(
         tab.js(hint).await,
-        "The plug on Washer 1 now comes off and is listed as unassigned."
+        "Washer 1 is on Simulated P110M now, which comes off."
     );
     tab.click(&button(OVERLAY, SAVE)).await;
 
@@ -182,38 +190,38 @@ async fn f019_as4_7_a_plug_is_fitted_from_its_own_row_to_a_machine_that_has_one(
         row_of(UNASSIGNED, third),
         row_of(LOOK, m.dryer)
     );
-    tab.must(came_off, "not the plug that came off").await;
+    tab.must(came_off, "not the meter that came off").await;
     chrome.close().await;
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn a_plug_that_is_taken_meanwhile_leaves_the_list(app: Application) {
-    let test = "a_plug_that_is_taken_meanwhile_leaves_the_list";
+async fn a_meter_that_is_taken_meanwhile_leaves_the_list(app: Application) {
+    let test = "a_meter_that_is_taken_meanwhile_leaves_the_list";
     let Some(chrome) = chrome(test).await else {
         return;
     };
     let t = Api::with_owner(&app).await;
     let m = a_morning(&t).await;
-    a_plug(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
+    a_third_meter(&t, &m.f).await;
     let washer = t.create_machine(m.f.shop, "Washer 9").await;
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
 
-    let row = format!("{UNASSIGNED} [id='device-{}']", m.spare);
+    let row = format!("{UNASSIGNED} [id='meter-{}']", m.spare);
     tab.open_form(&button(&row, "Choose machine"), FIT).await;
-    let elsewhere = json!({ "device_id": m.spare });
-    t.put(&format!("/api/machines/{washer}/device"), elsewhere)
+    let elsewhere = json!({ "channel_id": channel(m.spare).await });
+    t.put(&format!("/api/machines/{washer}/channel"), elsewhere)
         .await
         .assert_ok();
     tab.click(&button(OVERLAY, SAVE)).await;
 
-    let refused = "document.getElementById('fit-plug-error')?.textContent.includes('Washer 9')";
-    tab.must(refused, "not said beside Plug").await;
-    let plugs = options(&tab, "fit-plug").await;
-    let left = plugs.as_array().unwrap();
-    assert_eq!(left.len(), 1, "{plugs}");
-    assert!(left[0].as_str().unwrap().contains("EE:03"), "{plugs}");
+    let refused = "document.getElementById('fit-meter-error')?.textContent.includes('Washer 9')";
+    tab.must(refused, "not said beside Meter").await;
+    let meters = options(&tab, "fit-meter").await;
+    let left = meters.as_array().unwrap();
+    assert_eq!(left.len(), 1, "{meters}");
+    assert!(left[0].as_str().unwrap().contains(" 73 W"), "{meters}");
     tab.escape().await;
     tab.must("document.querySelector('[role=listbox]') === null", "open")
         .await;
@@ -245,14 +253,14 @@ async fn f019_as4_10_a_machine_goes_to_its_row_and_back_without_a_reload(app: Ap
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &f).await;
     let counts = "document.querySelector('main [data-part=header]').textContent";
-    let row = q(&format!("{LOOK} > ul > li #device-{}", f.device));
+    let row = q(&format!("{LOOK} > ul > li #meter-{}", f.device));
     let said =
         |what: &str| format!("window.__said.filter(s => s === 'Washer 1: {what}').length === 1");
     tab.must(format!("{counts}.endsWith('1 ready')"), "not ready")
         .await;
     tab.js(LISTEN).await;
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gone = tab.wait_for(format!("{row} !== null"), GAP_WITHIN).await;
     assert!(gone.is_some(), "no row within the threshold and 3 s");
@@ -263,7 +271,7 @@ async fn f019_as4_10_a_machine_goes_to_its_row_and_back_without_a_reload(app: Ap
     .await;
     tab.must(said("Offline"), "not said once").await;
 
-    f.plug.set(|p| p.behaviour = Behaviour::Ok);
+    f.meter.set(|p| p.behaviour = Behaviour::Ok);
     let back = format!(
         "{} === null && {counts}.endsWith('1 ready') && {}?.tagName === 'ARTICLE'",
         q(LOOK),
@@ -327,9 +335,9 @@ async fn longest_status(t: &Api) -> Fixture {
         let name = format!("Washer {i} by the window at the back");
         let machine = t.create_machine(f.shop, &name).await;
         let (ip, mac) = (format!("192.168.1.10{i}"), format!("AA:BB:CC:DD:EF:0{i}"));
-        let plug = a_plug(t, &f, &ip, &mac, Some(machine)).await;
-        start_run(t, (f.shop, machine, plug), started).await;
-        runs.push((plug, machine));
+        let meter = a_meter(t, &f, &ip, &mac, Some(machine)).await;
+        start_run(t, (f.shop, machine, meter), started).await;
+        runs.push((meter, machine));
     }
     for flag in ["spans_gap", "boundary_uncertain"] {
         exec(&format!("UPDATE cycles SET {flag} = 1")).await;
@@ -341,14 +349,17 @@ async fn longest_status(t: &Api) -> Fixture {
         peak_w: 2000.0,
     };
     Cycle::close(runs[1].1, started, closing).await.unwrap();
-    for (plug, machine) in runs {
-        t.recorder.live().cycle(plug, machine, started).await;
+    for (meter, machine) in runs {
+        t.recorder
+            .live()
+            .cycle(channel_at(meter, 1).await, machine, started)
+            .await;
     }
-    let refused = t.lan.plug_at("192.168.1.104").expect("the last plug");
+    let refused = t.lan.meter_at("192.168.1.104").expect("the last meter");
     refused.set(|p| p.password = "changed".into());
     t.create_machine(f.shop, "Dryer 12 beside the folding table")
         .await;
-    a_plug(t, &f, SECOND_IP, SECOND_MAC, None).await;
+    a_meter(t, &f, SECOND_IP, SECOND_MAC, None).await;
     f
 }
 
@@ -390,14 +401,14 @@ async fn f019_sc010_nothing_on_status_covers_text_at_any_width(app: Application)
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_sc009_a_plug_is_on_a_machine_after_two_presses_or_four(app: Application) {
-    let test = "f019_sc009_a_plug_is_on_a_machine_after_two_presses_or_four";
+async fn f019_sc009_a_meter_is_on_a_machine_after_two_presses_or_four(app: Application) {
+    let test = "f019_sc009_a_meter_is_on_a_machine_after_two_presses_or_four";
     let Some(chrome) = chrome(test).await else {
         return;
     };
     let t = Api::with_owner(&app).await;
     let m = a_morning(&t).await;
-    a_plug(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
+    a_meter(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
@@ -406,7 +417,7 @@ async fn f019_sc009_a_plug_is_on_a_machine_after_two_presses_or_four(app: Applic
         window.addEventListener('pointerdown', () => { window.__presses += 1; }, true)";
     tab.js(count).await;
 
-    tab.open_form(&button(LOOK, FIT), FIT).await;
+    tab.open_form(&button(LOOK, ADD), FIT).await;
     tab.click(&button(OVERLAY, SAVE)).await;
     fitted(&tab, "Dryer 2").await;
     assert_eq!(tab.js(presses).await, 2, "the machine offered first");

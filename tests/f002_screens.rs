@@ -4,12 +4,13 @@
 mod f001_recorder_common;
 mod f002_cycles_common;
 
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::http::resources::{LiveEvent, StatusPage};
 use app::models::{
-    Assignment, Cycle, CycleClosing, CycleFlag, CycleGap, Event, EventKind, GapCause,
-    IncompleteReason, Machine, Plug, Shop, User, Witness,
+    Cycle, CycleClosing, CycleFlag, CycleGap, Event, EventKind, Fitting, GapCause,
+    IncompleteReason, Machine, Meter, Shop, User, Witness,
 };
 use app::services::cycles::Output;
 use app::services::{Clock, LiveKind};
@@ -34,11 +35,11 @@ struct Played {
     status_at_open: Value,
 }
 
-/// rec-01 through a fake plug one reading a second, then standby: every `cycle` event the shop
+/// rec-01 through a fake meter one reading a second, then standby: every `cycle` event the shop
 /// stream sends.
 async fn play_rec01() -> Played {
     let rig = Rig::new().await;
-    let f = rig.register_plug().await;
+    let f = rig.register_meter().await;
     let rec = recording("rec-01.csv");
     let mut feed = rig.recorder.live().subscribe();
     let mut played = Played {
@@ -48,7 +49,7 @@ async fn play_rec01() -> Played {
     let samples = with_tail(&rec.params(), &rec.samples);
     let standby = std::iter::repeat_n(rec.standby_w(), 240);
     for power_w in samples.iter().map(|s| s.power_w).chain(standby) {
-        f.plug.set(|p| p.power_w = power_w);
+        f.meter.set(|p| p.power_w = power_w);
         rig.step().await;
         loop {
             let msg = match feed.try_recv() {
@@ -66,9 +67,14 @@ async fn play_rec01() -> Played {
             };
             let body = serde_json::to_value(body).unwrap();
             if played.status_at_open.is_null() && body["cycle"]["status"] == "in_progress" {
-                let page = StatusPage::load(&f.shop, &rig.recorder.live().snapshot(), rig.now())
-                    .await
-                    .unwrap();
+                let page = StatusPage::load(
+                    &f.shop,
+                    &rig.recorder.live().snapshot(),
+                    &rig.drivers,
+                    rig.now(),
+                )
+                .await
+                .unwrap();
                 played.status_at_open = serde_json::to_value(&page.machines[0]).unwrap();
             }
             played.sent.push(Sent {
@@ -153,11 +159,11 @@ struct Fixture {
     owner: User,
     shop: Shop,
     machine: Machine,
-    plug: Plug,
+    meter: Meter,
     now: i64,
 }
 
-/// An owner and a shop at UTC+8 with "Washer 1" and its plug, at 10:00 local on 2026-12-05.
+/// An owner and a shop at UTC+8 with "Washer 1" and its meter, at 10:00 local on 2026-12-05.
 async fn fixture(app: &Application) -> Fixture {
     let zone = "Asia/Manila";
     let today = shop_time::date("2026-12-05").unwrap();
@@ -175,11 +181,16 @@ async fn fixture(app: &Application) -> Fixture {
         .create()
         .await
         .unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
-    create!(Assignment {
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
+    create!(Fitting {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         from_ms: now - 30 * 86_400_000,
     })
     .await
@@ -188,7 +199,7 @@ async fn fixture(app: &Application) -> Fixture {
         owner,
         shop,
         machine,
-        plug,
+        meter,
         now,
     }
 }
@@ -198,7 +209,7 @@ impl Fixture {
         Witness {
             shop_id: self.shop.id,
             machine_id: self.machine.id,
-            device_id: self.plug.id,
+            channel_id: channel_of(self.meter.id, 1),
             profile_id: self.machine.profile_id,
             profile_validated: true,
         }
@@ -225,10 +236,10 @@ impl Fixture {
     async fn gap(&self, started_ms: i64, ended_ms: i64) -> Event {
         create!(Event {
             shop_id: self.shop.id,
-            device_id: Some(self.plug.id),
+            meter_id: Some(self.meter.id),
             machine_id: Some(self.machine.id),
             kind: EventKind::Gap,
-            cause: Some(GapCause::PlugUnreachable),
+            cause: Some(GapCause::MeterUnreachable),
             started_ms,
             ended_ms: Some(ended_ms),
             actor_user_id: None,
@@ -279,7 +290,7 @@ async fn f002_us4_as3_flags_are_shown_in_words_with_cause(app: Application) {
         .equals("history.days.0.items.2.cycle.gaps.0.event_id", gap.id)
         .equals(
             "history.days.0.items.2.cycle.gaps.0.cause",
-            "plug_unreachable",
+            "meter_unreachable",
         )
         .equals("history.days.0.items.2.cycle.profile.key", "general-washer")
         .equals("cycles_in_window.0.id", c.id)
@@ -292,8 +303,8 @@ async fn f002_us4_as3_flags_are_shown_in_words_with_cause(app: Application) {
             "Boundary with the next cycle unclear",
         )
         .equals(
-            "labels.causes.plug_unreachable",
-            "Plug not answering on the network",
+            "labels.causes.meter_unreachable",
+            "Meter not answering on the network",
         );
 }
 
@@ -386,7 +397,7 @@ async fn f002_us3_as3_long_gap_shows_in_history_as_uncounted_stretch(app: Applic
         .equals("history.days.0.items.0.type", "cycle")
         .equals("history.days.0.items.1.type", "gap")
         .equals("history.days.0.items.1.event_id", gap.id)
-        .equals("history.days.0.items.1.cause", "plug_unreachable")
+        .equals("history.days.0.items.1.cause", "meter_unreachable")
         .equals("history.days.0.items.1.ended_ms", first + 4_000_000)
         .equals("history.days.0.items.2.type", "cycle")
         .has_count("history.days.0.items", 3);

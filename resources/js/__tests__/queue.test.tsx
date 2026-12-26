@@ -601,7 +601,7 @@ describe('a machine that runs', () => {
 
         pickFrom([
             running('w1', 'Washer 1'),
-            machine('w2', 'Washer 2', 'washer', 'no_plug'),
+            machine('w2', 'Washer 2', 'washer', 'no_meter'),
         ]);
         expect(sheet().textContent).not.toContain('is free');
     });

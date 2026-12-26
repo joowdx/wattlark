@@ -4,6 +4,7 @@
 mod f003_common;
 mod f020_owner;
 
+use app::support::fake::channel_of;
 use std::cell::Cell;
 use std::io::Cursor;
 use std::time::{Duration, Instant};
@@ -12,7 +13,7 @@ use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{Made, shifts};
-use app::models::{Plug, Reading, Shift};
+use app::models::{Meter, Reading, Shift};
 use app::support::shop_picture::{MAX_BYTES, PictureKind, make};
 use app::support::{Money, now_ms};
 use f003_common::{Pos, count, pos};
@@ -174,18 +175,18 @@ async fn f020_sc004_a_picture_of_10_mb_is_shown_within_5_seconds(app: Applicatio
     }
 }
 
-/// Stores readings without a pause, as many plugs together do, until dropped.
-async fn keep_recording(plug: &Plug, stored: &Cell<i64>) {
+/// Stores readings without a pause, as many meters together do, until dropped.
+async fn keep_recording(meter: &Meter, stored: &Cell<i64>) {
     for ts_ms in now_ms()..=i64::MAX {
         let reading = Reading {
-            device_id: plug.id,
+            channel_id: channel_of(meter.id, 1),
             ts_ms,
-            shop_id: plug.shop_id,
+            shop_id: meter.shop_id,
             machine_id: None,
             power_w: 1.5,
             voltage_v: None,
             current_a: None,
-            relay_on: true,
+            relay_on: Some(true),
         };
         reading.record().await.unwrap();
         stored.set(stored.get() + 1);
@@ -235,7 +236,12 @@ fn median(took: &std::cell::RefCell<Vec<Duration>>) -> Duration {
 async fn f020_sc007_sales_and_readings_go_on_beside_the_largest_picture(app: Application) {
     app.command("migrate --force").await.assert_successful();
     let p = pos().await;
-    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     let shift = shifts::open(&p.ana, p.shop.id, Money(0), None, &Made::now())
         .await
         .unwrap();
@@ -243,7 +249,7 @@ async fn f020_sc007_sales_and_readings_go_on_beside_the_largest_picture(app: App
     let (stored, usual, beside) = (Cell::new(0), Default::default(), Default::default());
 
     tokio::select! {
-        () = keep_recording(&plug, &stored) => unreachable!("the writer never ends"),
+        () = keep_recording(&meter, &stored) => unreachable!("the writer never ends"),
         () = async {
             tokio::select! {
                 () = keep_selling(&p, &shift, "usual", &usual) => {}

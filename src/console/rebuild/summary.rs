@@ -14,7 +14,7 @@ pub fn lines(survey: &Survey, copy: &Path, now_ms: i64) -> laravel::Result<Vec<S
         counted(kept.accounts, "account"),
         counted(survey.devices.len() as i64, "device"),
         counted(kept.machines, "machine"),
-        counted(kept.plugs, "plug"),
+        counted(kept.meters, "meter"),
         counted(kept.items, "item"),
         counted(kept.payment_methods, "payment method"),
     )];

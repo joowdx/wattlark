@@ -1,4 +1,4 @@
-//! Scripted network diagnosis: answers from a queue, then a default; records each call's plug
+//! Scripted network diagnosis: answers from a queue, then a default; records each call's meter
 //! address.
 
 use std::collections::VecDeque;
@@ -24,7 +24,7 @@ impl FakeNetDiag {
         self.lock().script.push_back(d);
     }
 
-    /// Calls with nothing queued answer `d` (initially: plug unreachable).
+    /// Calls with nothing queued answer `d` (initially: meter unreachable).
     pub fn set_default(&self, d: Diagnosis) {
         self.lock().default = Some(d);
     }
@@ -40,12 +40,12 @@ impl FakeNetDiag {
 
 #[async_trait]
 impl NetDiag for FakeNetDiag {
-    async fn diagnose(&self, plug_ip: Option<&str>) -> Diagnosis {
+    async fn diagnose(&self, meter_ip: Option<&str>) -> Diagnosis {
         let mut s = self.lock();
-        s.calls.push(plug_ip.map(str::to_string));
+        s.calls.push(meter_ip.map(str::to_string));
         s.script.pop_front().unwrap_or_else(|| {
             s.default.clone().unwrap_or_else(|| {
-                Diagnosis::PlugUnreachable("fake: router answered, plug did not".into())
+                Diagnosis::MeterUnreachable("fake: router answered, meter did not".into())
             })
         })
     }

@@ -13,7 +13,7 @@ other owners from day one, set up without its author present.
 
 The owner uses the screens on a phone at the counter and on a desktop in the back office, on the
 shop's LAN. They are comfortable with technical detail: IP addresses, MACs, watts, volts, amps
-and plug errors may be shown plainly, with a plain-word cause on top.
+and meter errors may be shown plainly, with a plain-word cause on top.
 
 Attendants (counter staff) work only in the Wattlark Android app on the shop's enrolled phone
 (spec 010): they open and close shifts, ring up sales, ask for voids, and record deliveries,
@@ -22,7 +22,7 @@ stock mistakes and reviews everything in the browser, with the device named on e
 
 ## Product Purpose
 
-Wattlark is the main server of a laundry-shop point of sale. Smart plugs meter every washer and
+Wattlark is the main server of a laundry-shop point of sale. Meters watch every washer and
 dryer independently of the attendant; the server keeps an append-only, hash-chained record of
 readings and gaps, and (with 003/004) reconciles machine cycles against recorded sales so
 unrecorded sales become visible to the owner. Products for sale carry stock: every sale, void,
@@ -30,16 +30,16 @@ delivery, write-off and count is an append-only stock entry, so units that went 
 sale and no write-off show up by product and week.
 
 The owner screens (spec 005, redesigned in 006) let the owner set up shops, machines, TP-Link
-accounts and plugs; watch each machine's live power and recording state; read every gap and
-plug event with its cause; and check storage and the tamper-evident change history.
+accounts and meters; watch each machine's live power and recording state; read every gap and
+meter event with its cause; and check storage and the tamper-evident change history.
 
 Success: the owner trusts the record. Every machine is either recording or its gap is shown
-with a plain cause, and a first-time owner gets from setup to a recording plug on a phone in
+with a plain cause, and a first-time owner gets from setup to a recording meter on a phone in
 under 10 minutes without help.
 
 ## Positioning
 
-The machines are the witness. Wattlark does not rely on the attendant to say what ran: the plugs
+The machines are the witness. Wattlark does not rely on the attendant to say what ran: the meters
 record it, gaps are recorded with their cause, and nothing recorded can be changed silently.
 It runs entirely on the shop LAN with no internet and no cloud account.
 
@@ -50,13 +50,13 @@ It runs entirely on the shop LAN with no internet and no cloud account.
   which reaches the server over the LAN through a pinned TLS front.
 - One owner, several shops possible, at most 20 machines per shop.
 - First run: setup once, from a browser on any machine on the shop LAN, with the one-time setup code
-  that the server shows in its own output. Then shop, machines, TP-Link account, plug scan and
+  that the server shows in its own output. Then shop, machines, TP-Link account, meter scan and
   assignment.
-- Plugs: TP-Link Tapo P110M, one reading per second per plug.
+- Meters: TP-Link Tapo P110M, a smart plug, one reading per second per meter.
 
 ## Capabilities and Constraints
 
-- Screens: setup, sign-in, shops (create, settings), status (live), machines, accounts, plugs
+- Screens: setup, sign-in, shops (create, settings), status (live), machines, accounts, meters
   and scan, events (filtered, paged), system (storage, change-history check, who changed what),
   error pages, phones, sales, voids, shifts, item totals and stock. Every 005 capability and
   rule holds (specs/005-owner-admin-ui/spec.md).

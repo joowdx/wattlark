@@ -5,6 +5,7 @@ pub mod carried;
 pub mod copy;
 mod first_entries;
 pub mod new_file;
+mod old_names;
 pub mod survey;
 pub mod swap;
 

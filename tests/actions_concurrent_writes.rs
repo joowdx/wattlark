@@ -3,6 +3,7 @@
 
 mod f003_common;
 
+use app::support::fake::channel_of;
 use std::time::Duration;
 
 use app::actions::payment_methods::{self, MethodChanges};
@@ -11,7 +12,7 @@ use app::actions::sale_payments::NewPayment;
 use app::actions::sales::{self, NewLine, NewSale};
 use app::actions::{Made, catalogue_items, shift_closings, shifts};
 use app::http::resources::AppPaymentMethods;
-use app::models::{AuditEntry, ChainStatus, PaymentMethod, Plug, Reading, Sale, Shift};
+use app::models::{AuditEntry, ChainStatus, Meter, PaymentMethod, Reading, Sale, Shift};
 use app::services::{AuditGate, receipt_photos};
 use app::support::{Money, now_ms};
 use f003_common::*;
@@ -46,23 +47,23 @@ async fn migrated_pos(app: &Application) -> Pos {
     pos().await
 }
 
-fn reading(plug: &Plug, ts_ms: i64) -> Reading {
+fn reading(meter: &Meter, ts_ms: i64) -> Reading {
     Reading {
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         ts_ms,
-        shop_id: plug.shop_id,
+        shop_id: meter.shop_id,
         machine_id: None,
         power_w: 1.5,
         voltage_v: None,
         current_a: None,
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
-/// Stores readings without a pause, as many plugs together do, until dropped.
-async fn keep_recording(plug: &Plug) {
+/// Stores readings without a pause, as many meters together do, until dropped.
+async fn keep_recording(meter: &Meter) {
     for ts_ms in now_ms()..=i64::MAX {
-        reading(plug, ts_ms).record().await.unwrap();
+        reading(meter, ts_ms).record().await.unwrap();
     }
 }
 
@@ -116,9 +117,14 @@ async fn change_prices(p: &Pos) {
 #[laravel::test(app = on_its_own_file)]
 async fn saves_never_fail_beside_a_constant_writer(app: Application) {
     let p = migrated_pos(&app).await;
-    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     tokio::select! {
-        () = keep_recording(&plug) => unreachable!("the writer never ends"),
+        () = keep_recording(&meter) => unreachable!("the writer never ends"),
         () = work_shifts(&p) => {}
     }
     assert_eq!(count("sales").await, ROUNDS);
@@ -127,9 +133,14 @@ async fn saves_never_fail_beside_a_constant_writer(app: Application) {
 #[laravel::test(app = on_its_own_file)]
 async fn the_audit_chain_stays_whole_when_actions_run_together(app: Application) {
     let p = migrated_pos(&app).await;
-    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     tokio::select! {
-        () = keep_recording(&plug) => unreachable!("the writer never ends"),
+        () = keep_recording(&meter) => unreachable!("the writer never ends"),
         _ = async { tokio::join!(work_shifts(&p), change_prices(&p)) } => {}
     }
     // Open, sale and close each round, and one price change.
@@ -164,13 +175,18 @@ async fn the_audit_check_raises_no_alarm_while_sales_are_saved(app: Application)
 #[laravel::test(app = on_its_own_file)]
 async fn a_save_waits_for_a_long_write_to_end(app: Application) {
     let p = migrated_pos(&app).await;
-    let plug = Plug::factory().recycle(&p.shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&p.shop)
+        .create()
+        .await
+        .unwrap();
     let shift = shifts::open(&p.ana, p.shop.id, Money(0), None, &Made::now())
         .await
         .unwrap();
     let (locked, lock_held) = tokio::sync::oneshot::channel();
     let long_write = db::transaction(async |_| {
-        reading(&plug, now_ms()).record().await?;
+        reading(&meter, now_ms()).record().await?;
         locked.send(()).unwrap();
         tokio::time::sleep(Duration::from_millis(500)).await;
         Ok(())

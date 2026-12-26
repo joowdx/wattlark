@@ -12,7 +12,7 @@ use laravel::str::Uuid;
 use tokio::process::Command;
 
 use super::carried::{CARRIED, Carried, NOW};
-use super::{Places, copy, first_entries};
+use super::{Places, copy, first_entries, old_names};
 use crate::models::{ApplianceProfile, ChainStatus};
 use crate::services::{AuditGate, stock_figures};
 use crate::support::{data_file, on_heap, transaction};
@@ -67,8 +67,12 @@ async fn made(
     data_file::filling(new, &old, async || {
         ApplianceProfile::sync_shipped().await?;
         transaction::write(async || {
+            let older = old_names::are_in("old").await?;
             for carried in CARRIED {
-                carry(carried, now_ms).await?;
+                match old_names::of(carried.table).filter(|_| older) {
+                    Some(was) => carry(was.from, &was.carried, now_ms).await?,
+                    None => carry(carried.table, carried, now_ms).await?,
+                }
             }
             count_from_before().await?;
             on_heap(|| first_entries::write(folder, &on_hand, owner, now_ms)).await
@@ -110,10 +114,10 @@ async fn on_hand() -> laravel::Result<HashMap<Uuid, i64>> {
     Ok(units)
 }
 
-/// Copies the rows of one table, in the columns that both databases have.
-async fn carry(carried: &Carried, now_ms: i64) -> laravel::Result<()> {
+/// Copies the rows of one table from the table `from`, in the columns that both have.
+async fn carry(from_table: &str, carried: &Carried, now_ms: i64) -> laravel::Result<()> {
     let table = carried.table;
-    let before = columns(table, "old").await?;
+    let before = columns(from_table, "old").await?;
     if before.is_empty() {
         return Ok(());
     }
@@ -140,7 +144,7 @@ async fn carry(carried: &Carried, now_ms: i64) -> laravel::Result<()> {
         into.push(format!("\"{}\"", column.name));
     }
     let rows = format!(
-        "INSERT INTO main.\"{table}\" ({}) SELECT {} FROM old.\"{table}\" o WHERE {}",
+        "INSERT INTO main.\"{table}\" ({}) SELECT {} FROM old.\"{from_table}\" o WHERE {}",
         into.join(", "),
         from.join(", "),
         carried.rows

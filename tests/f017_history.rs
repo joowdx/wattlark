@@ -156,18 +156,18 @@ async fn f017_as3_2_the_owner_reads_what_was_carried_over(app: Application) {
     });
     let user =
         json!({ "username": "ana", "role": "attendant", "shop_id": p.shop.id, "enabled": true });
-    let account = json!({ "vendor": "tapo", "username": "plugs", "status": "ok" });
-    let plug = json!({ "model": "P110", "enabled": true });
+    let account = json!({ "vendor": "tapo", "username": "meters", "status": "ok" });
+    let meter = json!({ "model": "P110", "enabled": true });
     let machine = json!({
         "name": "Washer 1", "kind": "washer", "profile_id": p.washer.profile_id, "active": true,
     });
-    let fitted = json!({ "machine_id": p.washer.id, "device_id": uuid7() });
+    let fitted = json!({ "machine_id": p.washer.id, "channel_id": uuid7() });
     let phone = json!({ "name": "Counter tablet", "revoked": false });
     let things = [
         (AuditEntity::Shop, shop),
         (AuditEntity::User, user),
         (AuditEntity::Account, account),
-        (AuditEntity::Device, plug),
+        (AuditEntity::Meter, meter),
         (AuditEntity::Machine, machine),
         (AuditEntity::Assignment, fitted),
         (AuditEntity::Phone, phone),
@@ -190,14 +190,14 @@ async fn f017_as3_2_the_owner_reads_what_was_carried_over(app: Application) {
         ),
         (
             "Account #",
-            " carried over — status: ok; username: plugs; vendor: tapo",
+            " carried over — status: ok; username: meters; vendor: tapo",
         ),
-        ("Plug #", " carried over — enabled: yes; model: P110"),
+        ("Meter #", " carried over — enabled: yes; model: P110"),
         (
             "Machine #",
             " carried over — active: yes; kind: washer; name: Washer 1",
         ),
-        ("Plug on machine #", " carried over"),
+        ("Meter on machine #", " carried over"),
         (
             "Device #",
             " carried over — name: Counter tablet; revoked: no",

@@ -8,13 +8,12 @@ use serde::Serialize;
 
 use super::cycles::CycleView;
 use super::readings_window::{Asked, ReadingWindow, WindowLimits, WindowLinks};
+use super::status_pages::Shown;
 use super::{ReadingResource, StatusMachine, StatusPage};
-use crate::actions::machine_statuses::StoredCycles;
-use crate::actions::plug_states::{MachineState, PlugState};
+use crate::actions::meter_states::{MachineState, MeterState};
 use crate::actions::reading_series::{self, ReadingSeries, WindowTotals};
 use crate::models::{Cycle, Machine, Reading, Shop};
-use crate::services::PlugLive;
-use crate::services::queue_view::QueueView;
+use crate::services::{ChannelLive, Drivers};
 
 #[derive(Debug, Serialize)]
 pub struct MachineReadingsPage {
@@ -40,23 +39,22 @@ impl MachineReadingsPage {
     pub async fn load(
         shop: &Shop,
         machine: &Machine,
-        live: &HashMap<Uuid, PlugLive>,
+        live: &HashMap<Uuid, ChannelLive>,
+        drivers: &Drivers,
         asked: Asked,
         now_ms: i64,
     ) -> laravel::Result<Self> {
-        let status = StatusPage::load(shop, live, now_ms).await?;
+        let status = StatusPage::load(shop, live, drivers, now_ms).await?;
         let shown = match status.machines.into_iter().find(|m| m.id == machine.id) {
             Some(m) => m,
             None => {
                 let bare = MachineState {
                     machine: machine.clone(),
-                    plug: None,
-                    state: PlugState::bare(0),
+                    on: None,
+                    state: MeterState::bare(0),
                 };
-                let cycles = StoredCycles::of(shop.id).await?;
-                let queue = QueueView::of(shop.id).await?;
-                let no_plug = HashMap::new();
-                StatusMachine::new(shop, bare, &cycles, &queue, &no_plug, now_ms).await?
+                let shown = Shown::of(shop.id, drivers, now_ms).await?;
+                StatusMachine::new(shop, bare, &shown).await?
             }
         };
         let window = ReadingWindow::load(asked, shop.id, machine.id, now_ms).await?;

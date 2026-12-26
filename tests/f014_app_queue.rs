@@ -84,7 +84,7 @@ async fn f014_as6_1_the_queue_has_each_order_with_its_steps(app: Application) {
                 "machine": { "id": kit.pos.washer.id, "name": "Washer 1" },
                 "ts_ms": sold_ms + MINUTE,
             }],
-            // No plug says what the machine does.
+            // No meter says what the machine does.
             "machines": [{
                 "run": { "kind": "washer", "no": 1 },
                 "id": kit.pos.washer.id, "since_ms": sold_ms + MINUTE, "again": false,

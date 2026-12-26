@@ -178,7 +178,7 @@ describe('DataTable', () => {
 describe('Empty', () => {
     it('says what is missing and offers to add it', () => {
         render(
-            <Empty action={{ href: '/plugs', label: 'Add plugs' }}>
+            <Empty action={{ href: '/meters', label: 'Add meters' }}>
                 No machines yet.
             </Empty>,
         );
@@ -186,8 +186,8 @@ describe('Empty', () => {
         expect(screen.getByText('No machines yet.')).toBeTruthy();
         expect(
             screen
-                .getByRole('link', { name: 'Add plugs' })
+                .getByRole('link', { name: 'Add meters' })
                 .getAttribute('href'),
-        ).toBe('/plugs');
+        ).toBe('/meters');
     });
 });

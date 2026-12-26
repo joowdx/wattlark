@@ -3,15 +3,15 @@
 mod f001_recorder_common;
 
 use app::models::{Event, EventKind, GapCause};
-use app::support::fake::PlugState;
+use app::support::fake::MeterState;
 use f001_recorder_common::*;
 use laravel::model::create;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::Value;
 
-const PLUG2_IP: &str = "192.168.1.51";
-const PLUG2_MAC: &str = "AA:BB:CC:00:00:02";
+const METER2_IP: &str = "192.168.1.51";
+const METER2_MAC: &str = "AA:BB:CC:00:00:02";
 
 async fn insert_event(
     (shop, device, machine): (Uuid, Uuid, Uuid),
@@ -22,7 +22,7 @@ async fn insert_event(
 ) -> Uuid {
     create!(Event {
         shop_id: shop,
-        device_id: Some(device),
+        meter_id: Some(device),
         machine_id: Some(machine),
         kind,
         cause,
@@ -47,10 +47,10 @@ fn ids(v: &Value) -> Vec<Uuid> {
 #[laravel::test]
 async fn us3_as3_events_filtered_newest_first(app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let base = t.now() - 3_600_000;
     let at = (f.shop.id, f.device, f.machine);
-    let (gap, unreachable) = (EventKind::Gap, Some(GapCause::PlugUnreachable));
+    let (gap, unreachable) = (EventKind::Gap, Some(GapCause::MeterUnreachable));
     let e1 = insert_event(at, gap, unreachable, base, Some(base + 60_000)).await;
     let (b, e) = (base + 120_000, Some(base + 180_000));
     let e2 = insert_event(at, EventKind::RelayOff, None, b, e).await;
@@ -59,9 +59,9 @@ async fn us3_as3_events_filtered_newest_first(app: Application) {
 
     // Another machine in the same shop, and another shop.
     let m2 = t.machine(&f.shop).await;
-    t.add_plug(PLUG2_IP, PLUG2_MAC);
+    t.add_meter(METER2_IP, METER2_MAC);
     let d2 = t
-        .scan_and_register(f.shop.id, f.account, PLUG2_MAC, Some(m2))
+        .scan_and_register(f.shop.id, f.account, METER2_MAC, Some(m2))
         .await;
     let (b, e) = (base + 30_000, Some(base + 90_000));
     let e4 = insert_event((f.shop.id, d2, m2), gap, unreachable, b, e).await;
@@ -70,7 +70,7 @@ async fn us3_as3_events_filtered_newest_first(app: Application) {
     let om = t.machine(&other).await;
     t.lan.add(
         "192.168.2.10",
-        PlugState::new("AA:BB:CC:00:00:03", "other@example.test", "x-pass-1"),
+        MeterState::new("AA:BB:CC:00:00:03", "other@example.test", "x-pass-1"),
     );
     let od = t
         .scan_and_register(other.id, oa, "AA:BB:CC:00:00:03", Some(om))
@@ -125,12 +125,12 @@ async fn us3_as3_events_filtered_newest_first(app: Application) {
     assert_eq!(ids(&ranged), vec![e2, e1]);
 
     let by_cause = get(format!(
-        "shop_id={shop}&kind=gap&cause=plug_unreachable&to_ms={to}"
+        "shop_id={shop}&kind=gap&cause=meter_unreachable&to_ms={to}"
     ))
     .await;
     assert_eq!(ids(&by_cause), vec![e4, e1]);
 
-    let by_device = ids(&get(format!("shop_id={shop}&device_id={d2}")).await);
-    assert!(by_device.iter().all(|i| *i != e1 && *i != e2 && *i != e3));
-    assert!(by_device.contains(&e4));
+    let by_meter = ids(&get(format!("shop_id={shop}&meter_id={d2}")).await);
+    assert!(by_meter.iter().all(|i| *i != e1 && *i != e2 && *i != e3));
+    assert!(by_meter.contains(&e4));
 }

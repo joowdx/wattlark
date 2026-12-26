@@ -72,7 +72,8 @@ async fn f014_fr035_an_undo_made_before_a_refused_one_counts(app: Application) {
 
     let made = made_earlier(&f, refused.ts_ms);
     let late = payment_undos::request(&f.p.ana, &paid, "Wrong order", None, &made).await;
-    f.shift_page(&shift).await.equals("pendingVoids", 1);
+    // A page that names its shop: the floor has two.
+    f.unpaid().await.equals("pendingVoids", 1);
     f.answers(&late.unwrap(), Outcome::Approve)
         .await
         .equals("orders.0.owed.minor", 6_000);

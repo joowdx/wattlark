@@ -10,12 +10,12 @@ use super::{
     OrderRef, PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
 };
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
-use crate::actions::plug_states::{self, PlugState};
+use crate::actions::meter_states::{self, MeterState};
 use crate::models::{
     Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
     SaleState, Shop, StockEntry,
 };
-use crate::services::PlugLive;
+use crate::services::ChannelLive;
 
 /// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
 #[derive(Debug, Serialize)]
@@ -124,7 +124,7 @@ impl AppItem {
     }
 }
 
-/// `GET /machine-states`: whether each active machine counts as running. The plugs check the
+/// `GET /machine-states`: whether each active machine counts as running. The meters check the
 /// attendants' own sales, so no other status and no cause is sent (AS8-11).
 #[derive(Debug, Serialize)]
 pub struct AppMachineStates {
@@ -140,19 +140,19 @@ pub struct AppMachineState {
 impl AppMachineStates {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, PlugLive>,
+        live: &HashMap<Uuid, ChannelLive>,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let cycles = StoredCycles::of(shop.id).await?;
-        let (fitted, _) = plug_states::fitted(shop, live, now_ms).await?;
-        let running = |machine: &Machine, plug: &PlugState| {
-            cycles.status(machine, None, plug, now_ms).code == StatusCode::Running
+        let (fitted, _) = meter_states::fitted(shop, live, now_ms).await?;
+        let running = |machine: &Machine, meter: &MeterState| {
+            cycles.status(machine, None, meter, now_ms).code == StatusCode::Running
         };
         let machines = fitted
             .into_iter()
-            .map(|(machine, plug)| AppMachineState {
+            .map(|(machine, on)| AppMachineState {
                 id: machine.id,
-                running: plug.is_some_and(|(_, state)| running(&machine, &state)),
+                running: on.is_some_and(|on| running(&machine, &on.state)),
             })
             .collect();
         Ok(Self { machines })

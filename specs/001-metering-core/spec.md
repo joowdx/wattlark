@@ -6,6 +6,8 @@
 
 **Status**: Draft
 
+**Changed by**: `022-meters`: see "Rules this feature changes" in [its spec](../022-meters/spec.md)
+
 **Input**: User description: "001 metering-core: the recorder that is the foundation of the wattlark
 laundry POS server. Many shops, each with many metered machines (washers, dryers). The owner
 registers shops, vendor accounts and metering devices in the server, never in env files. Passwords

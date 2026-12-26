@@ -1,4 +1,4 @@
-//! Ported from `contract_us3.rs` (T052): status, the live feed and plug enable/disable in 001
+//! Ported from `contract_us3.rs` (T052): status, the live feed and meter enable/disable in 001
 //! contracts/http-api.md (events and readings are in f001_api_us3_history.rs).
 use laravel::str::Uuid;
 
@@ -9,14 +9,15 @@ use f001_api_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-const STATUS: [&str; 9] = [
-    "device_id",
+const STATUS: [&str; 10] = [
+    "channel_id",
     "gap_cause",
     "ip",
     "kind",
     "last_reading",
     "machine_id",
     "machine_name",
+    "meter_id",
     "since_ms",
     "state",
 ];
@@ -24,7 +25,7 @@ const STATUS: [&str; 9] = [
 #[laravel::test]
 async fn status_route(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     let idle = t.create_machine(f.shop, "Dryer 9").await;
     t.run_secs(2).await;
 
@@ -56,7 +57,7 @@ async fn status_route(app: Application) {
         .find(|m| m["machine_id"] == json!(idle))
         .unwrap();
     assert_eq!(u["state"], "unassigned");
-    assert_eq!(u["device_id"], Value::Null);
+    assert_eq!(u["meter_id"], Value::Null);
     assert_eq!(u["ip"], Value::Null);
     assert_eq!(u["last_reading"], Value::Null);
     assert!(u["since_ms"].is_i64());
@@ -70,7 +71,7 @@ async fn status_route(app: Application) {
 #[laravel::test]
 async fn live_route_sends_state_then_readings(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
 
     let opening = LiveEvent::opening(f.shop, t.recorder.live().snapshot());
@@ -81,22 +82,23 @@ async fn live_route_sends_state_then_readings(app: Application) {
     assert_eq!(
         keys(&first),
         [
-            "device_id",
+            "channel_id",
             "gap_cause",
             "machine_id",
+            "meter_id",
             "since_ms",
             "state",
             "status"
         ]
     );
-    assert_eq!(first["device_id"], json!(f.device));
+    assert_eq!(first["meter_id"], json!(f.device));
     assert_eq!(first["state"], "recording");
     let LiveEvent::Reading(second) = &opening[1] else {
         panic!("then a reading")
     };
     let second = serde_json::to_value(second).unwrap();
     let mut want: Vec<&str> = READING.to_vec();
-    want.extend(["device_id", "machine_id"]);
+    want.extend(["channel_id", "machine_id", "meter_id"]);
     want.sort();
     assert_eq!(keys(&second), want);
     let ts = second["ts_ms"].as_i64().unwrap();
@@ -122,7 +124,7 @@ async fn live_route_sends_state_then_readings(app: Application) {
     assert!(next["ts_ms"].as_i64().unwrap() > ts);
 
     // A state change is pushed too.
-    f.plug.set(|p| p.relay_on = false);
+    f.meter.set(|p| p.relay_on = false);
     t.step().await;
     assert_eq!(next_event("state").await["state"], "relay_off");
 
@@ -135,15 +137,15 @@ async fn live_route_sends_state_then_readings(app: Application) {
 #[laravel::test]
 async fn enable_disable_routes(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
-    let disable = format!("/api/devices/{}/disable", f.device);
-    let enable = format!("/api/devices/{}/enable", f.device);
+    let disable = format!("/api/meters/{}/disable", f.device);
+    let enable = format!("/api/meters/{}/enable", f.device);
 
     let (a0, e0) = (count("audit_log").await, count("events").await);
     let r = t.post(&disable, json!({})).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()), DEVICE);
+    assert_eq!(keys(&r.json()), METER);
     assert_eq!(r.json()["enabled"], false);
     assert_eq!(count("audit_log").await, a0 + 1);
     assert_eq!(count("events").await, e0 + 1);
@@ -157,14 +159,14 @@ async fn enable_disable_routes(app: Application) {
 
     let r = t.post(&enable, json!({})).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()), DEVICE);
+    assert_eq!(keys(&r.json()), METER);
     assert_eq!(r.json()["enabled"], true);
     assert_eq!(count("audit_log").await, a0 + 2);
     assert_eq!(count("events").await, e0 + 2);
-    let devices = t.get(&format!("/api/shops/{}/devices", f.shop)).await;
+    let devices = t.get(&format!("/api/shops/{}/meters", f.shop)).await;
     assert_eq!(devices.json()[0]["enabled"], true);
 
-    for path in ["/api/devices/999/enable", "/api/devices/999/disable"] {
+    for path in ["/api/meters/999/enable", "/api/meters/999/disable"] {
         t.post(path, json!({})).await.assert_status(404);
     }
     assert_eq!(count("audit_log").await, a0 + 2);
@@ -191,7 +193,7 @@ fn drain(
 #[laravel::test]
 async fn a_reading_about_once_a_second_and_a_state_only_on_change(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
     let mut feed = t.recorder.live().subscribe();
 
@@ -209,13 +211,15 @@ async fn a_reading_about_once_a_second_and_a_state_only_on_change(app: Applicati
 #[laravel::test]
 async fn disabling_a_device_sends_disabled(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(2).await;
     let mut feed = t.recorder.live().subscribe();
 
     let at = t.now();
-    let disable = format!("/api/devices/{}/disable", f.device);
-    t.post(&disable, json!({})).await.assert_ok();
+    let disable = format!("/api/meters/{}/disable", f.device);
+    let r = t.post(&disable, json!({})).await;
+    r.assert_ok();
+    let channel = r.json()["channels"][0]["id"].clone();
     t.step().await;
     let states: Vec<Value> = drain(&mut feed, f.shop)
         .into_iter()
@@ -225,7 +229,8 @@ async fn disabling_a_device_sends_disabled(app: Application) {
     assert_eq!(
         states,
         [json!({
-            "device_id": f.device, "gap_cause": null, "machine_id": f.machine,
+            "channel_id": channel, "gap_cause": null, "machine_id": f.machine,
+            "meter_id": f.device,
             "since_ms": at, "state": "disabled",
             "status": { "code": "disabled", "since_ms": at },
         })]

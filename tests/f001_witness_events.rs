@@ -1,5 +1,5 @@
-//! 001 US2 (old `us2_witness.rs`, second half): a changed plug password, a switched-off relay and
-//! plug restarts are recorded, and recorded events cannot be changed (US2-AS5 … US2-AS8).
+//! 001 US2 (old `us2_witness.rs`, second half): a changed meter password, a switched-off relay and
+//! meter restarts are recorded, and recorded events cannot be changed (US2-AS5 … US2-AS8).
 
 mod f001_recorder_common;
 
@@ -11,25 +11,25 @@ use f001_recorder_common::*;
 use laravel::db;
 use laravel::testing::prelude::*;
 
-fn unreachable_plug() -> Behaviour {
+fn unreachable_meter() -> Behaviour {
     Behaviour::Fail(DriverError::Unreachable("no answer".into()))
 }
 
 #[laravel::test]
 async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
     let last = last_reading_ms(f.device).await;
 
     // Changed in the TP-Link app: the stored password no longer works.
-    f.plug.set(|s| s.password = "changed-in-the-app-9".into());
-    let calls_before = f.plug.calls();
+    f.meter.set(|s| s.password = "changed-in-the-app-9".into());
+    let calls_before = f.meter.calls();
     let mut attempts_at = Vec::new();
     for s in 0..130 {
-        let c = f.plug.calls();
+        let c = f.meter.calls();
         t.step().await;
-        if f.plug.calls() > c {
+        if f.meter.calls() > c {
             attempts_at.push(s);
         }
     }
@@ -38,7 +38,7 @@ async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(
         "retries at most once a minute: {attempts_at:?}"
     );
     assert!(
-        (2..=3).contains(&(f.plug.calls() - calls_before)),
+        (2..=3).contains(&(f.meter.calls() - calls_before)),
         "it keeps retrying: {attempts_at:?}"
     );
 
@@ -59,8 +59,7 @@ async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(
         t.owner.id,
         &account,
         password,
-        &t.secrets,
-        &t.recorder,
+        t.password_services(),
         t.now(),
     )
     .await
@@ -92,10 +91,10 @@ async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(
 #[laravel::test]
 async fn us2_as6_relay_switched_off_records_relay_off_until_back_on(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
 
-    f.plug.set(|s| {
+    f.meter.set(|s| {
         s.relay_on = false;
         s.on_time_s = 0;
     });
@@ -108,7 +107,7 @@ async fn us2_as6_relay_switched_off_records_relay_off_until_back_on(_app: Applic
     assert_eq!(off[0].started_ms, off_at);
     assert_eq!(off[0].ended_ms, None);
 
-    f.plug.set(|s| {
+    f.meter.set(|s| {
         s.relay_on = true;
         s.on_time_s = 0;
     });
@@ -122,28 +121,28 @@ async fn us2_as6_relay_switched_off_records_relay_off_until_back_on(_app: Applic
     assert_eq!(off[0].machine_id, Some(f.machine));
     assert!(gaps(&ev).is_empty(), "readings never stopped: {ev:?}");
     assert!(
-        of_kind(&ev, EventKind::PlugRestarted).is_empty(),
+        of_kind(&ev, EventKind::MeterRestarted).is_empty(),
         "a seen switch-off is not a restart"
     );
     t.stop().await;
 }
 
 #[laravel::test]
-async fn us2_as7_restart_within_the_threshold_records_plug_restarted(_app: Application) {
+async fn us2_as7_restart_within_the_threshold_records_meter_restarted(_app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
 
     // Power blip between two polls: correct reading, but the on-time restarted.
-    f.plug.set(|s| s.on_time_s = 1);
+    f.meter.set(|s| s.on_time_s = 1);
     t.step().await;
     let at = t.now();
     t.run_secs(3).await;
 
     // Short outage, well under the 10 s threshold, then back with a fresh on-time.
-    f.plug.set(|s| s.behaviour = unreachable_plug());
+    f.meter.set(|s| s.behaviour = unreachable_meter());
     t.run_secs(4).await;
-    f.plug.set(|s| {
+    f.meter.set(|s| {
         s.behaviour = Behaviour::Ok;
         s.on_time_s = 2;
     });
@@ -151,7 +150,7 @@ async fn us2_as7_restart_within_the_threshold_records_plug_restarted(_app: Appli
 
     let ev = events_for(f.device).await;
     assert!(gaps(&ev).is_empty(), "{ev:?}");
-    let r = of_kind(&ev, EventKind::PlugRestarted);
+    let r = of_kind(&ev, EventKind::MeterRestarted);
     assert_eq!(r.len(), 2, "{ev:?}");
     assert_eq!(r[0].started_ms, at);
     assert_eq!(r[0].ended_ms, Some(at), "instant event");
@@ -176,11 +175,11 @@ async fn exec(sql: &str) -> Result<u64, String> {
 #[laravel::test]
 async fn us2_as8_events_cannot_be_edited_or_deleted(app: Application) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(3).await;
-    f.plug.set(|s| s.behaviour = unreachable_plug());
+    f.meter.set(|s| s.behaviour = unreachable_meter());
     t.run_secs(12).await;
-    f.plug.set(|s| s.behaviour = Behaviour::Ok);
+    f.meter.set(|s| s.behaviour = Behaviour::Ok);
     t.run_secs(2).await;
     t.stop().await;
     let ev = format!("{:?}", events_for(f.device).await);
@@ -212,7 +211,7 @@ async fn us2_as8_events_cannot_be_edited_or_deleted(app: Application) {
     for sql in [
         format!("DELETE FROM events WHERE id = '{}'", g.id),
         format!(
-            "UPDATE events SET cause = 'plug_error' WHERE id = '{}'",
+            "UPDATE events SET cause = 'meter_error' WHERE id = '{}'",
             g.id
         ),
         format!(

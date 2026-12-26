@@ -27,7 +27,7 @@ async fn f005_as2_1_values_update_within_2s_without_reload(app: Application) {
         text(&tab, &f).await
     );
 
-    f.plug.set(|p| {
+    f.meter.set(|p| {
         p.power_w = 1234.5;
         p.voltage_v = Some(229.4);
         p.current_a = Some(5.38);
@@ -76,7 +76,7 @@ async fn f005_as2_3_disconnect_banner_then_reconnect_shows_current_values(app: A
     let cut = format!("{banner}.textContent.includes('Disconnected')");
     tab.must(&cut, "no disconnected banner").await;
 
-    f.plug.set(|p| p.power_w = 777.0);
+    f.meter.set(|p| p.power_w = 777.0);
     server.resume().await;
     let back = format!(
         "{banner}.textContent === '' && {}.textContent.includes('777 W')",
@@ -114,7 +114,7 @@ async fn f005_as2_3_stale_values_are_not_shown_as_live(app: Application) {
     chrome.close().await;
 }
 
-/// SC-004: each of several changes reaches the screen within 2 s of the plug reading it.
+/// SC-004: each of several changes reaches the screen within 2 s of the meter reading it.
 #[laravel::test(app = browser_common::create)]
 async fn f005_sc004_live_values_never_more_than_2s_behind(app: Application) {
     let Some(chrome) = chrome("f005_sc004_live_values_never_more_than_2s_behind").await else {
@@ -127,7 +127,7 @@ async fn f005_sc004_live_values_never_more_than_2s_behind(app: Application) {
     let tab = open_status(&chrome, &server, &f).await;
 
     for (watts, shown) in [(1111.0, "1,111 W"), (555.0, "555 W"), (2048.0, "2,048 W")] {
-        f.plug.set(|p| p.power_w = watts);
+        f.meter.set(|p| p.power_w = watts);
         let cond = format!("{}.textContent.includes({shown:?})", card(&f));
         let took = tab.wait_for(&cond, Duration::from_secs(3)).await;
         let now = text(&tab, &f).await;
@@ -144,20 +144,7 @@ async fn status_page_of_20_machines(app: &Application, test: &str) -> Option<Dur
     let chrome = chrome(test).await?;
     let t = Api::with_owner(app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    let macs: Vec<String> = (1..=20)
-        .map(|i| format!("AA:BB:CC:DD:EF:{i:02X}"))
-        .collect();
-    for (i, mac) in macs.iter().enumerate() {
-        t.add_plug(&format!("192.168.1.{}", 101 + i), mac);
-    }
-    t.scan(shop, account).await.assert_ok();
-    for (i, mac) in macs.iter().enumerate() {
-        let machine = t.create_machine(shop, &format!("Washer {}", i + 1)).await;
-        t.register(shop, account, mac, Some(machine))
-            .await
-            .assert_status(201);
-    }
+    washers(&t, shop, 20).await;
     let _clock = pump(&t.clock);
     let server = serve(app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
@@ -168,8 +155,8 @@ async fn status_page_of_20_machines(app: &Application, test: &str) -> Option<Dur
         .await
         .expect("CPU throttle");
 
-    let ready = "document.querySelectorAll('article[id^=device-][data-state=recording]').length === 20
-        && [...document.querySelectorAll('article[id^=device-]')].every(a => /\\d W/.test(a.textContent))";
+    let ready = "document.querySelectorAll('article[id^=meter-][data-state=recording]').length === 20
+        && [...document.querySelectorAll('article[id^=meter-]')].every(a => /\\d W/.test(a.textContent))";
     let start = Instant::now();
     tab.page
         .goto(format!("{}/shops/{shop}/status", server.url))

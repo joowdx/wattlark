@@ -10,8 +10,8 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::models::{
-    ApplianceProfile, Cycle, CycleGap, CycleStatus, Event, EventKind, GapCause, IncompleteReason,
-    Shop, UnrecognisedActivity,
+    ApplianceProfile, Cycle, CycleGap, CycleStatus, Event, EventFilter, EventKind, GapCause,
+    IncompleteReason, Shop, UnrecognisedActivity,
 };
 use crate::support::shop_time;
 
@@ -204,7 +204,7 @@ impl CycleHistory {
                 .into_iter()
                 .map(|cycle| HistoryItem::Cycle { cycle }),
         );
-        for e in machine_gaps(machine, from, to).await? {
+        for e in machine_gaps(shop.id, machine, from, to).await? {
             items.push(HistoryItem::Gap {
                 event_id: e.id,
                 cause: e.cause,
@@ -235,7 +235,7 @@ impl CycleHistory {
             day.count += matches!(item, HistoryItem::Cycle { .. }) as usize;
             day.items.push(item);
         }
-        let older = has_older(machine, from).await?;
+        let older = has_older(shop.id, machine, from).await?;
         Ok(Self {
             days,
             before: older.then(|| first_day.to_string()),
@@ -243,22 +243,35 @@ impl CycleHistory {
     }
 }
 
-async fn machine_gaps(machine: Uuid, from: i64, to: i64) -> laravel::Result<Vec<Event>> {
-    Event::query()
-        .filter(Event::machine_id.eq(machine))
-        .filter(Event::kind.eq(EventKind::Gap))
-        .filter(Event::started_ms.ge(from))
-        .filter(Event::started_ms.lt(to))
-        .get()
-        .await
+/// The gaps that began between the two times.
+async fn machine_gaps(
+    shop: Uuid,
+    machine: Uuid,
+    from: i64,
+    to: i64,
+) -> laravel::Result<Vec<Event>> {
+    let mut gaps = Event::page(EventFilter {
+        shop,
+        machine: Some(machine),
+        kind: Some(EventKind::Gap),
+        from_ms: Some(from),
+        to_ms: Some(to),
+        limit: i64::MAX,
+        ..EventFilter::default()
+    })
+    .await?;
+    gaps.retain(|gap| gap.started_ms >= from);
+    Ok(gaps)
 }
 
-async fn has_older(machine: Uuid, before_ms: i64) -> laravel::Result<bool> {
+async fn has_older(shop: Uuid, machine: Uuid, before_ms: i64) -> laravel::Result<bool> {
     Ok(
         Cycle::started_between_count(machine, i64::MIN, before_ms).await? > 0
             || !UnrecognisedActivity::of_machine_between(machine, i64::MIN, before_ms)
                 .await?
                 .is_empty()
-            || !machine_gaps(machine, i64::MIN, before_ms).await?.is_empty(),
+            || !machine_gaps(shop, machine, i64::MIN, before_ms)
+                .await?
+                .is_empty(),
     )
 }

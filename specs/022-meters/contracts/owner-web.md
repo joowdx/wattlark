@@ -55,6 +55,7 @@ The whole row is one button that opens the details. Order as today: by machine, 
 | refused | on the field: "The meter refused this password." |
 | too many tries | on the field: "Too many wrong passwords. The meter is locked for a while. Try again in {n} minutes." |
 | no meter answered | "Password saved. No meter answered, so it could not be tried." |
+| the meter has no password set | "Password saved. This meter has no password set, so it could not be tried." |
 
 `{app}` and `{n}` come from the meter's driver, as "the Shelly app" and 5. The pages know no maker (FR-025).
 

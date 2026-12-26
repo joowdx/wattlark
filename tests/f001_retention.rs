@@ -1,10 +1,11 @@
 //! f001 T062: retention (FR-020) and the storage warning (FR-031). Raw readings older than 365
 //! days are replaced by minute summaries; younger readings stay; summaries are never deleted.
+use app::support::fake::channel_of;
 use laravel::str::Uuid;
 
 use std::sync::Arc;
 
-use app::models::{Event, EventKind, Machine, Plug, RAW_KEPT_MS, Reading, ReadingMinute, Shop};
+use app::models::{Event, EventKind, Machine, Meter, RAW_KEPT_MS, Reading, ReadingMinute, Shop};
 use app::services::recorder::minutes::MINUTE_MS;
 use app::services::retention;
 use app::services::storage::{LOW_DAYS, READING_BYTES, StorageMonitor};
@@ -23,11 +24,16 @@ struct Fixture {
 async fn fixture() -> Fixture {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     Fixture {
         shop: shop.id,
         machine: machine.id,
-        device: plug.id,
+        device: meter.id,
     }
 }
 
@@ -35,14 +41,14 @@ async fn fixture() -> Fixture {
 async fn series(f: &Fixture, from: i64, secs: i64, w: f64) {
     for i in 0..secs {
         Reading {
-            device_id: f.device,
+            channel_id: channel_of(f.device, 1),
             ts_ms: from + i * 1000,
             shop_id: f.shop,
             machine_id: Some(f.machine),
             power_w: w,
             voltage_v: Some(230.0),
             current_a: Some(w / 230.0),
-            relay_on: i != 5,
+            relay_on: Some(i != 5),
         }
         .record()
         .await
@@ -50,8 +56,8 @@ async fn series(f: &Fixture, from: i64, secs: i64, w: f64) {
     }
 }
 
-async fn raw(device: Uuid, from: i64, to: i64) -> usize {
-    Reading::between(device, from, to).await.unwrap().len()
+async fn raw(channel: Uuid, from: i64, to: i64) -> usize {
+    Reading::between(channel, from, to).await.unwrap().len()
 }
 
 async fn exec(sql: &str) -> Result<u64, String> {
@@ -79,10 +85,13 @@ async fn f001_t062_old_readings_are_summarised_then_deleted(_app: Application) {
 
     let r = retention::run(now).await.unwrap();
     assert_eq!((r.minutes, r.deleted), (3, 180), "{r:?}");
-    assert_eq!(raw(f.device, 0, now - RAW_KEPT_MS).await, 0);
-    assert_eq!(raw(f.device, young, young + 120_000).await, 120);
+    assert_eq!(raw(channel_of(f.device, 1), 0, now - RAW_KEPT_MS).await, 0);
+    assert_eq!(
+        raw(channel_of(f.device, 1), young, young + 120_000).await,
+        120
+    );
 
-    let rows = ReadingMinute::between(f.device, old, old + 3 * MINUTE_MS)
+    let rows = ReadingMinute::between(channel_of(f.device, 1), old, old + 3 * MINUTE_MS)
         .await
         .unwrap();
     assert_eq!(rows.len(), 3);
@@ -103,7 +112,7 @@ async fn f001_t062_old_readings_are_summarised_then_deleted(_app: Application) {
         );
         assert_eq!(
             m.relay_off_any,
-            k == 0,
+            Some(k == 0),
             "the relay was off once, in the first minute"
         );
     }
@@ -122,7 +131,7 @@ async fn f001_t062_old_readings_are_summarised_then_deleted(_app: Application) {
             .is_err()
     );
     assert_eq!(
-        ReadingMinute::between(f.device, 0, now)
+        ReadingMinute::between(channel_of(f.device, 1), 0, now)
             .await
             .unwrap()
             .len(),
@@ -138,8 +147,8 @@ async fn f001_t062_retention_tick_prunes(app: Application) {
 
     app.tick("retention").await.unwrap();
 
-    assert_eq!(raw(f.device, old, old + MINUTE_MS).await, 0);
-    let rows = ReadingMinute::between(f.device, old, old + MINUTE_MS)
+    assert_eq!(raw(channel_of(f.device, 1), old, old + MINUTE_MS).await, 0);
+    let rows = ReadingMinute::between(channel_of(f.device, 1), old, old + MINUTE_MS)
         .await
         .unwrap();
     assert_eq!(rows.len(), 1);

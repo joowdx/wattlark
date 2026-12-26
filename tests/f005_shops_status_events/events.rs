@@ -13,7 +13,7 @@ async fn add_event(
 ) -> Uuid {
     create!(Event {
         shop_id: f.shop.id,
-        device_id: Some(f.plug.id),
+        meter_id: Some(f.meter.id),
         machine_id: Some(machine),
         kind: kind,
         cause: cause,
@@ -66,7 +66,7 @@ async fn f005_as4_1_newest_first_with_duration_in_shop_zone(app: Application) {
         &f,
         m,
         EventKind::Gap,
-        Some(GapCause::PlugUnreachable),
+        Some(GapCause::MeterUnreachable),
         now - 600_000,
         Some(now - 480_000),
     )
@@ -90,13 +90,13 @@ async fn f005_as4_1_newest_first_with_duration_in_shop_zone(app: Application) {
         ),
         (
             &json!("gap"),
-            &json!("plug_unreachable"),
+            &json!("meter_unreachable"),
             &json!("Washer 1"),
             &json!(now - 600_000),
             &json!(now - 480_000)
         )
     );
-    page.equals("labels.kinds.gap", "Plug offline")
+    page.equals("labels.kinds.gap", "Meter offline")
         .equals("labels.kinds.relay_off", "Switched off");
 
     // An ongoing event has no end; its duration runs to the server's now.
@@ -121,7 +121,7 @@ async fn f005_as4_2_filters_round_trip_in_url(app: Application) {
     let at = midnight(&day) + 3_600_000;
     let earlier = midnight(&local_day(f.now, -3)) + 3_600_000;
     let (m, gap) = (f.machine.id, EventKind::Gap);
-    let unreachable = Some(GapCause::PlugUnreachable);
+    let unreachable = Some(GapCause::MeterUnreachable);
 
     let want = add_event(&f, m, gap, unreachable, at, Some(at + 30_000)).await;
     let other_cause = add_event(
@@ -145,14 +145,14 @@ async fn f005_as4_2_filters_round_trip_in_url(app: Application) {
     let page = open(
         &app,
         &f.owner,
-        &format!("{base}?machine_id={m}&kind=gap&cause=plug_unreachable&from={day}&to={day}"),
+        &format!("{base}?machine_id={m}&kind=gap&cause=meter_unreachable&from={day}&to={day}"),
     )
     .await;
     assert_eq!(listed(&page), vec![want]);
     // The filter form shows what the address says, so a reload or bookmark keeps the view.
     page.equals(
         "filters",
-        json!({ "machine_id": m.to_string(), "kind": "gap", "cause": "plug_unreachable", "from": day, "to": day }),
+        json!({ "machine_id": m.to_string(), "kind": "gap", "cause": "meter_unreachable", "from": day, "to": day }),
     )
     .equals("machines.0.name", "Dryer 1")
     .equals("machines.1.name", "Washer 1")

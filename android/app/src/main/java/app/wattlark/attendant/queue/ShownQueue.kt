@@ -22,7 +22,7 @@ import kotlinx.coroutines.flow.combine
 
 /**
  * An order with this tablet's records in it; [unsent] are their keys. [after] is the last entry that the
- * server gave, which a new step names. [machines] say what the plugs know, so without the server there are none.
+ * server gave, which a new step names. [machines] say what the meters know, so without the server there are none.
  */
 data class ShownOrder(val order: Order, val now: OrderNow, val machines: List<Load>, val after: String?, val unsent: Set<String>) {
     val which: Which get() = if (order.id == order.key) Which(key = order.key) else Which(id = order.id)

@@ -1,6 +1,6 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020 and 021 has a
-//! test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
+//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021 and 022
+//! has a test named after it (Kotlin ones too), or is an owner gate. Then `wattlark:parity` itself. Fixture
 //! test sources are arrays of quoted lines, so the check of this very file does not read them as tests.
 
 use std::fs;
@@ -143,6 +143,12 @@ fn parity_every_021_acceptance_id_has_a_test_or_is_an_owner_gate() {
 }
 
 #[test]
+fn parity_every_022_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "022", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "022", false, missing), Vec::<String>::new());
+}
+
+#[test]
 fn parity_every_023_acceptance_id_has_a_test_or_is_an_owner_gate() {
     assert_eq!(ids_of(&real(), "023", true, untested), Vec::<String>::new());
     assert_eq!(ids_of(&real(), "023", false, missing), Vec::<String>::new());
@@ -249,7 +255,7 @@ fn f006_us4_as1_spec_ids_are_numbered_scenarios_and_criteria_once_each() {
 fn f006_us4_as1_a_test_name_carries_its_spec_and_id() {
     for (name, id) in [
         ("us1_as2_records", Some("001/US1-AS2")),
-        ("sc002_twenty_plugs", Some("001/SC-002")),
+        ("sc002_twenty_meters", Some("001/SC-002")),
         ("f001_sc008_edited_data_is_caught", Some("001/SC-008")),
         ("f005_as1_3_home", Some("005/AS1-3")),
         ("as1_3_home", Some("005/AS1-3")),
@@ -257,7 +263,7 @@ fn f006_us4_as1_a_test_name_carries_its_spec_and_id() {
         ("f006_us4_as1_all_covered", Some("006/US4-AS1")),
         ("f006_sc001a_walk", Some("006/SC-001a")),
         ("f001_fr004_requirement", None),
-        ("us4_two_plugs_swap_addresses", None),
+        ("us4_two_meters_swap_addresses", None),
         ("sc0012_four_digits", None),
         ("sc001ab_two_letters", None),
         ("f0055_us1_as1_bad_prefix", None),
@@ -334,7 +340,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 20] = [
+const SPECS: [(&str, &str); 21] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -354,6 +360,7 @@ const SPECS: [(&str, &str); 20] = [
     ("019-setup", "# Fixture spec 019\n"),
     ("020-icon", "# Fixture spec 020\n"),
     ("021-photos", "# Fixture spec 021\n"),
+    ("022-meters", "# Fixture spec 022\n"),
     ("023-remote", "# Fixture spec 023\n"),
 ];
 

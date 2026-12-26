@@ -1,47 +1,55 @@
+import { modelText, namesText } from '@/lib/meters';
 import type { MachineStatus } from '@/types';
+import type { StatusMeter } from '@/types/status';
 
-/**
- * What to do about a machine that is not read, the word on the button that does it, and the words of
- * the advice that do it where there is no button.
- */
-export type Fix = { advice: string; button?: string; link?: string };
+/** What to do about a machine that is not read, and the word on the button that does it. */
+export type Fix = { advice: string; button?: string };
 
 const AGAIN = 'Reading starts again by itself.';
-const SCAN: Fix = {
-    advice: 'Check that it has power, then scan the network for it.',
-    button: 'Scan the network',
-    link: 'scan the network',
+const FIND: Fix = {
+    advice: 'Check that it has power, then look for it on the network.',
+    button: 'Find meter',
 };
 
 /** By the cause, or by the status where there is none. */
 const FIXES: Partial<Record<string, Fix>> = {
-    plug_unreachable: SCAN,
-    plug_restarted: SCAN,
+    meter_unreachable: FIND,
+    meter_restarted: FIND,
     router_unreachable: { advice: `Check that the router is on. ${AGAIN}` },
     server_offline: {
         advice: `Check the server's cable or Wi-Fi. ${AGAIN}`,
     },
-    no_plug: {
-        advice: 'It is recorded once a plug is fitted.',
-        button: 'Fit a plug',
+    no_meter: {
+        advice: 'It is recorded once it has a meter.',
+        button: 'Add a meter',
     },
 };
 
 /** Whether nothing is recorded for a machine until something is done or comes back. */
 export function needsLook({ code }: MachineStatus): boolean {
-    return code === 'offline' || code === 'no_plug' || code === 'no_reading';
+    return code === 'offline' || code === 'no_meter' || code === 'no_reading';
 }
 
-/** What to do about a status that needs a look; `login` is the account its plug is read with. */
+type ReadWith = Pick<StatusMeter, 'maker' | 'model' | 'account'>;
+
+/** What to do about a status that needs a look, for the machines that the meter stopped. */
 export function fixFor(
     { code, cause }: MachineStatus,
-    login = 'its account',
+    machines: string[],
+    meter: ReadWith | null,
 ): Fix {
-    if (cause === 'auth_failed') {
+    if (meter && cause === 'auth_failed') {
         return {
-            advice: `Enter the new password of ${login}.`,
+            advice: meter.account
+                ? `The password of ${meter.account.login} was refused.`
+                : `${modelText(meter)} refused its password.`,
             button: 'New password',
-            link: 'new password',
+        };
+    }
+
+    if (cause === 'meter_error') {
+        return {
+            advice: `This meter answers, but tells nothing for ${namesText(machines)}. Check its clamp or wire.`,
         };
     }
 

@@ -11,9 +11,9 @@ pub enum Diagnosis {
     /// The server has no route or gateway: its own network is down.
     ServerOffline(String),
     RouterUnreachable(String),
-    PlugUnreachable(String),
-    /// The plug answers on the network, so the failure is in its API (`plug_error`).
-    PlugAnswers(String),
+    MeterUnreachable(String),
+    /// The meter answers on the network, so the failure is in its API (`meter_error`).
+    MeterAnswers(String),
 }
 
 impl Diagnosis {
@@ -21,8 +21,8 @@ impl Diagnosis {
         match self {
             Self::ServerOffline(_) => GapCause::ServerOffline,
             Self::RouterUnreachable(_) => GapCause::RouterUnreachable,
-            Self::PlugUnreachable(_) => GapCause::PlugUnreachable,
-            Self::PlugAnswers(_) => GapCause::PlugError,
+            Self::MeterUnreachable(_) => GapCause::MeterUnreachable,
+            Self::MeterAnswers(_) => GapCause::MeterError,
         }
     }
 
@@ -30,14 +30,14 @@ impl Diagnosis {
         match self {
             Self::ServerOffline(d)
             | Self::RouterUnreachable(d)
-            | Self::PlugUnreachable(d)
-            | Self::PlugAnswers(d) => d,
+            | Self::MeterUnreachable(d)
+            | Self::MeterAnswers(d) => d,
         }
     }
 }
 
 #[async_trait]
 pub trait NetDiag: Send + Sync + 'static {
-    /// Diagnoses a network-level poll failure for the plug at `plug_ip` (None: address unknown).
-    async fn diagnose(&self, plug_ip: Option<&str>) -> Diagnosis;
+    /// Diagnoses a network-level poll failure for the meter at `meter_ip` (None: address unknown).
+    async fn diagnose(&self, meter_ip: Option<&str>) -> Diagnosis;
 }

@@ -16,6 +16,8 @@ pub mod photos;
 
 #[path = "busy.rs"]
 mod busy;
+#[path = "older.rs"]
+pub mod older;
 
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
@@ -44,7 +46,18 @@ pub async fn older_shop() -> Computer {
     static BUILT: OnceCell<Files> = OnceCell::const_new();
     let built = BUILT.get_or_init(async || {
         let computer = busy_shop().await;
-        make_older(&computer).await;
+        make_older(&computer, include_str!("before_017.sql")).await;
+        files(computer.data())
+    });
+    with(built.await)
+}
+
+/// [`busy_shop`] as the version before 022 kept it.
+pub async fn shop_before_022() -> Computer {
+    static BUILT: OnceCell<Files> = OnceCell::const_new();
+    let built = BUILT.get_or_init(async || {
+        let computer = busy_shop().await;
+        make_older(&computer, include_str!("before_022.sql")).await;
         files(computer.data())
     });
     with(built.await)
@@ -115,10 +128,10 @@ const ORDER_NAMES: &str = "INSERT INTO main.order_names (order_id, shop_id, name
     SELECT o.id, n.shop_id, n.name, n.ts_ms
     FROM new.sale_names n JOIN new.orders o ON o.sale_id = n.sale_id;";
 
-/// Puts the rows of `computer` into the tables of before 017.
-async fn make_older(computer: &Computer) {
+/// Puts the rows of `computer` into the `tables` of an older version.
+async fn make_older(computer: &Computer, tables: &str) {
     let old = computer.data().join("older.db");
-    let (tables, others): (Vec<_>, Vec<_>) = include_str!("before_017.sql")
+    let (tables, others): (Vec<_>, Vec<_>) = tables
         .split_inclusive(";\n\n")
         .partition(|made| made.starts_with("CREATE TABLE"));
     let mut file = SqliteConnectOptions::new()
@@ -139,15 +152,23 @@ async fn make_older(computer: &Computer) {
     let names: Vec<String> = query_scalar(names).fetch_all(&mut file).await.unwrap();
     let mut copy = String::new();
     for table in names.iter().filter(|name| *name != "order_names") {
-        let columns = "SELECT group_concat(name) FROM pragma_table_info(?, 'main')";
-        let columns: String = query_scalar(columns)
+        let columns = "SELECT name FROM pragma_table_info(?, 'main') ORDER BY cid";
+        let columns: Vec<String> = query_scalar(columns)
             .bind(table)
-            .fetch_one(&mut file)
+            .fetch_all(&mut file)
             .await
             .unwrap();
-        copy += &format!("INSERT INTO main.{table} ({columns}) SELECT {columns} FROM new.{table};");
+        let values: Vec<_> = columns.iter().map(|c| older::value(table, c)).collect();
+        copy += &format!(
+            "INSERT INTO main.{table} ({}) SELECT {} FROM new.{};",
+            columns.join(", "),
+            values.join(", "),
+            older::table(table),
+        );
     }
-    copy += ORDER_NAMES;
+    if names.iter().any(|name| name == "order_names") {
+        copy += ORDER_NAMES;
+    }
     copy += "DETACH new;";
     copy += &others.concat();
     raw_sql(AssertSqlSafe(copy))

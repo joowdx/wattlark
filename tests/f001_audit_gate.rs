@@ -72,24 +72,24 @@ async fn broken_chain_refuses_writes_now_and_after_restart(app: Application) {
 }
 
 #[laravel::test]
-async fn a_plug_is_not_switched_while_the_chain_is_broken(app: Application) {
+async fn a_meter_is_not_switched_while_the_chain_is_broken(app: Application) {
     let t = Api::with_owner(&app).await;
-    let f = t.register_plug().await;
-    let enabled = format!("SELECT enabled FROM devices WHERE id = '{}'", f.device);
+    let f = t.register_meter().await;
+    let enabled = format!("SELECT enabled FROM meters WHERE id = '{}'", f.device);
     let before = count("audit_log").await;
     app.swap(AuditGate::new(false));
 
-    let plugs = format!("/shops/{}/plugs", f.shop);
+    let meters = format!("/shops/{}/meters", f.shop);
     for action in ["disable", "enable"] {
         let r = t
-            .post(&format!("/api/devices/{}/{action}", f.device), json!({}))
+            .post(&format!("/api/meters/{}/{action}", f.device), json!({}))
             .await;
         r.assert_status(503);
         assert_eq!(r.json()["error"], "audit_broken");
 
-        app.post(format!("/plugs/{}/{action}", f.device))
+        app.post(format!("/meters/{}/{action}", f.device))
             .acting_as(t.owner())
-            .from(&plugs)
+            .from(&meters)
             .follow_redirects()
             .await
             .assert_inertia()

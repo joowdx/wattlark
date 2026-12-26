@@ -1,4 +1,4 @@
-//! The shop's Android phones (spec 010). `devices` already means metering plugs, so a phone is a
+//! The shop's Android phones (spec 010). On screen a phone is a device; here it is a
 //! `Phone` in code. A phone holds a long-lived device token; an attendant signs in on it for a
 //! session token. Both are stored only as SHA-256 hex (research R1).
 

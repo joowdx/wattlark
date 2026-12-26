@@ -3,6 +3,7 @@
 
 mod f002_cycles_common;
 
+use app::support::fake::channel_of;
 use std::collections::HashSet;
 
 use app::models::{
@@ -65,10 +66,10 @@ async fn f002_us3_as1_gap_inside_cycle_spans_gap_and_links_event(_app: Applicati
     m.record(&with_tail(&washer(), &cut.samples)).await;
     let gap = create!(Event {
         shop_id: m.shop.id,
-        device_id: Some(m.plug.id),
+        meter_id: Some(m.meter.id),
         machine_id: Some(m.machine.id),
         kind: EventKind::Gap,
-        cause: Some(GapCause::PlugUnreachable),
+        cause: Some(GapCause::MeterUnreachable),
         started_ms: from + 2_000,
         ended_ms: Some(to - 1_000),
         actor_user_id: None,
@@ -253,7 +254,7 @@ async fn f002_us3_as7_closed_cycle_and_activity_cannot_change(_app: Application)
     let w = app::models::Witness {
         shop_id: m.shop.id,
         machine_id: m.machine.id,
-        device_id: m.plug.id,
+        channel_id: channel_of(m.meter.id, 1),
         profile_id: m.machine.profile_id,
         profile_validated: true,
     };
@@ -274,10 +275,10 @@ async fn f002_us3_as7_closed_cycle_and_activity_cannot_change(_app: Application)
         .unwrap();
     let gap = create!(Event {
         shop_id: m.shop.id,
-        device_id: Some(m.plug.id),
+        meter_id: Some(m.meter.id),
         machine_id: None,
         kind: EventKind::Gap,
-        cause: Some(GapCause::PlugUnreachable),
+        cause: Some(GapCause::MeterUnreachable),
         started_ms: 9_500,
         ended_ms: Some(9_900),
         actor_user_id: None,
@@ -359,7 +360,7 @@ fn f002_sc003_no_cycle_invented_or_missed_and_gaps_flagged() {
     assert_all(&failures);
 }
 
-/// A plug silent for longer than the profile's abandon wait ends the open cycle at its last
+/// A meter silent for longer than the profile's abandon wait ends the open cycle at its last
 /// activity, the same live (asked before any reading returns) as on replay (readings returned).
 #[test]
 fn f002_us3_as8_long_silence_ends_the_open_cycle_live_as_on_replay() {

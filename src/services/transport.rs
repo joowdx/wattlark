@@ -3,7 +3,15 @@
 
 use async_trait::async_trait;
 
-use crate::services::plug_driver::{Credentials, DriverError};
+use crate::services::meter_driver::DriverError;
+use crate::services::secret_box::Secret;
+
+/// The account a session is opened with. The password stays a [`Secret`].
+#[derive(Clone)]
+pub struct Credentials {
+    pub username: String,
+    pub password: Secret,
+}
 
 /// How a handshake ended when it did not fail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

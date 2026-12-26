@@ -5,7 +5,7 @@ use laravel::validation::Sometimes;
 
 use crate::actions::machines::{self, MachineChanges, NewMachine};
 use crate::http::resources::MachineResource;
-use crate::models::{Assignment, Machine, MachineKind, Shop, User};
+use crate::models::{Fitting, Machine, MachineKind, Shop, User};
 use crate::services::recorder::Recorder;
 
 #[laravel::input]
@@ -45,7 +45,7 @@ pub async fn index(
     shop: Shop,
 ) -> laravel::Result<Json<Vec<MachineResource>>> {
     let machines = Machine::listed(shop.id).await?;
-    let open = Assignment::open_in_shop(shop.id).await?;
+    let open = Fitting::open_in_shop(shop.id).await?;
     let list = machines
         .into_iter()
         .map(|m| MachineResource::new(m, &open))

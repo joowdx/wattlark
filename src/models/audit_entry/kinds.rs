@@ -8,7 +8,7 @@ pub enum AuditEntity {
     Shop,
     Machine,
     Account,
-    Device,
+    Meter,
     Assignment,
     User,
     Profile,
@@ -16,7 +16,7 @@ pub enum AuditEntity {
     Shift,
     Sale,
     Void,
-    /// A shop's Android phone (spec 010); `Device` is a metering plug.
+    /// A shop's Android phone (spec 010).
     Phone,
     Stock,
     /// What a phone sent after waiting (spec 013); only a held one has entries of its own.

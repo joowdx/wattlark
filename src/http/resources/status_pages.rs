@@ -1,4 +1,4 @@
-//! The status page's props (005 AS2-1 to AS2-5): the 001 shop status, each plug with its MAC,
+//! The status page's props (005 AS2-1 to AS2-5): the 001 shop status, each meter with its MAC,
 //! model, switch and account, and what the live hook needs to age the values.
 
 use laravel::str::Uuid;
@@ -8,21 +8,45 @@ use serde::Serialize;
 
 use super::cycles::{CycleView, cycles_today};
 use super::machine_orders::MachineLoad;
-use super::shop_statuses::PlugStatus;
+use super::shop_statuses::MeterStatus;
+use super::shown_meters::ShownMeter;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
-use crate::actions::plug_states::{self, MachineState};
-use crate::models::{Account, Cycle, MachineKind, Plug, Reading, Shop};
-use crate::services::PlugLive;
+use crate::actions::meter_states::{self, MachineState, Metered};
+use crate::models::{Account, Cycle, MachineKind, MeterChannel, Reading, Shop};
 use crate::services::queue_view::QueueView;
+use crate::services::{ChannelLive, Drivers};
 
 /// How far back the card's strip reaches, one bar a second.
 const STRIP_SECONDS: i64 = 60;
 
-/// The account a plug is read with, which the page names when its password is refused.
+/// The account a meter is read with, which the page names when its password is refused.
 #[derive(Debug, Serialize)]
-pub struct PlugAccount {
+pub struct MeterAccount {
     pub id: Uuid,
     pub login: String,
+}
+
+/// What the rows of one page are made from, read once.
+pub struct Shown<'a> {
+    drivers: &'a Drivers,
+    logins: HashMap<Uuid, String>,
+    channels: HashMap<Uuid, Vec<MeterChannel>>,
+    cycles: StoredCycles,
+    queue: QueueView,
+    now_ms: i64,
+}
+
+impl<'a> Shown<'a> {
+    pub async fn of(shop: Uuid, drivers: &'a Drivers, now_ms: i64) -> laravel::Result<Self> {
+        Ok(Self {
+            drivers,
+            logins: logins(shop).await?,
+            channels: MeterChannel::by_meter(shop).await?,
+            cycles: StoredCycles::of(shop).await?,
+            queue: QueueView::of(shop).await?,
+            now_ms,
+        })
+    }
 }
 
 /// The logins of a shop's accounts, by account.
@@ -35,46 +59,57 @@ async fn logins(shop: Uuid) -> laravel::Result<HashMap<Uuid, String>> {
 }
 
 #[derive(Debug, Serialize)]
-pub struct StatusDevice {
+pub struct StatusMeter {
     pub id: Uuid,
+    pub channel_id: Uuid,
+    /// Its number on the meter, from 1, and how many the meter has.
+    pub channel: i64,
+    pub channels: usize,
     pub mac: String,
-    pub model: Option<String>,
-    pub enabled: bool,
-    pub account: PlugAccount,
     #[serde(flatten)]
-    pub status: PlugStatus,
+    pub shown: ShownMeter,
+    pub name: Option<String>,
+    pub enabled: bool,
+    /// None for a meter that signs in without one.
+    pub account: Option<MeterAccount>,
+    #[serde(flatten)]
+    pub status: MeterStatus,
     /// The last minute's watts, one value a second, oldest first; `None` where nothing was read.
     pub strip: Vec<Option<f64>>,
 }
 
-impl StatusDevice {
-    async fn new(
-        plug: &Plug,
-        status: PlugStatus,
-        logins: &HashMap<Uuid, String>,
-        now_ms: i64,
-    ) -> laravel::Result<Self> {
-        let login = logins.get(&plug.account_id).cloned().unwrap_or_default();
+impl StatusMeter {
+    async fn new(on: Metered, shown: &Shown<'_>) -> laravel::Result<Self> {
+        let Metered {
+            meter,
+            channel,
+            state,
+        } = on;
+        let account = meter.account_id.map(|id| MeterAccount {
+            id,
+            login: shown.logins.get(&id).cloned().unwrap_or_default(),
+        });
         Ok(Self {
-            id: plug.id,
-            mac: plug.mac.clone(),
-            model: plug.model.clone(),
-            enabled: plug.enabled,
-            account: PlugAccount {
-                id: plug.account_id,
-                login,
-            },
-            status,
-            strip: strip(plug.id, now_ms).await?,
+            id: meter.id,
+            channel_id: channel.id,
+            channel: channel.number,
+            channels: shown.channels.get(&meter.id).map_or(1, Vec::len),
+            shown: ShownMeter::of(&meter, shown.drivers),
+            strip: strip(channel.id, shown.now_ms).await?,
+            mac: meter.mac,
+            name: meter.name,
+            enabled: meter.enabled,
+            account,
+            status: state.into(),
         })
     }
 }
 
 /// The newest reading of each second of the last minute.
-async fn strip(device_id: Uuid, now_ms: i64) -> laravel::Result<Vec<Option<f64>>> {
+async fn strip(channel_id: Uuid, now_ms: i64) -> laravel::Result<Vec<Option<f64>>> {
     let from_ms = now_ms - STRIP_SECONDS * 1000;
     let mut bars = vec![None; STRIP_SECONDS as usize];
-    for r in Reading::between(device_id, from_ms, now_ms).await? {
+    for r in Reading::between(channel_id, from_ms, now_ms).await? {
         bars[((r.ts_ms - from_ms) / 1000) as usize] = Some(r.power_w);
     }
     Ok(bars)
@@ -85,7 +120,7 @@ pub struct StatusMachine {
     pub id: Uuid,
     pub name: String,
     pub kind: MachineKind,
-    pub device: Option<StatusDevice>,
+    pub meter: Option<StatusMeter>,
     /// The open cycle, if any.
     pub cycle: Option<CycleView>,
     /// Cycles started since local midnight in the shop's time zone.
@@ -99,22 +134,22 @@ pub struct StatusMachine {
 impl StatusMachine {
     pub async fn new(
         shop: &Shop,
-        shown: MachineState,
-        cycles: &StoredCycles,
-        queue: &QueueView,
-        logins: &HashMap<Uuid, String>,
-        now_ms: i64,
+        machine: MachineState,
+        shown: &Shown<'_>,
     ) -> laravel::Result<Self> {
-        let MachineState {
-            machine,
-            plug: fitted,
-            state,
-        } = shown;
+        let MachineState { machine, on, state } = machine;
         let id = machine.id;
-        let account = fitted.as_ref().map(|p| p.account_id);
-        let status = cycles.status(&machine, account, &state, now_ms);
-        let device = match fitted {
-            Some(p) => Some(StatusDevice::new(&p, state.into(), logins, now_ms).await?),
+        let meter = on.as_ref().map(|(meter, _)| meter.id);
+        let status = shown.cycles.status(&machine, meter, &state, shown.now_ms);
+        let meter = match on {
+            Some((meter, channel)) => {
+                let on = Metered {
+                    meter,
+                    channel,
+                    state,
+                };
+                Some(StatusMeter::new(on, shown).await?)
+            }
             None => None,
         };
         let cycle = match Cycle::open_of_machine(id).await? {
@@ -125,11 +160,11 @@ impl StatusMachine {
             id,
             name: machine.name,
             kind: machine.kind,
-            device,
+            meter,
             cycle,
-            cycles_today: cycles_today(shop, id, now_ms).await?,
+            cycles_today: cycles_today(shop, id, shown.now_ms).await?,
             status,
-            load: MachineLoad::of(queue, id).await?,
+            load: MachineLoad::of(&shown.queue, id).await?,
         })
     }
 }
@@ -137,7 +172,7 @@ impl StatusMachine {
 #[derive(Debug, Serialize)]
 pub struct StatusPage {
     pub machines: Vec<StatusMachine>,
-    pub unassigned: Vec<StatusDevice>,
+    pub unassigned: Vec<StatusMeter>,
     pub server_now_ms: i64,
     pub threshold_ms: i64,
 }
@@ -145,21 +180,19 @@ pub struct StatusPage {
 impl StatusPage {
     pub async fn load(
         shop: &Shop,
-        live: &HashMap<Uuid, PlugLive>,
+        live: &HashMap<Uuid, ChannelLive>,
+        drivers: &Drivers,
         now_ms: i64,
     ) -> laravel::Result<Self> {
-        let state = plug_states::of_shop(shop, live, now_ms).await?;
-        let cycles = StoredCycles::of(shop.id).await?;
-        let queue = QueueView::of(shop.id).await?;
-        let logins = logins(shop.id).await?;
+        let state = meter_states::of_shop(shop, live, now_ms).await?;
+        let shown = Shown::of(shop.id, drivers, now_ms).await?;
         let mut machines = Vec::with_capacity(state.machines.len());
         for machine in state.machines {
-            machines
-                .push(StatusMachine::new(shop, machine, &cycles, &queue, &logins, now_ms).await?);
+            machines.push(StatusMachine::new(shop, machine, &shown).await?);
         }
         let mut unassigned = Vec::with_capacity(state.unassigned.len());
-        for (plug, state) in state.unassigned {
-            unassigned.push(StatusDevice::new(&plug, state.into(), &logins, now_ms).await?);
+        for on in state.unassigned {
+            unassigned.push(StatusMeter::new(on, &shown).await?);
         }
         Ok(Self {
             machines,

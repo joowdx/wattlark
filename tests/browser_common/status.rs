@@ -1,4 +1,4 @@
-//! The status page in a real browser: open it signed in, read a card, unplug its plug.
+//! The status page in a real browser: open it signed in, read a card, unplug its meter.
 
 use std::time::Duration;
 
@@ -14,18 +14,18 @@ pub const GAP_WITHIN: Duration = Duration::from_secs(THRESHOLD_S + 3);
 
 /// The machine on the page: its card, or its place in a row of what needs a look.
 pub fn card(f: &Fixture) -> String {
-    format!("document.getElementById('device-{}')", f.device)
+    format!("document.getElementById('meter-{}')", f.device)
 }
 
 /// The row of what needs a look that the machine is in, with the cause and what to do.
 fn problem(f: &Fixture) -> String {
     format!(
-        "document.querySelector('section[aria-labelledby=look-heading] > ul > li:has(#device-{})')",
+        "document.querySelector('section[aria-labelledby=look-heading] > ul > li:has(#meter-{})')",
         f.device
     )
 }
 
-/// Opens the status page signed in, and waits for the plug's first reading on it.
+/// Opens the status page signed in, and waits for the meter's first reading on it.
 pub async fn open_status(chrome: &Chrome, server: &Server, f: &Fixture) -> Tab {
     let tab = chrome.tab(server, PHONE).await;
     tab.sign_in(&format!("/shops/{}/status", f.shop)).await;
@@ -41,7 +41,7 @@ pub async fn text(tab: &Tab, f: &Fixture) -> String {
     t.as_str().unwrap_or_default().to_owned()
 }
 
-/// Unplugs the plug and checks its row shows the gap with its cause within threshold + 3 s.
+/// Unplugs the meter and checks its row shows the gap with its cause within threshold + 3 s.
 pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     let Some(chrome) = chrome(test).await else {
         return;
@@ -52,7 +52,7 @@ pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &f).await;
 
-    f.plug
+    f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
     let gap = format!(
         "{}?.querySelector('[data-status]')?.textContent === 'Offline'",
@@ -66,14 +66,14 @@ pub async fn unplugged_shows_the_gap(app: Application, test: &str) {
     );
     let now = tab.js(format!("{}.textContent", problem(&f))).await;
     let now = now.as_str().unwrap_or_default();
-    for part in ["Offline", "Plug not answering on the network", "since "] {
+    for part in ["Offline", "Meter not answering on the network", "since "] {
         assert!(now.contains(part), "{part:?} missing: {now}");
     }
     let hint = format!(
-        "{}.querySelector('a[href$=\"/plugs#scan\"]') !== null",
+        "{}.querySelector('a[href$=\"/meters#add\"]') !== null",
         problem(&f)
     );
-    assert_eq!(tab.js(hint).await, true, "no scan hint");
+    assert_eq!(tab.js(hint).await, true, "no way to find it");
     assert_eq!(tab.js("window.__same_page").await, 1, "the page reloaded");
     chrome.close().await;
 }
@@ -84,12 +84,15 @@ pub async fn start_run(t: &Api, (shop, machine, device): (Uuid, Uuid, Uuid), sta
     let witness = Witness {
         shop_id: shop,
         machine_id: machine,
-        device_id: device,
+        channel_id: channel_at(device, 1).await,
         profile_id,
         profile_validated: true,
     };
     Cycle::open(witness, started_ms).await.unwrap();
-    t.recorder.live().cycle(device, machine, started_ms).await;
+    t.recorder
+        .live()
+        .cycle(channel_at(device, 1).await, machine, started_ms)
+        .await;
 }
 
 /// Closes the run that `start_run` opened, as finished now.
@@ -103,34 +106,39 @@ pub async fn finish_run(t: &Api, f: &Fixture, started_ms: i64) {
     Cycle::close(f.machine, started_ms, closing).await.unwrap();
     t.recorder
         .live()
-        .cycle(f.device, f.machine, started_ms)
+        .cycle(channel_at(f.device, 1).await, f.machine, started_ms)
         .await;
 }
 
 impl Fixture {
-    /// The shop, machine and plug a run is seen on.
+    /// The shop, machine and meter a run is seen on.
     pub fn run(&self) -> (Uuid, Uuid, Uuid) {
         (self.shop, self.machine, self.device)
     }
 }
 
-/// `count` machines of `shop`, each with its plug and in a cycle that began now.
+/// `count` machines of `shop`, each with its meter and in a cycle that began now.
 pub async fn running_machines(t: &Api, shop: Uuid, count: usize) -> Vec<Uuid> {
-    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    let macs: Vec<String> = (1..=count)
-        .map(|i| format!("AA:BB:CC:DD:EF:{i:02X}"))
-        .collect();
-    for (i, mac) in macs.iter().enumerate() {
-        t.add_plug(&format!("192.168.1.{}", 101 + i), mac);
-    }
-    t.scan(shop, account).await.assert_ok();
     let mut machines = Vec::new();
-    for (i, mac) in macs.iter().enumerate() {
-        let machine = t.create_machine(shop, &format!("Washer {}", i + 1)).await;
-        let plug = t.register(shop, account, mac, Some(machine)).await;
-        plug.assert_status(201);
-        start_run(t, (shop, machine, id(&plug)), t.now()).await;
+    for (machine, meter) in washers(t, shop, count).await {
+        start_run(t, (shop, machine, meter), t.now()).await;
         machines.push(machine);
     }
     machines
+}
+
+/// `count` machines of `shop`, each with its meter, all on one account.
+pub async fn washers(t: &Api, shop: Uuid, count: usize) -> Vec<(Uuid, Uuid)> {
+    let account = t.save_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
+    let mut washers = Vec::new();
+    for i in 1..=count {
+        let machine = t.create_machine(shop, &format!("Washer {i}")).await;
+        let (ip, mac) = (
+            format!("192.168.1.{}", 100 + i),
+            format!("AA:BB:CC:DD:EF:{i:02X}"),
+        );
+        let meter = t.meter_in(shop, account, (&ip, &mac), Some(machine)).await;
+        washers.push((machine, meter));
+    }
+    washers
 }

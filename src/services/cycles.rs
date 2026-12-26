@@ -231,10 +231,10 @@ impl Detector {
         out
     }
 
-    /// The plug measuring this machine changed: an open cycle can no longer be finished.
-    pub fn plug_changed(&mut self) -> Vec<Output> {
+    /// The meter measuring this machine changed: an open cycle can no longer be finished.
+    pub fn meter_changed(&mut self) -> Vec<Output> {
         let mut out = Vec::new();
-        self.grammar.cut(IncompleteReason::PlugChanged, &mut out);
+        self.grammar.cut(IncompleteReason::MeterChanged, &mut out);
         self.last = None;
         self.swap_if_idle();
         out
@@ -249,7 +249,7 @@ impl Detector {
         out
     }
 
-    /// The plug stopped metering (it was disabled): the open activity ends in the gap at once.
+    /// The meter stopped metering (it was disabled): the open activity ends in the gap at once.
     pub fn stopped(&mut self) -> Vec<Output> {
         let mut out = Vec::new();
         self.grammar.cut(IncompleteReason::EndInGap, &mut out);

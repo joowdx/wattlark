@@ -12,7 +12,7 @@ export type FormErrors = Partial<Record<string, string>> & {
 };
 
 /**
- * A refusal that is not about one field (e.g. `device_assigned_elsewhere`): a destructive alert
+ * A refusal that is not about one field (e.g. `meter_assigned_elsewhere`): a destructive alert
  * above the form. Field messages stay by their fields; this shows `_form`, the sentence
  * src/http/web_errors.rs gives such a refusal.
  */

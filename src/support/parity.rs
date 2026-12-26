@@ -1,94 +1,22 @@
-//! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001, 002,
-//! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020 and 021 against the
-//! test functions named after it, in Rust, vitest and the Android app's Kotlin.
+//! The parity check (spec 007 FR-002, FR-012, US4-AS1): every acceptance ID of specs 001 to
+//! 005, 007 to 011 and 013 to 022 against the test functions named after it, in Rust, vitest and
+//! the Android app's Kotlin.
 //!
 //! The IDs are the acceptance scenarios (`1. **US1-AS1**`, 005's `1. **AS1-1**`) and success
 //! criteria (`- **SC-001**`), each prefixed with its spec, since the specs number them alike. A
 //! test covers the ID its name starts with:
-//!
 //!   us1_as2_…  001/US1-AS2     f005_as1_3_…  005/AS1-3     f006_us4_as1_…  006/US4-AS1
 //!   sc002_…    001/SC-002      f005_sc002_…  005/SC-002    f006_sc001a_…   006/SC-001a
 
+mod lists;
 mod test_names;
 
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+pub use lists::{OWNER_GATES, SPECS};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
-
-/// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 20] = [
-    ("001", "001"),
-    ("002", "002"),
-    ("003", "003"),
-    ("004", "004"),
-    ("005", "005"),
-    ("007", "006"),
-    ("008", "008"),
-    ("009", "009"),
-    ("010", "010"),
-    ("011", "011"),
-    ("013", "013"),
-    ("014", "014"),
-    ("015", "015"),
-    ("016", "016"),
-    ("017", "017"),
-    ("018", "018"),
-    ("019", "019"),
-    ("020", "020"),
-    ("021", "021"),
-    ("023", "023"),
-];
-
-/// IDs no test can carry, because they need a person or a real plug.
-#[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 44] = [
-    ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
-    ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
-    ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
-    ("005/SC-001", "walk-through: a first-time user timed on a phone (T046)"),
-    ("006/US1-AS2", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
-    ("006/SC-001a", "walk-through on a phone (T046)"),
-    ("006/SC-003", "T040 bench run: an hour on a real P110M, every missing second in a gap"),
-    ("006/US4-AS2", "needs the owner's approval of this report, then T044 and T045"),
-    ("006/SC-005", "needs the owner's approval of this report, then T044"),
-    ("002/SC-006", "owner gate: supervised session on real machines with a real plug"),
-    ("008/SC-003", "walk-through: the owner timed finding a heater burst from a day ago (T038)"),
-    ("003/SC-001", "walk-through: an attendant timed on a phone (quickstart section 4)"),
-    ("004/SC-003", "walk-through: the owner timed finding an unpaid run on a phone (quickstart)"),
-    ("009/SC-002", "walk-through: the owner names every machine's state from the status page (T036)"),
-    ("010/SC-011", "walk-through: scrolling with ten machines running (quickstart step 15)"),
-    ("010/SC-012", "walk-through: the owner compares every screen with the mock-up (quickstart step 15)"),
-    ("011/SC-001", "walk-through: the owner timed selling a wash and a product (quickstart step 1)"),
-    ("011/SC-004", "walk-through: the owner reads machine states at arm's length (quickstart step 6)"),
-    ("011/SC-009", "walk-through: the owner compares the pages with the mock-up (quickstart step 11)"),
-    ("013/SC-004", "measured on the shop's tablet: 100 waiting records sent, app open and closed (quickstart M1)"),
-    ("013/SC-008", "walk-through: an attendant says what the offline app means (quickstart step 14)"),
-    ("013/SC-009", "walk-through: an attendant timed unlocking with a PIN (quickstart step 7)"),
-    ("014/SC-001", "walk-through: an attendant timed selling a wash and a dry with a name (quickstart step 1)"),
-    ("014/SC-003", "walk-through: an attendant timed finding an order by name and by number (quickstart step 10)"),
-    ("015/SC-001", "walk-through: the owner timed adding a method with its code (quickstart step 2)"),
-    ("015/SC-005", "measured with real codes: three banks' apps read them with the amount (quickstart M2)"),
-    ("015/SC-008", "measured with real receipts: how many numbers are read right (quickstart M3)"),
-    ("016/SC-001", "walk-through: the owner timed picking an icon and a colour (quickstart, the owner's checks)"),
-    ("016/SC-003", "walk-through: the owner names the icons with their names covered (quickstart, the owner's checks)"),
-    ("016/SC-007", "walk-through: the owner compares the form with the mock-up (quickstart, the owner's checks)"),
-    ("018/SC-001", "walk-through: the owner timed setting up a package (quickstart M1)"),
-    ("018/SC-007", "walk-through: an attendant timed reading a price in a sale of the shift (quickstart M3)"),
-    ("019/SC-007", "walk-through: the owner compares the pages with the mock-ups (quickstart, the owner's check)"),
-    ("020/SC-001", "walk-through: the owner timed putting their logo on the site (quickstart, the owner's checks)"),
-    ("020/SC-003", "walk-through: the owner compares 20 kept icons with their originals (quickstart, the owner's checks)"),
-    ("020/SC-008", "walk-through: a person says whose software and whose shop it is (quickstart, the owner's checks)"),
-    ("021/SC-001", "walk-through: the owner timed setting what a new service asks for (quickstart, by hand)"),
-    ("021/SC-002", "walk-through: an attendant timed selling a service with a photo and a name (quickstart, by hand)"),
-    ("021/SC-005", "walk-through: an attendant timed finding a pair among 10 by its photo (quickstart, by hand)"),
-    ("021/SC-008", "measured on the shop's tablet: 20 real photos of shoes, their size and what can be seen (quickstart, by hand)"),
-    ("021/SC-009", "measured on the shop's tablet: a list of 50 orders with photos (quickstart, by hand)"),
-    ("021/SC-010", "walk-through: an attendant timed finding an order released today (quickstart, by hand)"),
-    ("023/SC-001", "walk-through: the owner timed setting up the mini PC from a laptop (quickstart, the owner's check)"),
-    ("023/SC-005", "read: the search for documents that still limit setup to the server machine (quickstart, Documents)"),
-];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Coverage {

@@ -11,14 +11,23 @@ import {
     OverlayPart,
 } from '@/components/OverlayForm';
 import { Separator } from '@/components/ui/separator';
+import { channelText } from '@/lib/meters';
+import { wattsText } from '@/lib/power';
 import { profileLabel } from '@/lib/profiles';
-import { machinePlugs, machines as routes } from '@/lib/routes';
+import { machineChannels, machines as routes } from '@/lib/routes';
 import type { Machine, ProfileOption, SharedProps } from '@/types';
 
-export type MachinePlug = {
-    id: string;
+/** A channel of a meter, as a machine can be put on it. */
+export type MachineChannel = {
+    channel_id: string;
+    /** Its number, from 1, and how many the meter has. */
+    channel: number;
+    channels: number;
     mac: string;
-    model: string | null;
+    maker: string;
+    model: string;
+    /** What it reads now. */
+    power_w: number | null;
     enabled: boolean;
     machine_id: string | null;
 };
@@ -66,18 +75,18 @@ export function AddMachine({
     );
 }
 
-/** A machine's details and its plug, over the page. Each is saved by itself (016 AS4-2). */
+/** A machine's details and its meter, over the page. Each is saved by itself (016 AS4-2). */
 export function EditMachine({
     machine,
     machines,
-    devices,
+    meters,
     kinds,
     profiles,
     onClose,
 }: {
     machine: Machine;
     machines: Machine[];
-    devices: MachinePlug[];
+    meters: MachineChannel[];
     kinds: string[];
     profiles: ProfileOption[];
     onClose: () => void;
@@ -87,7 +96,7 @@ export function EditMachine({
             <OverlayBody>
                 <Details machine={machine} kinds={kinds} profiles={profiles} />
                 <Separator />
-                <Plug machine={machine} machines={machines} devices={devices} />
+                <Meter machine={machine} machines={machines} meters={meters} />
             </OverlayBody>
             <OverlayDone />
         </FormOverlay>
@@ -228,59 +237,66 @@ function KindAndProfile({
 }
 
 /**
- * The machine's plug. A plug that another machine holds is moved (`move`) only after a yes; sent
+ * The machine's meter. A meter that another machine holds is moved (`move`) only after a yes; sent
  * without it, the server names the holder instead (005 AS3-3).
  */
-function Plug({
+function Meter({
     machine,
     machines,
-    devices,
+    meters,
 }: {
     machine: Machine;
     machines: Machine[];
-    devices: MachinePlug[];
+    meters: MachineChannel[];
 }) {
-    const now = machine.device_id ?? '';
+    const now = machine.channel_id ?? '';
     const [choice, setChoice] = useState(now);
-    const id = `machine-${machine.id}-plug`;
-    const holderOf = (plug?: MachinePlug) =>
-        machines.find((m) => m.id !== machine.id && m.id === plug?.machine_id);
-    const holder = holderOf(devices.find((d) => d.id === choice));
-    const save = choice === '' ? 'Take the plug off' : 'Put this plug on';
+    const id = `machine-${machine.id}-meter`;
+    const holderOf = (meter?: MachineChannel) =>
+        machines.find((m) => m.id !== machine.id && m.id === meter?.machine_id);
+    const chosen = meters.find((d) => d.channel_id === choice);
+    const holder = holderOf(chosen);
+    const one = chosen && chosen.channels > 1; // One of several, not the whole meter.
+    const save = choice === '' ? 'Take the meter off' : 'Put this meter on';
 
     return (
         <OverlayPart
             form={{
-                ...machinePlugs.update.form(machine.id),
+                ...machineChannels.update.form(machine.id),
                 transform: () => ({
-                    device_id: choice || null,
+                    channel_id: choice || null,
                     move: holder !== undefined,
                 }),
             }}
-            save={holder ? 'Move the plug here' : save}
+            save={
+                holder ? (one ? 'Move it here' : 'Move the meter here') : save
+            }
             saving={holder ? 'Moving…' : 'Saving…'}
             unchanged={choice === now}
             ask={
                 holder && {
-                    title: `Move this plug to ${machine.name}?`,
-                    description: `It is on ${holder.name} now. ${holder.name} will have no plug and stops recording until you give it one.`,
-                    yes: 'Move the plug',
+                    title: `Move ${one ? channelText(chosen) : 'this meter'} to ${machine.name}?`,
+                    description: `It is on ${holder.name} now. ${holder.name} will have no meter and stops recording until you give it one.`,
+                    yes: one ? 'Move it' : 'Move the meter',
                 }
             }
         >
             {({ errors }) => (
-                <Field id={id} label="Plug" error={errors.device_id}>
+                <Field id={id} label="Meter" error={errors.channel_id}>
                     <Choice
                         id={id}
-                        name="device_id"
+                        name="channel_id"
                         value={choice}
                         onValueChange={setChoice}
-                        aria-invalid={errors.device_id ? true : undefined}
+                        aria-invalid={errors.channel_id ? true : undefined}
+                        aria-describedby={
+                            errors.channel_id ? `${id}-error` : undefined
+                        }
                         options={[
-                            { value: '', label: 'No plug' },
-                            ...devices.map((d) => ({
-                                value: d.id,
-                                label: plugLabel(d, machine, holderOf(d)),
+                            { value: '', label: 'No meter' },
+                            ...freeFirst(meters, machine.id).map((d) => ({
+                                value: d.channel_id,
+                                label: meterLabel(d, holderOf(d)),
                             })),
                         ]}
                     />
@@ -290,15 +306,21 @@ function Plug({
     );
 }
 
-/** A plug by its MAC, where it is unless that is this machine, and whether it is disabled. */
-function plugLabel(plug: MachinePlug, here: Machine, holder?: Machine): string {
-    const elsewhere = holder ? ` — on ${holder.name}` : ' — on no machine';
+/** The channel of this machine and the free ones, then those that measure another. */
+const freeFirst = (channels: MachineChannel[], machineId: string) => {
+    const isFree = (c: MachineChannel) =>
+        c.machine_id === null || c.machine_id === machineId;
 
-    return [
-        plug.mac,
-        plug.machine_id !== here.id && elsewhere,
-        !plug.enabled && ' (disabled)',
+    return [...channels.filter(isFree), ...channels.filter((c) => !isFree(c))];
+};
+
+/** Maker, model and power now, with its number when there are several, and the machine it measures. */
+const meterLabel = (channel: MachineChannel, holder?: Machine) =>
+    [
+        channelText(channel),
+        channel.power_w !== null && wattsText(channel.power_w),
+        !channel.enabled && 'Disabled',
+        holder?.name,
     ]
         .filter(Boolean)
-        .join('');
-}
+        .join(' · ');

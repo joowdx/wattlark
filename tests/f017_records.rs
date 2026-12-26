@@ -2,8 +2,8 @@
 //! (contracts/attendant-api.md kind `queue`).
 
 mod f014_tablet;
-#[path = "f017_common/plugs.rs"]
-mod plugs;
+#[path = "f017_common/meters.rs"]
+mod meters;
 
 use app::models::{Machine, MachineKind, Running};
 use app::services::order_replay::{NoEffect, Outcome, Run, Stage};
@@ -11,7 +11,7 @@ use app::services::queue_view::QueueView;
 use app::support::now_ms;
 use f014_tablet::*;
 use laravel::testing::prelude::*;
-use plugs::{Plugged, plugged};
+use meters::{Metered, metered};
 use serde_json::{Value, json};
 
 struct Counter {
@@ -47,8 +47,8 @@ impl Counter {
         }
     }
 
-    async fn free(&self, app: &Application) -> Plugged {
-        plugged(app, &self.kit.pos.shop, &self.washer2, now_ms()).await
+    async fn free(&self, app: &Application) -> Metered {
+        metered(app, &self.kit.pos.shop, &self.washer2, now_ms()).await
     }
 
     fn put_in(&self, answers: &Value) -> Value {
@@ -178,7 +178,7 @@ async fn f017_fr003_only_a_load_takes_an_answer(app: Application) {
 async fn f017_fr007_a_step_that_waited_is_stored_with_and_without_an_answer(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let washer = &kit.pos.washer;
-    let on = plugged(&app, &kit.pos.shop, washer, from).await;
+    let on = metered(&app, &kit.pos.shop, washer, from).await;
     on.starts(from).await;
     let at = |minute: i64| from + minute * MINUTE;
     let mut answered = put_in("washer", 1, washer.id);
@@ -230,7 +230,7 @@ async fn f017_as1_6_the_tablet_reads_until_when_the_old_run_may_show(app: Applic
 async fn f017_as1_6_an_undo_that_did_nothing_takes_no_answer_back(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let washer = &kit.pos.washer;
-    let on = plugged(&app, &kit.pos.shop, washer, from).await;
+    let on = metered(&app, &kit.pos.shop, washer, from).await;
     on.starts(from).await;
     let at = |minute: i64| from + minute * MINUTE;
     let mut stopped = put_in("washer", 1, washer.id);
@@ -270,7 +270,7 @@ async fn f017_as1_6_an_undo_that_did_nothing_takes_no_answer_back(app: Applicati
 async fn f017_as1_6_answers_of_one_moment_count_as_they_came(app: Application) {
     let (kit, ana, from) = hour(&app).await;
     let washer = &kit.pos.washer;
-    let on = plugged(&app, &kit.pos.shop, washer, from).await;
+    let on = metered(&app, &kit.pos.shop, washer, from).await;
     on.starts(from).await;
     let at = |minute: i64| from + minute * MINUTE;
     let answer = |running: &str| {

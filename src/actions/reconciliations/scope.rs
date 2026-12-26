@@ -1,5 +1,5 @@
 //! What a period covers for each machine: the runs and cycles of the chosen shifts, or those
-//! no shift owns, its unrecognised activity and what its plug could not see. Shared by the rows and
+//! no shift owns, its unrecognised activity and what its meter could not see. Shared by the rows and
 //! the machine timeline so both read the same things.
 
 use std::collections::{HashMap, HashSet};

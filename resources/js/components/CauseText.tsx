@@ -1,6 +1,6 @@
 import { causeText, useLabels } from '@/lib/labels';
 
-/** A gap cause code in plain words (005 FR-011), e.g. "The plug restarted." */
+/** A gap cause code in plain words (005 FR-011), e.g. "The meter restarted." */
 export default function CauseText({
     code,
     className,

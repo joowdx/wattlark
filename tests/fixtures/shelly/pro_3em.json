@@ -1,0 +1,100 @@
+{
+  "shelly": {
+    "name": null,
+    "id": "shellypro3em-aabbcc000106",
+    "mac": "AABBCC000106",
+    "slot": 0,
+    "model": "SPEM-003CEBEU",
+    "gen": 2,
+    "fw_id": "20250101-120000/1.7.6-g0000000",
+    "ver": "1.7.6",
+    "app": "Pro3EM",
+    "auth_en": true,
+    "auth_domain": "shellypro3em-aabbcc000106",
+    "profile": "triphase"
+  },
+  "status": {
+    "ble": {},
+    "cloud": {
+      "connected": false
+    },
+    "em:0": {
+      "id": 0,
+      "a_current": 4.029,
+      "a_voltage": 236.1,
+      "a_act_power": 951.2,
+      "a_aprt_power": 951.9,
+      "a_pf": 1.0,
+      "a_freq": 60.0,
+      "b_current": 4.027,
+      "b_voltage": 236.201,
+      "b_act_power": -951.1,
+      "b_aprt_power": 951.9,
+      "b_pf": 1.0,
+      "b_freq": 60.0,
+      "c_current": 3.03,
+      "c_voltage": 236.402,
+      "c_act_power": 715.4,
+      "c_aprt_power": 951.9,
+      "c_pf": 1.0,
+      "c_freq": 60.0,
+      "n_current": null,
+      "total_current": 11.083,
+      "total_act_power": 715.5,
+      "total_aprt_power": 2486.7,
+      "user_calibrated_phase": [],
+      "a_errors": [],
+      "b_errors": [
+        "out_of_range:voltage"
+      ],
+      "b_flags": [
+        "overvoltage"
+      ],
+      "errors": [
+        "phase_sequence"
+      ]
+    },
+    "emdata:0": {
+      "id": 0,
+      "total_act_energy": 2776175.11,
+      "total_act_ret_energy": 571584.87
+    },
+    "eth": {
+      "ip": null
+    },
+    "mqtt": {
+      "connected": false
+    },
+    "sys": {
+      "mac": "AABBCC000106",
+      "restart_required": false,
+      "time": "16:06",
+      "unixtime": 1766736360,
+      "last_sync_ts": 1766736300,
+      "uptime": 11081,
+      "ram_size": 254744,
+      "ram_free": 151560,
+      "fs_size": 458752,
+      "fs_free": 180224,
+      "cfg_rev": 26,
+      "kvs_rev": 0,
+      "schedule_rev": 0,
+      "webhook_rev": 0,
+      "available_updates": {}
+    },
+    "temperature:0": {
+      "id": 0,
+      "tC": 41.4,
+      "tF": 106.5
+    },
+    "wifi": {
+      "sta_ip": "10.0.0.5",
+      "status": "got ip",
+      "ssid": "Example",
+      "rssi": -58
+    },
+    "ws": {
+      "connected": false
+    }
+  }
+}

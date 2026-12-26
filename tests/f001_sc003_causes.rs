@@ -5,8 +5,8 @@ use laravel::str::Uuid;
 
 mod f001_recorder_common;
 
-use app::actions::plug_enablements;
-use app::models::{Event, EventKind, GapCause, Plug};
+use app::actions::meter_enablements;
+use app::models::{Event, EventKind, GapCause, Meter};
 use app::services::{Diagnosis, DriverError};
 use app::support::fake::Behaviour;
 use f001_recorder_common::*;
@@ -14,7 +14,7 @@ use laravel::testing::prelude::*;
 
 async fn start() -> (Rig, Fixture) {
     let t = Rig::new().await;
-    let f = t.register_plug().await;
+    let f = t.register_meter().await;
     t.run_secs(5).await;
     (t, f)
 }
@@ -43,14 +43,14 @@ fn unreachable() -> Behaviour {
 }
 
 async fn fail_for(t: &Rig, f: &Fixture, behaviour: Behaviour, secs: u32) {
-    f.plug.set(|s| s.behaviour = behaviour);
+    f.meter.set(|s| s.behaviour = behaviour);
     t.run_secs(secs).await;
-    f.plug.set(|s| s.behaviour = Behaviour::Ok);
+    f.meter.set(|s| s.behaviour = Behaviour::Ok);
     t.run_secs(2).await;
 }
 
-async fn plug(id: Uuid) -> Plug {
-    Plug::find(id).await.unwrap().unwrap()
+async fn meter(id: Uuid) -> Meter {
+    Meter::find(id).await.unwrap().unwrap()
 }
 
 #[laravel::test]
@@ -83,100 +83,100 @@ async fn sc003_router_unreachable_is_recorded_as_that_cause(_app: Application) {
 }
 
 #[laravel::test]
-async fn sc003_plug_unreachable_is_recorded_as_that_cause(_app: Application) {
+async fn sc003_meter_unreachable_is_recorded_as_that_cause(_app: Application) {
     let (t, f) = start().await;
     fail_for(&t, &f, unreachable(), 15).await;
-    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::PlugUnreachable)).await;
+    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::MeterUnreachable)).await;
 }
 
 #[laravel::test]
-async fn sc003_plug_error_is_recorded_as_that_cause(_app: Application) {
+async fn sc003_meter_error_is_recorded_as_that_cause(_app: Application) {
     let (t, f) = start().await;
     t.diag
-        .set_default(Diagnosis::PlugAnswers("the plug answers ping".into()));
+        .set_default(Diagnosis::MeterAnswers("the meter answers ping".into()));
     let bad = Behaviour::Fail(DriverError::Protocol("bad reading".into()));
     fail_for(&t, &f, bad, 15).await;
-    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::PlugError)).await;
+    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::MeterError)).await;
 }
 
 #[laravel::test]
 async fn sc003_auth_failed_is_recorded_as_that_cause(_app: Application) {
     let (t, f) = start().await;
-    f.plug.set(|s| s.password = "changed-in-the-app-9".into());
+    f.meter.set(|s| s.password = "changed-in-the-app-9".into());
     t.run_secs(15).await;
     assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::AuthFailed)).await;
 }
 
 #[laravel::test]
-async fn sc003_plug_restarted_gap_is_recorded_as_that_cause(_app: Application) {
+async fn sc003_meter_restarted_gap_is_recorded_as_that_cause(_app: Application) {
     let (t, f) = start().await;
-    f.plug.set(|s| s.behaviour = unreachable());
+    f.meter.set(|s| s.behaviour = unreachable());
     t.run_secs(60).await;
-    f.plug.set(|s| {
+    f.meter.set(|s| {
         s.behaviour = Behaviour::Ok;
         s.on_time_s = 3;
     });
     t.run_secs(3).await;
-    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::PlugRestarted)).await;
+    assert_recorded(&t, &f, EventKind::Gap, Some(GapCause::MeterRestarted)).await;
 }
 
 #[laravel::test]
 async fn sc003_relay_off_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    f.plug.set(|s| s.relay_on = false);
+    f.meter.set(|s| s.relay_on = false);
     t.run_secs(5).await;
-    f.plug.set(|s| s.relay_on = true);
+    f.meter.set(|s| s.relay_on = true);
     t.run_secs(2).await;
     assert_recorded(&t, &f, EventKind::RelayOff, None).await;
 }
 
 #[laravel::test]
-async fn sc003_plug_restarted_event_is_recorded(_app: Application) {
+async fn sc003_meter_restarted_event_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    f.plug.set(|s| s.on_time_s = 1);
+    f.meter.set(|s| s.on_time_s = 1);
     t.run_secs(3).await;
-    assert_recorded(&t, &f, EventKind::PlugRestarted, None).await;
+    assert_recorded(&t, &f, EventKind::MeterRestarted, None).await;
 }
 
 #[laravel::test]
 async fn sc003_address_changed_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    t.lan.move_plug(PLUG_IP, "192.168.1.77");
+    t.lan.move_meter(METER_IP, "192.168.1.77");
     t.run_secs(120).await;
     assert_recorded(&t, &f, EventKind::AddressChanged, None).await;
 }
 
 #[laravel::test]
-async fn sc003_wrong_device_at_address_is_recorded(_app: Application) {
+async fn sc003_wrong_meter_at_address_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    t.lan.remove(PLUG_IP);
-    t.add_plug(PLUG_IP, "AA:BB:CC:DD:EE:02");
+    t.lan.remove(METER_IP);
+    t.add_meter(METER_IP, "AA:BB:CC:DD:EE:02");
     t.run_secs(70).await;
-    assert_recorded(&t, &f, EventKind::WrongDevice, None).await;
+    assert_recorded(&t, &f, EventKind::WrongMeter, None).await;
 }
 
 #[laravel::test]
-async fn sc003_plug_disabled_is_recorded(_app: Application) {
+async fn sc003_meter_disabled_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    plug_enablements::disable(t.owner.id, plug(f.device).await, &t.recorder, t.now())
+    meter_enablements::disable(t.owner.id, meter(f.device).await, &t.recorder, t.now())
         .await
         .unwrap();
     t.run_secs(2).await;
-    assert_recorded(&t, &f, EventKind::DeviceDisabled, None).await;
+    assert_recorded(&t, &f, EventKind::MeterDisabled, None).await;
 }
 
 #[laravel::test]
-async fn sc003_plug_enabled_is_recorded(_app: Application) {
+async fn sc003_meter_enabled_is_recorded(_app: Application) {
     let (t, f) = start().await;
-    let p = plug_enablements::disable(t.owner.id, plug(f.device).await, &t.recorder, t.now())
+    let p = meter_enablements::disable(t.owner.id, meter(f.device).await, &t.recorder, t.now())
         .await
         .unwrap();
     t.run_secs(2).await;
-    plug_enablements::enable(t.owner.id, p, &t.recorder, t.now())
+    meter_enablements::enable(t.owner.id, p, &t.recorder, t.now())
         .await
         .unwrap();
     t.run_secs(2).await;
-    assert_recorded(&t, &f, EventKind::DeviceEnabled, None).await;
+    assert_recorded(&t, &f, EventKind::MeterEnabled, None).await;
 }
 
 #[laravel::test]

@@ -1,18 +1,19 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PlugAccounts from '@/components/PlugAccounts';
 import Attendants from '@/pages/Attendants';
 import Catalogue from '@/pages/Catalogue';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
 import Phones from '@/pages/Phones';
-import Plugs from '@/pages/Plugs';
 import ShopsSettings from '@/pages/Shops/Settings';
+import { answer, metersPage } from './metersPage';
 import {
     account,
     attendant,
+    found,
     inShop,
     item,
+    meter,
     method,
     phone,
     wideWindow,
@@ -57,9 +58,6 @@ const prices = (
         suggested_colour={0}
     />
 );
-const accounts = (
-    <PlugAccounts shopId="shop-1" accounts={[account()]} vendors={['tplink']} />
-);
 const attendants = (
     <Attendants
         attendants={[attendant(), attendant({ id: 'u2', enabled: false })]}
@@ -91,13 +89,17 @@ describe('what the headers used to explain', () => {
         );
     });
 
-    it('f019 AS1-6 the account’s password: in both its forms', () => {
-        opened(accounts, 'Add account');
+    it('f019 AS1-6 the account’s password: where it is typed first, and anew', () => {
+        const meters = metersPage({ meters: [meter()], accounts: [account()] });
+        opened(meters, /No machine/);
+        fireEvent.click(screen.getByRole('button', { name: 'New password' }));
         expect(hintOf('Password')).toContain(
             'It is kept sealed and never shown.',
         );
         cleanup();
-        opened(accounts, /^New password/);
+        opened(metersPage(), 'Add meter');
+        answer([found()]);
+        fireEvent.click(screen.getByRole('button', { name: /^Add Tapo/ }));
         expect(hintOf('Password')).toContain(
             'It is kept sealed and never shown.',
         );
@@ -114,22 +116,6 @@ describe('what the headers used to explain', () => {
         opened(devices, 'Enrol a device');
         expect(hintOf('Device name')).toContain(
             'Each device is enrolled once with a code you show here.',
-        );
-    });
-
-    it('f019 AS1-6 what a scan reads: in the scan form', () => {
-        opened(
-            <Plugs
-                devices={[]}
-                accounts={[account()]}
-                vendors={['tplink']}
-                machines={[]}
-                drivers={[]}
-            />,
-            'Scan the network',
-        );
-        expect(hintOf('IP address (optional)')).toContain(
-            'Scanning reads the shop network only.',
         );
     });
 

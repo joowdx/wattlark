@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLiveShop } from '@/hooks/useLiveShop';
-import type { DeviceLive } from '@/hooks/useLiveShop';
+import type { ChannelLive } from '@/hooks/useLiveShop';
 import type { CurrentShop, Frame, FrameMachine, MachineStatus } from '@/types';
 
 export type LiveMachine = FrameMachine & {
@@ -16,9 +16,9 @@ export function useFrameMachines(
     const initial = useMemo(
         () =>
             Object.fromEntries(
-                frame.machines.flatMap((m): [string, DeviceLive][] =>
-                    m.device_id && m.status
-                        ? [[m.device_id, { state: seed(m.status) }]]
+                frame.machines.flatMap((m): [string, ChannelLive][] =>
+                    m.channel_id && m.status
+                        ? [[m.channel_id, { state: seed(m.status) }]]
                         : [],
                 ),
             ),
@@ -33,17 +33,17 @@ export function useFrameMachines(
     return {
         now: live.now,
         machines: frame.machines.map((m) => {
-            if (!m.device_id) {
+            if (!m.channel_id) {
                 return { ...m, watts: null };
             }
 
-            const { state, reading } = live.device(m.device_id);
+            const { state, reading } = live.channel(m.channel_id);
             const status = state?.status ?? m.status;
             const silent =
                 state?.state === 'gap' ||
                 state?.state === 'disabled' ||
                 status?.code === 'offline' ||
-                live.isStale(m.device_id);
+                live.isStale(m.channel_id);
 
             return {
                 ...m,

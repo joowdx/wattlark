@@ -70,7 +70,7 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
     create!(Cycle {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: device,
+        channel_id: channel_at(device, 1).await,
         profile_id: machine.profile_id,
         started_ms: opened + 20 * MINUTE,
         ended_ms: Some(opened + 60 * MINUTE),

@@ -6,18 +6,17 @@ import Catalogue from '@/pages/Catalogue';
 import Machines from '@/pages/Machines';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
 import Phones from '@/pages/Phones';
-import Plugs from '@/pages/Plugs';
 import ShopsSettings from '@/pages/Shops/Settings';
 import type {
-    Account,
     Attendant,
     CatalogueItem,
     Machine,
+    MeterRow,
     PaymentMethodRow,
     PhoneRow,
 } from '@/types';
+import { metersPage } from './metersPage';
 import {
-    account,
     attendant,
     inShop,
     item,
@@ -25,7 +24,7 @@ import {
     many,
     method,
     phone,
-    plug,
+    meter,
     wideWindow,
 } from './setupPages';
 
@@ -43,17 +42,10 @@ afterEach(() => {
 });
 
 const machines = (rows: Machine[]) => (
-    <Machines machines={rows} devices={[]} kinds={[]} profiles={[]} />
+    <Machines machines={rows} meters={[]} kinds={[]} profiles={[]} />
 );
-const plugs = (count: number, accounts: Account[]) => (
-    <Plugs
-        devices={many(count, plug)}
-        accounts={accounts}
-        vendors={['tplink']}
-        machines={[]}
-        drivers={[]}
-    />
-);
+const meters = (count: number, more: Partial<MeterRow> = {}) =>
+    metersPage({ meters: many(count, (id) => meter({ ...id, ...more })) });
 const prices = (rows: CatalogueItem[]) => (
     <Catalogue
         items={rows}
@@ -107,13 +99,13 @@ const PAGES = [
         emptyNow: '0 in use',
     },
     {
-        key: 'plugs',
-        name: 'Plugs',
-        about: 'Smart plugs that tell when a machine runs.',
-        full: plugs(6, many(2, account)),
-        fullNow: '6 plugs · 2 accounts',
-        empty: plugs(0, []),
-        emptyNow: '0 plugs · 0 accounts',
+        key: 'meters',
+        name: 'Meters',
+        about: 'What tells the server when a machine runs.',
+        full: meters(6),
+        fullNow: '6 meters',
+        empty: meters(0),
+        emptyNow: '0 meters',
     },
     {
         key: 'items',
@@ -186,7 +178,7 @@ describe('the header of a Setup page', () => {
     );
 
     it('f019 AS1-2 says one as one', () => {
-        expect(now(plugs(1, [account()]))).toBe('1 plug · 1 account');
+        expect(now(meters(1))).toBe('1 meter');
         expect(now(prices([item()]))).toBe('1 item · in PHP');
         expect(now(attendants([attendant()]))).toBe('1 attendant');
         expect(now(devices([phone()]))).toBe('1 device');
@@ -198,11 +190,11 @@ describe('the header of a Setup page', () => {
             now(
                 machines([
                     machine(),
-                    machine({ id: 'm2', device_id: null }),
-                    machine({ id: 'm3', active: false, device_id: null }),
+                    machine({ id: 'm2', channel_id: null }),
+                    machine({ id: 'm3', active: false, channel_id: null }),
                 ]),
             ),
-        ).toBe('2 in use · 1 without a plug');
+        ).toBe('2 in use · 1 without a meter');
         expect(
             now(attendants([attendant({ open_shift: true, enabled: false })])),
         ).toBe('1 attendant · 1 with a shift open');
@@ -214,14 +206,9 @@ describe('the header of a Setup page', () => {
                 ]),
             ),
         ).toBe('2 devices · 1 online');
-        expect(
-            now(
-                plugs(6, [
-                    account(),
-                    account({ id: 'a2', status: 'needs_password' }),
-                ]),
-            ),
-        ).toBe('6 plugs · a password is needed');
+        expect(now(meters(6, { password_needed: true }))).toBe(
+            '6 meters · a password is needed',
+        );
     });
 
     it('f019 AS1-2 is beside the page’s own tab', () => {

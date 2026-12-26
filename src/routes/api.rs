@@ -7,8 +7,9 @@ use crate::http::handlers::{payment_photos, shop_live_feeds};
 use crate::http::middleware::{audit_ok, last_record, owner_only, server_time, supported_app};
 
 use crate::http::handlers::api::{
-    account_passwords, accounts, audit_entries, audit_verifications, events, health, machine_plugs,
-    machines, plug_enablements, plug_scans, plugs, readings, sessions, setup, shop_statuses, shops,
+    account_passwords, accounts, audit_entries, audit_verifications, events, health,
+    machine_channels, machines, meter_channels, meter_enablements, meter_passwords, meter_scans,
+    meters, readings, sessions, setup, shop_statuses, shops,
 };
 
 pub fn routes(route: &mut Router) {
@@ -81,8 +82,8 @@ pub fn routes(route: &mut Router) {
         route.get("/shops", shops::index);
         route.get("/shops/{shop}/machines", machines::index);
         route.get("/shops/{shop}/accounts", accounts::index);
-        route.get("/shops/{shop}/devices", plugs::index);
-        route.post("/shops/{shop}/scan", plug_scans::store);
+        route.get("/shops/{shop}/meters", meters::index);
+        route.post("/shops/{shop}/scan", meter_scans::store);
 
         // Configuration changes stop while the audit chain fails verification.
         route.middleware(audit_ok).group(|route| {
@@ -90,12 +91,13 @@ pub fn routes(route: &mut Router) {
             route.patch("/shops/{shop}", shops::update);
             route.post("/shops/{shop}/machines", machines::store);
             route.patch("/machines/{machine}", machines::update);
-            route.put("/machines/{machine}/device", machine_plugs::update);
-            route.post("/shops/{shop}/accounts", accounts::store);
+            route.put("/machines/{machine}/channel", machine_channels::update);
             route.put("/accounts/{account}/password", account_passwords::update);
-            route.post("/shops/{shop}/devices", plugs::store);
-            route.post("/devices/{plug}/enable", plug_enablements::store);
-            route.post("/devices/{plug}/disable", plug_enablements::destroy);
+            route.post("/shops/{shop}/meters", meters::store);
+            route.post("/meters/{meter}/enable", meter_enablements::store);
+            route.post("/meters/{meter}/disable", meter_enablements::destroy);
+            route.put("/meters/{meter}/password", meter_passwords::update);
+            route.put("/meters/{meter}/channels", meter_channels::update);
         });
 
         route.get("/shops/{shop}/status", shop_statuses::show);

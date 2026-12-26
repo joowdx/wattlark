@@ -1,6 +1,6 @@
 # wattlark
 
-Meters laundromat washers and dryers through smart plugs on the shop LAN, keeps an append-only
+Meters laundromat washers and dryers through meters (smart plugs) on the shop LAN, keeps an append-only
 record of readings and gaps, and serves the owner's screens. No internet and no cloud service.
 
 One Rust application on Laravel for Rust (crate `laravel-rust`), with Inertia + React screens.
@@ -18,7 +18,7 @@ cargo run -- serve
 ```
 
 The server listens on `SERVER_HOST:SERVER_PORT` (`0.0.0.0:8720` in `.env.example`). The database
-is `DATABASE_URL` (`data/wattlark.db`); the master key that seals plug passwords is created at
+is `DATABASE_URL` (`data/wattlark.db`); the master key that seals meter passwords is created at
 `WATTLARK_KEY` (`data/master.key`, mode 0600) on first start. Only one server may run per data
 directory (`WATTLARK_LOCK`). The attendant app talks to the TLS front on `WATTLARK_TLS_PORT`
 (`8721`); its self-signed certificate is made on first start and pinned by each enrolled phone. A release is the `wattlark` binary next to `public/`, `resources/views/`, `storage/` and `.env`.
@@ -37,7 +37,7 @@ docker compose logs wattlark
 While there is no owner, the output shows the setup code that [the first step](#using-the-screens)
 asks for.
 
-The container uses host networking, because plug discovery broadcasts on the LAN. Everything
+The container uses host networking, because meter discovery broadcasts on the LAN. Everything
 it keeps (database, master key, app key in `app.key`) lives in the `wattlark-data` volume. It
 migrates on start; other commands run as `docker compose run --rm wattlark <command>`. Settings come
 from the image's defaults, overridden by an optional `.env` next to `compose.yaml`.
@@ -57,14 +57,14 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 2. Add a shop, then its machines (washer or dryer) under Setup → Machines. Setup → Shop takes the
    shop's own icon: an SVG, or a PNG, JPEG, WebP or AVIF, which the server makes small. It stands beside
    the shop's name on every page, on the sign-in page, on the payment card and in the app.
-3. Under Setup → Plugs, add the TP-Link account: its login and password. The password is typed in,
+3. Under Setup → Meters, add the TP-Link account: its login and password. The password is typed in,
    stored encrypted and never shown again.
-4. On the same page, "Scan the network" finds the plugs, or one plug by its IP address when it sits
-   on another subnet. Add each plug found and put it on a machine. "Add by hand" takes a plug by its
+4. On the same page, "Scan the network" finds the meters, or one meter by its IP address when it sits
+   on another subnet. Add each meter found and put it on a machine. "Add by hand" takes a meter by its
    MAC and IP address.
 5. Status shows what each machine is doing and its power now. "Needs a look" says once what stopped
-   the recording and has the button that solves it; "Unassigned plugs" lists the plugs on no machine.
-   "Fit a plug" puts one on a machine without leaving the page. Events lists every gap and plug
+   the recording and has the button that solves it; "Unassigned meters" lists the meters on no machine.
+   "Fit a meter" puts one on a machine without leaving the page. Events lists every gap and meter
    event, filtered by machine, kind, cause and date.
 6. System shows the storage days left, checks the change history for tampering and lists who
    changed what.
@@ -94,7 +94,7 @@ See `specs/007-laravel-rust/contracts/cli.md`.
 ## Rebuilding the shop's data
 
 Needed only when a new version of the program has other tables than the old one. The accounts, devices,
-machines, plugs, items, prices, payment methods and stock are kept, and no tablet is enrolled again. The sales,
+machines, meters, items, prices, payment methods and stock are kept, and no tablet is enrolled again. The sales,
 orders, shifts and the change history are left out; they stay in the copy.
 
 1. Let every tablet connect, so that nothing waits on it.

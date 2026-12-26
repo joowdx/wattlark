@@ -11,11 +11,11 @@ use super::orders::FOUND_MS;
 use super::photo_changes::WaitingChanges;
 use super::sold_items::{AppSoldItem, BoughtPhotos};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
-use crate::actions::plug_states;
+use crate::actions::meter_states;
 use crate::models::{
     Machine, Order, QueueEntry, QueueStep, Running, SaleName, SaleState, Shop, User,
 };
-use crate::services::PlugLive;
+use crate::services::ChannelLive;
 use crate::services::order_replay::{Run, RunNow, RunState};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
@@ -77,7 +77,7 @@ pub struct AppEntry {
 pub struct AppLoad {
     pub run: Run,
     pub id: Uuid,
-    /// None when the plug does not say. Why it does not is never sent (010 AS8-11).
+    /// None when the meter does not say. Why it does not is never sent (010 AS8-11).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub state: Option<LoadState>,
     pub since_ms: i64,
@@ -99,7 +99,7 @@ pub enum LoadState {
 pub struct AppReader<'a> {
     pub shop: &'a Shop,
     pub phone: Uuid,
-    pub live: &'a HashMap<Uuid, PlugLive>,
+    pub live: &'a HashMap<Uuid, ChannelLive>,
     pub now_ms: i64,
 }
 
@@ -176,12 +176,12 @@ impl AppOrder {
 impl AppReader<'_> {
     async fn statuses(&self) -> laravel::Result<HashMap<Uuid, MachineStatus>> {
         let cycles = StoredCycles::of(self.shop.id).await?;
-        let (fitted, _) = plug_states::fitted(self.shop, self.live, self.now_ms).await?;
-        let status = |(machine, plug): plug_states::Fitted| {
-            let (_, plug) = plug?;
+        let (fitted, _) = meter_states::fitted(self.shop, self.live, self.now_ms).await?;
+        let status = |(machine, on): meter_states::Fitted| {
+            let state = on?.state;
             Some((
                 machine.id,
-                cycles.status(&machine, None, &plug, self.now_ms),
+                cycles.status(&machine, None, &state, self.now_ms),
             ))
         };
         Ok(fitted.into_iter().filter_map(status).collect())

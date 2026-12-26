@@ -6,7 +6,7 @@ use std::path::Path;
 
 #[derive(Debug, thiserror::Error)]
 pub enum LockError {
-    #[error("another wattlark server holds {0}; only one server may poll the plugs")]
+    #[error("another wattlark server holds {0}; only one server may poll the meters")]
     Held(String),
     #[error("cannot open lock file {0}: {1}")]
     Open(String, std::io::Error),

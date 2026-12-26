@@ -1,0 +1,11 @@
+{
+  "shelly": {
+    "type": "SHSW-PM",
+    "mac": "AABBCC000110",
+    "auth": true,
+    "fw": "20230913-112003/v1.14.0-gcb84623",
+    "longid": 1,
+    "num_outputs": 1,
+    "num_meters": 1
+  }
+}

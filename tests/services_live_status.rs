@@ -1,11 +1,12 @@
 //! 009 R3: the live feed re-derives each machine's status on every change and every poll tick, so
 //! Finished turns Idle with no timer of its own. (Every poll tick, failing ones included, ends in
 //! `Poller::publish`, so `update` runs through a gap too.)
+use app::support::fake::channel_of;
 use std::sync::Arc;
 
 use app::actions::machine_statuses::StatusCode;
-use app::models::{Cycle, CycleClosing, Machine, Plug, Reading, Shop, Witness};
-use app::services::{Clock, LiveFeed, LiveKind, LiveMsg, PlugLive, PollState, QueueNews};
+use app::models::{Cycle, CycleClosing, Machine, Meter, Reading, Shop, Witness};
+use app::services::{ChannelLive, Clock, LiveFeed, LiveKind, LiveMsg, PollState, QueueNews};
 use app::support::fake::ManualClock;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
@@ -17,13 +18,19 @@ struct Kit {
     now: i64,
     clock: Arc<ManualClock>,
     feed: LiveFeed,
+    meter: Uuid,
     w: Witness,
 }
 
 async fn kit() -> Kit {
     let shop = Shop::factory().create().await.unwrap();
     let machine = Machine::factory().recycle(&shop).create().await.unwrap();
-    let plug = Plug::factory().recycle(&shop).create().await.unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&shop)
+        .create()
+        .await
+        .unwrap();
     let clock = Arc::new(ManualClock::now());
     let now = clock.wall_ms();
     let feed = LiveFeed::new(clock.clone(), QueueNews::new(now));
@@ -31,7 +38,7 @@ async fn kit() -> Kit {
     let w = Witness {
         shop_id: shop.id,
         machine_id: machine.id,
-        device_id: plug.id,
+        channel_id: channel_of(meter.id, 1),
         profile_id: machine.profile_id,
         profile_validated: true,
     };
@@ -39,32 +46,33 @@ async fn kit() -> Kit {
         now,
         clock,
         feed,
+        meter: meter.id,
         w,
     }
 }
 
 fn reading(w: &Witness, ts_ms: i64) -> Reading {
     Reading {
-        device_id: w.device_id,
+        channel_id: w.channel_id,
         ts_ms,
         shop_id: w.shop_id,
         machine_id: Some(w.machine_id),
         power_w: 3.0,
         voltage_v: None,
         current_a: None,
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
-/// What the plug's poller publishes on a tick.
+/// What the meter's poller publishes on a tick.
 fn tick(k: &Kit) {
     let w = k.w;
     let now = k.clock.wall_ms();
     k.feed.update(
-        w.device_id,
-        || PlugLive {
+        k.w.channel_id,
+        || ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
-            account: None,
             machine: Some(w.machine_id),
             state: PollState::Recording,
             gap_cause: None,
@@ -84,7 +92,7 @@ fn tick(k: &Kit) {
 fn states(rx: &mut Receiver<LiveMsg>) -> Vec<StatusCode> {
     std::iter::from_fn(|| rx.try_recv().ok())
         .filter(|m| m.kind == LiveKind::State)
-        .map(|m| m.live.status.expect("a machine's plug has a status").code)
+        .map(|m| m.live.status.expect("a machine's meter has a status").code)
         .collect()
 }
 
@@ -96,7 +104,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
 
     Cycle::open(k.w, k.now - 40 * MIN).await.unwrap();
     k.feed
-        .cycle(k.w.device_id, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.w.channel_id, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Running]);
 
@@ -110,7 +118,7 @@ async fn finished_after_a_cycle_ends_then_idle_fifteen_minutes_later(_app: Appli
         .await
         .unwrap();
     k.feed
-        .cycle(k.w.device_id, k.w.machine_id, k.now - 40 * MIN)
+        .cycle(k.w.channel_id, k.w.machine_id, k.now - 40 * MIN)
         .await;
     assert_eq!(states(&mut rx), [StatusCode::Finished]);
 
@@ -139,9 +147,9 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
     let k = kit().await;
     let mut rx = k.feed.subscribe();
     let w = k.w;
-    let init = || PlugLive {
+    let init = || ChannelLive {
+        meter: k.meter,
         shop: w.shop_id,
-        account: None,
         machine: Some(w.machine_id),
         state: PollState::Recording,
         gap_cause: None,
@@ -151,8 +159,8 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
         tick_mono: 0,
         status: None,
     };
-    k.feed.update(w.device_id, init, |_| {});
-    let live = k.feed.get(w.device_id).unwrap();
+    k.feed.update(k.w.channel_id, init, |_| {});
+    let live = k.feed.get(k.w.channel_id).unwrap();
     let status = live.status.unwrap();
     assert_eq!(
         (status.code, status.since_ms),
@@ -163,15 +171,15 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
 }
 
 #[laravel::test]
-async fn a_disabled_plug_is_announced_disabled(_app: Application) {
+async fn a_disabled_meter_is_announced_disabled(_app: Application) {
     let k = kit().await;
     let mut rx = k.feed.subscribe();
     let w = k.w;
     k.feed.announce(
-        w.device_id,
-        PlugLive {
+        k.w.channel_id,
+        ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
-            account: None,
             machine: Some(w.machine_id),
             state: PollState::Disabled,
             gap_cause: None,
@@ -186,15 +194,14 @@ async fn a_disabled_plug_is_announced_disabled(_app: Application) {
 }
 
 #[laravel::test]
-async fn an_offline_plug_carries_its_next_step(_app: Application) {
+async fn an_offline_meter_carries_its_next_step(_app: Application) {
     let k = kit().await;
     let w = k.w;
-    let account = Uuid::from_u128(42);
     k.feed.update(
-        w.device_id,
-        || PlugLive {
+        k.w.channel_id,
+        || ChannelLive {
+            meter: k.meter,
             shop: w.shop_id,
-            account: Some(account),
             machine: Some(w.machine_id),
             state: PollState::Gap,
             gap_cause: Some(app::models::GapCause::AuthFailed),
@@ -206,10 +213,10 @@ async fn an_offline_plug_carries_its_next_step(_app: Application) {
         },
         |_| {},
     );
-    let status = k.feed.get(w.device_id).unwrap().status.unwrap();
+    let status = k.feed.get(k.w.channel_id).unwrap().status.unwrap();
     assert_eq!(status.code, StatusCode::Offline);
     assert_eq!(
         status.next.unwrap().href,
-        format!("/shops/{}/plugs#account-{account}", w.shop_id)
+        format!("/shops/{}/meters#password-{}", w.shop_id, k.meter)
     );
 }

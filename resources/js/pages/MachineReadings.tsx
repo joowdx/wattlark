@@ -16,7 +16,7 @@ import ReadingsWindowBar from '@/components/ReadingsWindowBar';
 import type { WindowFields, WindowLinks } from '@/components/ReadingsWindowBar';
 import SectionHeading from '@/components/SectionHeading';
 import { useLiveShop, useQueueNews } from '@/hooks/useLiveShop';
-import type { DeviceLive } from '@/hooks/useLiveShop';
+import type { ChannelLive } from '@/hooks/useLiveShop';
 import { useReadingsView } from '@/hooks/useReadingsView';
 import { useShownWindow } from '@/hooks/useShownWindow';
 import type { ReadingWindow, Series, Totals } from '@/hooks/useReadingsView';
@@ -61,24 +61,24 @@ export default function MachineReadings(props: {
     useQueueNews(['machine', 'orders']);
     const shopId = currentShop!.id;
     const tz = currentShop!.time_zone;
-    const device = machine.device;
+    const meter = machine.meter;
     const path = machineReadings.index.url(shopId, machine.id);
 
     const initial = useMemo(
-        (): Record<string, DeviceLive> =>
-            device
+        (): Record<string, ChannelLive> =>
+            meter
                 ? {
-                      [device.id]: {
+                      [meter.channel_id]: {
                           state: {
-                              state: device.state,
-                              gap_cause: device.gap_cause,
-                              since_ms: device.since_ms,
+                              state: meter.state,
+                              gap_cause: meter.gap_cause,
+                              since_ms: meter.since_ms,
                               status: machine.status,
                           },
                       },
                   }
                 : {},
-        [device, machine.status],
+        [meter, machine.status],
     );
     const live = useLiveShop(shopId, {
         serverNowMs: server_now_ms,
@@ -101,7 +101,7 @@ export default function MachineReadings(props: {
             cycles: props.cycles_in_window,
         },
         Object.keys(fields).length > 0,
-        device ? live.device(device.id).reading : undefined,
+        meter ? live.channel(meter.channel_id).reading : undefined,
         threshold_ms,
     );
     const open = live.machine(machine.id).cycle;
@@ -116,13 +116,14 @@ export default function MachineReadings(props: {
         }));
     }, [view.cycles, view.window.live, open, tz, labels]);
 
-    const state = !device
+    const state = !meter
         ? 'unassigned'
-        : device.enabled
-          ? (live.device(device.id).state?.state ?? device.state)
+        : meter.enabled
+          ? (live.channel(meter.channel_id).state?.state ?? meter.state)
           : 'disabled';
     const status =
-        (device && live.device(device.id).state?.status) || machine.status;
+        (meter && live.channel(meter.channel_id).state?.status) ||
+        machine.status;
     const { fromMs, toMs, onGesture, said } = useShownWindow(
         view.window,
         props.limits,
@@ -156,7 +157,7 @@ export default function MachineReadings(props: {
         <>
             <div className="mb-3">
                 <Link
-                    href={`${shopStatuses.show.url(shopId)}${device ? `#device-${device.id}` : ''}`}
+                    href={`${shopStatuses.show.url(shopId)}${meter ? `#meter-${meter.id}` : ''}`}
                     className="inline-flex min-h-11 items-center text-sm font-semibold text-[#e2e2e2] underline-offset-4 hover:text-foreground hover:underline"
                 >
                     ← All machines
@@ -174,16 +175,22 @@ export default function MachineReadings(props: {
                                 nowMs={live.now}
                                 tz={tz}
                             />
-                            {device && (
+                            {meter && (
                                 <span className="phone:basis-full">
                                     <span className="phone:hidden">· </span>
-                                    Plug {device.mac}
+                                    Meter {meter.mac}
+                                    {meter.channels > 1 &&
+                                        ` · Channel ${meter.channel}`}
                                 </span>
                             )}
                         </div>
                         {machine.load && <MachineOrders load={machine.load} />}
-                        {device && needsLook(status) && (
-                            <OfflineDetail status={status} />
+                        {meter && needsLook(status) && (
+                            <OfflineDetail
+                                status={status}
+                                machine={machine.name}
+                                meter={meter}
+                            />
                         )}
                     </div>
                 </PageHeader>

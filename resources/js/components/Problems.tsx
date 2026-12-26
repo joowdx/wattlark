@@ -8,7 +8,7 @@ import { fixFor } from '@/lib/fixes';
 import { cyclesTodayText } from '@/lib/labels';
 import { PANEL } from '@/lib/look';
 import { machineReadings } from '@/lib/routes';
-import { scanUrl } from '@/lib/setup';
+import { addMeterUrl } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 import type { StatusMachine } from '@/types/status';
@@ -26,11 +26,14 @@ type Clock = {
  */
 export default function Problems({
     machines,
+    anchorOf,
     onFit,
     ...clock
 }: Clock & {
     machines: StatusMachine[];
-    /** Opens the form that fits a plug to a machine; left out when there is no plug to fit. */
+    /** What a link to the machine, or to its meter, ends in. */
+    anchorOf: (machine: StatusMachine) => string;
+    /** Opens the form that fits a meter to a machine; left out when there is no free one. */
     onFit?: (machine: StatusMachine) => void;
 }) {
     return (
@@ -39,6 +42,7 @@ export default function Problems({
                 <Problem
                     key={key}
                     machines={stopped}
+                    anchorOf={anchorOf}
                     onFit={onFit && (() => onFit(stopped[0]))}
                     {...clock}
                 />
@@ -47,8 +51,8 @@ export default function Problems({
     );
 }
 
-/** A refused password first, then what else is Offline, No reading and No plug. */
-const ORDER = ['auth_failed', 'offline', 'no_reading', 'no_plug'];
+/** A refused password first, then what else is Offline, No reading and No meter. */
+const ORDER = ['auth_failed', 'offline', 'no_reading', 'no_meter'];
 
 const rank = ({ status: { code, cause } }: StatusMachine) =>
     ORDER.indexOf(cause === 'auth_failed' ? cause : code);
@@ -58,25 +62,43 @@ function byProblem(machines: StatusMachine[]): [string, StatusMachine[]][] {
 
     for (const machine of machines) {
         const { code, cause } = machine.status;
-        const account = cause === 'auth_failed' && machine.device?.account.id;
-        const key = [code, cause, account].filter(Boolean).join(' ');
+        const key = [code, cause, partOf(machine)].filter(Boolean).join(' ');
         groups.set(key, [...(groups.get(key) ?? []), machine]);
     }
 
     return [...groups].toSorted(([, [a]], [, [b]]) => rank(a) - rank(b));
 }
 
+/** What is wrong alone: the account or the meter of a refused password, or a meter that tells nothing. */
+function partOf({ meter, status: { cause } }: StatusMachine) {
+    switch (cause) {
+        case 'auth_failed':
+            return meter?.account?.id ?? meter?.id;
+        case 'meter_error':
+            return meter?.id;
+    }
+}
+
 /** One thing that is wrong: why, what to do, and the machines it stopped. */
 function Problem({
     machines,
+    anchorOf,
     onFit,
     ...clock
-}: Clock & { machines: StatusMachine[]; onFit?: () => void }) {
+}: Clock & {
+    machines: StatusMachine[];
+    anchorOf: (machine: StatusMachine) => string;
+    onFit?: () => void;
+}) {
     const { currentShop } = usePage<SharedProps>().props;
-    const [{ status, device }] = machines;
-    const { advice, button } = fixFor(status, device?.account.login);
-    const bare = status.code === 'no_plug';
-    const href = bare ? scanUrl(currentShop!.id) : status.next?.href;
+    const [{ status, meter }] = machines;
+    const { advice, button } = fixFor(
+        status,
+        machines.map((m) => m.name),
+        meter,
+    );
+    const bare = status.code === 'no_meter';
+    const href = bare ? addMeterUrl(currentShop!.id) : status.next?.href;
     const several = machines.length > 1;
 
     // The two change places with the first machine that joins or leaves: their keys keep the focus.
@@ -131,6 +153,7 @@ function Problem({
                 <Stopped
                     key={m.id}
                     machine={m}
+                    anchor={anchorOf(m)}
                     className={several ? 'items-start' : 'items-center'}
                     {...clock}
                 />
@@ -152,16 +175,17 @@ function Problem({
 }
 
 function Stopped({
-    machine: { id, name, kind, device, status, cycles_today, load },
+    machine: { id, name, kind, status, cycles_today, load },
+    anchor,
     className,
     nowMs,
     tz,
-}: Clock & { machine: StatusMachine; className: string }) {
+}: Clock & { machine: StatusMachine; anchor: string; className: string }) {
     const { currentShop } = usePage<SharedProps>().props;
 
     return (
         <li
-            id={device ? `device-${device.id}` : `machine-${id}`}
+            id={anchor}
             className={cn('flex min-w-0 scroll-mt-4 gap-4', className)}
         >
             <div className="w-16 shrink-0">

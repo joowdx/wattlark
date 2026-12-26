@@ -62,7 +62,7 @@ pub async fn two_days(app: &Application) -> Days {
     let jumped = at(&p, "2026-12-02T10:00");
     create!(Event {
         shop_id: p.shop.id,
-        device_id: None,
+        meter_id: None,
         kind: EventKind::ClockAdjusted,
         cause: None,
         started_ms: jumped,

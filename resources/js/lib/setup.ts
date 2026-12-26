@@ -5,7 +5,7 @@ import {
     machines,
     paymentMethods,
     phones,
-    plugs,
+    meters,
     shops,
 } from '@/lib/routes';
 import type { Machine } from '@/types';
@@ -18,11 +18,11 @@ export const SETUP = {
         tint: '#14566b',
         about: 'The washers and dryers in your shop.',
     },
-    plugs: {
-        name: 'Plugs',
-        href: plugs.index.url,
+    meters: {
+        name: 'Meters',
+        href: meters.index.url,
         tint: '#6b4f14',
-        about: 'Smart plugs that tell when a machine runs.',
+        about: 'What tells the server when a machine runs.',
     },
     items: {
         name: 'Prices',
@@ -65,10 +65,10 @@ export function setupLayout(page: SetupPage): PageLayout {
     return { title: name, section: 'setup', tint };
 }
 
-/** What opens the scan when it ends the address of Plugs; the server's next steps end in it too. */
-export const SCAN = '#scan';
-export const scanUrl = (shopId: string) => plugs.index.url(shopId) + SCAN;
+/** What opens Add meter when it ends the address of Meters; the server's next steps end in it too. */
+export const ADD = '#add';
+export const addMeterUrl = (shopId: string) => meters.index.url(shopId) + ADD;
 
-/** Whether a new plug can go on a machine: it is in use and has none. */
-export const canTakePlug = (machine: Machine) =>
-    machine.active && machine.device_id === null;
+/** Whether a new meter can go on a machine: it is in use and has none. */
+export const canTakeMeter = (machine: Machine) =>
+    machine.active && machine.channel_id === null;

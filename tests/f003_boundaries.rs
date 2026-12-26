@@ -71,7 +71,7 @@ async fn f003_as5_1_owner_screens_refuse_an_attendant(app: Application) {
     for page in [
         "/counter",
         "/machines",
-        "/plugs",
+        "/meters",
         "/events",
         "/settings",
         "/status",

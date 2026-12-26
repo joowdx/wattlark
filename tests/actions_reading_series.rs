@@ -7,14 +7,14 @@ const HOUR: i64 = 3_600_000;
 
 fn at(ts_ms: i64, power_w: f64) -> Reading {
     Reading {
-        device_id: Uuid::nil(),
+        channel_id: Uuid::nil(),
         ts_ms,
         shop_id: Uuid::nil(),
         machine_id: Some(Uuid::nil()),
         power_w,
         voltage_v: None,
         current_a: None,
-        relay_on: true,
+        relay_on: Some(true),
     }
 }
 
