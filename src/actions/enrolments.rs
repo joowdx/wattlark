@@ -13,10 +13,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, ENROLMENT_CODE_MS, EnrolmentCode, NewAuditEntry, Phone,
     token_hash,
 };
-use crate::support::transaction;
-
-/// Crockford's base32: no I, L, O or U, so a typed code is never misread.
-const ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+use crate::support::{transaction, typed_code};
 
 /// A new code for `phone_name`, shown once as `XXXX-XXXX`.
 pub async fn create(
@@ -27,22 +24,17 @@ pub async fn create(
 ) -> laravel::Result<(EnrolmentCode, String)> {
     let phone_name = phone_name.trim();
     ensure_free(shop, phone_name, "phone_name").await?;
-    let mut bytes = [0u8; 8];
-    rand::fill(&mut bytes);
-    let raw: String = bytes
-        .iter()
-        .map(|b| ALPHABET[usize::from(b % 32)] as char)
-        .collect();
+    let shown = typed_code::make();
     let code = create!(EnrolmentCode {
         shop_id: shop,
-        code_hash: token_hash(&raw),
+        code_hash: token_hash(&typed_code::normalise(&shown)),
         phone_name: phone_name.to_owned(),
         created_by: actor,
         created_ms: now_ms,
         expires_ms: now_ms + ENROLMENT_CODE_MS,
     })
     .await?;
-    Ok((code, format!("{}-{}", &raw[..4], &raw[4..])))
+    Ok((code, shown))
 }
 
 /// Redeems `typed` for a new phone and its device token, returned only here.
@@ -57,7 +49,7 @@ pub async fn redeem(
     rate_limit::check(&key, limit).await??;
     rate_limit::hit(&key, limit).await?;
 
-    let hash = token_hash(&normalise(typed));
+    let hash = token_hash(&typed_code::normalise(typed));
     let code = EnrolmentCode::query()
         .filter(EnrolmentCode::code_hash.eq(hash))
         .first()
@@ -136,29 +128,4 @@ async fn ensure_free(shop: Uuid, name: &str, field: &'static str) -> laravel::Re
         ));
     }
     Ok(())
-}
-
-/// Upper case, separators dropped, and the letters people mistype for digits mapped back.
-fn normalise(typed: &str) -> String {
-    typed
-        .chars()
-        .filter(|c| c.is_ascii_alphanumeric())
-        .map(|c| match c.to_ascii_uppercase() {
-            'O' => '0',
-            'I' | 'L' => '1',
-            c => c,
-        })
-        .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::normalise;
-
-    #[test]
-    fn a_typed_code_reads_like_the_shown_one() {
-        assert_eq!(normalise("ab0c-defg"), "AB0CDEFG");
-        assert_eq!(normalise(" abOc defg "), "AB0CDEFG");
-        assert_eq!(normalise("1lI0-oOOO"), "11100000");
-    }
 }

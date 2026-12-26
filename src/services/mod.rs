@@ -28,6 +28,7 @@ pub mod sales_ledger;
 pub mod sales_periods;
 pub mod scans;
 pub mod secret_box;
+pub mod setup_code;
 pub mod shift_places;
 pub mod shift_totals;
 pub mod stock_figures;
@@ -50,4 +51,5 @@ pub use plug_driver::{
 pub use queue_news::QueueNews;
 pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
+pub use setup_code::SetupCode;
 pub use transport::{Handshake, Transport};

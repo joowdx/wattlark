@@ -16,6 +16,7 @@ pub mod shop_time;
 pub mod tls_front;
 pub mod tplink;
 pub mod transaction;
+pub mod typed_code;
 
 use sha2::{Digest, Sha256};
 

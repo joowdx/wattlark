@@ -5,10 +5,11 @@ mod common;
 
 use app::actions::{setup, shops};
 use app::models::{Shop, User};
-use app::services::Secret;
+use app::services::{Secret, SetupCode};
 use common::{PASSWORD, USERNAME};
 use laravel::testing::prelude::*;
 
+const SETUP_CODE: &str = "7K3M-Q2XD";
 const SHOP_LAN: [u8; 4] = [192, 168, 1, 20];
 
 async fn owner() -> User {
@@ -33,8 +34,9 @@ fn credentials(password: &str) -> [(&'static str, String); 2] {
     [("username", USERNAME.into()), ("password", password.into())]
 }
 
-fn setup_form(confirmation: &str) -> [(&'static str, &str); 3] {
+fn setup_form(confirmation: &str) -> [(&'static str, &str); 4] {
     [
+        ("setup_code", SETUP_CODE),
         ("username", USERNAME),
         ("password", PASSWORD),
         ("password_confirmation", confirmation),
@@ -55,8 +57,7 @@ async fn f005_as1_1_the_server_machine_gets_the_setup_form(app: Application) {
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Setup")
-        .equals("loopback", true);
+        .component("Setup");
 }
 
 #[laravel::test]
@@ -97,6 +98,7 @@ async fn f005_as1_1_a_short_username_is_refused_by_that_name(app: Application) {
 
 #[laravel::test]
 async fn f005_as1_1_setup_makes_the_owner_signs_in_and_goes_home(app: Application) {
+    app.swap(SetupCode::known(SETUP_CODE));
     app.post("/setup")
         .form(setup_form(PASSWORD))
         .await
@@ -110,25 +112,21 @@ async fn f005_as1_1_setup_makes_the_owner_signs_in_and_goes_home(app: Applicatio
 }
 
 #[laravel::test]
-async fn f005_as1_2_setup_from_the_lan_explains_and_refuses(app: Application) {
+async fn f005_as1_2_another_machine_gets_the_same_form(app: Application) {
+    app.swap(SetupCode::known(SETUP_CODE));
     app.get("/setup")
         .with_ip(SHOP_LAN)
         .await
+        .assert_ok()
         .assert_inertia()
-        .component("Setup")
-        .equals("loopback", false);
+        .component("Setup");
 
     app.post("/setup")
         .with_ip(SHOP_LAN)
-        .from("/setup")
         .form(setup_form(PASSWORD))
-        .follow_redirects()
         .await
-        .assert_guest()
-        .assert_inertia()
-        .equals("errors._code", "not_local")
-        .equals("errors._form", "Setup must be done on the server machine.");
-    assert!(!User::query().exists().await.unwrap());
+        .assert_redirect_to("/")
+        .assert_authenticated();
 }
 
 #[laravel::test]

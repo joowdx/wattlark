@@ -12,7 +12,7 @@ use app::models::User;
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::storage::{FreeSpace, StorageMonitor};
-use app::services::{Clock, Drivers, LiveFeed, NetDiag, QueueNews, Secret, SecretBox};
+use app::services::{Clock, Drivers, LiveFeed, NetDiag, QueueNews, Secret, SecretBox, SetupCode};
 use app::support::fake::{
     FAKE_DRIVER, FakeFreeSpace, FakeLan, FakeNetDiag, FakePlug, ManualClock, PlugState,
 };
@@ -23,6 +23,8 @@ use serde_json::{Value, json};
 
 pub const OWNER_USERNAME: &str = "owner";
 pub const OWNER_PASSWORD: &str = "test-owner-password-1";
+/// The code the server printed when it started.
+pub const SETUP_CODE: &str = "7K3M-Q2XD";
 pub const PLUG_MAC: &str = "AA:BB:CC:DD:EE:01";
 pub const PLUG_IP: &str = "192.168.1.50";
 pub const TAPO_USERNAME: &str = "owner@example.com";
@@ -87,6 +89,7 @@ impl Api {
             net_diag: diag.clone(),
             rediscovery: Rediscovery::default(),
         };
+        app.swap(SetupCode::known(SETUP_CODE));
         app.swap(drivers);
         app.swap(live);
         app.swap(secrets.clone());
@@ -153,7 +156,7 @@ impl Api {
         self.app
             .post("/api/setup")
             .with_ip(LOOPBACK)
-            .json(json!({ "username": username, "password": password }))
+            .json(json!({ "setup_code": SETUP_CODE, "username": username, "password": password }))
             .await
     }
 

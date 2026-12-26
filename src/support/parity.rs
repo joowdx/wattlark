@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 pub use test_names::{js_test_names, kotlin_test_names, test_names};
 
 /// Spec folder prefix and the name its IDs carry. Spec 007 keeps 006's IDs under 006's name.
-pub const SPECS: [(&str, &str); 18] = [
+pub const SPECS: [(&str, &str); 19] = [
     ("001", "001"),
     ("002", "002"),
     ("003", "003"),
@@ -37,11 +37,12 @@ pub const SPECS: [(&str, &str); 18] = [
     ("018", "018"),
     ("019", "019"),
     ("020", "020"),
+    ("023", "023"),
 ];
 
 /// IDs no test can carry, because they need a person or a real plug.
 #[rustfmt::skip]
-pub const OWNER_GATES: [(&str, &str); 36] = [
+pub const OWNER_GATES: [(&str, &str); 38] = [
     ("001/SC-001", "T063 bench run: 24 hours on a real P110M"),
     ("001/SC-006", "walk-through: a person timed from an empty shop to a recording plug"),
     ("001/SC-007", "T063 bench run: live power against the TP-Link app on a real P110M"),
@@ -78,6 +79,8 @@ pub const OWNER_GATES: [(&str, &str); 36] = [
     ("020/SC-001", "walk-through: the owner timed putting their logo on the site (quickstart, the owner's checks)"),
     ("020/SC-003", "walk-through: the owner compares 20 kept icons with their originals (quickstart, the owner's checks)"),
     ("020/SC-008", "walk-through: a person says whose software and whose shop it is (quickstart, the owner's checks)"),
+    ("023/SC-001", "walk-through: the owner timed setting up the mini PC from a laptop (quickstart, the owner's check)"),
+    ("023/SC-005", "read: the search for documents that still limit setup to the server machine (quickstart, Documents)"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]

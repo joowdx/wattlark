@@ -6,22 +6,10 @@ import AuthLayout from '@/layouts/AuthLayout';
 import { setup } from '@/lib/routes';
 
 /**
- * First run (005 AS1-1, AS1-2): the owner account. Only the server machine itself gets the form;
- * from the shop network the page says where to go instead.
+ * First run (005 AS1-1, 023 US1): the owner account, from any machine. The code proves that who
+ * fills this in can read the server's output.
  */
-export default function Setup({ loopback }: { loopback: boolean }) {
-    if (!loopback) {
-        return (
-            <AuthLayout title="Set up Wattlark">
-                <p className="text-muted-foreground">
-                    The owner account is made on the server machine itself. Open
-                    this page in a browser on the server machine, then sign in
-                    from here.
-                </p>
-            </AuthLayout>
-        );
-    }
-
+export default function Setup() {
     return (
         <AuthLayout
             title="Set up Wattlark"
@@ -36,6 +24,15 @@ export default function Setup({ loopback }: { loopback: boolean }) {
                 {({ errors, processing }) => (
                     <>
                         <FormError errors={errors} />
+                        <Field
+                            id="setup-code"
+                            name="setup_code"
+                            label="Setup code"
+                            autoComplete="off"
+                            spellCheck={false}
+                            hint="The server shows it in its output when it starts. Read it over SSH."
+                            error={errors.setup_code}
+                        />
                         <Field
                             id="setup-username"
                             name="username"

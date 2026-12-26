@@ -22,6 +22,7 @@ async fn f005_as1_1_setup_form_in_the_browser_refuses_a_mismatch_then_makes_the_
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.open("/setup").await;
 
+    tab.fill("#setup-code", SETUP_CODE).await;
     tab.fill("#setup-username", OWNER_USERNAME).await;
     tab.fill("#setup-password", OWNER_PASSWORD).await;
     tab.fill("#setup-password2", "not-the-same-password").await;
@@ -37,6 +38,9 @@ async fn f005_as1_1_setup_form_in_the_browser_refuses_a_mismatch_then_makes_the_
         .js("document.getElementById('setup-password').value")
         .await;
     assert_eq!(kept, "");
+    // The code is: it is long to type again (f023 AS1-3).
+    let code = tab.js("document.getElementById('setup-code').value").await;
+    assert_eq!(code, SETUP_CODE);
 
     tab.fill("#setup-password", OWNER_PASSWORD).await;
     tab.fill("#setup-password2", OWNER_PASSWORD).await;
@@ -106,6 +110,7 @@ async fn f005_sc002_setup_to_a_recording_plug_with_the_screens_only(app: Applica
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.open("/setup").await;
 
+    tab.fill("#setup-code", SETUP_CODE).await;
     tab.fill("#setup-username", OWNER_USERNAME).await;
     tab.fill("#setup-password", OWNER_PASSWORD).await;
     tab.fill("#setup-password2", OWNER_PASSWORD).await;
@@ -202,6 +207,7 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     tab.open("/setup").await;
 
     for (field, text) in [
+        ("#setup-code", SETUP_CODE),
         ("#setup-username", OWNER_USERNAME),
         ("#setup-password", OWNER_PASSWORD),
         ("#setup-password2", OWNER_PASSWORD),

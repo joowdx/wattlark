@@ -239,7 +239,6 @@ pub fn error(code: &str) -> &'static str {
         "name_taken" => "That name is already used.",
         "not_found" => "That item does not exist.",
         "not_paid" => "This order is not paid.",
-        "not_local" => "Setup must be done on the server machine.",
         "order_changed" => "This order was just changed.",
         "password_refused" => "The plugs refused this account's password.",
         "rate_limited" => "Too many attempts — wait a minute and try again.",

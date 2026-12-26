@@ -87,15 +87,15 @@ async fn the_app_sees_the_phone_not_the_front(app: Application) {
         .unwrap();
     let port = front.addr().unwrap().port();
 
+    // Wrong setup codes are counted by address: the phone's are used up, this machine's are not.
+    for _ in 0..5 {
+        let (status, body) = setup(SocketAddr::new(lan, port)).await;
+        assert_eq!(status, 403, "{body}");
+    }
     let (status, body) = setup(SocketAddr::new(lan, port)).await;
-    assert_eq!(
-        (status, body["error"].as_str()),
-        (403, Some("not_local")),
-        "{body}"
-    );
-
-    let (_, body) = setup(SocketAddr::new(IpAddr::from([127, 0, 0, 1]), port)).await;
-    assert_ne!(body["error"].as_str(), Some("not_local"), "{body}");
+    assert_eq!(status, 429, "{body}");
+    let (status, body) = setup(SocketAddr::new(IpAddr::from([127, 0, 0, 1]), port)).await;
+    assert_eq!(status, 403, "{body}");
 
     let (connector, seen) = tls::connector();
     let tcp = tokio::net::TcpStream::connect(front.addr().unwrap())
@@ -158,7 +158,7 @@ async fn setup(addr: SocketAddr) -> (u16, Value) {
         .header("accept", "application/json")
         .header("x-forwarded-for", "127.0.0.1")
         .body(Full::new(Bytes::from_static(
-            br#"{"username":"x","password":"y"}"#,
+            br#"{"username":"owner","password":"a-long-enough-pw"}"#,
         )))
         .unwrap();
     let response = tls::send(addr, request).await;
