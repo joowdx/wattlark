@@ -1,5 +1,6 @@
 //! 026 US3: the owner's tick that a payment is in the shop's account.
 
+#[allow(clippy::duplicate_mod)]
 #[path = "f013_common/mod.rs"]
 mod f013_common;
 mod f026_common;
