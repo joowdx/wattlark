@@ -480,6 +480,23 @@ export type SaleLine = {
     photos: ServicePhoto[];
     /** What was in one package; empty for any other item. */
     parts: SalePart[];
+    /** What was taken with its single items, on top of the line's price (024). */
+    add_ons: SaleAddOn[];
+};
+
+export type SaleAddOn = {
+    /** The single item of the line it was taken with, from 1. */
+    piece: number;
+    item_id: string;
+    item_name: string;
+    item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
+    unit_price: Money;
+    total: Money;
+    /** Why there is no photo although this required one and the item itself did not. */
+    no_photo: NoPhoto | null;
 };
 
 export type SalePart = {

@@ -6,6 +6,7 @@ import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
+import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.MadeTime
@@ -31,8 +32,16 @@ internal fun List<Order>.change(which: Which?, edit: (Order) -> Order) = map { i
 internal fun Order.isThe(which: Which?) = which != null && (id == which.id || which.key != null && key == which.key)
 
 internal fun Order.with(change: Entry.PhotoChanged) = changing(change.place) { item ->
-    item.photos.with(change).let { item.copy(photos = it, noPhoto = item.noPhoto.stillOf(it, item.quantity)) }
+    val photos = item.photos.with(change)
+    item.copy(
+        photos = photos,
+        noPhoto = item.noPhoto.stillOf(photos, item.quantity),
+        addOns = if (item.inPackage == null) item.addOns.map { it.stillWithout(photos) } else item.addOns,
+    )
 }
+
+/** Its reason goes once its single item has one of [photos]. */
+private fun SoldAddOn.stillWithout(photos: List<ItemPhoto>) = if (photos.any { it.piece == piece }) copy(noPhoto = null) else this
 
 /** Until the next list from the server says it. */
 internal fun Order.waitingForOwner(change: Entry.PhotoChanged) = changing(change.place) { it.copy(changeWaiting = true) }

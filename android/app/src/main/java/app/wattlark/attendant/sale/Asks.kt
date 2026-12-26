@@ -10,8 +10,33 @@ import app.wattlark.attendant.photos.NumberedPhotos
 // What a sale still lacks of what its items ask for (021 FR-007, FR-011). The server decides the same,
 // and both are tested over tests/fixtures/sale_asks.json.
 
-/** An item of a sale that asks for itself, a line or a part of a package; [photos] counts those of each single item. */
-data class Asking(val photo: Asks, val name: Asks, val photos: List<Int> = emptyList(), val noPhoto: NoPhoto? = null)
+/** What an item asks for itself, or what an add-on asks of the single item that it was taken with. */
+data class Asked(val photo: Asks, val name: Asks = Asks.No, val noPhoto: NoPhoto? = null)
+
+/** What is asked for one single item, which has so many [photos]. */
+data class AskedOne(val photo: Asks, val name: Asks, val photos: Int, val noPhoto: NoPhoto?) {
+    /** Also when a reason is given: the camera may work now. */
+    val waitsForPhoto: Boolean get() = photo == Asks.Required && photos == 0
+    val lacksPhoto: Boolean get() = waitsForPhoto && noPhoto == null
+}
+
+/** The strictest of [item] and its [addOns] decides (024 research R4). */
+fun askedOf(item: Asked, addOns: List<Asked>, photos: Int): AskedOne {
+    val all = addOns + item
+    return AskedOne(all.maxOf { it.photo }, all.maxOf { it.name }, photos, reasonOf(item, addOns))
+}
+
+/** It is with the item when that requires the photo itself, and else with each add-on that does. */
+private fun reasonOf(item: Asked, addOns: List<Asked>): NoPhoto? {
+    val requiring = addOns.filter { it.photo == Asks.Required }
+    if (item.photo == Asks.Required || requiring.isEmpty()) return item.noPhoto
+    return requiring.first().noPhoto.takeIf { requiring.all { it.noPhoto != null } }
+}
+
+/** An item of a sale that asks for itself, a line or a part of a package, by its single items. */
+data class Asking(val ones: List<AskedOne>) {
+    val name: Asks get() = ones.maxOfOrNull { it.name } ?: Asks.No
+}
 
 sealed interface Lack {
     /** The photo of the single item [piece], from 1, of the item at this place. */
@@ -31,7 +56,7 @@ fun List<Asking>.lacking(name: String?): List<Lack> {
 }
 
 private val Asking.pieceWithoutPhoto: Int?
-    get() = if (photo == Asks.Required && noPhoto == null) photos.indexOf(0).takeIf { it >= 0 }?.inc() else null
+    get() = ones.indexOfFirst { it.lacksPhoto }.takeIf { it >= 0 }?.inc()
 
 /** Where a photo belongs in the sale on screen: to the single item [piece] of a line, or of the part of a package at this place among its parts. */
 data class PhotoPlace(val lineId: Int, val part: Int? = null, val piece: Int = 1)
@@ -51,12 +76,13 @@ data class SingleItem(
     /** "Helmet cleaning 2, Rider set". */
     val label: String get() = listOfNotNull(listOfNotNull(item.name, number).joinToString(" "), inPackage).joinToString()
 
-    /** The strictest of the item and its add-ons (024 FR-017). */
-    val asksPhoto: Asks get() = maxOf(item.asksPhoto, addOns.asksPhoto)
+    /** The line has one reason for all of it. */
+    val asked: AskedOne get() = askedOf(item.asked, addOns.map { it.item.asked }, photos.taken.size)
+    val asksPhoto: Asks get() = asked.photo
+    val waitsForPhoto: Boolean get() = asked.waitsForPhoto
+    val lacksPhoto: Boolean get() = asked.lacksPhoto
 
-    /** Also when a reason is given: the camera may work now. */
-    val waitsForPhoto: Boolean get() = asksPhoto == Asks.Required && photos.taken.isEmpty()
-    val lacksPhoto: Boolean get() = waitsForPhoto && noPhoto == null
+    private val CatalogueItem.asked get() = Asked(asksPhoto, asksName, noPhoto)
 }
 
 /** An item of the sale on screen that asks for itself, [count] times. */
@@ -75,12 +101,7 @@ data class AskingItem(
             SingleItem(PhotoPlace(lineId, part, piece), item, photos[piece], photos.noPhoto, piece.takeIf { count > 1 }, inPackage, addOns.ofPiece(piece))
         }
     val singleItems: List<SingleItem> get() = all.filter { it.asksPhoto != Asks.No }
-
-    /** The single items that a missing photo is looked for in: with add-ons, one can need it and another not. */
-    val strictest: List<SingleItem> get() = singleItems.filter { it.asksPhoto == photo }
-    val asking get() = Asking(photo, name, strictest.map { it.photos.taken.size }, photos.noPhoto)
-    private val photo: Asks get() = singleItems.maxOfOrNull { it.asksPhoto } ?: Asks.No
-    private val name: Asks get() = (addOns.taken.map { it.item.asksName } + item.asksName).max()
+    val asking get() = Asking(all.map { it.asked })
 }
 
 /** What the line itself asks for with its add-ons; of a package these are the packages, and its parts ask for themselves. */

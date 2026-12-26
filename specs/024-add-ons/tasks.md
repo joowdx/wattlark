@@ -190,7 +190,7 @@ with a screen reader.
 - [X] T037 [US2] `resources/js/components/pick/AddOnPick.tsx` and `components/AddOnsTaken.tsx` in `SaleLineFields.tsx`,
   with `f024 AS2-1` to `f024 AS2-6`, `f024 AS7-7`, `f024 AS7-8`; the question before photos are erased; the Counter's
   request. Needs T024, T028, T036
-- [ ] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of
+- [X] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of
   50 lines and 200 add-ons in under 1 second. Needs T032
 
 **Checkpoint**: quickstart, the scenarios of US2 and US7. This is the MVP together with US1.
@@ -201,10 +201,10 @@ with a screen reader.
 
 **Independent test**: sell with add-ons, then open the order, the sale, Item totals and the held records.
 
-- [ ] T039 [US5] Tests in `tests/f024_afterwards.rs`: `f024_as5_1_…` to `f024_as5_6_…`. Needs T032
-- [ ] T040 [US5] `src/http/resources/sales.rs`, `app_orders.rs`, `machine_orders.rs`, `held.rs`: `lines[].add_ons` and
+- [X] T039 [US5] Tests in `tests/f024_afterwards.rs`: `f024_as5_1_…` to `f024_as5_6_…`. Needs T032
+- [X] T040 [US5] `src/http/resources/sales.rs`, `app_orders.rs`, `machine_orders.rs`, `held.rs`: `lines[].add_ons` and
   `items[].add_ons` as in attendant-api. Needs T039
-- [ ] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
+- [X] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
   `src/http/resources/item_totals.rs` with the number taken as an add-on. Needs T039
 - [ ] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
   `SoldParts.tsx`, `SaleList.tsx`, `Bought.tsx`, `OrderRow.tsx`, `HeldRecordCard.tsx`, `pages/ItemSales.tsx`. Needs
@@ -220,7 +220,7 @@ with a screen reader.
 
 **Independent test**: a package with a choice of two services; sell each.
 
-- [ ] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
+- [X] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
   `src/actions/package_parts.rs` and the texts of `src/http/requests/catalogue.rs` (research R12), with the refusal of a
   pick that is Add-on only, on saving and on putting a package back, and its test. Needs T019
 - [X] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
@@ -236,7 +236,7 @@ with a screen reader.
 
 **Independent test**: with the server stopped, sell with add-ons, change them on the web, and connect.
 
-- [ ] T047 [US6] Tests in `tests/f024_offline.rs`: `f024_as6_2_…`, `f024_as6_3_…`, SC-006 as `f024_sc006_…`; then
+- [X] T047 [US6] Tests in `tests/f024_offline.rs`: `f024_as6_2_…`, `f024_as6_3_…`, SC-006 as `f024_sc006_…`; then
   `src/actions/phone_records/apply.rs` and `held.rs` with the words for `unknown_parts` and `unknown_price`. Needs T032
 - [X] T048 [P] [US6] `$APP/records/ShownFigures.kt`, `ShopCache.kt`, `WaitingSales.kt`: units and totals of waiting
   sales with add-ons; `$UNIT` `f024_as6_1_…`. Needs T035

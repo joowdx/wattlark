@@ -21,6 +21,8 @@ pub struct ItemTotal {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub quantity: i64,
+    /// How many of `quantity` were taken with another item (024).
+    pub as_add_on: i64,
     pub amount_minor: i64,
     /// The part of `amount_minor` that nobody has paid yet (014 FR-034).
     pub unpaid_minor: i64,
@@ -48,6 +50,9 @@ impl ItemTotal {
         let row = &mut rows[at];
         row.name = sold.name;
         row.quantity += sold.quantity;
+        if sold.taken_with.is_some() {
+            row.as_add_on += sold.quantity;
+        }
         row.amount_minor += sold.amount_minor;
         if owed {
             row.unpaid_minor += sold.amount_minor;
@@ -62,6 +67,7 @@ impl ItemTotal {
             icon: None,
             colour: None,
             quantity: 0,
+            as_add_on: 0,
             amount_minor: 0,
             unpaid_minor: 0,
             items: Vec::new(),

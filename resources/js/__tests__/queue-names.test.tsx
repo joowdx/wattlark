@@ -97,6 +97,7 @@ const full = (line_no = 1, quantity = 1): SoldPackage => ({
     icon: null,
     colour: null,
     quantity,
+    photos: [],
 });
 const MACHINES = [
     {

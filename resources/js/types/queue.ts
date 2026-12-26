@@ -65,6 +65,22 @@ export type SoldItem = {
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
     no_photo: NoPhoto | null;
+    /** What was taken with its single items; a package's are with its first item (024). */
+    add_ons: SoldAddOn[];
+};
+
+export type SoldAddOn = {
+    /** The single item, from 1; for a package, which one of the packages. */
+    piece: number;
+    item_name: string;
+    item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
+    tracked: boolean;
+    asks_photo: Asks;
+    /** Why there is no photo although this required one and the item itself did not. */
+    no_photo: NoPhoto | null;
 };
 
 /** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
@@ -74,6 +90,8 @@ export type SoldPackage = {
     icon: string | null;
     colour: number | null;
     quantity: number;
+    /** Of the package itself, which its add-ons asked for; with its first item (024). */
+    photos: ServicePhoto[];
 };
 
 /** How far the laundry or the services of an order are (021 research R13). */

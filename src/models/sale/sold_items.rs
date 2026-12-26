@@ -12,6 +12,8 @@ use crate::models::{Asks, ItemKind, MachineKind, NoPhoto, SaleAddOn};
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoldItem {
+    /// The one that has its money.
+    pub sale_id: Uuid,
     pub item_id: Uuid,
     pub name: String,
     pub kind: ItemKind,
@@ -148,6 +150,44 @@ impl SoldItem {
         items.iter().any(|i| i.tracked)
     }
 
+    /// Each item of `bought` with what was taken with it, by single item. What was taken with a package
+    /// itself comes with the first item in it.
+    pub fn with_add_ons(bought: &[Self]) -> Vec<(&Self, Vec<&Self>)> {
+        let mut taken: HashMap<Uuid, Vec<&Self>> = HashMap::new();
+        for item in bought.iter().filter(|i| i.taken_with.is_some()) {
+            taken.entry(item.line_id).or_default().push(item);
+        }
+        let piece = |add_on: &&Self| add_on.taken_with.as_ref().map(|with| with.piece);
+        taken.values_mut().for_each(|of| of.sort_by_key(piece));
+        let items = bought.iter().filter(|i| i.taken_with.is_none());
+        items
+            .map(|item| (item, taken.remove(&item.line_id).unwrap_or_default()))
+            .collect()
+    }
+
+    /// What of `bought` was taken with this item. What was taken with its package is not.
+    fn taken<'a>(&'a self, bought: &'a [Self]) -> impl Iterator<Item = &'a Self> {
+        let add_ons = bought.iter().filter(|i| i.taken_with.is_some());
+        add_ons.filter(|i| self.part_id.is_none() && i.line_id == self.line_id)
+    }
+
+    /// Whether single item number `piece` asks for photos: as the strictest of this item and what was
+    /// taken with that one.
+    pub fn photo_asked(&self, bought: &[Self], piece: i64) -> Asks {
+        let with_it = |i: &&Self| {
+            i.taken_with
+                .as_ref()
+                .is_some_and(|with| with.piece == piece)
+        };
+        let add_ons = self.taken(bought).filter(with_it).map(|i| i.asks_photo);
+        Asks::strictest(add_ons.chain([self.asks_photo]))
+    }
+
+    /// Whether the queue follows it as a service, for itself or for what was taken with it.
+    pub fn is_followed(&self, bought: &[Self]) -> bool {
+        self.tracked || self.taken(bought).any(|i| i.tracked)
+    }
+
     /// The item itself and the package it was in.
     pub fn item_ids(&self) -> impl Iterator<Item = Uuid> {
         let package = self.package.as_ref().map(|p| p.item_id);
@@ -157,6 +197,7 @@ impl SoldItem {
     /// The line itself, a package too.
     pub(super) fn alone(line: SaleLine) -> Self {
         Self {
+            sale_id: line.sale_id,
             item_id: line.item_id,
             name: line.item_name,
             kind: line.item_kind,
@@ -176,6 +217,7 @@ impl SoldItem {
 
     fn in_package(line: &SaleLine, part: SaleLinePart, amount_minor: i64) -> Self {
         Self {
+            sale_id: line.sale_id,
             item_id: part.item_id,
             name: part.item_name,
             kind: part.item_kind,
@@ -199,6 +241,7 @@ impl SoldItem {
 
     fn add_on(line: &SaleLine, add_on: SaleAddOn) -> Self {
         Self {
+            sale_id: add_on.sale_id,
             amount_minor: add_on.total_minor(),
             item_id: add_on.item_id,
             name: add_on.item_name,

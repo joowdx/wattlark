@@ -102,7 +102,10 @@ pub fn single_name(bought: &[SoldItem], item: &SoldItem, piece: i64) -> String {
         let package = item.package.as_ref().map(|package| package.name.clone());
         (item.kind, item.name.clone(), package)
     };
-    let same: Vec<&SoldItem> = bought.iter().filter(|i| of(i) == of(item)).collect();
+    let same: Vec<&SoldItem> = bought
+        .iter()
+        .filter(|i| i.taken_with.is_none() && of(i) == of(item))
+        .collect();
     let place = |i: &SoldItem| (i.line_no, i.part_no);
     let before = same.iter().filter(|i| place(i) < place(item));
     let before: i64 = before.map(|i| i.quantity).sum();

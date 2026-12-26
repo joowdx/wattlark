@@ -105,7 +105,7 @@ pub async fn after_save(order: &Order) -> laravel::Result<()> {
 
 /// The same for a change of a sale, which may have no order.
 pub async fn after_save_of_sale(sale: Uuid) -> laravel::Result<()> {
-    match Order::of_sale(sale).await? {
+    match Order::with_sale(sale).await? {
         Some(order) => after_save(&order).await,
         None => Ok(()),
     }

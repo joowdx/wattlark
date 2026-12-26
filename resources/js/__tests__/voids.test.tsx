@@ -112,6 +112,7 @@ const sale: Sale = {
             no_photo: null,
             photos: [],
             parts: [],
+            add_ons: [],
         },
     ],
     state: 'void_pending',

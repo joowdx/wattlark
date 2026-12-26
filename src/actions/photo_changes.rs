@@ -53,7 +53,8 @@ impl NewPhotoChange {
     }
 
     pub fn is_of(&self, item: &SoldItem) -> bool {
-        item.line_no == self.line
+        item.taken_with.is_none()
+            && item.line_no == self.line
             && item.part_no == self.part
             && (1..=item.quantity).contains(&self.piece)
     }
@@ -163,7 +164,7 @@ async fn judge(
 ) -> laravel::Result<(SoldItem, Allowed)> {
     let state = order_states::of(vec![order.clone()]).await?.pop();
     let state = state.or_abort(404)?;
-    let item = item_of(&state, new)?;
+    let (item, asks) = item_of(&state, new)?;
     refuse_if_locked(&state, item, made)?;
     let photos = ServicePhoto::standing_of([order.sale_id]).await?;
     let of_piece = |photo: &ServicePhoto| {
@@ -173,7 +174,7 @@ async fn judge(
     };
     let photos = photos.into_iter().filter(of_piece).collect();
     let name = single_name(&state.bought, item, new.piece);
-    let allowed = allowed(item, &name, photos, new)?;
+    let allowed = allowed(asks, &name, photos, new)?;
     Ok((item.clone(), allowed))
 }
 
@@ -196,15 +197,20 @@ async fn add(
     .await
 }
 
-/// The item that `new` names, when it asked for photos as it was sold.
-fn item_of<'a>(state: &'a OrderState, new: &NewPhotoChange) -> laravel::Result<&'a SoldItem> {
+/// The item that `new` names, and what its single item asked for as it was sold.
+fn item_of<'a>(
+    state: &'a OrderState,
+    new: &NewPhotoChange,
+) -> laravel::Result<(&'a SoldItem, Asks)> {
     let item = state.bought.iter().find(|item| new.is_of(item));
     let item = item.ok_or_else(|| Refusal::invalid("piece", "This is not in the order."))?;
-    if item.asks_photo == Asks::No {
-        let message = format!("{} does not ask for a photo.", item.name);
+    let asks = item.photo_asked(&state.bought, new.piece);
+    if asks == Asks::No {
+        let name = single_name(&state.bought, item, new.piece);
+        let message = format!("{name} does not ask for a photo.");
         return Err(Refusal::invalid("piece", message));
     }
-    Ok(item)
+    Ok((item, asks))
 }
 
 /// One made without the server is judged by the steps known of its own time. The owner who accepts one
@@ -216,8 +222,10 @@ fn refuse_if_locked(state: &OrderState, item: &SoldItem, made: &Made) -> laravel
         None => false,
     };
     let open = match of_then {
-        true => state.as_of(made.ms, &[]).takes_photos_of(item),
-        false => state.now.takes_photos_of(item),
+        true => state
+            .as_of(made.ms, &[])
+            .takes_photos_of(item, &state.bought),
+        false => state.now.takes_photos_of(item, &state.bought),
     };
     if voided || !open {
         return Err(Refusal::conflict(
@@ -229,9 +237,10 @@ fn refuse_if_locked(state: &OrderState, item: &SoldItem, made: &Made) -> laravel
     Ok(())
 }
 
-/// Whether `new` can be done to the `photos` that stand of its single item, called `name`, whenever it was made.
+/// Whether `new` can be done to the `photos` that stand of its single item, called `name`, which `asks`
+/// for them, whenever it was made.
 fn allowed(
-    item: &SoldItem,
+    asks: Asks,
     name: &str,
     photos: Vec<ServicePhoto>,
     new: &NewPhotoChange,
@@ -258,7 +267,7 @@ fn allowed(
         let message = format!("This item already has {MOST} photos.");
         return Err(Refusal::conflict("photos_full", "_form", message));
     }
-    let last = photos.len() == 1 && item.asks_photo == Asks::Required;
+    let last = photos.len() == 1 && asks == Asks::Required;
     if change == PhotoChange::Removed && last {
         return Err(Refusal::lacking(
             "photo_needed",

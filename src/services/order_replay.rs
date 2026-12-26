@@ -80,6 +80,14 @@ pub struct Sold {
     pub ms: i64,
 }
 
+/// What was added to the order later and still stands (024 research R7).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Addition {
+    pub ms: i64,
+    /// The add-on, or the single item it was taken with, is a tracked service.
+    pub tracked: bool,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RunState {
@@ -226,7 +234,7 @@ pub fn in_order(entries: &[Entry]) -> Vec<&Entry> {
     sorted
 }
 
-pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
+pub fn replay(sold: Sold, added: &[Addition], entries: &[Entry]) -> OrderNow {
     let sorted = in_order(entries);
     let mut standing: Vec<&Entry> = Vec::new();
     let mut undos = HashMap::new();
@@ -235,7 +243,7 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
             standing.push(entry);
             continue;
         };
-        let last = Replay::of(sold, &standing).undoes_next();
+        let last = Replay::of(sold, added, &standing).undoes_next();
         let submission = |id| standing.iter().find(|e| e.id == id).map(|e| &e.submission);
         let named = submission(undoes);
         if named.is_some() && last.into_iter().flatten().any(|id| submission(id) == named) {
@@ -246,7 +254,7 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
             undos.insert(entry.id, Outcome::NoEffect(NoEffect::NotLast));
         }
     }
-    let replayed = Replay::of(sold, &standing);
+    let replayed = Replay::of(sold, added, &standing);
     let outcome = |id| {
         let found = undos.get(&id).or_else(|| replayed.outcomes.get(&id));
         *found.unwrap_or(&Outcome::TakenBack)

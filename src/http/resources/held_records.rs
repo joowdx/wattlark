@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::MoneyResource;
 use super::held_contents::{self, HeldContent, SaleRef};
-use super::held_sales::{WrongParts, WrongPrice};
+use super::held_misfits::{WrongParts, WrongPrice};
 use crate::models::{
     HeldDecision, HeldOutcome, HeldReason, Phone, PhoneRecord, RecordKind, Shop, User,
 };
