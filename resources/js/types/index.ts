@@ -987,6 +987,8 @@ export type StockEntryRow = {
     package: string | null;
     /** The name of the item that it was an add-on of (024); null for any other entry. */
     with: string | null;
+    /** The page that has the whole sale; null for an entry without one (027). */
+    sale_url?: string | null;
     reversed: boolean;
     reversible: boolean;
 };
