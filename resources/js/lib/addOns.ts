@@ -4,7 +4,8 @@ import type { CounterItem } from '@/types';
 // again; the examples for all three are in `tests/fixtures/add_ons.json`.
 
 const MOST_OF_ONE = 99;
-const MOST_ROWS = 200;
+/** The most rows of add-ons in one sale. */
+export const MOST_ROWS = 200;
 
 /** How many a single item has of each add-on, by its id. */
 export type AddOnsOf = Partial<Record<string, number>>;

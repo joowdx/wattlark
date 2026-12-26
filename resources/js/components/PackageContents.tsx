@@ -1,4 +1,5 @@
 import ChoicePick from '@/components/pick/ChoicePick';
+import { erasedByPick } from '@/lib/erasing';
 import { moneyText } from '@/lib/money';
 import {
     contents,
@@ -8,6 +9,7 @@ import {
     shortContents,
     soldContents,
 } from '@/lib/packages';
+import type { CounterLine } from '@/lib/saleLines';
 import type {
     CatalogueItem,
     CounterItem,
@@ -53,21 +55,23 @@ export function SoldContents({
 
 /** What is in one package of a sale being rung up: its fixed parts as text, and a button for each choice. */
 export function PickedContents({
+    line,
     of,
     parts,
-    picks,
     items,
     canPick,
     onPick,
+    onErase,
 }: {
+    line: CounterLine;
     /** The package. */
     of: CounterItem;
     parts: PackagePart[];
-    /** The pick of each choice, in their order. */
-    picks: string[];
     items: CounterItem[];
     canPick: (at: number, item: string) => boolean;
     onPick: (at: number, item: string) => void;
+    /** Erases the photos of the single items with these keys. */
+    onErase: (keys: string[]) => void;
 }) {
     const fixed = parts.filter((part) => !isChoice(part));
 
@@ -82,9 +86,17 @@ export function PickedContents({
                     within={of}
                     name={choice.name}
                     items={items.filter(({ id }) => choice.items.includes(id))}
-                    picked={picks[at]}
+                    picked={line.picks[at]}
                     canPick={(item) => canPick(at, item)}
+                    erasedBy={(id) =>
+                        erasedByPick(
+                            line,
+                            at,
+                            items.find((item) => item.id === id),
+                        )
+                    }
                     onPick={(item) => onPick(at, item)}
+                    onErase={onErase}
                 />
             ))}
         </>

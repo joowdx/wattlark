@@ -185,7 +185,7 @@ with a screen reader.
   `$UNIT` test that a record of the older app can be read. Needs T028
 - [X] T036 [P] [US2] `resources/js/lib/addOns.ts` with a vitest over `add_ons.json`, `hooks/useSaleLines.ts` and
   `lib/unitsLeft.ts`: `f024 AS2-13` to `f024 AS2-17`. Needs T011, T016
-- [ ] T037 [US2] `resources/js/components/pick/AddOnPick.tsx` and `components/AddOnsTaken.tsx` in `SaleLineFields.tsx`,
+- [X] T037 [US2] `resources/js/components/pick/AddOnPick.tsx` and `components/AddOnsTaken.tsx` in `SaleLineFields.tsx`,
   with `f024 AS2-1` to `f024 AS2-6`, `f024 AS7-7`, `f024 AS7-8`; the question before photos are erased; the Counter's
   request. Needs T024, T028, T036
 - [ ] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of

@@ -83,7 +83,7 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         shopId="shop-1"
                         line={line}
                         items={items}
-                        amount=""
+                        currency="PHP"
                         error={() => undefined}
                         photoLimit={{ bytes: 1, message: '' }}
                         hasMore
@@ -93,6 +93,9 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         onTakeOff={() => {}}
                         onPick={(at, id) => sale.pick(line, at, id)}
                         onTake={sale.take}
+                        onErase={sale.erase}
+                        addOnLimits={(addOn) => sale.addOnLimits(line, addOn)}
+                        onAddOn={() => {}}
                         onRemove={() => {}}
                     />
                 ))}
