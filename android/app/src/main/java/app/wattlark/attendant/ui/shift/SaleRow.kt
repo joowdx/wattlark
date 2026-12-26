@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.PaidWhen
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Ref
@@ -55,7 +56,7 @@ fun SaleRow(sale: Sale, customer: String?, waiting: Boolean, shop: Shop, picture
         sale.taken?.undo?.label,
     ).map { stringResource(it) }.joinToString(" · ")
     val owner = sale.ownerName?.let { stringResource(R.string.sale_by_owner, it) }
-    val spoken = listOfNotNull(sale.words, sale.order?.let { orderText(it, customer, ", ") }, "$time, $payment", owner, amount, state).joinToString(", ")
+    val spoken = listOfNotNull(sale.words, sale.ofOrder?.let { orderText(it, customer, ", ") }, "$time, $payment", owner, amount, state).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
@@ -71,7 +72,7 @@ fun SaleRow(sale: Sale, customer: String?, waiting: Boolean, shop: Shop, picture
                     Text(sale.words, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
                     Text(amount, style = MaterialTheme.typography.titleSmall)
                 }
-                sale.order?.let { Text(orderText(it, customer), style = MaterialTheme.typography.bodyMedium) }
+                sale.ofOrder?.let { Text(orderText(it, customer), style = MaterialTheme.typography.bodyMedium) }
                 Text("$time · $payment", style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
                 owner?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryText) }
                 if (waiting || sale.state != SaleState.Recorded || sale.taken?.undo != null) {
@@ -126,12 +127,19 @@ private fun saleTime(sale: Sale, shop: Shop): String {
 
 @Composable
 private fun SalePicture(sale: Sale, pictures: PriceListPictures, modifier: Modifier) {
-    sale.lines.firstOrNull()?.let { Picture(pictures.of(it.itemId, it.itemKind), modifier) }
+    sale.things.firstOrNull()?.let { Picture(pictures.of(it.itemId, it.itemKind), modifier) }
 }
+
+/** One thing that a sale is of. */
+internal data class Thing(val itemId: String, val itemName: String, val itemKind: ItemKind, val quantity: Long)
+
+/** What it sold; for one that added to an order, that. */
+internal val Sale.things: List<Thing>
+    get() = lines.map { Thing(it.itemId, it.itemName, it.itemKind, it.quantity) } + addOns.map { Thing(it.itemId, it.itemName, it.itemKind, it.quantity) }
 
 /** "Wash, Dry, Detergent ×2"; packages with different things picked are told apart in the sheet. */
 internal val Sale.words: String
-    get() = lines.groupBy { it.itemName }.map { (name, same) -> name to same.sumOf { it.quantity } }
+    get() = things.groupBy { it.itemName }.map { (name, same) -> name to same.sumOf { it.quantity } }
         .joinToString { (name, count) -> if (count > 1) "$name ×$count" else name }
 
 /** Who sold it when that is the owner. */

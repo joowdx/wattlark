@@ -185,6 +185,9 @@
     <string name="add_ons_for_which">For which one</string>
     <string name="add_ons_for_all">Add-ons for all %1$d</string>
     <string name="add_ons_done">Done</string>
+    <string name="add_ons_new">New add-ons</string>
+    <string name="add_ons_go_on">Go on</string>
+    <string name="add_ons_had">Has it already</string>
     <string name="add_ons_limit">%1$d add-ons is the most</string>
     <string name="show_more">Show more</string>
     <plurals name="photos_will_go">
@@ -214,6 +217,9 @@
     <string name="sold_quantity_lower">%1$d × %2$s, %3$s on its own</string>
     <string name="times">× %1$d</string>
     <string name="sold_by_owner">Sold by %1$s (owner)</string>
+    <string name="sold_added_to">Added to order %1$d</string>
+    <string name="sold_added_later">Added later</string>
+    <string name="sold_show_order">Show order</string>
     <string name="sold_needs_connection">This needs the connection. The sale was made in an earlier shift.</string>
 
     <string name="pay_with">Pay with %1$s</string>
@@ -278,6 +284,7 @@
 
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
+    <string name="void_also_later">This also voids what was added later: %1$s.</string>
     <string name="void_message">The sale of %1$s still counts until the owner approves.</string>
     <string name="void_reason">Reason</string>
     <string name="void_confirm">Send request</string>

@@ -66,7 +66,12 @@ fun AddOnTiles(line: DraftLine, piece: Int?, currency: String, ownUnits: Boolean
         ownUnits,
         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin, vertical = 8.dp),
     )
-    Foot(items, formatMoney(line.addOns.totalMinor, currency), actions.onDone)
+    AddOnsFoot(
+        if (items > 1) stringResource(R.string.add_ons_for_all, items) else stringResource(R.string.add_ons),
+        formatMoney(line.addOns.totalMinor, currency),
+        stringResource(R.string.add_ons_done),
+        actions.onDone,
+    )
 }
 
 @Composable
@@ -93,14 +98,14 @@ private fun stepsOf(item: CatalogueItem, each: EachHas, piece: Int, room: AddOnR
 }
 
 @Composable
-private fun reasonText(noRoom: NoRoom, item: CatalogueItem): String = when (noRoom) {
+internal fun reasonText(noRoom: NoRoom, item: CatalogueItem): String = when (noRoom) {
     NoRoom.OnHand -> tooFewText(item.onHand ?: 0)
     NoRoom.Limit -> stringResource(R.string.add_ons_limit, MOST_ADD_ONS)
 }
 
 /** Opened at [piece], with the one before it in sight. */
 @Composable
-private fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Unit) {
+internal fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Unit) {
     val spoken = stringResource(R.string.add_ons_for_which)
     LazyRow(
         state = rememberLazyListState(initialFirstVisibleItemIndex = ((piece ?: 0) - 1).coerceAtLeast(0)),
@@ -116,9 +121,9 @@ private fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Uni
     }
 }
 
-/** It stays while the tiles scroll. */
+/** It stays while the tiles scroll: what [label] names costs [amount], and the way on. */
 @Composable
-private fun Foot(items: Int, amount: String, onDone: () -> Unit) {
+internal fun AddOnsFoot(label: String, amount: String, button: String, onClick: () -> Unit, enabled: Boolean = true) {
     HorizontalDivider(color = AppColors.Divider)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -126,15 +131,11 @@ private fun Foot(items: Int, amount: String, onDone: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenMargin).padding(top = 14.dp),
     ) {
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            Text(
-                if (items > 1) stringResource(R.string.add_ons_for_all, items) else stringResource(R.string.add_ons),
-                style = MaterialTheme.typography.bodySmall,
-                color = AppColors.SecondaryText,
-            )
+            Text(label, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
             Text(amount, style = MaterialTheme.typography.titleLarge)
         }
-        Button(onClick = onDone, shape = PillShape, modifier = Modifier.widthIn(min = 148.dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.add_ons_done), style = MaterialTheme.typography.titleSmall)
+        Button(onClick = onClick, enabled = enabled, shape = PillShape, modifier = Modifier.widthIn(min = 148.dp).heightIn(min = 48.dp)) {
+            Text(button, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

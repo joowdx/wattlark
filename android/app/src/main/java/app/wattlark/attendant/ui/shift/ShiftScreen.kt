@@ -66,7 +66,7 @@ fun ShiftScreen(shown: ShownShift, state: ShiftScreenState, viewModel: ShiftView
             item { Text(stringResource(R.string.shift_no_sales), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin)) }
         }
         items(shift.sales, key = { it.id }) { sale ->
-            SaleRow(sale, sale.order?.let { state.names[it.id] }, sale.id in shown.waiting, shop, state.pictures, onOpen = { viewModel.showSold(sale) }, onMenu = menu(sale.id))
+            SaleRow(sale, sale.ofOrder?.let { state.names[it.id] }, sale.id in shown.waiting, shop, state.pictures, onOpen = { viewModel.showSold(sale) }, onMenu = menu(sale.id))
         }
     }
     shift.sales.find { it.id == menuFor }?.let { sale ->
@@ -153,7 +153,7 @@ private fun Mosaic(sales: List<Sale>, pictures: PriceListPictures, modifier: Mod
 }
 
 internal fun mosaicTiles(sales: List<Sale>): List<Pair<ItemKind, String>> {
-    val sold = sales.sortedByDescending { it.tsMs }.flatMap { it.lines }.distinctBy { it.itemId }.take(4).map { it.itemKind to it.itemId }
+    val sold = sales.sortedByDescending { it.tsMs }.flatMap { it.things }.distinctBy { it.itemId }.take(4).map { it.itemKind to it.itemId }
     val order = listOf(ItemKind.Washer, ItemKind.Dryer, ItemKind.Product, ItemKind.Service)
     val (present, missing) = order.partition { kind -> sold.any { it.first == kind } }
     return (sold + (missing + present).map { it to "" }).take(4)

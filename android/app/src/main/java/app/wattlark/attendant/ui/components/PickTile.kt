@@ -52,6 +52,10 @@ class Tile(
     val price: String? = null,
     /** Why it cannot be picked now, in place of its units. */
     val reason: String? = null,
+    /** What is said of it in place of its units, while it can still be picked. */
+    val note: String? = null,
+    /** False when a tap would change nothing, which is no fault of it. */
+    val canTap: Boolean = true,
     val steps: TileSteps? = null,
     val role: Role = Role.Button,
 )
@@ -61,6 +65,9 @@ sealed interface TileMark {
     data object Free : TileMark
 
     data object Picked : TileMark
+
+    /** From before, so that it cannot be taken off here. */
+    data object Had : TileMark
 
     data class Taken(val count: Long) : TileMark
 
@@ -75,30 +82,31 @@ class TileSteps(val onLess: () -> Unit, val onMore: () -> Unit, val canAdd: Bool
 @Composable
 fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
     val item = tile.item
-    val enabled = tile.reason == null
+    val offered = tile.reason == null
     val interactions = remember { MutableInteractionSource() }
-    val units = item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) }
-    val spoken = (if (enabled) listOfNotNull(item.name, tile.price, units) else listOf(item.name, tile.reason)).joinToString(", ")
+    val units = tile.note ?: item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) }
+    val spoken = (if (offered) listOfNotNull(item.name, tile.price, units) else listOf(item.name, tile.reason)).joinToString(", ")
     val state = tile.mark.spoken()
     Column(
         modifier = modifier
-            .clickable(interactions, indication = null, enabled = enabled, role = tile.role, onClick = tile.onTap)
+            .clickable(interactions, indication = null, enabled = offered && tile.canTap, role = tile.role, onClick = tile.onTap)
             .semantics {
                 contentDescription = spoken
                 state?.let { stateDescription = it }
                 if (tile.role == Role.RadioButton) selected = tile.mark == TileMark.Picked
             },
     ) {
-        Box(modifier = if (tile.mark.isRinged) Modifier.ring(MaterialTheme.colorScheme.primary) else Modifier) {
-            Picture(item.picture, Modifier.fillMaxWidth().clip(TileShape).dimmedUnless(enabled).indication(interactions, ripple()))
+        Box(modifier = tile.mark.ringColor?.let { Modifier.ring(it) } ?: Modifier) {
+            Picture(item.picture, Modifier.fillMaxWidth().clip(TileShape).dimmedUnless(offered).indication(interactions, ripple()))
             Mark(tile.mark, Modifier.align(Alignment.TopEnd).padding(8.dp))
             tile.steps?.let { Steps(it, item.name, Modifier.align(Alignment.BottomCenter)) }
         }
         Column(modifier = Modifier.padding(top = 10.dp).clearAndSetSemantics {}) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall, color = if (enabled) AppColors.Text else AppColors.SecondaryText)
+            Text(item.name, style = MaterialTheme.typography.titleSmall, color = if (offered) AppColors.Text else AppColors.SecondaryText)
             tile.price?.let { Fact(it) }
             when {
                 tile.reason != null -> Fact(tile.reason, AppColors.Warning)
+                tile.note != null -> Fact(tile.note)
                 item.onHand != null -> Fact(unitsOf(stringResource(R.string.tile_on_hand, item.onHand), ownUnits))
             }
         }
@@ -108,11 +116,16 @@ fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
 @Composable
 private fun Fact(text: String, color: Color = AppColors.SecondaryText) = Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 
-private val TileMark.isRinged get() = this is TileMark.Picked || this is TileMark.Taken
+private val TileMark.ringColor: Color?
+    @Composable get() = when (this) {
+        TileMark.Picked, is TileMark.Taken -> MaterialTheme.colorScheme.primary
+        TileMark.Had -> AppColors.InactiveTab
+        TileMark.Free, is TileMark.Some -> null
+    }
 
 @Composable
 private fun TileMark.spoken(): String? = when (this) {
-    TileMark.Free -> null
+    TileMark.Free, TileMark.Had -> null
     TileMark.Picked -> stringResource(R.string.tile_picked)
     is TileMark.Taken -> stringResource(R.string.tile_taken, count)
     is TileMark.Some -> stringResource(R.string.tile_some, have, of)
@@ -123,11 +136,15 @@ private fun Mark(mark: TileMark, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     when (mark) {
         TileMark.Free -> Unit
-        TileMark.Picked -> Disc(colors.primary, modifier) { Icon(painterResource(R.drawable.ic_tick), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(20.dp)) }
+        TileMark.Picked -> Disc(colors.primary, modifier) { Tick(colors.onPrimary) }
+        TileMark.Had -> Disc(AppColors.SecondaryOnColor, modifier) { Tick(AppColors.Background) }
         is TileMark.Taken -> Disc(colors.primary, modifier) { Text("${mark.count}", style = MaterialTheme.typography.titleSmall, color = colors.onPrimary) }
         is TileMark.Some -> Disc(AppColors.Background, modifier) { Text(stringResource(R.string.tile_some, mark.have, mark.of), style = MaterialTheme.typography.titleSmall, color = colors.primary) }
     }
 }
+
+@Composable
+private fun Tick(color: Color) = Icon(painterResource(R.drawable.ic_tick), contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
 
 @Composable
 private fun Disc(color: Color, modifier: Modifier, content: @Composable () -> Unit) {
