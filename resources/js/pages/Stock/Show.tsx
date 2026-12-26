@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { XIcon } from 'lucide-react';
+import { ChevronRightIcon, XIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import ClosingTile from '@/components/ClosingTile';
 import DataTable from '@/components/DataTable';
@@ -343,6 +343,24 @@ function EntryTable({
                             {signed(row.variance ?? row.entry.delta)}
                         </span>
                     ),
+                },
+                {
+                    key: 'sale',
+                    label: 'Sale',
+                    align: 'end',
+                    cell: ({ sale_url }) =>
+                        sale_url && (
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="-mr-2.5 gap-1 px-2.5 phone:mr-0 phone:-ml-2.5"
+                            >
+                                <Link href={sale_url}>
+                                    Go to the sale
+                                    <ChevronRightIcon />
+                                </Link>
+                            </Button>
+                        ),
                 },
                 {
                     key: 'action',

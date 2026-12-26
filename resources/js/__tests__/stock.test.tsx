@@ -159,7 +159,9 @@ describe('a stock entry', () => {
 
         cleanup();
         show({ type: 'sold', delta: -1 });
-        expect(screen.getByText('Sale')).toBeTruthy();
+        expect(
+            screen.getByText('Sale', { ignore: 'th, [data-column]' }),
+        ).toBeTruthy();
     });
 
     it('f024 AS2-8: names the item that it was an add-on of', () => {

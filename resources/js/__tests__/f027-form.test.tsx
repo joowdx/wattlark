@@ -494,6 +494,28 @@ describe('f027 AS4-3 a part that starts to use a product', () => {
         expect(screen.queryByRole('dialog')).toBeNull();
     });
 
+    it('f027 AS4-3 opens nothing by itself after it did not arrive', () => {
+        press('Edit Wash');
+        add('Ariel');
+        press('Save and open Full');
+        act(() => server.lose());
+        expect(editing('Wash')).toBeTruthy();
+
+        press('Save');
+        act(() => server.save({}));
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('f027 AS4-3 opens the package when the second try arrives', () => {
+        press('Edit Wash');
+        add('Ariel');
+        press('Save and open Full');
+        act(() => server.lose());
+        press('Save and open Full');
+        act(() => server.save({}));
+        expect(editing('Full')).toBeTruthy();
+    });
+
     it('f027 AS4-3 does not ask about what it used before', () => {
         press('Edit Soak');
         expect(asks()).toBeNull();

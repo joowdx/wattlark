@@ -38,6 +38,8 @@ type Props = {
     onSaved?: SentTo['onSuccess'];
     /** Told why the server refused it, for a refusal that asks for more than a message. */
     onRefused?: (errors: FormErrors) => void;
+    /** Told when a try is over: after it was saved or refused, or when it did not arrive. */
+    onFinished?: () => void;
     children: (state: State) => ReactNode;
 };
 type Question = {
@@ -169,6 +171,7 @@ function SentForm({
     only,
     onSaved,
     onRefused,
+    onFinished,
     className,
     children,
 }: Omit<Props, 'children'> & {
@@ -212,7 +215,10 @@ function SentForm({
                 setUnreached(false);
                 setBusy(true);
             }}
-            onFinish={() => setBusy(false)}
+            onFinish={() => {
+                setBusy(false);
+                onFinished?.();
+            }}
             onSuccess={(page) => {
                 // It is answered, so what `onSaved` shows next can be used at once.
                 setBusy(false);

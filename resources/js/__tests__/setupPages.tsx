@@ -28,6 +28,8 @@ export const server = {
     sent: {} as Record<string, unknown>,
     refuse: (() => {}) as (errors: Refused) => void,
     save: (() => {}) as (flash: object) => void,
+    /** The network fails: nothing is known of what was sent. */
+    lose: () => {},
 };
 
 type FormState = {
@@ -44,6 +46,8 @@ function Form({
     onBefore,
     onSuccess,
     onError,
+    onNetworkError,
+    onFinish,
 }: {
     action?: string;
     children: (form: FormState) => ReactNode;
@@ -51,6 +55,8 @@ function Form({
     onBefore?: () => boolean | void;
     onSuccess?: (page: { flash: object }) => void;
     onError?: (errors: Refused) => void;
+    onNetworkError?: () => void;
+    onFinish?: () => void;
 }) {
     const [errors, setErrors] = useState<Refused>({});
     const send = (e: SubmitEvent<HTMLFormElement>) => {
@@ -67,8 +73,16 @@ function Form({
         server.refuse = (refused) => {
             setErrors(refused);
             onError?.(refused);
+            onFinish?.();
         };
-        server.save = (flash) => onSuccess?.({ flash });
+        server.save = (flash) => {
+            onSuccess?.({ flash });
+            onFinish?.();
+        };
+        server.lose = () => {
+            onNetworkError?.();
+            onFinish?.();
+        };
     };
 
     return (

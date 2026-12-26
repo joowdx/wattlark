@@ -188,7 +188,11 @@ const show = (report: Partial<StockReport> = {}, pack: Pack | null = JUG) =>
             ]}
             entries={[
                 entry('back', { type: 'voided_back', delta: 3, ...WASH }),
-                entry('wash', { delta: -40, ...WASH }),
+                entry(
+                    'wash',
+                    { delta: -40, sale_id: 'sale-1', ...WASH },
+                    { sale_url: '/shifts/shift-1' },
+                ),
                 entry('shoes', { delta: -3_400, ...SHOES }),
                 entry('in', { type: 'stock_in', delta: 8_000 }),
             ]}
@@ -347,6 +351,17 @@ describe('f027 the stock of one product', () => {
         show();
         expect(entries()[2]).toBe('UsedBy Shoe cleaning | −3,400');
         expect(entries()[3]).toBe('Stock in | +8,000');
+    });
+
+    it('f027 AS5-3 leads from an entry to its sale, where it has one', () => {
+        show();
+        const [link, ...others] = within(
+            screen.getByRole('table', { name: 'Entries' }),
+        ).getAllByRole('link');
+        expect(others).toEqual([]);
+        expect(link.textContent).toBe('Go to the sale');
+        expect(link.getAttribute('href')).toBe('/shifts/shift-1');
+        expect(link.closest('tr')!.textContent).toContain('By Wash');
     });
 
     it('f027 AS5-5 has a difference of what is Not sold without a value', () => {
