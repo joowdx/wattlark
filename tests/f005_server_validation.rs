@@ -7,7 +7,6 @@ mod common;
 use app::actions::setup;
 use app::models::{Machine, User};
 use app::services::Secret;
-use app::support::fake::FAKE_DRIVER;
 use common::{PASSWORD, USERNAME, kit};
 use laravel::inertia::AssertablePage;
 use laravel::testing::TestRequest;
@@ -83,7 +82,7 @@ async fn f005_blank_meter_mac_refused_by_the_server(app: Application) {
     let account = account.id.to_string();
     let form = [
         ("mac", ""),
-        ("driver", FAKE_DRIVER),
+        ("ip", "192.168.1.50"),
         ("account_id", account.as_str()),
     ];
     let request = app.post(&meters).acting_as(&owner).form(form);

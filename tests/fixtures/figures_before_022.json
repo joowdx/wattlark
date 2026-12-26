@@ -1124,7 +1124,6 @@
         "stage": "to_dry",
         "since_ms": 1793590801000,
         "sold_ms": 1793577600000,
-        "time_certain": true,
         "last_entry": "id-19",
         "laundry": {
           "stage": "to_dry",
@@ -1134,24 +1133,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1196,7 +1203,6 @@
         "stage": "to_wash",
         "since_ms": 1793581201000,
         "sold_ms": 1793581201000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -1206,24 +1212,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1253,7 +1267,6 @@
         "stage": "to_dry",
         "since_ms": 1793581261000,
         "sold_ms": 1793581261000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -1263,13 +1276,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1299,7 +1316,6 @@
         "stage": "to_wash",
         "since_ms": 1793595600000,
         "sold_ms": 1793595600000,
-        "time_certain": true,
         "last_entry": "id-23",
         "laundry": {
           "stage": "to_wash",
@@ -1309,13 +1325,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1345,7 +1365,6 @@
         "stage": "to_fold",
         "since_ms": 1793679603000,
         "sold_ms": 1793664000000,
-        "time_certain": true,
         "last_entry": "id-25",
         "laundry": {
           "stage": "to_fold",
@@ -1355,24 +1374,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1420,7 +1447,6 @@
         "stage": "to_wash",
         "since_ms": 1793667601000,
         "sold_ms": 1793667601000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -1430,24 +1456,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1489,7 +1523,6 @@
         "stage": "to_dry",
         "since_ms": 1793667661000,
         "sold_ms": 1793667661000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -1499,13 +1532,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1535,7 +1572,6 @@
         "stage": "to_wash",
         "since_ms": 1793682000000,
         "sold_ms": 1793682000000,
-        "time_certain": true,
         "last_entry": "id-29",
         "laundry": {
           "stage": "to_wash",
@@ -1545,13 +1581,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1584,7 +1624,6 @@
         "stage": "to_fold",
         "since_ms": 1793766003000,
         "sold_ms": 1793750400000,
-        "time_certain": true,
         "last_entry": "id-31",
         "laundry": {
           "stage": "to_fold",
@@ -1594,24 +1633,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1659,7 +1706,6 @@
         "stage": "to_wash",
         "since_ms": 1793754001000,
         "sold_ms": 1793754001000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -1669,24 +1715,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1716,7 +1770,6 @@
         "stage": "to_dry",
         "since_ms": 1793754061000,
         "sold_ms": 1793754061000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -1726,13 +1779,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1762,7 +1819,6 @@
         "stage": "to_dry",
         "since_ms": 1793754121000,
         "sold_ms": 1793754121000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -1772,13 +1828,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1808,7 +1868,6 @@
         "stage": "to_wash",
         "since_ms": 1793768400000,
         "sold_ms": 1793768400000,
-        "time_certain": true,
         "last_entry": "id-36",
         "laundry": {
           "stage": "to_wash",
@@ -1818,13 +1877,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1854,7 +1917,6 @@
         "stage": "to_dry",
         "since_ms": 1793850001000,
         "sold_ms": 1793836800000,
-        "time_certain": true,
         "last_entry": "id-38",
         "laundry": {
           "stage": "to_dry",
@@ -1864,24 +1926,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1926,7 +1996,6 @@
         "stage": "to_wash",
         "since_ms": 1793840401000,
         "sold_ms": 1793840401000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -1936,24 +2005,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -1995,7 +2072,6 @@
         "stage": "to_dry",
         "since_ms": 1793840461000,
         "sold_ms": 1793840461000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2005,13 +2081,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2041,7 +2121,6 @@
         "stage": "to_dry",
         "since_ms": 1793840521000,
         "sold_ms": 1793840521000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2051,13 +2130,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2087,7 +2170,6 @@
         "stage": "to_wash",
         "since_ms": 1793854800000,
         "sold_ms": 1793854800000,
-        "time_certain": true,
         "last_entry": "id-43",
         "laundry": {
           "stage": "to_wash",
@@ -2097,13 +2179,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2136,7 +2222,6 @@
         "stage": "to_fold",
         "since_ms": 1793938803000,
         "sold_ms": 1793923200000,
-        "time_certain": true,
         "last_entry": "id-45",
         "laundry": {
           "stage": "to_fold",
@@ -2146,24 +2231,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2211,7 +2304,6 @@
         "stage": "to_wash",
         "since_ms": 1793926801000,
         "sold_ms": 1793926801000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -2221,24 +2313,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2268,7 +2368,6 @@
         "stage": "to_dry",
         "since_ms": 1793926861000,
         "sold_ms": 1793926861000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2278,13 +2377,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2314,7 +2417,6 @@
         "stage": "to_wash",
         "since_ms": 1793941200000,
         "sold_ms": 1793941200000,
-        "time_certain": true,
         "last_entry": "id-49",
         "laundry": {
           "stage": "to_wash",
@@ -2324,13 +2426,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2360,7 +2466,6 @@
         "stage": "to_fold",
         "since_ms": 1794025203000,
         "sold_ms": 1794009600000,
-        "time_certain": true,
         "last_entry": "id-51",
         "laundry": {
           "stage": "to_fold",
@@ -2370,24 +2475,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2435,7 +2548,6 @@
         "stage": "to_wash",
         "since_ms": 1794013201000,
         "sold_ms": 1794013201000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -2445,24 +2557,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2504,7 +2624,6 @@
         "stage": "to_dry",
         "since_ms": 1794013261000,
         "sold_ms": 1794013261000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2514,13 +2633,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2550,7 +2673,6 @@
         "stage": "to_wash",
         "since_ms": 1794027600000,
         "sold_ms": 1794027600000,
-        "time_certain": true,
         "last_entry": "id-55",
         "laundry": {
           "stage": "to_wash",
@@ -2560,13 +2682,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2596,7 +2722,6 @@
         "stage": "to_dry",
         "since_ms": 1794109201000,
         "sold_ms": 1794096000000,
-        "time_certain": true,
         "last_entry": "id-57",
         "laundry": {
           "stage": "to_dry",
@@ -2606,24 +2731,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2668,7 +2801,6 @@
         "stage": "to_wash",
         "since_ms": 1794099601000,
         "sold_ms": 1794099601000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -2678,24 +2810,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2725,7 +2865,6 @@
         "stage": "to_dry",
         "since_ms": 1794099661000,
         "sold_ms": 1794099661000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2735,13 +2874,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2771,7 +2914,6 @@
         "stage": "to_dry",
         "since_ms": 1794099721000,
         "sold_ms": 1794099721000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -2781,13 +2923,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2817,7 +2963,6 @@
         "stage": "to_wash",
         "since_ms": 1794114000000,
         "sold_ms": 1794114000000,
-        "time_certain": true,
         "last_entry": "id-62",
         "laundry": {
           "stage": "to_wash",
@@ -2827,13 +2972,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2863,7 +3012,6 @@
         "stage": "to_fold",
         "since_ms": 1794198003000,
         "sold_ms": 1794182400000,
-        "time_certain": true,
         "last_entry": "id-64",
         "laundry": {
           "stage": "to_fold",
@@ -2873,24 +3021,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -2938,7 +3094,6 @@
         "stage": "to_wash",
         "since_ms": 1794186001000,
         "sold_ms": 1794186001000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -2948,24 +3103,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3007,7 +3170,6 @@
         "stage": "to_dry",
         "since_ms": 1794186061000,
         "sold_ms": 1794186061000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3017,13 +3179,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3053,7 +3219,6 @@
         "stage": "to_dry",
         "since_ms": 1794186121000,
         "sold_ms": 1794186121000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3063,13 +3228,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3099,7 +3268,6 @@
         "stage": "to_wash",
         "since_ms": 1794200400000,
         "sold_ms": 1794200400000,
-        "time_certain": true,
         "last_entry": "id-69",
         "laundry": {
           "stage": "to_wash",
@@ -3109,13 +3277,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3148,7 +3320,6 @@
         "stage": "to_fold",
         "since_ms": 1794284403000,
         "sold_ms": 1794268800000,
-        "time_certain": true,
         "last_entry": "id-71",
         "laundry": {
           "stage": "to_fold",
@@ -3158,24 +3329,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3223,7 +3402,6 @@
         "stage": "to_wash",
         "since_ms": 1794272401000,
         "sold_ms": 1794272401000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -3233,24 +3411,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3280,7 +3466,6 @@
         "stage": "to_dry",
         "since_ms": 1794272461000,
         "sold_ms": 1794272461000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3290,13 +3475,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3326,7 +3515,6 @@
         "stage": "to_wash",
         "since_ms": 1794286800000,
         "sold_ms": 1794286800000,
-        "time_certain": true,
         "last_entry": "id-75",
         "laundry": {
           "stage": "to_wash",
@@ -3336,13 +3524,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3372,7 +3564,6 @@
         "stage": "to_dry",
         "since_ms": 1794368401000,
         "sold_ms": 1794355200000,
-        "time_certain": true,
         "last_entry": "id-77",
         "laundry": {
           "stage": "to_dry",
@@ -3382,24 +3573,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3444,7 +3643,6 @@
         "stage": "to_wash",
         "since_ms": 1794358801000,
         "sold_ms": 1794358801000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -3454,24 +3652,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3513,7 +3719,6 @@
         "stage": "to_dry",
         "since_ms": 1794358861000,
         "sold_ms": 1794358861000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3523,13 +3728,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3559,7 +3768,6 @@
         "stage": "to_wash",
         "since_ms": 1794373200000,
         "sold_ms": 1794373200000,
-        "time_certain": true,
         "last_entry": "id-81",
         "laundry": {
           "stage": "to_wash",
@@ -3569,13 +3777,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3608,7 +3820,6 @@
         "stage": "to_fold",
         "since_ms": 1794457203000,
         "sold_ms": 1794441600000,
-        "time_certain": true,
         "last_entry": "id-83",
         "laundry": {
           "stage": "to_fold",
@@ -3618,24 +3829,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3683,7 +3902,6 @@
         "stage": "to_wash",
         "since_ms": 1794445201000,
         "sold_ms": 1794445201000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -3693,24 +3911,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3740,7 +3966,6 @@
         "stage": "to_dry",
         "since_ms": 1794445261000,
         "sold_ms": 1794445261000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3750,13 +3975,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3786,7 +4015,6 @@
         "stage": "to_dry",
         "since_ms": 1794445321000,
         "sold_ms": 1794445321000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -3796,13 +4024,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3832,7 +4064,6 @@
         "stage": "to_wash",
         "since_ms": 1794459600000,
         "sold_ms": 1794459600000,
-        "time_certain": true,
         "last_entry": "id-88",
         "laundry": {
           "stage": "to_wash",
@@ -3842,13 +4073,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3878,7 +4113,6 @@
         "stage": "to_fold",
         "since_ms": 1794543603000,
         "sold_ms": 1794528000000,
-        "time_certain": true,
         "last_entry": "id-90",
         "laundry": {
           "stage": "to_fold",
@@ -3888,24 +4122,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -3953,7 +4195,6 @@
         "stage": "to_wash",
         "since_ms": 1794531601000,
         "sold_ms": 1794531601000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -3963,24 +4204,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4022,7 +4271,6 @@
         "stage": "to_dry",
         "since_ms": 1794531661000,
         "sold_ms": 1794531661000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -4032,13 +4280,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4068,7 +4320,6 @@
         "stage": "to_dry",
         "since_ms": 1794531721000,
         "sold_ms": 1794531721000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -4078,13 +4329,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4114,7 +4369,6 @@
         "stage": "to_wash",
         "since_ms": 1794546000000,
         "sold_ms": 1794546000000,
-        "time_certain": true,
         "last_entry": "id-95",
         "laundry": {
           "stage": "to_wash",
@@ -4124,13 +4378,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4163,7 +4421,6 @@
         "stage": "to_dry",
         "since_ms": 1794627601000,
         "sold_ms": 1794614400000,
-        "time_certain": true,
         "last_entry": "id-97",
         "laundry": {
           "stage": "to_dry",
@@ -4173,24 +4430,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4235,7 +4500,6 @@
         "stage": "to_wash",
         "since_ms": 1794618001000,
         "sold_ms": 1794618001000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -4245,24 +4509,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4292,7 +4564,6 @@
         "stage": "to_dry",
         "since_ms": 1794618061000,
         "sold_ms": 1794618061000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -4302,13 +4573,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4338,7 +4613,6 @@
         "stage": "to_wash",
         "since_ms": 1794632400000,
         "sold_ms": 1794632400000,
-        "time_certain": true,
         "last_entry": "id-101",
         "laundry": {
           "stage": "to_wash",
@@ -4348,13 +4622,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4384,7 +4662,6 @@
         "stage": "washing",
         "since_ms": 1794711600000,
         "sold_ms": 1794700800000,
-        "time_certain": true,
         "last_entry": "id-103",
         "laundry": {
           "stage": "washing",
@@ -4394,24 +4671,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4456,7 +4741,6 @@
         "stage": "to_wash",
         "since_ms": 1794704401000,
         "sold_ms": 1794704401000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_wash",
@@ -4466,24 +4750,32 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           },
           {
+            "line": 2,
+            "part": null,
             "kind": "service",
             "name": "Detergent",
+            "icon": "stars",
+            "colour": 12,
             "quantity": 2,
             "package": null,
             "tracked": false,
-            "icon": "stars",
-            "colour": 12,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4525,7 +4817,6 @@
         "stage": "to_dry",
         "since_ms": 1794704461000,
         "sold_ms": 1794704461000,
-        "time_certain": true,
         "last_entry": null,
         "laundry": {
           "stage": "to_dry",
@@ -4535,13 +4826,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "dryer",
             "name": "Dry",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4571,7 +4866,6 @@
         "stage": "to_wash",
         "since_ms": 1794718800000,
         "sold_ms": 1794718800000,
-        "time_certain": true,
         "last_entry": "id-107",
         "laundry": {
           "stage": "to_wash",
@@ -4581,13 +4875,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -4694,6 +4992,10 @@
           "code": null
         }
       ]
+    },
+    "photo_limit": {
+      "bytes": 10485760,
+      "message": "This picture is over 10 MB. Export a smaller one."
     }
   },
   "released": {
@@ -5083,7 +5385,6 @@
         "stage": "to_wash",
         "since_ms": 1793682000000,
         "sold_ms": 1793682000000,
-        "time_certain": true,
         "last_entry": "id-29",
         "laundry": {
           "stage": "to_wash",
@@ -5093,13 +5394,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -5133,7 +5438,6 @@
         "stage": "to_wash",
         "since_ms": 1793854800000,
         "sold_ms": 1793854800000,
-        "time_certain": true,
         "last_entry": "id-43",
         "laundry": {
           "stage": "to_wash",
@@ -5143,13 +5447,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -5183,7 +5491,6 @@
         "stage": "to_wash",
         "since_ms": 1794200400000,
         "sold_ms": 1794200400000,
-        "time_certain": true,
         "last_entry": "id-69",
         "laundry": {
           "stage": "to_wash",
@@ -5193,13 +5500,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -5233,7 +5544,6 @@
         "stage": "to_wash",
         "since_ms": 1794373200000,
         "sold_ms": 1794373200000,
-        "time_certain": true,
         "last_entry": "id-81",
         "laundry": {
           "stage": "to_wash",
@@ -5243,13 +5553,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -5283,7 +5597,6 @@
         "stage": "to_wash",
         "since_ms": 1794546000000,
         "sold_ms": 1794546000000,
-        "time_certain": true,
         "last_entry": "id-95",
         "laundry": {
           "stage": "to_wash",
@@ -5293,13 +5606,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -5333,7 +5650,6 @@
         "stage": "to_wash",
         "since_ms": 1794718800000,
         "sold_ms": 1794718800000,
-        "time_certain": true,
         "last_entry": "id-107",
         "laundry": {
           "stage": "to_wash",
@@ -5343,13 +5659,17 @@
         "services": null,
         "items": [
           {
+            "line": 1,
+            "part": null,
             "kind": "washer",
             "name": "Wash",
+            "icon": null,
+            "colour": null,
             "quantity": 1,
             "package": null,
             "tracked": false,
-            "icon": null,
-            "colour": null,
+            "asks_photo": "no",
+            "photos_open": false,
             "photos": [],
             "no_photo": null
           }
@@ -7517,7 +7837,7 @@
       "<title data-inertia=\"title\">Wattlark</title>"
     ],
     "phones": [],
-    "fingerprint": "a7364918286208b5b33fbd35a83539ad7f320a27b2ffa017f72c9164bafc0c14"
+    "fingerprint": "6446c4b828e27e5613f1b60a04c7165c983e68e684c0e382befa00626545c353"
   },
   "prices": {
     "errors": {},
@@ -8367,11 +8687,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_pending",
           "voids": [
             {
@@ -8452,11 +8774,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_pending",
           "voids": [
             {
@@ -8537,11 +8861,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_pending",
           "voids": [
             {
@@ -8627,11 +8953,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -8722,11 +9050,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -8817,11 +9147,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_rejected",
           "voids": [
             {
@@ -8912,11 +9244,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -9007,11 +9341,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -9102,11 +9438,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_rejected",
           "voids": [
             {
@@ -9197,11 +9535,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -9292,11 +9632,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -9387,11 +9729,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "void_rejected",
           "voids": [
             {
@@ -9482,11 +9826,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -9577,11 +9923,13 @@
                 "text": "₱50.00"
               },
               "tracked": false,
+              "asks_photo": "no",
               "no_photo": null,
               "photos": [],
               "parts": []
             }
           ],
+          "photo_changes": [],
           "state": "voided",
           "voids": [
             {
@@ -22890,6 +23238,7 @@
               "text": "₱60.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
@@ -22910,11 +23259,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true
@@ -23173,11 +23524,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23240,11 +23593,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23307,11 +23662,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23374,11 +23731,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23441,11 +23800,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23508,11 +23869,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23575,11 +23938,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23642,11 +24007,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23735,11 +24102,13 @@
               "text": "₱60.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23829,11 +24198,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23896,11 +24267,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -23963,11 +24336,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -24030,11 +24405,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -24097,11 +24474,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -24164,11 +24543,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true,
@@ -24468,6 +24849,7 @@
               "text": "₱120.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
@@ -24488,11 +24870,13 @@
               "text": "₱110.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true
@@ -24551,11 +24935,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true
@@ -24611,11 +24997,13 @@
               "text": "₱50.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "voided",
         "voids": [
           {
@@ -24688,11 +25076,13 @@
               "text": "₱60.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true
@@ -24752,11 +25142,13 @@
               "text": "₱60.00"
             },
             "tracked": false,
+            "asks_photo": "no",
             "no_photo": null,
             "photos": [],
             "parts": []
           }
         ],
+        "photo_changes": [],
         "state": "recorded",
         "voids": [],
         "can_request_void": true
@@ -25298,7 +25690,6 @@
       "stage": "washing",
       "since_ms": 1794711600000,
       "sold_ms": 1794700800000,
-      "time_certain": true,
       "last_entry": "id-103",
       "laundry": {
         "stage": "washing",
@@ -25308,24 +25699,32 @@
       "services": null,
       "items": [
         {
+          "line": 1,
+          "part": null,
           "kind": "washer",
           "name": "Wash",
+          "icon": null,
+          "colour": null,
           "quantity": 1,
           "package": null,
           "tracked": false,
-          "icon": null,
-          "colour": null,
+          "asks_photo": "no",
+          "photos_open": false,
           "photos": [],
           "no_photo": null
         },
         {
+          "line": 2,
+          "part": null,
           "kind": "dryer",
           "name": "Dry",
+          "icon": null,
+          "colour": null,
           "quantity": 1,
           "package": null,
           "tracked": false,
-          "icon": null,
-          "colour": null,
+          "asks_photo": "no",
+          "photos_open": false,
           "photos": [],
           "no_photo": null
         }
@@ -25411,6 +25810,7 @@
             "text": "₱60.00"
           },
           "tracked": false,
+          "asks_photo": "no",
           "no_photo": null,
           "photos": [],
           "parts": []
@@ -25431,11 +25831,13 @@
             "text": "₱50.00"
           },
           "tracked": false,
+          "asks_photo": "no",
           "no_photo": null,
           "photos": [],
           "parts": []
         }
       ],
+      "photo_changes": [],
       "state": "recorded",
       "voids": [],
       "can_request_void": true
@@ -26262,13 +26664,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -26389,13 +26791,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -26454,13 +26856,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -26519,19 +26921,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -26544,6 +26945,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -26648,19 +27050,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -26673,6 +27074,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -26812,13 +27214,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -26966,13 +27368,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27031,13 +27433,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27096,19 +27498,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -27121,6 +27522,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -27225,19 +27627,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -27250,6 +27651,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27364,13 +27766,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -27556,13 +27958,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27621,13 +28023,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27686,19 +28088,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -27711,6 +28112,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -27815,19 +28217,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -27840,6 +28241,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -27979,13 +28381,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -28187,13 +28589,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -28252,13 +28654,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -28317,19 +28719,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -28342,6 +28743,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -28446,19 +28848,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -28471,6 +28872,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -28595,13 +28997,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -28749,13 +29151,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -28814,13 +29216,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -28879,19 +29281,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -28904,6 +29305,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -29008,19 +29410,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -29033,6 +29434,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -29172,13 +29574,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -29380,13 +29782,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -29445,13 +29847,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -29510,19 +29912,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -29535,6 +29936,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -29639,19 +30041,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -29664,6 +30065,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -29778,13 +30180,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -29970,13 +30372,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -30035,13 +30437,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -30100,19 +30502,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -30125,6 +30526,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -30229,19 +30631,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -30254,6 +30655,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -30423,13 +30825,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -30577,13 +30979,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -30642,13 +31044,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -30707,19 +31109,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -30732,6 +31133,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -30836,19 +31238,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -30861,6 +31262,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31016,13 +31418,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -31224,13 +31626,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31289,13 +31691,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31354,19 +31756,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -31379,6 +31780,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -31483,19 +31885,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -31508,6 +31909,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31647,13 +32049,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -31855,13 +32257,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31920,13 +32322,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -31985,19 +32387,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -32010,6 +32411,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -32114,19 +32516,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -32139,6 +32540,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -32253,13 +32655,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -32391,13 +32793,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -32456,13 +32858,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -32521,19 +32923,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -32546,6 +32947,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -32650,19 +33052,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -32675,6 +33076,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -32814,13 +33216,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33022,13 +33424,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -33087,13 +33489,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -33152,19 +33554,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33177,6 +33578,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -33281,19 +33683,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33306,6 +33707,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -33418,13 +33820,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33626,13 +34028,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -33691,13 +34093,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -33756,19 +34158,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33781,6 +34182,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -33885,19 +34287,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -33910,6 +34311,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -34049,13 +34451,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -34203,13 +34605,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -34268,13 +34670,13 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",
@@ -34333,19 +34735,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "no",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -34358,6 +34759,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-15",
             "item_kind": "service",
             "item_name": "Detergent",
@@ -34462,19 +34864,18 @@
         "asked": [
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 1,
             "part_no": null
           },
           {
             "asks_name": "optional",
-            "asks_photo": "no",
             "line_no": 2,
             "part_no": null
           }
         ],
         "lines": [
           {
+            "asks_photo": "no",
             "item_id": "id-13",
             "item_kind": "washer",
             "item_name": "Wash",
@@ -34487,6 +34888,7 @@
             "unit_price_minor": 6000
           },
           {
+            "asks_photo": "no",
             "item_id": "id-14",
             "item_kind": "dryer",
             "item_name": "Dry",

@@ -5,7 +5,7 @@ mod common;
 
 use app::actions::accounts::{self, NewAccount};
 use app::actions::{setup, shops};
-use app::models::{Account, AccountStatus, Shop, User};
+use app::models::{Account, AccountStatus, Meter, Shop, User};
 use app::services::{AuditGate, Secret, SecretBox};
 use common::{PASSWORD, USERNAME};
 use laravel::model::update;
@@ -66,10 +66,7 @@ async fn f005_every_page_gets_owner_shops_current_shop_banners_and_labels(app: A
         .equals("currentShop.id", main.id)
         .equals("currentShop.gap_threshold_s", 10)
         .equals("banners", json!([]))
-        .equals(
-            "labels.causes.auth_failed",
-            "Meter refused the account password",
-        )
+        .equals("labels.causes.auth_failed", "Meter refused the password")
         .equals("labels.statuses.no_reading", "No reading")
         .equals("labels.statuses.switched_off", "Switched off");
 }
@@ -84,6 +81,13 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
     })
     .await
     .unwrap();
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&main)
+        .recycle(&refused)
+        .create()
+        .await
+        .unwrap();
     app.swap(AuditGate::new(false));
 
     app.get("/system")
@@ -101,7 +105,7 @@ async fn f005_banners_a_broken_history_and_a_refused_account_password(app: Appli
                 {
                     "kind": "needs_password",
                     "text": "The meters refused the password of account tapo@example.test, so its meters are not recording.",
-                    "href": format!("/shops/{}/meters#account-{}", main.id, refused.id),
+                    "href": format!("/shops/{}/meters#password-{}", main.id, meter.id),
                 },
             ]),
         );

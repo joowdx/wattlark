@@ -1,17 +1,12 @@
-//! 019 User Story 3 on the server: a scan and a meter added both come back to the Meters page, the
-//! scan with what it found, once, and there is no page of results.
+//! 019 User Story 3 on the server, as 022 US2 changed it: a scan and a meter added both come back to
+//! the Meters page, the scan with what it found, once, and there is no page of results.
 
 mod common;
 
-use app::support::fake::channel_of;
-use std::sync::Arc;
-use std::time::Duration;
-
 use app::actions::machine_channels;
-use app::models::{Machine, Meter, Shop};
-use app::services::{AuditGate, Credentials, DriverError, Drivers, Found, NetworkScanner};
-use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, MeterState};
-use async_trait::async_trait;
+use app::models::{Machine, Meter, MeterChannel, Shop};
+use app::services::AuditGate;
+use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, MeterState, channel_of};
 use common::meter_shop::{IP, MAC, MAC2, meter_shop};
 use common::{PASSWORD, USERNAME, data, last_audit_of};
 use laravel::testing::prelude::*;
@@ -24,15 +19,20 @@ async fn f019_as3_3_a_scan_comes_back_to_meters_with_what_it_found(app: Applicat
 
     let page = shop.scanned(&app, "").await;
     let found = json!({
-        "at_ms": shop.k.now(),
-        "account_id": shop.account.id,
-        "target": null,
         "found": [{
             "mac": MAC,
             "ip": IP,
-            "model": FAKE_MODEL,
             "driver": FAKE_DRIVER,
-            "registered": false,
+            "maker": "Simulated",
+            "model": FAKE_MODEL,
+            "kind": "plug",
+            "name": null,
+            "app": "the Simulated app",
+            "support": "supported",
+            "tried": true,
+            "sign_in": "account",
+            "channels": 1,
+            "registered": null,
         }],
     });
     page.assert_inertia()
@@ -50,6 +50,7 @@ async fn f019_as3_4_a_meter_added_comes_back_to_meters_with_its_machine_named(ap
     let shop = meter_shop(&app).await;
     let machine = shop.machine.id.to_string();
 
+    shop.add_meter(IP, MAC);
     let fitted = shop.register(&app, MAC, &machine).await;
     fitted.assert_redirect_to(&shop.meters);
     shop.after(&app, &fitted)
@@ -57,6 +58,7 @@ async fn f019_as3_4_a_meter_added_comes_back_to_meters_with_its_machine_named(ap
         .assert_inertia()
         .flash("success", format!("Meter added to {}.", shop.machine.name));
 
+    shop.add_meter(IP, MAC2);
     let loose = shop.register(&app, MAC2, "").await;
     loose.assert_redirect_to(&shop.meters);
     shop.after(&app, &loose)
@@ -70,7 +72,7 @@ async fn f019_as3_4_a_meter_added_comes_back_to_meters_with_its_machine_named(ap
         .assert_inertia()
         .component("Meters")
         .equals("errors._code", "mac_taken")
-        .equals("errors.mac", "a meter with this MAC is already registered");
+        .equals("errors.mac", "This meter is already in this shop.");
     shop.k.recorder.stop_all().await;
 }
 
@@ -83,12 +85,10 @@ async fn f019_as3_5_nothing_found_and_one_address_come_back_too(app: Application
     shop.scanned(&app, "")
         .await
         .assert_inertia()
-        .flash("scan.target", Value::Null)
         .flash("scan.found", json!([]));
     shop.scanned(&app, "192.168.5.20")
         .await
         .assert_inertia()
-        .flash("scan.target", "192.168.5.20")
         .flash("scan.found.0.mac", MAC);
 }
 
@@ -98,22 +98,27 @@ async fn f019_as3_6_a_refused_password_is_about_the_account(app: Application) {
     let changed = MeterState::new(MAC, USERNAME, "not-the-account-password");
     shop.k.lan.add(IP, changed);
 
-    let refused = shop.scan_form(&app, "").await;
+    let refused = shop.register(&app, MAC, "").await;
     shop.after(&app, &refused)
         .await
         .assert_inertia()
         .component("Meters")
         .equals("errors._code", "password_refused")
         .equals(
-            "errors.account_id",
-            "the meters refused this account's password",
+            "errors.password",
+            format!(
+                "The saved password of {USERNAME} was refused. \
+                 Type the one you set in the Simulated app."
+            ),
         )
+        .has_count("meters", 0)
         .missing_flash("scan");
 }
 
 #[laravel::test]
 async fn f019_as3_7_adding_by_hand_is_written_in_the_change_history(app: Application) {
     let shop = meter_shop(&app).await;
+    shop.add_meter(IP, MAC);
 
     let added = shop.register(&app, MAC, &shop.machine.id.to_string()).await;
     added.assert_redirect_to(&shop.meters);
@@ -134,11 +139,19 @@ async fn f019_as3_7_adding_by_hand_is_written_in_the_change_history(app: Applica
             "mac": MAC,
             "driver": FAKE_DRIVER,
             "account_id": shop.account.id,
+            "username": USERNAME,
             "ip": IP,
             "model": "P110M",
             "channels": 1,
-            "machine_id": shop.machine.id,
         })
+    );
+    let channel = MeterChannel::of(meter.id).await.unwrap().remove(0);
+    let fitted = last_audit_of("assignment").await;
+    assert_eq!(fitted.action.to_string(), "assign");
+    assert_eq!(fitted.actor_user_id, Some(shop.owner.id));
+    assert_eq!(
+        data(&fitted),
+        json!({ "machine_id": shop.machine.id, "channel_id": channel.id })
     );
     shop.k.recorder.stop_all().await;
 }
@@ -170,53 +183,36 @@ async fn f019_as3_9_a_meter_that_cannot_be_added_says_why(app: Application) {
 
     let page = shop.scanned(&app, "").await;
     page.assert_inertia()
-        .flash("scan.found.0.driver", Value::Null)
-        .flash("scan.found.0.registered", false)
-        .flash(
-            "scan.found.1",
-            json!({
-                "mac": meter.mac,
-                "ip": "192.168.1.51",
-                "model": FAKE_MODEL,
-                "driver": FAKE_DRIVER,
-                "registered": true,
-            }),
-        )
+        .flash("scan.found.0.model", "X1")
+        .flash("scan.found.0.support", "not_yet")
+        .flash("scan.found.0.registered", Value::Null)
+        .flash("scan.found.1.mac", &meter.mac)
+        .flash("scan.found.1.support", "supported")
+        .flash("scan.found.1.registered", json!({ "other_shop": true }))
         .has_count("meters", 0);
     page.assert_dont_see(&theirs.name);
     shop.k.recorder.stop_all().await;
 }
 
-/// A network that cannot be scanned.
-struct Unplugged;
-
-#[async_trait]
-impl NetworkScanner for Unplugged {
-    fn vendor(&self) -> &'static str {
-        "simulated"
-    }
-
-    async fn scan(
-        &self,
-        _target: &str,
-        _credentials: &Credentials,
-        _timeout: Duration,
-    ) -> Result<Vec<Found>, DriverError> {
-        Err(DriverError::Unreachable("no route".into()))
-    }
-}
-
+/// No finder tells of a failed scan (022 R7): a network that is down has no meters.
 #[laravel::test]
 async fn f019_a_failed_scan_and_a_broken_history_are_refused_in_words(app: Application) {
     let shop = meter_shop(&app).await;
-    app.swap(Drivers::new().with_scanner(Arc::new(Unplugged)));
-    let failed = shop.scan_form(&app, "").await;
+    shop.add_meter(IP, MAC);
+    shop.k.lan.set_reachable(false);
+    shop.scanned(&app, "")
+        .await
+        .assert_inertia()
+        .missing("errors._code")
+        .flash("scan.found", json!([]));
+    let failed = shop.scan_form(&app, IP).await;
     shop.after(&app, &failed)
         .await
         .assert_inertia()
-        .equals("errors._code", "scan_failed")
-        .equals("errors._form", "The scan failed.");
+        .equals("errors._code", "nothing_there")
+        .has("errors.ip");
 
+    shop.k.lan.set_reachable(true);
     app.swap(AuditGate::new(false));
     let refused = shop.register(&app, MAC, "").await;
     shop.after(&app, &refused)

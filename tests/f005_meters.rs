@@ -1,5 +1,6 @@
-//! The Meters page (005 AS1-6 to AS1-9). A scan comes back to it with what was found (019 US3); a
-//! refused scan or registration comes back with the refusal under its field or `_form`, and `_code`.
+//! The Meters page (005 AS1-6 to AS1-9, as 022 US2 changed them). A scan comes back to it with what
+//! was found (019 US3); a refused scan or registration comes back with the refusal under its field or
+//! `_form`, and `_code`.
 use laravel::str::Uuid;
 
 mod common;
@@ -36,12 +37,10 @@ async fn f005_as1_6_scan_whole_network_lists_found_meters(app: Application) {
         .await
         .assert_inertia()
         .component("Meters")
-        .flash("scan.target", Value::Null)
-        .flash("scan.account_id", fx.account.id)
         .flash("scan.found.0.mac", MAC)
         .flash("scan.found.0.ip", IP)
         .flash("scan.found.0.model", FAKE_MODEL)
-        .flash("scan.found.0.registered", false)
+        .flash("scan.found.0.registered", Value::Null)
         .flash("scan.found.1.mac", MAC2);
 }
 
@@ -58,7 +57,6 @@ async fn f005_as1_7_nothing_found_then_one_ip_finds_meter_on_other_subnet(app: A
     fx.scanned(&app, " 192.168.5.20 ")
         .await
         .assert_inertia()
-        .flash("scan.target", "192.168.5.20")
         .flash("scan.found.0.mac", MAC)
         .flash("scan.found.0.ip", "192.168.5.20");
 }
@@ -82,13 +80,14 @@ async fn f005_as1_8_register_found_meter_then_meters_shows_it(app: Application) 
         .has_count("meters", 1)
         .equals("meters.0.mac", MAC)
         .equals("meters.0.ip", IP)
-        .equals("meters.0.machine_id", fx.machine.id)
+        .equals("meters.0.channels.0.machine_id", fx.machine.id)
         .equals("meters.0.state", "recording");
 
-    fx.scanned(&app, "")
-        .await
-        .assert_inertia()
-        .flash("scan.found.0.registered", true);
+    let meter = Meter::query().first().await.unwrap().unwrap();
+    fx.scanned(&app, "").await.assert_inertia().flash(
+        "scan.found.0.registered",
+        json!({ "meter_id": meter.id, "machines": [fx.machine.name] }),
+    );
     fx.k.recorder.stop_all().await;
 }
 
@@ -100,20 +99,30 @@ async fn f005_as1_9_refused_password_shows_reenter_form(app: Application) {
         MeterState::new(MAC, USERNAME, "not-the-account-password"),
     );
 
-    let back = fx.scan_form(&app, "").follow_redirects().await;
+    // Found without a password, and refused when it is added with the saved one.
+    fx.scanned(&app, "")
+        .await
+        .assert_inertia()
+        .flash("scan.found.0.sign_in", "account");
+    let back = fx.register(&app, MAC, "").follow_redirects().await;
     back.assert_inertia()
         .component("Meters")
         .url(&fx.meters)
         .equals("errors._code", "password_refused")
-        .has("errors.account_id");
+        .satisfies("errors.password", |m: String| m.contains(USERNAME))
+        .has_count("meters", 0);
     back.assert_dont_see(PASSWORD);
 }
 
 #[laravel::test]
 async fn f005_register_manually_by_mac_and_ip(app: Application) {
     let fx = meter_shop(&app).await;
+    fx.add_meter(IP, MAC);
     let page = fx.meters_page(&app).await;
-    page.assert_inertia().contains("drivers", FAKE_DRIVER);
+    page.assert_inertia().contains(
+        "supported",
+        json!({ "maker": "Simulated", "model": FAKE_MODEL, "tried": true }),
+    );
 
     fx.register(&app, "", "")
         .await
@@ -134,7 +143,7 @@ async fn f005_register_manually_by_mac_and_ip(app: Application) {
         .has_count("meters", 1)
         .equals("meters.0.mac", MAC)
         .equals("meters.0.ip", IP)
-        .equals("meters.0.machine_id", Value::Null);
+        .equals("meters.0.channels.0.machine_id", Value::Null);
     fx.k.recorder.stop_all().await;
 }
 
@@ -147,7 +156,7 @@ async fn f005_invalid_scan_target_is_a_field_error(app: Application) {
             .await
             .assert_inertia()
             .url(&fx.meters)
-            .has("errors.target");
+            .has("errors.ip");
     }
     assert_eq!(fx.k.lan.scans(), 0);
 }
@@ -181,6 +190,7 @@ async fn f005_second_concurrent_scan_shows_already_running(app: Application) {
 #[laravel::test]
 async fn f005_disable_and_enable_a_meter_from_meters(app: Application) {
     let fx = meter_shop(&app).await;
+    fx.add_meter(IP, MAC);
     fx.register(&app, MAC, "").await.assert_redirect();
     let meters = fx.meters_page(&app).await;
     meters.assert_inertia().equals("meters.0.enabled", true);

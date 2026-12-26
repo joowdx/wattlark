@@ -163,7 +163,7 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
     assert!(banner["text"].as_str().unwrap().contains(&account.username));
     assert_eq!(
         banner["href"],
-        format!("/shops/{}/meters#account-{}", f.shop.id, account.id)
+        format!("/shops/{}/meters#password-{}", f.shop.id, f.meter.id)
     );
     let d = status_device(&page, f.meter.id);
     assert_eq!(

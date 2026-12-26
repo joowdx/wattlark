@@ -1,7 +1,7 @@
 //! The Machines screen and the accounts on Meters (005 AS1-4, AS1-5, AS3-1 to AS3-3, AS3-5),
 //! validated on the server. A refused form is a redirect back with field errors, or `_form` and
 //! `_code`; each form on the page shows its own.
-use app::support::fake::channel_of;
+use app::support::fake::{FakeMeter, MeterState, channel_of};
 use laravel::str::Uuid;
 
 mod common;
@@ -17,6 +17,7 @@ use app::actions::accounts;
 use app::actions::machine_channels;
 use app::models::{Account, AccountStatus, AuditEntry, Machine, MachineKind, Meter, User};
 use app::services::{AuditGate, Clock};
+use common::meter_shop::{IP, MAC, MAC2};
 use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::inertia::AssertablePage;
 use laravel::model::create;
@@ -32,6 +33,7 @@ struct Scene {
 async fn scene(app: &Application) -> Scene {
     let k = kit().await;
     let user = User::find(k.owner).await.unwrap().unwrap();
+    app.swap(k.drivers.clone());
     app.swap(k.recorder.clone());
     app.swap(k.secrets.clone());
     app.swap_as(k.clock.clone() as Arc<dyn Clock>);
@@ -48,8 +50,10 @@ impl Scene {
         format!("/shops/{}/meters", self.k.shop.id)
     }
 
-    fn accounts(&self) -> String {
-        format!("/shops/{}/accounts", self.k.shop.id)
+    /// Puts a meter on the network that takes [`USERNAME`] with `password`.
+    fn put_meter(&self, ip: &str, mac: &str, password: &str) -> FakeMeter {
+        let meter = MeterState::new(mac, USERNAME, password);
+        self.k.lan.add(ip, meter)
     }
 
     async fn machine(&self, name: &str) -> Machine {
@@ -225,11 +229,10 @@ async fn f005_as3_2_move_meter_with_confirm_two_audit_entries(app: Application) 
 
     // Machine B's meter picker names the machine holding each meter, for the confirm step.
     let page = app.get(&list).acting_as(&s.user).await.assert_inertia();
-    let meter = row(&page, "meters", p.id);
-    assert_eq!(
-        (&meter["mac"], &meter["machine_id"]),
-        (&json!(p.mac), &json!(a.id))
-    );
+    page.has_count("meters", 1)
+        .equals("meters.0.channel_id", channel_of(p.id, 1))
+        .equals("meters.0.mac", &p.mac)
+        .equals("meters.0.machine_id", a.id);
     assert_eq!(row(&page, "machines", b.id)["name"], "Washer 2");
 
     let before = audit_count().await;
@@ -278,7 +281,7 @@ async fn f005_as3_3_assign_held_meter_without_move_names_holder(app: Application
         .follow_redirects()
         .await
         .assert_inertia();
-    page.equals("errors._code", "meter_assigned_elsewhere")
+    page.equals("errors._code", "channel_taken")
         .satisfies("errors.channel_id", |m: String| m.contains("Washer 1"));
     assert_eq!(
         row(&page, "machines", a.id)["channel_id"],
