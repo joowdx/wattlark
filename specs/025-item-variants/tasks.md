@@ -118,7 +118,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
   one over 1,000 items. Needs T001, T008, T020
 - [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
-- [ ] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
+- [X] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
   `resources/js/components/pick/VariantPick.tsx`, `ItemSearch.tsx`, `ItemCards.tsx`, `SaleLineFields.tsx`,
   `hooks/useSaleLines.ts`. Needs T001, T013, T019, T025
 

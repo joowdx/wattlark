@@ -11,6 +11,8 @@ import {
     times,
 } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
+import { valueNames } from '@/lib/families';
+import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 
 /** A line as it is kept; its item and prices are those that the page has now. */
@@ -39,16 +41,22 @@ export type Asker = {
     part: number | null;
 };
 
+/** An add-on that the variant of the line cannot have, and the values that it is not for (024 AS2-18). */
+export type RefusedAddOn = { item: CounterItem; values: string[] };
+
 /** A line of the sale being rung up. */
 export type CounterLine = Draft & {
     /** Missing once it left the price list. */
     item: CounterItem | undefined;
+    /** What its item is a variant of. */
+    family: Family | undefined;
     /** What is in one package; empty for any other item. */
     parts: PartSold[];
     askers: Asker[];
     count: number;
     /** What the add-ons can be, in the owner's order. */
     offered: CounterItem[];
+    refused: RefusedAddOn[];
     /** In the order of the single items. */
     addOns: TakenAddOn[];
     /** Without the add-ons. */
@@ -59,27 +67,47 @@ export type CounterLine = Draft & {
 /** What was taken for the single items `each` times in each of the units, by the name `of` their item. */
 type PiecesOf = (of: string, units: number[], each: number) => Piece[];
 
+/** What the shop sells now, by its id. */
+export type OnSale = {
+    items: Map<string, CounterItem>;
+    families: Map<string, Family>;
+};
+
 /** `draft` with what the shop sells now. */
 export function lineNow(
     draft: Draft,
-    byId: Map<string, CounterItem>,
+    { items: byId, families }: OnSale,
     piecesOf: PiecesOf,
     addOnsOf: (unit: number) => AddOnsOf,
 ): CounterLine {
     const item = byId.get(draft.item_id);
+    const family = families.get(item?.family ?? '');
     const parts = item?.parts ?? [];
     const picks = presentPicks(parts, draft.choices, draft.picks);
     const count = Number.parseInt(draft.quantity, 10) || 0;
     const units = draft.units.slice(0, count);
     const inOne = partsSold(parts, picks);
-    const offered = (item?.add_ons ?? []).flatMap(
-        ({ id }) => byId.get(id) ?? [],
-    );
+    const sold = (item?.add_ons ?? []).flatMap(({ id, not_for }) => {
+        const addOn = byId.get(id);
+
+        return addOn ? [{ item: addOn, not_for }] : [];
+    });
+    const offered = sold
+        .filter(({ not_for }) => not_for.length === 0)
+        .map(({ item }) => item);
+    const refused = sold
+        .filter(({ not_for }) => not_for.length > 0)
+        .map(({ item, not_for }) => ({
+            item,
+            values: valueNames(family, not_for),
+        }));
     const addOns = units.flatMap((unit, i) =>
         takenNow(addOnsOf(unit), offered, i + 1),
     );
 
-    const ownPieces = piecesOf(draft.item_id, units, 1).map((piece, i) => ({
+    // The photos stay when another variant is picked.
+    const own = item?.family ?? draft.item_id;
+    const ownPieces = piecesOf(own, units, 1).map((piece, i) => ({
         ...piece,
         asks: strictest([
             item?.asks_photo ?? 'no',
@@ -108,7 +136,7 @@ export function lineNow(
         { item, part: null, pieces: ownPieces },
         ...partPieces,
     ].flatMap(({ item, part, pieces }): Asker[] =>
-        item && (pieces.some(isShown) || (part === null && offered.length > 0))
+        item && (pieces.some(isShown) || (part === null && sold.length > 0))
             ? [{ item, part, pieces }]
             : [],
     );
@@ -116,12 +144,14 @@ export function lineNow(
     return {
         ...draft,
         item,
+        family,
         picks,
         choices: choiceNames(parts),
         parts: inOne,
         askers,
         count,
         offered,
+        refused,
         addOns,
         minor: count * (item?.price.minor ?? 0),
         addOnsMinor: costMinor(
@@ -132,6 +162,10 @@ export function lineNow(
         ),
     };
 }
+
+/** Whether there are add-ons for its item, also when this variant can have none of them. */
+export const hasAddOns = ({ offered, refused }: CounterLine) =>
+    offered.length + refused.length > 0;
 
 /** It asks for a photo, or has one from when it did. */
 export const isShown = ({ asks, taken }: AskedPiece) =>

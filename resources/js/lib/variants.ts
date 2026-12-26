@@ -5,6 +5,9 @@ export type OptionValue = { id: string; name: string };
 
 export type FamilyOption = { id: string; name: string; values: OptionValue[] };
 
+/** An item with variants: what can be picked of it, in the owner's order. */
+export type Family = { id: string; name: string; options: FamilyOption[] };
+
 /** A variant on sale; `values` has the id of one value of each option, in their order. */
 export type Variant = {
     id: string;

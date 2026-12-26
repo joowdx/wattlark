@@ -2,17 +2,22 @@ import type { TakenAddOn } from '@/lib/addOns';
 import { strictest } from '@/lib/asks';
 import { isChoice, times } from '@/lib/packages';
 import { namedPieces } from '@/lib/saleLines';
-import type { CounterLine } from '@/lib/saleLines';
+import { valueNames } from '@/lib/families';
+import type { CounterLine, RefusedAddOn } from '@/lib/saleLines';
 import type { CounterItem } from '@/types';
 
-// Photos go when nothing asks for them any more, and only after a question (024 AS4-4, FR-017).
+// Photos go when nothing asks for them any more, and add-ons when another variant is not offered them;
+// both only after a question (024 AS4-4, AS2-19, FR-017).
 
-/** The photos that a change erases: the keys of their single items, and what is asked before it. */
-export type Erasing = { keys: string[]; text: string };
+/** What a change takes away: the keys of the single items that lose their photos, and the question before it. */
+export type Erasing = { title: string; keys: string[]; text: string };
 
 type Named = ReturnType<typeof namedPieces>[number];
 
-function erasing(pieces: Named[], item: CounterItem | undefined) {
+function erasing(
+    pieces: Named[],
+    item: CounterItem | undefined,
+): Erasing | null {
     const gone = pieces.filter(
         ({ asks, taken }) => asks !== 'no' && taken.photos.length > 0,
     );
@@ -28,6 +33,7 @@ function erasing(pieces: Named[], item: CounterItem | undefined) {
             : gone.map(({ name }) => name).join(' and ');
 
     return {
+        title: 'Erase photos?',
         keys: gone.map(({ key }) => key),
         text: `The ${photos === 1 ? 'photo' : 'photos'} of ${names} will be erased.`,
     };
@@ -57,13 +63,75 @@ export function erasedByAddOn(
     addOn: CounterItem,
     has: number[],
 ): Erasing | null {
-    const stays = (piece: number) => (a: TakenAddOn) =>
-        a.piece === piece && (a.item.id !== addOn.id || has[piece - 1] > 0);
+    return erasedOwn(
+        line,
+        line.item,
+        ({ piece, item }) => item.id !== addOn.id || has[piece - 1] > 0,
+    );
+}
+
+/** The add-ons of the line that `variant` is not offered. */
+export function comingOff(
+    line: CounterLine,
+    variant: CounterItem,
+): RefusedAddOn[] {
+    const taken = [...new Set(line.addOns.map(({ item }) => item))];
+
+    return taken.flatMap((item) => {
+        const offer = variant.add_ons?.find(({ id }) => id === item.id);
+
+        if (offer?.not_for.length === 0) {
+            return [];
+        }
+
+        const values = valueNames(
+            line.family,
+            offer?.not_for ?? variant.values,
+        );
+
+        return [{ item, values }];
+    });
+}
+
+/** When `variant` takes the place of the one that the line sells. */
+export function erasedByVariant(
+    line: CounterLine,
+    variant: CounterItem,
+): Erasing | null {
+    const off = comingOff(line, variant);
+    const photos = erasedOwn(
+        line,
+        variant,
+        (taken) => !off.some(({ item }) => item.id === taken.item.id),
+    );
+
+    if (off.length === 0) {
+        return photos;
+    }
+
+    const said = off.map(
+        ({ item, values }) =>
+            `${item.name} is not offered with ${values.join(', ')} and comes off.`,
+    );
+
+    return {
+        title: off.length > 1 ? 'Take off add-ons?' : 'Take off an add-on?',
+        keys: photos?.keys ?? [],
+        text: [...said, ...(photos ? [photos.text] : [])].join(' '),
+    };
+}
+
+/** The photos of what the line itself sells, once that is `item` and only those add-ons stay. */
+function erasedOwn(
+    line: CounterLine,
+    item: CounterItem | undefined,
+    stays: (taken: TakenAddOn) => boolean,
+): Erasing | null {
     const asksStill = (at: number) =>
         strictest([
-            line.item?.asks_photo ?? 'no',
+            item?.asks_photo ?? 'no',
             ...line.addOns
-                .filter(stays(at + 1))
+                .filter((taken) => taken.piece === at + 1 && stays(taken))
                 .map(({ item }) => item.asks_photo),
         ]);
 

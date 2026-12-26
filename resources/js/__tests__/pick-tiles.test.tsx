@@ -92,6 +92,8 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         onQuantityDone={() => {}}
                         onTakeOff={() => {}}
                         onPick={(at, id) => sale.pick(line, at, id)}
+                        canBecome={() => true}
+                        onVariant={() => {}}
                         onTake={sale.take}
                         onErase={sale.erase}
                         addOnLimits={(addOn) => sale.addOnLimits(line, addOn)}

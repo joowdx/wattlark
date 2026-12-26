@@ -773,6 +773,9 @@ export type CounterItem = Asked &
         low: boolean | null;
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
     };
 export type * from './reconciliation';
 export type * from './held';

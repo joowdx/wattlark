@@ -3,7 +3,7 @@ import type { CountedTile } from '@/components/pick/PickTiles';
 import { less, more, MOST_ROWS, tap, tileOf } from '@/lib/addOns';
 import type { At, Limits, Refusal } from '@/lib/addOns';
 import { eachHas } from '@/lib/saleLines';
-import type { CounterLine } from '@/lib/saleLines';
+import type { CounterLine, RefusedAddOn } from '@/lib/saleLines';
 import { onHand, tooFew } from '@/lib/unitsLeft';
 import type { CounterItem } from '@/types';
 
@@ -59,7 +59,7 @@ export default function AddOnTiles({
         <PickTiles
             label="Add-ons"
             several
-            tiles={line.offered.map(tileFor)}
+            tiles={[...line.offered.map(tileFor), ...line.refused.map(refused)]}
             onTap={(id) => {
                 const addOn = line.offered.find((o) => o.id === id)!;
                 onChange(
@@ -70,6 +70,14 @@ export default function AddOnTiles({
         />
     );
 }
+
+/** One that the variant of the line cannot have (024 AS2-18). */
+const refused = ({ item, values }: RefusedAddOn): CountedTile => ({
+    item,
+    picked: false,
+    about: [item.price.text],
+    off: `Not with ${values.join(', ')}`,
+});
 
 const why = (says: Refusal, addOn: CounterItem) =>
     says === 'limit' ? `${MOST_ROWS} add-ons is the most` : tooFew(addOn);

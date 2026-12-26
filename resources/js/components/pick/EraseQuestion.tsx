@@ -9,13 +9,15 @@ import {
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 
-/** Asked over the open tiles before photos that nothing asks for any more are erased (024 AS4-4). */
+/** Asked over the open tiles before a change takes away photos or add-ons (024 AS4-4, AS2-19). */
 export default function EraseQuestion({
+    title,
     text,
     onGo,
     onKeep,
 }: {
-    /** Which photos; the question is closed without it. */
+    title: string | undefined;
+    /** What goes; the question is closed without it. */
     text: string | undefined;
     onGo: () => void;
     onKeep: () => void;
@@ -27,7 +29,7 @@ export default function EraseQuestion({
         >
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Erase photos?</AlertDialogTitle>
+                    <AlertDialogTitle>{title}</AlertDialogTitle>
                     <AlertDialogDescription className="wrap-anywhere">
                         {text}
                     </AlertDialogDescription>
