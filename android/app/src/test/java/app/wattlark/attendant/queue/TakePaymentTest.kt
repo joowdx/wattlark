@@ -2,6 +2,7 @@ package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.LaterPayment
@@ -9,14 +10,17 @@ import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.OrderRef
+import app.wattlark.attendant.api.OrderSale
 import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PaymentReference
+import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.ReceiptDetails
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.pay.FoundNumber
 import app.wattlark.attendant.pay.ReadReceipt
 import app.wattlark.attendant.photos.ReceiptPhoto
@@ -193,6 +197,58 @@ class TakePaymentTest {
     }
 
     @Test
+    fun f024_as8_6_what_is_added_on_another_tablet_closes_the_payment_of_the_old_amount() = test {
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+
+        shop.hasInQueue(washing.adding(8_000), packed, paid)
+        val state = queue.state.first { it.problem != null }
+
+        assertEquals(QueueProblem.OrderChanged to QueueSheet.Steps(washing.which), state.problem to state.sheet)
+        queue.takePayment()
+        assertEquals(22_000L to listOf(Which(id = "sale-o31"), Which(id = "extra")), payment().owedMinor to payment().sales)
+    }
+
+    @Test
+    fun f024_as8_6_the_same_amount_for_another_sale_is_another_payment() = test {
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+
+        shop.hasInQueue(washing.adding(14_000, firstPaid = true), packed, paid)
+
+        assertEquals(QueueProblem.OrderChanged, queue.state.first { it.problem != null }.problem)
+    }
+
+    @Test
+    fun f024_as8_6_a_payment_stays_when_the_server_only_gave_its_sales_their_ids() = test {
+        val waiting = washing.copy(owedMinor = 22_000, sales = listOf(OrderSale("k1", "k1", 14_000, paid = false), OrderSale("k2", "k2", 8_000, paid = false)))
+        shop.hasInQueue(waiting, packed, paid)
+        queue.state.first { it.find(washing.which)?.order?.owedMinor == 22_000L }
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+
+        shop.hasInQueue(waiting.copy(name = "Bea", sales = waiting.sales.map { it.copy(id = "of-${it.key}") }), packed, paid)
+        val state = queue.state.first { it.find(washing.which)?.order?.name == "Bea" }
+
+        assertNull(state.problem)
+        assertEquals(22_000L, payment().owedMinor)
+    }
+
+    @Test
+    fun f024_as8_6_a_payment_that_is_not_what_is_owed_shows_the_order_as_it_is_now() = test {
+        shop.answerRecords("""{"message":"Not owed.","errors":{"amount_minor":["Not owed."]}}""", outcome = "refused")
+        shop.server.enqueue(apiResponse(200, ApiJson.encodeToString(Queue(2, listOf(washing.adding(8_000), packed, paid)))))
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+
+        queue.take()
+        val state = queue.state.first { !it.busy && it.problem != null }
+
+        assertEquals(QueueProblem.OrderChanged to QueueSheet.Steps(washing.which), state.problem to state.sheet)
+        assertEquals(22_000L, state.find(washing.which)?.order?.owedMinor)
+    }
+
+    @Test
     fun f014_as8_8_a_reference_used_on_this_tablet_is_said_before_the_payment_is_recorded() = test {
         shop.server.close()
         val soap = Entry.SaleMade.Line(Ref("soap", "Soap"), ItemKind.Product, quantity = 1, priceMinor = 6_000)
@@ -291,6 +347,12 @@ class TakePaymentTest {
         },
         machines = emptyList(),
     )
+
+    /** After another tablet sold more for it, to be paid later. */
+    private fun Order.adding(minor: Long, firstPaid: Boolean = false): Order {
+        val first = OrderSale("sale-$id", "key-$id", 14_000, paid = firstPaid)
+        return copy(owedMinor = if (firstPaid) minor else 14_000 + minor, sales = listOf(first, OrderSale("extra", "key-extra", minor, paid = false)))
+    }
 
     private fun taken(order: Order) = LaterPayment("p1", "k1", OrderRef(order.id, order.number), tsMs = 5_000, amountMinor = 14_000)
 

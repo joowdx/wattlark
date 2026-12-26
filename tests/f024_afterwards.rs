@@ -111,8 +111,12 @@ async fn f024_as5_1_an_order_has_each_add_on_under_its_single_item(app: Applicat
         (&laces["icon"], &laces["colour"]),
         (&json!(icon), &json!(colour))
     );
+    assert_eq!(of_owner["items"][0]["item_id"], json!(care.deep.id));
+    for order in [&of_owner, &of_tablet] {
+        let laces = &order["items"][0]["add_ons"][0];
+        assert_eq!(laces["item_id"], json!(care.laces.id));
+    }
     let laces = &of_tablet["items"][0]["add_ons"][0];
-    assert_eq!(laces["item_id"], json!(care.laces.id));
     assert_eq!(laces["item_kind"], "product");
 }
 
@@ -134,6 +138,8 @@ async fn f024_as5_1_an_add_on_of_a_package_comes_with_its_first_item(app: Applic
         assert!(items[1..].iter().all(|i| add_ons(i).is_empty()));
         assert!(items.iter().all(|i| i["photos"] == json!([])));
     }
+    let package = &of_owner["items"][0]["package"];
+    assert_eq!(package["item_id"], json!(care.full.id));
     let of_package = [
         &of_owner["items"][0]["package"]["photos"],
         &of_tablet["items"][0]["package_line"]["photos"],
@@ -142,6 +148,20 @@ async fn f024_as5_1_an_add_on_of_a_package_comes_with_its_first_item(app: Applic
         assert_eq!(photos.as_array().unwrap().len(), 1, "{photos}");
         assert_eq!(photos[0]["piece"], 2);
     }
+}
+
+#[laravel::test]
+async fn f024_as8_2_the_queue_page_has_what_each_item_offers_now(app: Application) {
+    let (kit, care, token) = Box::pin(selling(&app)).await;
+    sell(&app, &token, &[two_pairs(&care)]).await;
+    reprice(&kit, &care.rush, 12_000).await;
+    let page = owner_page(&app, &kit, "/queue").await;
+    let deep = named(&page, "items", "Deep Cleaning");
+    let offered = deep["add_ons"].as_array().unwrap();
+    let rush = json!(care.rush.id);
+    assert!(offered.iter().any(|a| a["id"] == rush), "{deep}");
+    let rush = named(&page, "items", "Rush Service");
+    assert_eq!(rush["price"]["minor"], 12_000);
 }
 
 #[laravel::test]

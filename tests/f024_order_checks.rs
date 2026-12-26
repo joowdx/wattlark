@@ -49,6 +49,19 @@ async fn f024_as8_11_what_came_after_the_void_is_listed_until_it_is_voided(app: 
     assert!(to_check(&app, &o).await.is_empty());
 }
 
+/// The tablet was offline for longer than the owner's list goes back.
+#[laravel::test]
+async fn f024_as8_11_what_came_after_a_long_time_offline_is_listed(app: Application) {
+    let o = Box::pin(offline(&app)).await;
+    let (order, _) = first(&app, &o).await;
+    releases(&order).await;
+    app.travel(40.days());
+    let rush = o.adds(3, 2, taken(1, &o.care.rush, 1, RUSH));
+    assert_eq!(outcomes(&app, &[rush]).await, ["stored"]);
+    let listed = json!([{ "order_id": order.id, "number": 2, "what": "added_after_release" }]);
+    assert_eq!(json!(to_check(&app, &o).await), listed);
+}
+
 #[laravel::test]
 async fn f024_as8_11_one_only_added_twice_names_the_single_item(app: Application) {
     let o = Box::pin(offline(&app)).await;

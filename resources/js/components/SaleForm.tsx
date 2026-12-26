@@ -140,8 +140,10 @@ export default function SaleForm({
                     canAdd={sale.canAdd}
                     onPick={sale.add}
                 />
-                {/* On a phone this box is only its parts, so that the total can stay in view. */}
-                <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
+                {/* On a phone this box is only its parts, so that the total can stay in view. Beside the
+                    items it scrolls by itself: what sticks and is higher than the window has an end
+                    that nobody can reach. */}
+                <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:max-h-[calc(100dvh-2rem)] min-[821px]:flex-col min-[821px]:overflow-y-auto min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
                     <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
                         {sale.lines.length === 0 ? (
                             <p className="py-2 text-muted-foreground">

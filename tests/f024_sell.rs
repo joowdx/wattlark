@@ -282,11 +282,7 @@ async fn f024_as2_12_what_the_owner_changed_is_named_first(app: Application) {
     let sale = [deep(&care, 1, &taken_with)];
     reprice(&kit, &care.rush, 12_000).await;
     offer(&kit, &care.deep, &[&care.rush, &care.laces]).await;
-    let off = app::actions::catalogue_items::ItemChanges {
-        active: Some(false),
-        ..Default::default()
-    };
-    f018::change(&kit, &care.laces, off).await;
+    active(&kit, &care.laces, false).await;
 
     let body = refused(&app, &token, "sale", in_cash(&sale), "price_changed").await;
     let said = |at: usize| body["errors"][format!("lines.0.add_ons.{at}.item_id")][0].clone();
@@ -312,6 +308,19 @@ async fn f024_as2_12_an_item_no_longer_sold_alone_is_named_first(app: Applicatio
     // With another item it is sold as before.
     let with = deep(&care, 1, &[taken(1, &care.sole, 1, SOLE)]);
     assert_eq!(total(&app, &token, &[with]).await, DEEP + SOLE);
+}
+
+#[laravel::test]
+async fn f024_as2_12_an_add_on_that_is_now_a_choice_only_is_not_offered(app: Application) {
+    let (kit, care, token) = Box::pin(selling(&app)).await;
+    // An item that is off the price list keeps no add-on from being one.
+    active(&kit, &care.deep, false).await;
+    sold_as(&kit, &care.sole, SoldAs::Choice).await;
+    active(&kit, &care.deep, true).await;
+    let with = deep(&care, 1, &[taken(1, &care.sole, 1, SOLE)]);
+    let message = "Sole Unyellowing is no longer offered with Deep Cleaning.";
+    let field = "lines.0.add_ons.0.item_id";
+    turned_down(&app, &token, &[with], field, message).await;
 }
 
 #[laravel::test]

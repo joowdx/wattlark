@@ -7,6 +7,7 @@ import { PaymentLines } from '@/components/PaymentLine';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import PhotoChanges from '@/components/PhotoChanges';
+import ExtraAddOns from '@/components/ExtraAddOns';
 import { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import SoldParts from '@/components/SoldParts';
@@ -49,7 +50,7 @@ export default function SaleList({
                 <Row
                     key={sale.id}
                     className="[&>div]:items-start"
-                    picture={<SalePicture lines={sale.lines} />}
+                    picture={<SalePicture sale={sale} />}
                     title={
                         <span className="flex flex-wrap items-center gap-2">
                             {sale.total.text}
@@ -117,11 +118,17 @@ export default function SaleList({
                                 <LineMarks line={withoutPhotos(line)} />
                                 <SoldParts line={line} />
                                 {soldSingles(line).map((thing, j) => (
-                                    <SoldRows key={j} thing={thing} tz={tz} />
+                                    <SoldRows
+                                        key={j}
+                                        thing={thing}
+                                        tz={tz}
+                                        className="max-w-96 pl-5"
+                                    />
                                 ))}
                             </li>
                         ))}
                     </ul>
+                    <ExtraAddOns add_ons={sale.add_ons ?? []} />
                     <PhotoChanges sale={sale} tz={tz} />
                     <LateTimes
                         ms={sale.ts_ms}
@@ -173,13 +180,18 @@ const withoutPhotos = (line: SaleLine) => {
     const why = ({ photos, no_photo }: SaleLine | SalePart) => ({
         no_photo: photos.length > 0 ? null : no_photo,
     });
+    const taken = line.photos.length > 0 ? [] : line.add_ons;
 
-    return { ...why(line), parts: line.parts.map(why) };
+    return { ...why(line), parts: [...line.parts.map(why), ...taken] };
 };
 
 /** What was sold: one item's picture, or several as one. */
-export function SalePicture({ lines }: { lines: SaleLine[] }) {
-    const items = lines.map((l) => ({
+export function SalePicture({
+    sale: { lines, add_ons = [] },
+}: {
+    sale: Pick<Sale, 'lines' | 'add_ons'>;
+}) {
+    const items = [...lines, ...add_ons].map((l) => ({
         kind: l.item_kind,
         icon: l.icon,
         colour: l.colour,

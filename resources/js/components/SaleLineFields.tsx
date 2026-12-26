@@ -146,7 +146,10 @@ export default function SaleLineFields({
                     const at = part === null ? [] : ['parts', part];
 
                     return (
-                        <div key={item.id} className="flex flex-col gap-1">
+                        <div
+                            key={part ?? 'own'}
+                            className="flex flex-col gap-1"
+                        >
                             {part !== null && (
                                 <p className="text-sm font-semibold wrap-anywhere">
                                     {pieces.length > 1

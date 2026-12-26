@@ -154,10 +154,10 @@ async fn f025_as1_2_an_item_in_two_sizes_is_set_up_and_sold_by_keyboard(app: App
     chrome.close().await;
 }
 
-/// FR-025, SC-007: the form, Prices, the Counter, Stock and Item totals.
+/// FR-025: the form, Prices, the Counter, Stock and Item totals.
 #[laravel::test(app = browser_common::create)]
-async fn f025_sc007_every_screen_with_variants_at_three_widths(app: Application) {
-    let Some(chrome) = chrome("f025_sc007").await else {
+async fn f025_fr025_every_screen_with_variants_at_three_widths(app: Application) {
+    let Some(chrome) = chrome("f025_fr025").await else {
         return;
     };
     let p = pos().await;

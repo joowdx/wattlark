@@ -50,7 +50,7 @@ pub async fn of(shop: Uuid, from_ms: i64) -> laravel::Result<Vec<ToCheck>> {
         "SELECT o.* FROM orders o JOIN sales s ON s.id = o.sale_id
          WHERE o.shop_id = {shop} AND (EXISTS (
              SELECT 1 FROM order_additions a JOIN sales t ON t.id = a.sale_id
-             WHERE a.order_id = o.id AND a.reason IS NOT NULL AND t.ts_ms >= {from_ms})
+             WHERE a.order_id = o.id AND a.reason IS NOT NULL AND t.arrived_ms >= {from_ms})
            OR (EXISTS (SELECT 1 FROM queue_entries e
                      WHERE e.order_id = o.id AND (e.arrived_ms > e.ts_ms OR NOT e.time_certain))
              OR EXISTS (SELECT 1 FROM later_payments p
@@ -114,11 +114,11 @@ fn paid_twice(state: &OrderState, payments: &HashMap<Uuid, Payments>) -> Vec<Wha
     found
 }
 
-/// What came since `from_ms` after the order changed, until it is voided.
+/// What arrived since `from_ms` after the order changed, until it is voided.
 fn added(state: &OrderState, from_ms: i64) -> Vec<What> {
     let mut found = Vec::new();
     for addition in &state.added {
-        if addition.voided_ms.is_some() || addition.sale.ts_ms < from_ms {
+        if addition.voided_ms.is_some() || addition.sale.arrived_ms < from_ms {
             continue;
         }
         match addition.reason {

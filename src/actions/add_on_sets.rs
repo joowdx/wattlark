@@ -43,24 +43,36 @@ pub(super) async fn save_not_for(
     let before = AddOns::present([item.id]).await?.remove(&item.id);
     let stored: &[Uuid] = before.as_ref().map_or(&[], |set| &set.item_ids);
     let items = named(item.shop_id, [stored, add_ons.unwrap_or_default()].concat()).await?;
+    let ways = ItemWays::of(items.keys().copied()).await?;
 
-    // The form does not show a retired one, which is offered again when it is put back.
-    let shown = |id: &&Uuid| items.get(id).is_some_and(|i| i.active);
-    let same = add_ons.is_none_or(|sent| stored == sent || stored.iter().filter(shown).eq(sent));
-    let add_ons = if same {
-        stored
-    } else {
-        add_ons.unwrap_or_default()
+    // The form does not show one that cannot be an add-on now, which is offered again when it can.
+    let hidden = |id: &Uuid| {
+        !items
+            .get(id)
+            .is_some_and(|i| i.active && ways.now(i).sold != SoldAs::Choice)
+    };
+    let shown = || stored.iter().filter(|id| !hidden(id));
+    let changed = add_ons.filter(|sent| stored != *sent && !shown().eq(*sent));
+    let add_ons = &match changed {
+        Some(sent) => {
+            check(item, sent, &items, &ways)?;
+            with_hidden(stored, sent, hidden)
+        }
+        None => stored.to_vec(),
     };
     let stored_not_for = before.as_ref().map(|set| set.not_for.clone());
     let stored_not_for = stored_not_for.unwrap_or_default();
-    let mut not_for = not_for.unwrap_or(&stored_not_for).clone();
+    let mut not_for = not_for.map_or_else(
+        || stored_not_for.clone(),
+        |sent| {
+            let kept = stored_not_for.iter().filter(|(id, _)| hidden(id));
+            let kept = kept.map(|(id, values)| (*id, values.clone()));
+            sent.clone().into_iter().chain(kept).collect()
+        },
+    );
     not_for.retain(|id, values| add_ons.contains(id) && !values.is_empty());
-    if same && not_for == stored_not_for {
+    if changed.is_none() && not_for == stored_not_for {
         return Ok(());
-    }
-    if !same {
-        check(item, add_ons, &items).await?;
     }
     // Two changes in one millisecond are two sets.
     let from_ms = before
@@ -131,13 +143,28 @@ async fn tell(
     Ok(())
 }
 
+/// `add_ons` with those of `stored` that the form did not show, each after the one it was after.
+fn with_hidden(stored: &[Uuid], add_ons: &[Uuid], hidden: impl Fn(&Uuid) -> bool) -> Vec<Uuid> {
+    let mut all = add_ons.to_vec();
+    for (i, id) in stored.iter().enumerate() {
+        if hidden(id) && !all.contains(id) {
+            let before = stored[..i].iter().rev();
+            let after = before
+                .filter_map(|b| all.iter().position(|a| a == b))
+                .next();
+            all.insert(after.map_or(0, |at| at + 1), *id);
+        }
+    }
+    all
+}
+
 /// Each one that cannot be an add-on of `item`, all at once.
-async fn check(
+fn check(
     item: &CatalogueItem,
     add_ons: &[Uuid],
     items: &HashMap<Uuid, CatalogueItem>,
+    ways: &ItemWays,
 ) -> laravel::Result<()> {
-    let ways = ItemWays::of(add_ons.iter().copied()).await?;
     let mut errors = InvalidInput::new();
     let mut seen = HashSet::new();
     for (i, id) in add_ons.iter().enumerate() {

@@ -31,7 +31,7 @@ export default function ItemCards({
     return (
         <section
             aria-label="Items"
-            className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-1 min-[821px]:-mx-3 phone:grid-cols-2"
+            className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,10.5rem),1fr))] gap-1 min-[821px]:-mx-3 phone:grid-cols-2"
         >
             {sellCards(items, families).map((card) => {
                 const { id, family } = card;

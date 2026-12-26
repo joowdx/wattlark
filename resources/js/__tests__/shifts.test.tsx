@@ -388,6 +388,7 @@ describe('ItemSales', () => {
                         icon: null,
                         colour: null,
                         quantity: 3,
+                        as_add_on: 0,
                         amount: peso(18_000),
                         unpaid: peso(0),
                     },
@@ -413,6 +414,7 @@ describe('Orders paid later', () => {
             icon: null,
             colour: null,
             quantity: 3,
+            as_add_on: 0,
             amount: peso(18_000),
             unpaid: peso(unpaid),
         });
