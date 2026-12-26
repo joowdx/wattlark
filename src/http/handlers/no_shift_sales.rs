@@ -37,7 +37,7 @@ pub async fn show(
     };
     let mut methods = MethodTotals::default();
     rows.iter().for_each(|r| methods.merge(&r.took));
-    let earlier = EarlierPayment::with_no_shift(&found.taken, &found.sales, &user, &shop.currency);
+    let earlier = EarlierPayment::with_no_shift(&found.taken, &found.sales, &user, &shop);
     let page = props! {
         earlier => earlier.await?,
         date,
@@ -46,7 +46,7 @@ pub async fn show(
         cash => sum(|r| r.cash.minor),
         methods => MethodTotalResource::many(&methods, &shop.currency),
         voided => sum(|r| r.voided.minor),
-        sales => SaleResource::many(found.sales, &[], &user, &shop.currency).await?,
+        sales => SaleResource::many(found.sales, &[], &user, &shop).await?,
     };
     Ok(inertia::render("Shifts/NoShift", page))
 }

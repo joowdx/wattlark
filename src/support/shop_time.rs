@@ -96,6 +96,11 @@ pub fn add_days(ms: i64, days: i64, zone: &str) -> laravel::Result<i64> {
     Ok(at.checked_add(days.days())?.timestamp().as_millisecond())
 }
 
+/// The shop's day at `ms`.
+pub fn today(ms: i64, zone: &str) -> laravel::Result<Date> {
+    Ok(Timestamp::from_millisecond(ms)?.in_tz(zone)?.date())
+}
+
 /// `ms` as the shop's clock time, `2:05 PM`, with the day before it when it is not `now_ms`'s
 /// day: `Dec 3, 2:05 PM`.
 pub fn clock_text(ms: i64, now_ms: i64, zone: &str) -> laravel::Result<String> {

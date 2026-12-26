@@ -64,13 +64,13 @@ pub async fn show(
     let summary = ShiftSummary::many(&shifts, &shop.currency, clock.wall_ms()).await?;
     let placed = shift_places::sales_of(&shifts).await?;
     let taken = money_taken::in_shifts(&shifts, &placed).await?;
-    let earlier = EarlierPayment::among(&taken, &user, &shop.currency).await?;
+    let earlier = EarlierPayment::among(&taken, &user, &shop).await?;
     let not_paid = money_taken::not_paid(&shifts[0], &placed).await?;
-    let not_paid = SaleResource::many(not_paid, &shifts, &user, &shop.currency).await?;
+    let not_paid = SaleResource::many(not_paid, &shifts, &user, &shop).await?;
     let (after, within): (Vec<_>, Vec<_>) = placed.into_iter().partition(|p| p.after_closing);
     let rows = |placed: Vec<Placed>| placed.into_iter().map(|p| p.sale).collect();
-    let sales = SaleResource::many(rows(within), &shifts, &user, &shop.currency).await?;
-    let after_closing = SaleResource::many(rows(after), &shifts, &user, &shop.currency).await?;
+    let sales = SaleResource::many(rows(within), &shifts, &user, &shop).await?;
+    let after_closing = SaleResource::many(rows(after), &shifts, &user, &shop).await?;
     let pending_at_close: Vec<VoidInfo> = match shifts[0].closed_ms {
         Some(closed) => sales
             .iter()

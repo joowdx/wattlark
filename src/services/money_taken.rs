@@ -39,6 +39,11 @@ pub struct Taken {
 }
 
 impl Taken {
+    /// Of the payment, or of the sale when it was paid at once.
+    pub fn id(&self) -> Uuid {
+        self.payment.as_ref().map_or(self.sale.id, |p| p.id)
+    }
+
     pub fn counts(&self) -> bool {
         self.left.is_none()
     }
