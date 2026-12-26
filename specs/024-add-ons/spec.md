@@ -40,7 +40,7 @@ A **single item** below is one thing, as in 021: Deep Cleaning × 3 has three si
 
 Out of scope: a different price for the same add-on with different items; add-ons that are free, required or already
 taken; add-ons on add-ons; a wash or a dry as an add-on; adding one to a sale that is already recorded; a different
-price for a different pick, or for a size or colour (Regular and White Shoes are two items); a promised day or time,
+price for a different pick, or for a size or colour (that is [025](../025-item-variants/spec.md)); a promised day or time,
 and putting rush orders first in the Queue; items sold only as a fixed part of a package.
 
 ### Rules this feature changes
@@ -354,5 +354,6 @@ the sale, its order and the stock are as if it had been online.
 - Rush Service is only an add-on with a name. Seeing it in the Queue is what makes the order go first.
 - The mock-ups of the form, the Sell row, the list of add-ons and the Queue are drawn while planning, for the owner to
   accept.
-- The server holds no old data that must be converted.
+- The system is deployed: the update carries over what a shop has recorded, and its items start as On its own, without
+  add-ons.
 - Builds on 003, 010, 013, 014, 018 and 021.
