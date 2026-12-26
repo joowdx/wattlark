@@ -199,7 +199,7 @@ add-on.
 
 - [ ] T039 [US7] Tests in `tests/f025_offline.rs`: `f025_as7_2_…`, `f025_as7_3_…`; then `src/actions/phone_records/`
   with the words for an item that now comes in variants. Needs T031
-- [ ] T040 [P] [US7] `$APP/records/ShownFigures.kt`, `WaitingSales.kt`; `$UNIT` `f025_as7_1_…`. Needs T023
+- [X] T040 [P] [US7] `$APP/records/ShownFigures.kt`, `WaitingSales.kt`; `$UNIT` `f025_as7_1_…`. Needs T023
 
 **Checkpoint**: quickstart, the scenarios of US7.
 
