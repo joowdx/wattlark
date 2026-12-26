@@ -431,7 +431,7 @@ Services, start it, finish it and release it, and see it on top of Released.
   text in `$WORDS`, `resources/js/` and `src/` against the contracts. Then run every automated check of
   `specs/021-service-photos/quickstart.md`, the whole suites included, and have a fresh reader review the change against
   constitution II, III, VI and VII and the contracts, once. Needs all before
-- [ ] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
+- [X] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
   owner's tablet, all but what needs the shop's own app and real shoes, compare the Queue with the mock-up, and
   write the results into that file. Needs T077, T115
 - [ ] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the

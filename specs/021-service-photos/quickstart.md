@@ -159,7 +159,7 @@ Of the five programs, two needed a change: two tests of the queue did not know t
 Counter kept an empty line in the warning colour. The other three (two with a locked database, one with a page that had
 moved) passed again with no change.
 
-## Results by hand, 2026-12-26 (T078, begun)
+## Results by hand, 2026-12-26 (T078)
 
 On the owner's tablet with the check build, on a check server with new data. The tablet lay on its camera, so the
 photos are black.
@@ -169,5 +169,15 @@ photos are black.
 | Three helmets with 1, 2 and 1 photos: one entry, three numbered rows, one price | Pass |
 | The order in To do: the same rows, one photo added to 1 and one removed from 2 | Pass |
 | Start: the photos can no longer be changed, and the rows stay | Pass |
+| + on the line opens the camera for helmet 2; × takes helmet 1 off, and Undo brings it back with both photos (AS2-10) | Pass |
+| A package with two helmets: the camera asks for each in turn, and the sale lists both under the package (AS2-11) | Pass |
+| Photo replaced on the offline tablet after the owner's Start: waits under Held; refused until the Start is undone, then accepted (AS4-16) | Pass |
+| Photo replaced offline before the Start, arriving after it: stored at once, nothing held | Pass |
+| Offline: a photo cannot be opened large, and the only photo of an item that needs one cannot be removed | Pass |
+| The owner's Queue: add, replace and remove until Start, then only look; Undo gives the buttons back (AS4-13, AS4-14) | Pass |
+| The sale page: numbered items, "Changed after the sale" with the old photos, who and when (AS5-5) | Pass |
+| One byte changed in a photo file: "This file was changed after it arrived"; gone again with the file put back | Pass |
+| The Counter: photos from the computer on two helmets, Skip photo on the third (AS2-13) | Pass |
+| The Counter: text named `.jpg`, an SVG and a file over 10 MB are each refused with a reason, and the sale stays | Pass |
 
-Still to do by hand: a change that arrives late, the owner's pages, and the Counter.
+An item or package added in Setup reaches an open Sell screen when the attendant pulls it down, as before 021.
