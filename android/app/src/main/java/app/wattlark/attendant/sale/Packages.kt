@@ -168,7 +168,7 @@ sealed interface PackageChange {
 /** One of [item], a package with its usual products, and with no add-ons taken. */
 fun Catalogue.lineOf(item: CatalogueItem) = DraftLine(item, 1, partsOf(item), addOns = LineAddOns(addOnsOf(item)))
 
-private fun Catalogue.addOnsOf(item: CatalogueItem): List<CatalogueItem> = item.addOns.mapNotNull { id -> items.firstOrNull { it.id == id } }
+private fun Catalogue.addOnsOf(item: CatalogueItem): List<CatalogueItem> = item.addOns.mapNotNull { offered -> items.firstOrNull { it.id == offered.id } }
 
 private fun Catalogue.partsOf(item: CatalogueItem): List<DraftPart> {
     if (item.parts.isEmpty()) return emptyList()

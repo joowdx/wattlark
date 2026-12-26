@@ -107,9 +107,9 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [ ] T019 [US2] The catalogue answer of the app (attendant-api): `families[]`, `family`, `values`, `add_ons` as
   objects; the same in the props of the Counter in `src/http/resources/counters.rs`; `not_for` in the check of an
   add-on. Needs T010, T016
-- [ ] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
+- [X] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
   `add_ons` read in both forms; `$UNIT` test with a stored answer of 024. Needs T019
-- [ ] T021 [P] [US2] `$APP/sale/Variants.kt`, pure, over `variants.json`. Needs T008
+- [X] T021 [P] [US2] `$APP/sale/Variants.kt`, pure, over `variants.json`. Needs T008
 - [ ] T022 [US2] `$APP/ui/sale/VariantTiles.kt` on 024's `PickTiles.kt`; `$DEVICE` `f025_as2_2_…` to `f025_as2_4_…`,
   `f024_as7_2_…`. Needs T021
 - [ ] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
