@@ -60,7 +60,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   they use, what is left to sell, left after uses and short; units as packs and back (research R5, R8); read by T009,
   T018, T020 and T033 to T035
 - [X] T009 `src/services/uses.rs`, pure, over `uses.json`, with tests in `tests/f027_uses.rs`. Needs T007, T008
-- [ ] T010 [P] `src/actions/rebuild/carried.rs`: and `first_entries.rs`: `data-model.md` "Lists of 017"; test in
+- [X] T010 [P] `src/actions/rebuild/carried.rs`: and `first_entries.rs`: `data-model.md` "Lists of 017"; test in
   `tests/f027_rebuild.rs`. Needs T006
 
 **Checkpoint**: the update is green on both shops, and nothing looks different.

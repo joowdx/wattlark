@@ -8,6 +8,7 @@ pub mod new_file;
 mod old_names;
 pub mod survey;
 pub mod swap;
+mod used;
 
 use std::path::PathBuf;
 
