@@ -12,6 +12,7 @@ import Picture from '@/components/Picture';
 import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
 import SoldField from '@/components/SoldField';
+import StockFields from '@/components/StockFields';
 import { FieldDescription } from '@/components/ui/field';
 import VariantFields from '@/components/variants/VariantFields';
 import { useVariantDraft } from '@/hooks/useVariantDraft';
@@ -74,6 +75,7 @@ export default function ItemForm({
     const [way, setWay] = useState(() =>
         start ? wayOf(start) : startingWay(kind),
     );
+    const isSold = way.sold !== 'not_sold';
     const [addOns, setAddOns] = useState(start?.add_ons ?? []);
     const [refused, setRefused] = useState<{
         parts: DraftPart[];
@@ -86,7 +88,7 @@ export default function ItemForm({
               ? [start]
               : [],
         family,
-        { can: hasWay(kind), isProduct: kind === 'product' },
+        { can: hasWay(kind), isProduct: kind === 'product', priced: isSold },
     );
     const name = family?.name ?? start?.name;
     // An item that has variants, or gets them, is saved with all of them.
@@ -94,12 +96,14 @@ export default function ItemForm({
     const sum = isPackage ? separately(parts, items) : 0;
     // Null while the price of a package follows the sum of its parts.
     const [typed, setTyped] = useState(() =>
-        start && start.price.minor !== sum
+        start?.price && start.price.minor !== sum
             ? priceText(start.price.minor)
             : null,
     );
     const price = typed ?? (sum > 0 ? priceText(sum) : '');
     const differs = sum > 0 && typedMinor(price) !== sum;
+    // One without it has nothing beside its picture but its name.
+    const hasPrice = isSold && !variants.on;
     const useSum = () => {
         setTyped(null);
         document.getElementById(`${id}-price`)?.focus();
@@ -164,7 +168,7 @@ export default function ItemForm({
                                 data-part="picture"
                                 className={cn(
                                     'shrink-0',
-                                    variants.on ? 'w-19' : 'w-[10.65rem]',
+                                    hasPrice ? 'w-[10.65rem]' : 'w-19',
                                     isPackage && 'phone:w-28',
                                 )}
                             >
@@ -184,7 +188,7 @@ export default function ItemForm({
                                     defaultValue={name}
                                     error={errors.name}
                                 />
-                                {!variants.on && (
+                                {hasPrice && (
                                     <Field
                                         id={`${id}-price`}
                                         name="price"
@@ -242,9 +246,10 @@ export default function ItemForm({
                             />
                         )}
                         {kind === 'product' && (
-                            <Stock
+                            <StockFields
                                 id={id}
                                 item={start}
+                                isSold={isSold}
                                 hasVariants={variants.on}
                                 errors={errors}
                             />
@@ -252,6 +257,7 @@ export default function ItemForm({
                         {hasWay(kind) && (
                             <SoldField
                                 id={id}
+                                kind={kind}
                                 way={way}
                                 onChange={setWay}
                                 errors={errors}
@@ -299,10 +305,11 @@ export default function ItemForm({
                         )}
                         {start && (
                             <FieldDescription>
-                                A new price applies to sales from then on; past
-                                sales keep theirs. {ITEM_KINDS[start.kind]}{' '}
-                                stays as it is. To sell it as another kind,
-                                retire it and add a new item.
+                                {isSold &&
+                                    'A new price applies to sales from then on; past sales keep theirs. '}
+                                {ITEM_KINDS[start.kind]} stays as it is. To sell
+                                it as another kind, retire it and add a new
+                                item.
                             </FieldDescription>
                         )}
                     </>
@@ -317,56 +324,4 @@ const priceText = (minor: number) => (minor / 100).toFixed(2);
 /** Whether the owner chooses the picture; a washer or dryer item has the machine's. */
 function isPictured(kind: ItemKind): kind is ItemPictureKind {
     return kind !== 'washer' && kind !== 'dryer';
-}
-
-/** What only a product has: its unit, what is on the shelf when it is added, and when it is low. */
-function Stock({
-    id,
-    item,
-    hasVariants,
-    errors,
-}: {
-    id: string;
-    item?: CatalogueItem;
-    /** Each has units and a low level of its own. */
-    hasVariants: boolean;
-    errors: Partial<Record<string, string>>;
-}) {
-    return (
-        <div className="grid grid-cols-2 items-start gap-5 phone:gap-3.5">
-            <Field
-                id={`${id}-unit`}
-                name="unit"
-                label="Sold by the"
-                hint="Like sachet or bottle."
-                autoComplete="off"
-                defaultValue={item?.unit ?? ''}
-                error={errors.unit}
-            />
-            {!item && !hasVariants && (
-                <Field
-                    id={`${id}-opening`}
-                    name="opening"
-                    label="Units on the shelf now"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    defaultValue="0"
-                    error={errors.opening}
-                />
-            )}
-            {!hasVariants && (
-                <Field
-                    id={`${id}-low`}
-                    name="low_stock"
-                    label="Low at"
-                    hint="Marked low at this many or fewer. Empty for no warning."
-                    inputMode="numeric"
-                    autoComplete="off"
-                    defaultValue={item?.low_stock?.toString() ?? ''}
-                    error={errors.low_stock}
-                    className={item ? undefined : 'col-span-full'}
-                />
-            )}
-        </div>
-    );
 }

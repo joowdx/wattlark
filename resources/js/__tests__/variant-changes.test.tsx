@@ -211,7 +211,7 @@ describe('the form of a retired item', () => {
             FAMILIES,
         );
         const { variants } = send().variants;
-        expect(variants.map(({ on }: { on: boolean }) => on)).toEqual([
+        expect(variants.map(({ on }) => on)).toEqual([
             true,
             false,
             true,

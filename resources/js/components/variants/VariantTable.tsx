@@ -8,13 +8,14 @@ import { cn } from '@/lib/utils';
 
 const COLUMNS = {
     product: 'min-[768px]:grid-cols-[minmax(0,1fr)_6.5rem_5rem_5rem_3.75rem]',
+    supply: 'min-[768px]:grid-cols-[minmax(0,1fr)_5rem_5rem_3.75rem]',
     service: 'grid-cols-[minmax(0,1fr)_6.5rem_3.75rem]',
 };
 
 /** Every combination of the values, each on or off with its price, and the stock of a product. */
 export default function VariantTable({
     id,
-    draft: { isProduct, options, cell, setCells },
+    draft: { isProduct, priced, options, cell, setCells },
     errors,
 }: {
     id: string;
@@ -24,7 +25,8 @@ export default function VariantTable({
     const many = howMany(options);
     const rows = combined(options);
     const off = rows.filter((row) => !cell(row).on).length;
-    const columns = isProduct ? COLUMNS.product : COLUMNS.service;
+    const columns =
+        COLUMNS[!isProduct ? 'service' : priced ? 'product' : 'supply'];
     const setPrice = (price: string, value?: string) =>
         setCells(
             Object.fromEntries(
@@ -53,7 +55,7 @@ export default function VariantTable({
                         : errors.variants}
                 </FieldError>
             </div>
-            {rows.length > 1 && (
+            {priced && rows.length > 1 && (
                 <SetPrices id={id} options={options} onSet={setPrice} />
             )}
             {rows.length > 0 && (
@@ -67,14 +69,16 @@ export default function VariantTable({
                         )}
                     >
                         <span>Variant</span>
-                        <span>Price</span>
+                        {priced && <span>Price</span>}
                         {isProduct && (
                             <>
                                 <span>On shelf</span>
                                 <span>Low at</span>
                             </>
                         )}
-                        <span className="text-right">On sale</span>
+                        <span className="text-right">
+                            {priced ? 'On sale' : 'On'}
+                        </span>
                     </div>
                     <ul>
                         {rows.map((row) => (
@@ -83,6 +87,7 @@ export default function VariantTable({
                                 id={id}
                                 of={row}
                                 isProduct={isProduct}
+                                priced={priced}
                                 columns={columns}
                                 cell={cell(row)}
                                 errors={errors}

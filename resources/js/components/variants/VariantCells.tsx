@@ -23,6 +23,7 @@ export default function VariantCells({
     id,
     of,
     isProduct,
+    priced,
     columns,
     cell,
     errors,
@@ -31,6 +32,8 @@ export default function VariantCells({
     id: string;
     of: Combination;
     isProduct: boolean;
+    /** Not of a product that is not sold. */
+    priced: boolean;
     columns: string;
     cell: Cell;
     errors: Errors;
@@ -87,7 +90,7 @@ export default function VariantCells({
             </p>
             {cell.on ? (
                 <>
-                    {field('price')}
+                    {priced && field('price')}
                     {isProduct &&
                         (cell.before ? (
                             <div className="flex min-w-0 flex-col gap-1">
@@ -106,15 +109,17 @@ export default function VariantCells({
                     className={cn(
                         'flex min-h-12.5 items-center text-sm text-muted-foreground',
                         isProduct &&
-                            'max-[767px]:hidden min-[768px]:col-span-3',
+                            (priced
+                                ? 'max-[767px]:hidden min-[768px]:col-span-3'
+                                : 'max-[767px]:hidden min-[768px]:col-span-2'),
                     )}
                 >
-                    Not sold
+                    {priced ? 'Not sold' : 'Off'}
                 </p>
             )}
             <Switch
                 checked={cell.on}
-                aria-label={`${name} on sale`}
+                aria-label={priced ? `${name} on sale` : `${name} on`}
                 onCheckedChange={(on) => onChange({ on })}
                 className={cn(
                     'relative justify-self-end after:absolute after:-inset-2.5',

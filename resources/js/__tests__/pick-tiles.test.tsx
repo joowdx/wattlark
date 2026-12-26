@@ -93,6 +93,7 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         onQuantityDone={() => {}}
                         onTakeOff={() => {}}
                         onPick={(at, id) => sale.pick(line, at, id)}
+                        left={sale.leftOf}
                         canBecome={() => true}
                         onVariant={() => {}}
                         onTake={sale.take}

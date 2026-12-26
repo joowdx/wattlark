@@ -1,6 +1,7 @@
-import { priceRange, sellCards } from '@/lib/families';
+import { rangeText, sellCards } from '@/lib/families';
 import type { SellCard } from '@/lib/families';
 import { counted } from '@/lib/labels';
+import { amountText } from '@/lib/packs';
 import { combinations } from '@/lib/variants';
 import type { Family } from '@/lib/variants';
 import type { CatalogueItem } from '@/types';
@@ -25,12 +26,16 @@ export type VariantRow = Priced & {
 export type PriceRow = Priced & {
     /** What all its variants have alike, and on sale when one of them is. */
     item: CatalogueItem;
-    price: string;
+    /** Null for a product that is not sold. */
+    price: string | null;
     variants: VariantRow[];
 };
 
 /** What both shapes of the price list are given: a table when wide, rows when narrow. */
 export type PriceListProps = {
+    /** What the list is of, for who does not see it. */
+    label: string;
+    /** All sold, or none of them (027 AS3-5). */
     rows: PriceRow[];
     /** The whole price list. */
     items: CatalogueItem[];
@@ -58,10 +63,17 @@ export const priceRows = (
                   id: card.id,
                   name: card.name,
                   item: card.items[0],
-                  price: card.items[0].price.text,
+                  price: priceOf(card.items),
                   variants: [],
               },
     );
+
+/** `₱120.00 to ₱200.00`; null for a product that is not sold. */
+function priceOf(items: CatalogueItem[]): string | null {
+    const prices = items.flatMap(({ price }) => price ?? []);
+
+    return prices.length > 0 ? rangeText(prices) : null;
+}
 
 function familyRow(
     { id, name, items }: SellCard<CatalogueItem>,
@@ -83,9 +95,10 @@ function familyRow(
             low: on.some(({ low }) => low),
             offered_by: all((item) => item.offered_by),
             picked_in: all((item) => item.picked_in),
+            used_by: items.flatMap(({ used_by = [] }) => used_by),
         },
         // What is off is not sold at its price.
-        price: priceRange(on.length > 0 ? on : items),
+        price: priceOf(on.length > 0 ? on : items),
         variants: variantRows(family, items),
     };
 }
@@ -112,5 +125,5 @@ export const underName = ({ item, variants }: PriceRow): string | null =>
     variants.length > 0
         ? counted(variants.length, 'variant')
         : item.on_hand !== null
-          ? `${item.on_hand} on hand`
+          ? `${amountText(item.on_hand, item.price ? null : item.unit)} on hand`
           : null;

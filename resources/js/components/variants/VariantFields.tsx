@@ -84,7 +84,7 @@ export default function VariantFields({
 
 function OnSwitch({
     id,
-    draft: { on, locked, isProduct, turn },
+    draft: { on, locked, isProduct, priced, turn },
     error,
 }: {
     id: string;
@@ -92,7 +92,7 @@ function OnSwitch({
     error?: string;
 }) {
     const kinds = isProduct
-        ? 'It comes in sizes, colours or types, each with its own price and stock.'
+        ? `It comes in sizes, colours or types, each with its own ${priced ? 'price and stock' : 'stock'}.`
         : 'It comes in types, sizes or colours, each with its own price.';
 
     return (

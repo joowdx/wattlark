@@ -17,11 +17,12 @@ import { Opener } from '@/components/variants/VariantSigns';
 import { ITEM_KINDS } from '@/lib/labels';
 import { underName } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
+import { usersText } from '@/lib/usesText';
 
 /** The price list in a narrow window: one line for each item, its buttons in a menu. */
-export default function ItemRows({ rows, ...list }: PriceListProps) {
+export default function ItemRows({ label, rows, ...list }: PriceListProps) {
     return (
-        <ItemGroup aria-label="Prices">
+        <ItemGroup aria-label={label}>
             {rows.map((row) => (
                 <div key={row.id} id={`item-${row.id}`} role="listitem">
                     <ItemLine {...list} of={row} />
@@ -41,7 +42,7 @@ function ItemLine({
     open,
     onOpen,
     ...actions
-}: { of: PriceRow } & Omit<PriceListProps, 'rows'>) {
+}: { of: PriceRow } & Omit<PriceListProps, 'label' | 'rows'>) {
     const { id, item, family } = of;
     const under = underName(of);
 
@@ -58,18 +59,22 @@ function ItemLine({
             </ItemMedia>
             <ItemContent className="min-w-0 gap-0.5">
                 <ItemTitle className="wrap-anywhere">{of.name}</ItemTitle>
-                <p className="font-semibold">
-                    {of.price}
-                    {item.unit && (
-                        <span className="text-sm font-normal text-muted-foreground">
-                            {' '}
-                            per {item.unit}
-                        </span>
-                    )}
-                </p>
+                {of.price && (
+                    <p className="font-semibold">
+                        {of.price}
+                        {item.unit && (
+                            <span className="text-sm font-normal text-muted-foreground">
+                                {' '}
+                                per {item.unit}
+                            </span>
+                        )}
+                    </p>
+                )}
                 <ItemDescription>
                     {!item.active && 'Retired · '}
-                    {ITEM_KINDS[item.kind]}
+                    {of.price
+                        ? ITEM_KINDS[item.kind]
+                        : usersText(item.used_by ?? [])}
                     {under && ` · ${under}`}
                     {item.low && <span className="text-warning"> · Low</span>}
                 </ItemDescription>

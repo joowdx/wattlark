@@ -7,23 +7,29 @@ import {
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { SOLD_AS, soldAs } from '@/lib/soldAs';
+import { soldAs, waysOf } from '@/lib/soldAs';
 import type { Way } from '@/lib/soldAs';
-import type { SoldAs } from '@/types';
+import { cn } from '@/lib/utils';
+import type { ItemKind, SoldAs } from '@/types';
 
 /** Where a product or a service is sold, and whether a single item can have it once only (024 US3). */
 export default function SoldField({
     id,
+    kind,
     way,
     onChange,
     errors,
 }: {
     id: string;
+    kind: ItemKind;
     way: Way;
     onChange: (way: Way) => void;
     errors: Partial<Record<string, string>>;
 }) {
     const hint = `${id}-sold-hint`;
+    const ways = waysOf(kind);
+    // More than three are too wide for one line on a phone.
+    const wraps = ways.length > 3;
 
     return (
         <>
@@ -38,6 +44,10 @@ export default function SoldField({
                     id={`${id}-sold`}
                     type="single"
                     variant="outline"
+                    spacing={wraps ? 1 : 0}
+                    className={cn(
+                        wraps && 'phone:grid phone:w-full phone:grid-cols-2',
+                    )}
                     aria-label="Sold"
                     aria-describedby={
                         errors.sold ? `${id}-sold-error ${hint}` : hint
@@ -48,7 +58,7 @@ export default function SoldField({
                         sold && onChange({ ...way, sold: sold as SoldAs })
                     }
                 >
-                    {SOLD_AS.map(({ value, label }) => (
+                    {ways.map(({ value, label }) => (
                         <ToggleGroupItem
                             key={value}
                             value={value}
@@ -59,7 +69,7 @@ export default function SoldField({
                     ))}
                 </ToggleGroup>
             </Field>
-            {way.sold !== 'choice' && (
+            {way.sold !== 'choice' && way.sold !== 'not_sold' && (
                 <OneOnly
                     id={`${id}-one-only`}
                     on={way.one_only}

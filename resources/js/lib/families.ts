@@ -35,10 +35,11 @@ export function sellCards<
 }
 
 /** `₱120.00 to ₱200.00`, or the one price when all are the same. */
-export function priceRange(items: { price: Money }[]): string {
-    const prices = items
-        .map(({ price }) => price)
-        .toSorted((a, b) => a.minor - b.minor);
+export const priceRange = (items: { price: Money }[]) =>
+    rangeText(items.map(({ price }) => price));
+
+export function rangeText(of: Money[]): string {
+    const prices = of.toSorted((a, b) => a.minor - b.minor);
     const [low, high] = [prices[0], prices[prices.length - 1]];
 
     return low.minor === high.minor ? low.text : `${low.text} to ${high.text}`;

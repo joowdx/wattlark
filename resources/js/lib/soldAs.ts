@@ -2,7 +2,7 @@ import type { CatalogueItem, ItemKind, SoldAs } from '@/types';
 
 // Where an item is sold, and whether one is the most of it as an add-on (024 US3).
 
-export const SOLD_AS: { value: SoldAs; label: string; hint: string }[] = [
+const SOLD_AS: { value: SoldAs; label: string; hint: string }[] = [
     {
         value: 'alone',
         label: 'On its own',
@@ -18,6 +18,11 @@ export const SOLD_AS: { value: SoldAs; label: string; hint: string }[] = [
         label: 'Choice only',
         hint: 'Only as a pick in a package.',
     },
+    {
+        value: 'not_sold',
+        label: 'Not sold',
+        hint: 'Only for the shop. It has a stock and no price.',
+    },
 ];
 
 export const soldAs = (value: SoldAs) =>
@@ -28,6 +33,10 @@ export type Way = { sold: SoldAs; one_only: boolean };
 /** The kinds the owner sets this for: only they can be an add-on or a pick. */
 export const hasWay = (kind: ItemKind) =>
     kind === 'product' || kind === 'service';
+
+/** Only a product has a stock, so only a product can be there for the shop alone (027 AS3-1). */
+export const waysOf = (kind: ItemKind) =>
+    SOLD_AS.filter(({ value }) => value !== 'not_sold' || kind === 'product');
 
 /** What a new item of `kind` starts with, as the server's `Way::start`. */
 export const startingWay = (kind: ItemKind): Way => ({
@@ -46,7 +55,8 @@ export const canBeAddOn = (item: CatalogueItem, of?: CatalogueItem) =>
     item.id !== of?.id &&
     (!item.family || item.family !== of?.family) &&
     hasWay(item.kind) &&
-    item.sold !== 'choice';
+    item.sold !== 'choice' &&
+    item.sold !== 'not_sold';
 
 /** Whether it is on sale, but nothing on sale offers it. */
 export const cannotBeSold = ({

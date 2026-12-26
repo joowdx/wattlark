@@ -109,7 +109,7 @@ export const storedCells = (variants: CatalogueItem[]): Record<string, Cell> =>
             keyOf(item.values ?? []),
             {
                 on: item.active || !!item.retired_with_item,
-                price: (item.price.minor / 100).toFixed(2),
+                price: item.price ? (item.price.minor / 100).toFixed(2) : '',
                 opening: '0',
                 low_stock: item.low_stock?.toString() ?? '',
                 on_hand: item.on_hand,
@@ -188,7 +188,7 @@ const place = (keyed: { key: string }[], key?: string) => {
 export function sentVariants(
     options: DraftOption[],
     cell: (combination: Combination) => Cell,
-    isProduct: boolean,
+    { isProduct, priced }: { isProduct: boolean; priced: boolean },
     addOns: string[],
     notFor: NotFor,
 ) {
@@ -206,7 +206,7 @@ export function sentVariants(
                     place(options[at].values, key)!,
                 ),
                 on,
-                price_minor: minorOf(price),
+                price_minor: priced ? minorOf(price) : null,
                 ...(isProduct && { low_stock: low_stock.trim() || null }),
                 ...(isProduct && !before && { opening: opening.trim() || '0' }),
             };
