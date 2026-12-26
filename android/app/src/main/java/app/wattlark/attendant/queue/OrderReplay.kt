@@ -1,5 +1,6 @@
 package app.wattlark.attendant.queue
 
+import app.wattlark.attendant.api.Addition
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
@@ -10,7 +11,7 @@ import app.wattlark.attendant.api.Run
 // What its steps have made of an order (014 research R2 to R4, 021 research R13). The server works out the same from the
 // same entries, and both are tested over tests/fixtures/queue_orders.json.
 
-/** What was sold: how many washes and dries, whether a [tracked] service, and when. */
+/** What the first sale of an order sold: how many washes and dries, whether a [tracked] service, and when. */
 data class Sold(val washes: Int, val dries: Int, val tracked: Boolean, val ms: Long)
 
 enum class RunState { Waiting, In, Out, NotDone }
@@ -64,10 +65,16 @@ fun OrderNow.photosOpen(part: OrderPart): Boolean = when (part) {
 }
 
 val Order.now: OrderNow
-    get() = replay(Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, items.any { it.tracked }, soldMs), entries)
+    get() {
+        val sold = Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, items.any { it.hadService }, soldMs)
+        return replay(sold, additions, entries)
+    }
 
-/** Of two made at the same time, the one that comes first in [entries] arrived first. */
-fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {
+/**
+ * Of two made at the same time, the one that comes first in [entries] arrived first. What was [added] after the sale
+ * gives the services more to do, and does nothing to washes and dries (024 research R7).
+ */
+fun replay(sold: Sold, added: List<Addition>, entries: List<OrderEntry>): OrderNow {
     val sorted = entries.sortedBy { it.tsMs }
     var standing = emptyList<OrderEntry>()
     val undos = mutableMapOf<String, Outcome>()
@@ -77,14 +84,14 @@ fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {
             continue
         }
         val named = standing.firstOrNull { it.id == entry.undoes }?.key
-        if (named != null && Replay(sold, standing).parts.any { it.undoesNext?.key == named }) {
+        if (named != null && Replay(sold, added, standing).parts.any { it.undoesNext?.key == named }) {
             standing = standing.filterNot { it.key == named }
             undos[entry.id] = Outcome.Stands
         } else {
             undos[entry.id] = Outcome.NoEffect(Why.NotLast)
         }
     }
-    val replayed = Replay(sold, standing)
+    val replayed = Replay(sold, added, standing)
     return OrderNow(
         laundry = replayed.laundry,
         services = replayed.services,
@@ -97,7 +104,7 @@ fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {
 }
 
 /** The parts of an order while its standing steps are applied one after the other. */
-private class Replay(sold: Sold, standing: List<OrderEntry>) {
+private class Replay(sold: Sold, added: List<Addition>, standing: List<OrderEntry>) {
     var runs = waiting(MachineKind.Washer, sold.washes) + waiting(MachineKind.Dryer, sold.dries)
         private set
     var sinceMs = sold.ms
@@ -117,7 +124,27 @@ private class Replay(sold: Sold, standing: List<OrderEntry>) {
     val stage get() = parts.minOfOrNull { it.stage } ?: Stage.Ready
 
     init {
-        standing.forEach(::take)
+        val times = added.filter { it.tracked }.map { it.tsMs }.sorted()
+        var from = Long.MIN_VALUE
+        for (entry in standing) {
+            times.filter { it in from..<entry.tsMs }.forEach(::add)
+            from = maxOf(from, entry.tsMs)
+            take(entry)
+        }
+        times.filter { it >= from }.forEach(::add)
+    }
+
+    /** The services have more to do from [ms] on: those that were done go on, and an order without any gets them. */
+    private fun add(ms: Long) {
+        val before = stage
+        if (before == Stage.Released) return
+        val now = services
+        services = when (now?.stage) {
+            null -> PartNow(Stage.ToDo, ms, undoesNext = null)
+            Stage.Ready -> now.copy(stage = Stage.InProgress, sinceMs = ms)
+            else -> now
+        }
+        if (stage != before) sinceMs = ms
     }
 
     private fun waiting(kind: MachineKind, count: Int) = (1..count).map { RunNow(Run(kind, it), RunState.Waiting) }

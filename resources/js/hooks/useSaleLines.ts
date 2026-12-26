@@ -1,62 +1,36 @@
 import { useState } from 'react';
-import { strictest } from '@/lib/asks';
+import { useAddOns } from '@/hooks/useAddOns';
 import { usePieces } from '@/hooks/usePieces';
-import { isMissing, photoFields, pieceName } from '@/lib/linePhotos';
-import type { Piece } from '@/lib/linePhotos';
+import type { Limits } from '@/lib/addOns';
+import { strictest } from '@/lib/asks';
+import { NOTHING } from '@/lib/linePhotos';
+import { choiceNames, isChoice, lineLike } from '@/lib/packages';
 import {
-    choiceNames,
-    isChoice,
-    lineLike,
-    partsSold,
-    presentPicks,
-    times,
-} from '@/lib/packages';
-import type { PartSold } from '@/lib/packages';
+    eachHas,
+    goneName,
+    isWaiting,
+    itemsIn,
+    lineNow,
+    namedPieces,
+    sentLine,
+    takenIn,
+} from '@/lib/saleLines';
+import type { CounterLine, Draft } from '@/lib/saleLines';
 import { has, hasAll, picksFrom, shortage, unitsLeft } from '@/lib/unitsLeft';
 import type { CounterItem } from '@/types';
 
 /** The most that the server takes in one line. */
 const MOST_UNITS = 999;
 
-/** A line as it is kept; its item and prices are those that the page has now. */
-type Draft = {
-    key: number;
-    item_id: string;
-    /** As typed. */
-    quantity: string;
-    /** The product picked in each choice of a package, in their order; empty when it is gone. */
-    picks: string[];
-    /** The names of those choices when they were picked in. */
-    choices: string[];
-    /**
-     * A number for each unit, which it keeps while others go. While a smaller quantity is typed the
-     * last ones stay here, so that their photos are not lost on the way from 12 to 13.
-     */
-    units: number[];
-};
-
-/** An item in a line that asks for photos, or that has some from when it did. */
-export type Asker = {
-    item: CounterItem;
-    /** Its single items in all units of the line. */
-    pieces: Piece[];
-    /** Its place among the parts of a package; null for an item sold by itself. */
-    part: number | null;
-};
-
-/** A line of the sale being rung up. */
-export type CounterLine = Draft & {
-    /** Missing once it left the price list. */
-    item: CounterItem | undefined;
-    /** What is in one package; empty for any other item. */
-    parts: PartSold[];
-    askers: Asker[];
-    count: number;
-    minor: number;
-};
-
 /** What was last taken off a line, to bring it back. */
-type Removed = { line: number; at: number; units: number[]; text: string };
+type Removed = {
+    line: number;
+    at: number;
+    units: number[];
+    text: string;
+    /** The line itself when all of it went, and its place. */
+    whole?: { draft: Draft; place: number };
+};
 
 /** The lines of a sale being rung up from `items` (011 AS4-1, 018 US2). */
 export function useSaleLines(items: CounterItem[]) {
@@ -65,45 +39,11 @@ export function useSaleLines(items: CounterItem[]) {
     const [removed, setRemoved] = useState<Removed>();
     const { piecesOf, change: take, refuse } = usePieces();
     const byId = new Map(items.map((item) => [item.id, item]));
-    const lines = drafts.map((draft): CounterLine => {
-        const item = byId.get(draft.item_id);
-        const parts = item?.parts ?? [];
-        const picks = presentPicks(parts, draft.choices, draft.picks);
-        const count = Number.parseInt(draft.quantity, 10) || 0;
-        const inOne = partsSold(parts, picks);
-        const places = item?.parts
-            ? inOne.map((p, part) => ({ ...p, part }))
-            : [{ item_id: draft.item_id, quantity: 1, part: null }];
-        const sold = draft.units.slice(0, count);
-
-        return {
-            ...draft,
-            item,
-            picks,
-            choices: choiceNames(parts),
-            parts: inOne,
-            askers: places.flatMap(({ item_id, quantity, part }) => {
-                const item = byId.get(item_id);
-                const pieces = piecesOf(item_id, sold, quantity);
-                const shown =
-                    item &&
-                    (item.asks_photo !== 'no' ||
-                        pieces.some(({ taken }) => taken.photos.length > 0));
-
-                return shown ? [{ item, pieces, part }] : [];
-            }),
-            count,
-            minor: count * (item?.price.minor ?? 0),
-        };
-    });
-    /** What is in the sale: each line's item, or for a package what is in it. */
-    const sold = lines
-        .flatMap((l): { item_id: string }[] =>
-            l.parts.length > 0 ? l.parts : [l],
-        )
-        .flatMap(({ item_id }) => byId.get(item_id) ?? []);
-
-    const taken = lines.flatMap((l) => itemsIn(l, l.count));
+    const addOns = useAddOns();
+    const lines = drafts.map((d) => lineNow(d, byId, piecesOf, addOns.of));
+    /** All that is in the sale: items, what is in the packages, and add-ons. */
+    const taken = lines.flatMap(takenIn);
+    const sold = taken.flatMap(({ item_id }) => byId.get(item_id) ?? []);
     const left = unitsLeft(items, taken);
 
     const change = (key: number, to: Partial<Draft>) =>
@@ -163,8 +103,8 @@ export function useSaleLines(items: CounterItem[]) {
             units: line.units.toSpliced(at, units),
         });
 
-        if (line.item && line.askers.length > 0 && gone.length > 0) {
-            const text = `${goneName(line.item, at, gone.length)} removed`;
+        if (line.askers.length > 0 && gone.length > 0) {
+            const text = `${goneName(line, at, gone.length)} removed`;
             setRemoved({ line: line.key, at, units: gone, text });
         }
     };
@@ -179,10 +119,41 @@ export function useSaleLines(items: CounterItem[]) {
             cut(line, line.count, over, line.count);
         }
     };
-    const undone = lines.find((l) => l.key === removed?.line);
+    /** Takes off the whole line; with add-ons it can come back. */
+    const remove = (key: number) => {
+        const place = lines.findIndex((l) => l.key === key);
+        const line = lines[place];
+        const units = line.units.slice(0, line.count);
+        setDrafts(drafts.filter((d) => d.key !== key));
+
+        if (line.addOns.length > 0) {
+            setRemoved({
+                line: key,
+                at: 0,
+                units,
+                text: `${goneName(line, 0, units.length)} removed`,
+                whole: { draft: drafts[place], place },
+            });
+        }
+    };
+    /** Where what was removed comes back: its line, or one that took the place of it. */
+    const undone = lines.find((l) =>
+        removed?.whole
+            ? lineLike(
+                  [l],
+                  { id: removed.whole.draft.item_id },
+                  removed.whole.draft.picks,
+              )
+            : l.key === removed?.line,
+    );
     const undo = () => {
-        if (undone && removed) {
-            const { at, units } = removed;
+        if (!removed) {
+            return;
+        }
+
+        const { at, units, whole } = removed;
+
+        if (undone) {
             change(undone.key, {
                 quantity: String(undone.count + units.length),
                 units: undone.units.toSpliced(
@@ -191,8 +162,11 @@ export function useSaleLines(items: CounterItem[]) {
                     ...units,
                 ),
             });
-            setRemoved(undefined);
+        } else if (whole) {
+            setDrafts(drafts.toSpliced(whole.place, 0, whole.draft));
         }
+
+        setRemoved(undefined);
     };
     /** Picks `product` in the choice at `at`; a line that then has the same picks goes into this one. */
     const pick = (line: CounterLine, at: number, product: string) => {
@@ -215,44 +189,23 @@ export function useSaleLines(items: CounterItem[]) {
         );
     };
 
-    const pieces = lines.flatMap((l) =>
-        l.askers.flatMap(({ item, pieces, part }) =>
-            pieces.map(({ taken }, at) => ({
-                taken,
-                asks: item.asks_photo,
-                name: () =>
-                    pieceName(
-                        item.name,
-                        at,
-                        pieces.length,
-                        part === null ? undefined : l.item?.name,
-                    ),
-            })),
-        ),
-    );
-    const missing = pieces.find((p) => isMissing(p.asks, p.taken));
-    /** The lines as the server takes them, with the prices and the parts that were shown. */
-    const sent = () => ({
-        lines: lines.map((l) => {
-            const photosOf = (part: number | null) => {
-                const asker = l.askers.find((a) => a.part === part);
+    const pieces = lines.flatMap(namedPieces);
+    /** What counts for one more of `addOn` in the line, besides what the line has of it. */
+    const addOnLimits = (line: CounterLine, addOn: CounterItem): Limits => {
+        const each = eachHas(line, addOn);
+        const inSale = taken
+            .filter(({ item_id }) => item_id === addOn.id)
+            .reduce((n, { quantity }) => n + quantity, 0);
 
-                return (
-                    asker && photoFields(asker.item.asks_photo, asker.pieces)
-                );
-            };
-
-            return {
-                item_id: l.item_id,
-                quantity: l.count,
-                shown_minor: l.item?.price.minor ?? 0,
-                ...photosOf(null),
-                ...(l.parts.length > 0 && {
-                    parts: l.parts.map((p, i) => ({ ...p, ...photosOf(i) })),
-                }),
-            };
-        }),
-    });
+        return {
+            oneOnly: addOn.one_only ?? false,
+            onHand: addOn.on_hand,
+            elsewhere: inSale - each.reduce((n, h) => n + h, 0),
+            rowsElsewhere:
+                lines.reduce((n, l) => n + l.addOns.length, 0) -
+                each.filter((h) => h > 0).length,
+        };
+    };
     /** Marks the photos that the server did not take, in the lines as they were sent. */
     const refusePhotos = (errors: Partial<Record<string, string>>) =>
         lines.forEach((l, i) =>
@@ -289,18 +242,18 @@ export function useSaleLines(items: CounterItem[]) {
         /** What there is not enough of; null when all is on hand. */
         shortage: shortage(items, taken),
         /** Which single item still needs its photo; null for none. */
-        missing: missing?.name() ?? null,
+        missing: pieces.find(isWaiting)?.name ?? null,
         /** A photo is on its way. */
         adding: pieces.some(({ taken }) => taken.adding > 0),
         /** As shown; the server adds it up again from its own prices. */
-        totalMinor: lines.reduce((sum, l) => sum + l.minor, 0),
+        totalMinor: lines.reduce((sum, l) => sum + l.minor + l.addOnsMinor, 0),
         /** The units of `item` in the sale. */
         count: (item: CounterItem) =>
             lines
                 .filter((l) => l.item_id === item.id)
                 .reduce((sum, l) => sum + l.count, 0),
         /** What was last taken off, for as long as its line is there. */
-        removed: undone && removed?.text,
+        removed: undone || removed?.whole ? removed?.text : undefined,
         undo,
         add,
         setQuantity,
@@ -309,22 +262,19 @@ export function useSaleLines(items: CounterItem[]) {
         take,
         refusePhotos,
         pick,
-        remove: (key: number) => setDrafts(drafts.filter((d) => d.key !== key)),
-        clear: () => setDrafts([]),
-        sent,
+        addOnLimits,
+        /** `has` is how many of `addOn` each single item of the line has. */
+        setAddOn: (line: CounterLine, addOn: CounterItem, has: number[]) =>
+            addOns.set(line.units.slice(0, line.count), addOn.id, has),
+        /** The photos of these single items go, and what was said about them. */
+        erase: (keys: string[]) =>
+            keys.forEach((key) => take(key, () => NOTHING)),
+        remove,
+        clear: () => {
+            setDrafts([]);
+            setRemoved(undefined);
+        },
+        /** The lines as the server takes them. */
+        sent: () => ({ lines: lines.map(sentLine) }),
     };
 }
-
-/** The items in `count` of the line. */
-const itemsIn = (line: CounterLine, count: number): PartSold[] =>
-    line.parts.length > 0
-        ? line.parts.map((p) => ({ ...p, quantity: p.quantity * count }))
-        : [{ item_id: line.item_id, quantity: count }];
-
-/** "Helmet cleaning 2", or for more of them or for a package how many. */
-const goneName = (item: CounterItem, at: number, units: number) =>
-    units > 1
-        ? times(units, item.name)
-        : item.parts
-          ? item.name
-          : `${item.name} ${at + 1}`;

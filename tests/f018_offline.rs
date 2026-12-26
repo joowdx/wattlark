@@ -211,6 +211,8 @@ async fn f018_fr016_a_part_without_a_price_yet_has_its_first(app: Application) {
         icon: None,
         colour: None,
         asked: AskedChanges::default(),
+        way: Default::default(),
+        add_ons: None,
         parts: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);

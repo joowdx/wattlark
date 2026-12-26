@@ -1,5 +1,6 @@
 package app.wattlark.attendant.queue
 
+import app.wattlark.attendant.api.Addition
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.OrderEntry
@@ -40,6 +41,7 @@ class OrderReplayTest {
         val dries: Int,
         val tracked: Boolean = false,
         @SerialName("sold_ms") val soldMs: Long,
+        val additions: List<Addition> = emptyList(),
         val entries: List<Made>,
         val runs: List<ExpectedRun>,
         val stage: String,
@@ -103,6 +105,12 @@ class OrderReplayTest {
         assertTrue(agreeing("queue_orders") > 50)
     }
 
+    @Test
+    fun f024_as8_7_what_is_added_makes_a_ready_service_go_on_and_nothing_else() {
+        assertTrue(examples("queue_orders").orders.count { it.additions.isNotEmpty() } > 15)
+        agreeing("queue_orders")
+    }
+
     /** Made by the server's own test, tests/f021_generated.rs. */
     @Test
     fun f021_as4_3_generated_orders_with_both_parts_are_as_the_server_reads_them() {
@@ -117,7 +125,7 @@ class OrderReplayTest {
             for (at in example.at) {
                 val byThen = example.entries.filter { it.tsMs <= at.ms }.sortedBy { it.arrivedMs }.map { it.entry() }
 
-                val now = replay(Sold(example.washes, example.dries, example.tracked, example.soldMs), byThen)
+                val now = replay(Sold(example.washes, example.dries, example.tracked, example.soldMs), emptyList(), byThen)
 
                 assertEquals("${example.what}, laundry at ${at.ms}", at.laundry, now.photosOpen(OrderPart.Laundry))
                 assertEquals("${example.what}, services at ${at.ms}", at.services, now.photosOpen(OrderPart.Services))
@@ -133,7 +141,7 @@ class OrderReplayTest {
             // The server sends them in its own order; the app adds its own at the end.
             val sent = example.entries.sortedWith(compareBy({ it.arrivedMs }, { it.submission }, { it.position })).map { it.entry() }
 
-            val now = replay(Sold(example.washes, example.dries, example.tracked, example.soldMs), sent)
+            val now = replay(Sold(example.washes, example.dries, example.tracked, example.soldMs), example.additions, sent)
 
             assertEquals("$what: stage", example.stage, now.stage.wire)
             assertEquals("$what: since", example.sinceMs, now.sinceMs)
@@ -151,7 +159,7 @@ class OrderReplayTest {
     fun f014_replay_a_run_that_was_not_sold_is_no_run_of_the_order() {
         val dry = OrderEntry("1", "s1", QueueStep.PutIn, run = Run(MachineKind.Dryer, 2), machine = Ref("9", "Dryer 9"), tsMs = 10)
 
-        val now = replay(Sold(washes = 1, dries = 1, tracked = false, ms = 0), listOf(dry))
+        val now = replay(Sold(washes = 1, dries = 1, tracked = false, ms = 0), emptyList(), listOf(dry))
 
         assertEquals(Outcome.NoEffect(Why.NoSuchRun), now.outcomes["1"])
         assertTrue(now.runs.all { it.state == RunState.Waiting })

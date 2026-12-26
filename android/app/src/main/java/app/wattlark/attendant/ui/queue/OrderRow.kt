@@ -21,7 +21,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
@@ -108,7 +107,7 @@ private fun WithService(order: ShownOrder?, onServe: () -> Unit, row: @Composabl
 /** An order is once in the queue; a released one may have a number that is in use again. */
 internal val ShownOrder.rowKey: Any get() = if (now.stage == Stage.Released) "released ${order.id}" else order.number
 
-/** As many of [names] as have room in two lines, and then how many more there are. */
+/** As many of [names] as have room in two lines, but the first one whole, and then how many more there are. */
 @Composable
 private fun TwoLines(names: List<String>) = BoxWithConstraints {
     val style = MaterialTheme.typography.bodyMedium
@@ -116,7 +115,7 @@ private fun TwoLines(names: List<String>) = BoxWithConstraints {
     val room = Constraints(maxWidth = constraints.maxWidth)
     val shown = (names.size downTo 2).firstOrNull { measurer.measure(names.take(it).joinToString(), style, constraints = room).lineCount <= 2 } ?: 1
     Column {
-        Text(names.take(shown).joinToString(), style = style, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(names.take(shown).joinToString(), style = style)
         if (shown < names.size) Text(stringResource(R.string.queue_more, names.size - shown), style = style)
     }
 }

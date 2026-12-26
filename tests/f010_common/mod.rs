@@ -135,7 +135,10 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
         let id = open.map_or_else(Uuid::nil, |shift| shift.id);
         fields.insert("shift".to_owned(), json!({ "id": id }));
     }
-    if kind == "sale" && !fields.contains_key("order_number") && to_do(&fields["lines"]).await {
+    if kind == "sale"
+        && !fields.contains_key("order_number")
+        && to_do(fields.get("lines").unwrap_or(&Value::Null)).await
+    {
         let phone = Phone::find_or_fail(session.phone_id).await.unwrap();
         let numbers = order_numbers::give(&phone, now_ms()).await.unwrap();
         fields.insert("order_number".to_owned(), json!(numbers[0]));
@@ -165,7 +168,12 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
 async fn to_do(lines: &Value) -> bool {
     let lines = || lines.as_array().into_iter().flatten();
     let parts = || lines().filter_map(|l| l["parts"].as_array()).flatten();
-    if lines().chain(parts()).any(|l| l["tracked"] == true) {
+    let add_ons = || lines().filter_map(|l| l["add_ons"].as_array()).flatten();
+    if lines()
+        .chain(parts())
+        .chain(add_ons())
+        .any(|l| l["tracked"] == true)
+    {
         return true;
     }
     let ids = lines()

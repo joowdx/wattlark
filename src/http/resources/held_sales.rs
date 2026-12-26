@@ -2,17 +2,21 @@
 //! never had.
 
 use std::collections::HashMap;
+use std::iter;
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::held_contents::{HeldContent, Read, SaleRef, items, name};
+use super::held_misfits::{wrong_parts, wrong_price};
 use super::held_records::money;
 use super::{MoneyResource, SalePaymentResource};
+use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_asks::{Lack, Sold, lacking};
+use crate::actions::sale_payments::{self, NewPayment};
 use crate::actions::sale_photos::Taken;
 use crate::actions::sales::{NewLine, NewSale};
-use crate::actions::{sale_packages, sale_payments};
+use crate::actions::single_items::{AskingAddOn, SingleItems};
 use crate::models::{
     AskedFor, CatalogueItem, HeldName, HeldReason, NoPhoto, PhoneRecord, Sale, SaleName, Shop,
 };
@@ -26,6 +30,18 @@ pub struct HeldSaleLine {
     pub taken: HeldPhotos,
     /// What was in one package; empty for any other item.
     pub parts: Vec<HeldSalePart>,
+    /// What was taken with its single items (024).
+    pub add_ons: Vec<HeldAddOn>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct HeldAddOn {
+    /// The single item, from 1.
+    pub piece: i64,
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub quantity: i64,
+    pub unit_price: MoneyResource,
 }
 
 #[derive(Debug, Serialize)]
@@ -53,21 +69,9 @@ impl From<Sold> for HeldPhotos {
         Self {
             photos: sold.photos,
             no_photo: sold.no_photo,
-            photo_missing: sold.lacks_photo().is_some(),
+            photo_missing: sold.lacks_photo.is_some(),
         }
     }
-}
-
-#[derive(Debug, Serialize)]
-pub struct WrongPrice {
-    pub item: String,
-    pub price: MoneyResource,
-}
-
-/// A package that never had the parts it was sold with (018).
-#[derive(Debug, Serialize)]
-pub struct WrongParts {
-    pub item: String,
 }
 
 pub(super) async fn read(
@@ -76,43 +80,36 @@ pub(super) async fn read(
     sale: NewSale,
 ) -> laravel::Result<Read> {
     let parts = sale.lines.iter().flat_map(|l| &l.parts).map(|p| p.item_id);
+    let add_ons = sale.lines.iter().flat_map(|l| &l.add_ons);
     let sold = sale.lines.iter().map(|l| l.item_id).chain(parts);
+    let sold = sold.chain(add_ons.map(|a| a.item_id));
     let items = items(shop, sold.collect()).await?;
     let order_number = sale.order_number;
-    let mut wrong_price = None;
-    if record.held_reason == Some(HeldReason::UnknownPrice) {
-        for line in &sale.lines {
-            let Some(item) = items.get(&line.item_id) else {
-                continue;
-            };
-            if !item.had_price(line.shown_minor, record.made_ms).await? {
-                wrong_price = Some(WrongPrice {
-                    item: item.name.clone(),
-                    price: money(line.shown_minor, shop),
-                });
-                break;
-            }
+    let (reason, before) = (record.held_reason, record.made_ms);
+    let wrong_price = match reason {
+        Some(HeldReason::UnknownPrice) => {
+            let shown = sale.lines.iter().flat_map(|l| {
+                let add_ons = l.add_ons.iter().map(|a| (a.item_id, a.shown_minor));
+                iter::once((l.item_id, l.shown_minor)).chain(add_ons)
+            });
+            wrong_price(shop, &items, shown.collect(), before).await?
         }
-    }
-    let wrong_parts = match record.held_reason {
-        Some(HeldReason::UnknownParts) => wrong_parts(&items, &sale, record.made_ms).await?,
         _ => None,
     };
-    let total = sale.lines.iter().fold(0_i64, |sum, l| {
-        sum.saturating_add(l.shown_minor.saturating_mul(l.quantity))
+    let wrong_parts = match reason {
+        Some(HeldReason::UnknownParts) => wrong_parts(shop.id, &items, &sale, before).await?,
+        _ => None,
+    };
+    let amounts = sale.lines.iter().flat_map(|l| {
+        let add_ons = l.add_ons.iter().map(|a| (a.shown_minor, a.quantity));
+        add_ons.chain([(l.shown_minor, l.quantity)])
     });
-    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
-    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
-    let payment = match known.into_values().next() {
-        Some(payment) => payment,
-        None => SalePaymentResource::held(shop, record, sale.payment, total).await?,
-    };
-    let clash = match &payment.reference {
-        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
-            sale_payments::live_with_reference(shop.id, number.trim()).await?
-        }
-        _ => None,
-    };
+    let total = total(amounts);
+    let Paid {
+        stored,
+        payment,
+        clash,
+    } = paid(shop, record, sale.payment, total).await?;
     let name_on_bag = name_on_bag(record, stored.as_ref()).await?;
     let asking: Vec<Sold> = sale.lines.iter().flat_map(asking).collect();
     let name_missing = lacking(&asking, name_on_bag.as_deref()).contains(&Lack::Name);
@@ -120,7 +117,7 @@ pub(super) async fn read(
         name: name(&items, l.item_id),
         quantity: l.quantity,
         unit_price: money(l.shown_minor, shop),
-        taken: held(l.asked, l.quantity, &l.taken).into(),
+        taken: line_itself(&l).into(),
         parts: l
             .parts
             .iter()
@@ -130,6 +127,11 @@ pub(super) async fn read(
                 quantity: p.quantity,
                 taken: held(p.asked, l.quantity * p.quantity, &p.taken).into(),
             })
+            .collect(),
+        add_ons: l
+            .add_ons
+            .iter()
+            .map(|a| HeldAddOn::new(shop, &items, a))
             .collect(),
     });
     Ok(Read {
@@ -141,41 +143,92 @@ pub(super) async fn read(
             order_number,
             total: money(total, shop),
             lines: lines.collect(),
+            adds_to: None,
+            add_ons: Vec::new(),
         }),
-        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
+        clash,
         wrong_price,
         wrong_parts,
     })
+}
+
+pub(super) fn total(amounts: impl Iterator<Item = (i64, i64)>) -> i64 {
+    amounts.fold(0_i64, |sum, (price, quantity)| {
+        sum.saturating_add(price.saturating_mul(quantity))
+    })
+}
+
+/// How a held sale was paid.
+pub(super) struct Paid {
+    /// The sale, once accepted.
+    pub stored: Option<Sale>,
+    pub payment: SalePaymentResource,
+    /// The sale that has its reference already.
+    pub clash: Option<SaleRef>,
+}
+
+pub(super) async fn paid(
+    shop: &Shop,
+    record: &PhoneRecord,
+    payment: NewPayment,
+    total: i64,
+) -> laravel::Result<Paid> {
+    let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
+    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
+    let payment = match known.into_values().next() {
+        Some(payment) => payment,
+        None => SalePaymentResource::held(shop, record, payment, total).await?,
+    };
+    let clash = match &payment.reference {
+        Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
+            sale_payments::live_with_reference(shop.id, number.trim()).await?
+        }
+        _ => None,
+    };
+    Ok(Paid {
+        stored,
+        payment,
+        clash: clash.map(|s| SaleRef::new(&s, shop)).transpose()?,
+    })
+}
+
+impl HeldAddOn {
+    pub(super) fn new(shop: &Shop, items: &HashMap<Uuid, CatalogueItem>, sent: &NewAddOn) -> Self {
+        Self {
+            piece: sent.piece,
+            item_id: sent.item_id,
+            item_name: name(items, sent.item_id),
+            quantity: sent.quantity,
+            unit_price: money(sent.shown_minor, shop),
+        }
+    }
 }
 
 /// What `line` and its parts were asked for, and what they got.
 fn asking(line: &NewLine) -> impl Iterator<Item = Sold> {
     let parts = line.parts.iter();
     let parts = parts.map(|p| held(p.asked, line.quantity * p.quantity, &p.taken));
-    parts.chain([held(line.asked, line.quantity, &line.taken)])
+    parts.chain([line_itself(line)])
+}
+
+/// `line` itself, with what was taken with it.
+fn line_itself(line: &NewLine) -> Sold {
+    let add_ons = line.add_ons.iter().map(|add_on| AskingAddOn {
+        piece: add_on.piece,
+        asked: add_on.asked.unwrap_or(AskedFor::NOTHING),
+        no_photo: add_on.no_photo,
+    });
+    let of = SingleItems {
+        asked: line.asked.unwrap_or(AskedFor::NOTHING),
+        pieces: line.quantity,
+        add_ons: add_ons.collect(),
+    };
+    Sold::new(&of, &line.taken)
 }
 
 fn held(asked: Option<AskedFor>, pieces: i64, taken: &Taken) -> Sold {
-    Sold::new(asked.unwrap_or(AskedFor::NOTHING), pieces, taken)
-}
-
-/// The first package of `sale` that never had its parts before `ms`.
-async fn wrong_parts(
-    items: &HashMap<Uuid, CatalogueItem>,
-    sale: &NewSale,
-    ms: i64,
-) -> laravel::Result<Option<WrongParts>> {
-    for line in sale.lines.iter().filter(|l| !l.parts.is_empty()) {
-        if let Some(package) = items.get(&line.item_id)
-            && sale_packages::set_before(package.id, &line.parts, ms)
-                .await?
-                .is_none()
-        {
-            let item = package.name.clone();
-            return Ok(Some(WrongParts { item }));
-        }
-    }
-    Ok(None)
+    let asked = asked.unwrap_or(AskedFor::NOTHING);
+    Sold::new(&SingleItems::alone(asked, pieces), taken)
 }
 
 /// The customer's name: kept with the record until the owner decides, then with the sale.

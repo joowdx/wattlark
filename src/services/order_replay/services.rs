@@ -1,7 +1,7 @@
 use laravel::str::Uuid;
 
 use super::applying::Replay;
-use super::{Entry, NoEffect, PartNow, Stage, Step};
+use super::{Addition, Entry, NoEffect, PartNow, Stage, Step};
 
 impl PartNow {
     pub(super) fn new(stage: Stage, since_ms: i64) -> Self {
@@ -25,6 +25,37 @@ impl PartNow {
 /// The two parts of an order: its laundry, and its tracked services, which go together (021
 /// research R13).
 impl Replay {
+    /// Applies the steps, and between them what was `added`, in the order of their times.
+    pub(super) fn take_all(&mut self, standing: &[&Entry], added: &[Addition]) {
+        let mut times: Vec<i64> = added.iter().filter(|a| a.tracked).map(|a| a.ms).collect();
+        times.sort_unstable();
+        let mut times = times.into_iter().peekable();
+        for entry in standing {
+            while let Some(ms) = times.next_if(|ms| *ms < entry.ts_ms) {
+                self.add(ms);
+            }
+            self.take(entry);
+        }
+        times.for_each(|ms| self.add(ms));
+    }
+
+    /// There is more to do for the services: those that were ready are in progress again.
+    fn add(&mut self, ms: i64) {
+        let before = self.stage();
+        match &mut self.services {
+            _ if before == Stage::Released => {}
+            Some(services) if services.stage == Stage::Ready => {
+                services.stage = Stage::InProgress;
+                services.since_ms = ms;
+            }
+            Some(_) => {}
+            None => self.services = Some(PartNow::new(Stage::ToDo, ms)),
+        }
+        if self.stage() != before {
+            self.since_ms = ms;
+        }
+    }
+
     /// Whether the services may be started, or finished, now.
     pub(super) fn serve(&mut self, step: &Step) -> Result<(), NoEffect> {
         let services = self.services.as_ref().ok_or(NoEffect::NoService)?;

@@ -1,0 +1,45 @@
+{
+    "about": "What a tap on an add-on does (024 research R14), read by Kotlin, TypeScript and Rust. `has`: how many each single item of the line has; `at`, `tap`, `more` and `less`: a single item from 1, or `all`; `elsewhere`: units of it in the rest of the sale; `rows_elsewhere`: rows of add-ons in the sale besides these; `says`: why nothing changed. In `sales` the server answers with `refused`.",
+    "cases": [
+        {"name": "a tap gives it to one single item", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [0, 0], "do": {"tap": 2}, "after": [0, 1], "says": null},
+        {"name": "One only is off again with a second tap", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [0, 1], "do": {"tap": 2}, "after": [0, 0], "says": null},
+        {"name": "one that can be more stays with a second tap", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [2], "do": {"tap": 1}, "after": [2], "says": null},
+        {"name": "one more", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [1], "do": {"more": 1}, "after": [2], "says": null},
+        {"name": "One only has no more", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [1], "do": {"more": 1}, "after": [1], "says": null},
+        {"name": "99 is the most", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [99], "do": {"more": 1}, "after": [99], "says": null},
+        {"name": "one less", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [2], "do": {"less": 1}, "after": [1], "says": null},
+        {"name": "one less than one takes it off", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [1], "do": {"less": 1}, "after": [0], "says": null},
+        {"name": "All gives one to each", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "do": {"tap": "all"}, "after": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1], "says": null},
+        {"name": "All gives it only to those without it, and changes no number", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [0, 2, 0], "do": {"tap": "all"}, "after": [1, 2, 1], "says": null},
+        {"name": "All takes it from all when all have it", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [1, 2, 1], "do": {"tap": "all"}, "after": [0, 0, 0], "says": null},
+        {"name": "All with a single item is that one", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 0, "has": [0], "do": {"tap": "all"}, "after": [1], "says": null},
+        {"name": "just enough on hand for all", "one_only": false, "on_hand": 5, "elsewhere": 2, "rows_elsewhere": 0, "has": [0, 0, 1], "do": {"tap": "all"}, "after": [1, 1, 1], "says": null},
+        {"name": "too few on hand for all gives none", "one_only": false, "on_hand": 2, "elsewhere": 0, "rows_elsewhere": 0, "has": [0, 0, 0], "do": {"tap": "all"}, "after": [0, 0, 0], "says": "on_hand"},
+        {"name": "units in the rest of the sale count", "one_only": false, "on_hand": 2, "elsewhere": 2, "rows_elsewhere": 0, "has": [0], "do": {"tap": 1}, "after": [0], "says": "on_hand"},
+        {"name": "no more than there are on hand", "one_only": false, "on_hand": 2, "elsewhere": 0, "rows_elsewhere": 0, "has": [2], "do": {"more": 1}, "after": [2], "says": "on_hand"},
+        {"name": "none on hand", "one_only": false, "on_hand": 0, "elsewhere": 0, "rows_elsewhere": 0, "has": [0], "do": {"tap": 1}, "after": [0], "says": "on_hand"},
+        {"name": "taking off needs no units", "one_only": false, "on_hand": 0, "elsewhere": 0, "rows_elsewhere": 0, "has": [1, 1], "do": {"tap": "all"}, "after": [0, 0], "says": null},
+        {"name": "the last of 200", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 199, "has": [0], "do": {"tap": 1}, "after": [1], "says": null},
+        {"name": "over 200 gives none", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 200, "has": [0], "do": {"tap": 1}, "after": [0], "says": "limit"},
+        {"name": "All that would go over 200 gives none", "one_only": true, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 198, "has": [0, 1, 0], "do": {"tap": "all"}, "after": [0, 1, 0], "says": "limit"},
+        {"name": "one more of a taken one adds no row", "one_only": false, "on_hand": null, "elsewhere": 0, "rows_elsewhere": 199, "has": [1], "do": {"more": 1}, "after": [2], "says": null}
+    ],
+    "tiles": [
+        {"name": "none has it", "has": [0, 0, 0], "at": "all", "on": false, "have": 0},
+        {"name": "some have it", "has": [0, 3, 0], "at": "all", "on": false, "have": 1},
+        {"name": "all have it", "has": [1, 1, 2], "at": "all", "on": true, "have": 3},
+        {"name": "one of them has two", "has": [0, 2], "at": 2, "on": true, "have": 2},
+        {"name": "one of them has none", "has": [0, 2], "at": 1, "on": false, "have": 0}
+    ],
+    "costs": [
+        {"name": "nothing taken", "taken": [], "total_minor": 0},
+        {"name": "several, some more than once", "taken": [{"quantity": 1, "price_minor": 15000}, {"quantity": 3, "price_minor": 6050}, {"quantity": 10, "price_minor": 9900}], "total_minor": 132150}
+    ],
+    "sales": [
+        {"name": "as offered", "one_only": true, "on_hand": null, "has": [0, 1], "refused": null},
+        {"name": "several of one that can be more", "one_only": false, "on_hand": 5, "has": [2, 3], "refused": null},
+        {"name": "One only twice with one single item", "one_only": true, "on_hand": null, "has": [0, 2], "refused": "price_changed"},
+        {"name": "more units than on hand", "one_only": false, "on_hand": 4, "has": [2, 3], "refused": "out_of_stock"},
+        {"name": "100 of one", "one_only": false, "on_hand": null, "has": [100], "refused": "invalid"}
+    ]
+}

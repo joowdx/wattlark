@@ -6,10 +6,13 @@ import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.CodeKind
+import app.wattlark.attendant.api.Family
+import app.wattlark.attendant.api.FamilyOption
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.OfferedAddOn
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaymentCode
@@ -124,6 +127,36 @@ class ShopCacheTest {
 
         assertEquals(prices, cache().last(Answer.Prices)?.value)
         assertEquals(Triple(Asks.No, Asks.No, false), prices.items.single().run { Triple(asksPhoto, asksName, tracked) })
+    }
+
+    /** The app of 024 kept the add-ons as ids, and knew of no variants. */
+    @Test
+    fun f025_as7_1_a_price_list_kept_by_the_version_before_still_has_its_add_ons() = runTest {
+        val kept = """{"items":[{"id":"shoe","name":"Shoe cleaning","kind":"service","price_minor":25000,"add_ons":["wr"]},
+            {"id":"wr","name":"Water Repellent","kind":"product","price_minor":6000,"sold":"add_on"}],"machines":[]}"""
+        MemoryRecordStore(disk).keep("prices", Cached(kept, 0, 0))
+
+        val read = cache().last(Answer.Prices)!!.value
+
+        assertEquals(listOf(OfferedAddOn("wr")), read.items.first().addOns)
+        assertEquals(emptyList<Family>(), read.families)
+        assertNull(read.items.first().family)
+    }
+
+    @Test
+    fun f025_as7_1_the_variants_last_received_are_there_after_the_app_was_stopped() = runTest {
+        val answer = """{"items":[{"id":"deep","name":"Shoe Cleaning, Deep","kind":"service","price_minor":29900,"family":"shoe","values":["d"],
+            "add_ons":[{"id":"wr","not_for":["d"]},{"id":"laces","not_for":[]}]}],"machines":[],
+            "families":[{"id":"shoe","name":"Shoe Cleaning","options":[{"id":"type","name":"Type","values":[{"id":"d","name":"Deep"}]}]}]}"""
+        val received = ApiJson.decodeFromString<Catalogue>(answer)
+
+        cache().keep(Answer.Prices, ApiResult.Ok(received, through = 0))
+        val read = cache().last(Answer.Prices)!!.value
+
+        assertEquals(received, read)
+        assertEquals(listOf(Family("shoe", "Shoe Cleaning", listOf(FamilyOption("type", "Type", listOf(Ref("d", "Deep")))))), read.families)
+        assertEquals("shoe" to listOf("d"), read.items.single().run { family to values })
+        assertEquals(listOf(OfferedAddOn("wr", notFor = listOf("d")), OfferedAddOn("laces")), read.items.single().addOns)
     }
 
     /** The version before did not keep what an order was sold as. */

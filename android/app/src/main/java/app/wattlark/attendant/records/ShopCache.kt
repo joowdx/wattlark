@@ -139,6 +139,9 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
                 body.read<Sale>()?.let { sale ->
                     change(ownShift, record.seq) { it.withSale(sale) }
                     changeUnits(sale.onHand, record.seq)
+                    (record.entry() as? Entry.AddedToOrder)?.let { added ->
+                        changeOrder(added.order, record.seq) { it.with(added, record.made.key, sale.tsMs, sale.id) }
+                    }
                     sale.order?.let { made -> changeQueue(record.newOrder(sale)?.copy(id = made.id), record.seq) }
                 }
             }
@@ -155,8 +158,9 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
                 (record.entry() as? Entry.PhotoChanged)?.let { made -> change(ownShift, record.seq) { it.with(made) } }
             }
             RecordKind.Payment -> body.read<LaterPayment>()?.let { taken ->
-                change(ownShift, record.seq) { it.withPayment(taken) }
-                changeOrder(Which(id = taken.order.id), record.seq) { it.copy(owedMinor = null) }
+                val paid = record.entry() as? Entry.OrderPaid
+                change(ownShift, record.seq) { it.withPayment(taken.copy(amountMinor = paid?.amountMinor ?: taken.amountMinor), paid?.sales.orEmpty()) }
+                changeOrder(Which(id = taken.order.id), record.seq) { if (paid == null) it.copy(owedMinor = null) else it.with(paid) }
             }
             RecordKind.PaymentUndo -> (record.entry() as? Entry.UndoAsked)?.let { asked ->
                 change(ownShift, record.seq) { it.withUndoAsked(asked.payment) }

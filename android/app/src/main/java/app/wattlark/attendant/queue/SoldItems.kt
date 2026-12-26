@@ -9,12 +9,16 @@ import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.sale.Asked
+import app.wattlark.attendant.sale.AskedOne
 import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.sale.SoldPlace
+import app.wattlark.attendant.sale.askedOf
 
 // What was sold with an order (018 research R1). The server works out the same from the same lines, and
 // both are tested over tests/fixtures/sold_items.json.
@@ -24,12 +28,17 @@ val Entry.SaleMade.soldItems: List<SoldItem>
         val sold = line.takeIf { it.kind == ItemKind.Package }
         val packageLine = sold?.let { PackageLine(lineNo = i + 1, it.item.id, it.quantity) }
         line.contents.mapIndexed { at, it ->
+            val isFirst = at == 0
             SoldItem(
-                it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine, it.tracked, it.photos.shown, it.noPhoto,
+                it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id,
+                if (isFirst) packageLine?.copy(photos = line.photos.shown) else packageLine, it.tracked, it.photos.shown, it.noPhoto,
                 line = i + 1, part = sold?.let { at + 1 }, it.asksPhoto,
+                addOns = if (isFirst) line.addOns.map { addOn -> addOn.sold() }.sortedBy { addOn -> addOn.piece } else emptyList(),
             )
         }
     }
+
+private fun Entry.SaleMade.AddOn.sold() = SoldAddOn(piece, item.id, item.name, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, noPhoto = noPhoto)
 
 /** As the server gives them once it has the sale. */
 val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting, piece = it.piece) }
@@ -68,8 +77,8 @@ data class BoughtPackage(val name: String, val itemId: String?, val quantity: Lo
 val List<SoldItem>.boughtTogether: List<Bought>
     get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage?.let { items.packageOf(it) }, items.sameTogether()) }
 
-/** The services that are followed in the queue, each name once. */
-val Order.services: List<SoldItem> get() = items.filter { it.tracked }.sameTogether()
+/** What is followed in the queue as a service, each name once. */
+val Order.services: List<SoldItem> get() = items.filter { it.hasService }.sameTogether()
 
 /** Those that are not finished yet. */
 val ShownOrder.unfinishedServices: List<SoldItem>
@@ -81,24 +90,31 @@ fun Order.onesOf(item: SoldItem): List<SoldOne> {
     val pieces = same.flatMap { sold -> (1..sold.quantity.toInt()).map { sold to it } }
     return pieces.mapIndexed { at, (sold, piece) ->
         val photos = sold.photos.filter { it.piece == piece }
+        val asked = sold.asked(piece, photos.size)
         SoldOne(
-            sold.name, (at + 1).takeIf { pieces.size > 1 }, photos, sold.noPhoto.takeIf { photos.isEmpty() }, sold.asksPhoto,
-            sold.line?.let { SoldPlace(it, sold.part, piece) },
+            sold.name, (at + 1).takeIf { pieces.size > 1 }, photos, asked.noPhoto.takeIf { photos.isEmpty() }, asked.photo,
+            sold.line?.takeIf { asked.photo != Asks.No }?.let { SoldPlace(it, sold.part, piece) },
         )
     }
 }
+
+private fun SoldItem.asked(piece: Int, photos: Int): AskedOne =
+    askedOf(Asked(asksPhoto, noPhoto = noPhoto), ownAddOns.filter { it.piece == piece }.map { Asked(it.asksPhoto, noPhoto = it.noPhoto) }, photos)
+
+/** Whether any single one of it takes photos. */
+private val SoldItem.takesPhotos: Boolean get() = asksPhoto != Asks.No || ownAddOns.any { it.asksPhoto != Asks.No }
 
 /** The part of the order whose start closes its photos. */
 val SoldItem.orderPart: OrderPart?
     get() = when {
         kind.machine != null -> OrderPart.Laundry
-        tracked -> OrderPart.Services
+        isFollowed -> OrderPart.Services
         else -> null
     }
 
 /** Whether the photos of [item] can be changed now (021 AS4-15). */
 fun ShownOrder.canChangePhotos(item: SoldItem): Boolean =
-    item.asksPhoto != Asks.No && order.void != OrderVoid.Voided && item.orderPart?.let { now.photosOpen(it) } == true
+    item.takesPhotos && order.void != OrderVoid.Voided && item.orderPart?.let { now.photosOpen(it) } == true
 
 val ShownOrder.canChangeAnyPhotos: Boolean get() = order.items.any(::canChangePhotos)
 
@@ -109,8 +125,15 @@ private fun List<SoldItem>.sameTogether(): List<SoldItem> =
             photos = same.flatMap(SoldItem::photos),
             noPhoto = same.firstNotNullOfOrNull(SoldItem::noPhoto),
             changeWaiting = same.any(SoldItem::changeWaiting),
+            addOns = same.addOnsTogether(),
         )
     }
+
+/** Numbered as the single items are: through all of them, or through all their packages. */
+private fun List<SoldItem>.addOnsTogether(): List<SoldAddOn> {
+    val before = runningFold(0) { sum, sold -> sum + (sold.packageLine?.quantity ?: sold.quantity).toInt() }
+    return zip(before).flatMap { (sold, count) -> sold.addOns.map { it.copy(piece = count + it.piece) } }
+}
 
 private fun List<SoldItem>.packageOf(name: String): BoughtPackage {
     val lines = mapNotNull { it.packageLine }.distinctBy { it.lineNo }

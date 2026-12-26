@@ -15,7 +15,7 @@ use crate::models::{
     Shop, User,
 };
 
-pub use sold_items::SoldItem;
+pub use sold_items::{SoldItem, TakenWith};
 pub use totals::{ItemTotal, ItemTotals};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -85,6 +85,8 @@ pub struct SaleLine {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
+    /// The names of a variant as sold, read by `SoldVariant` (025).
+    pub variant: Option<String>,
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
@@ -107,6 +109,7 @@ pub struct SaleLinePart {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
+    pub variant: Option<String>,
     /// In one package.
     pub quantity: i64,
     /// The item's own price at the time of the sale.

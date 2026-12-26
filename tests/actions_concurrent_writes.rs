@@ -75,6 +75,7 @@ async fn sell_detergent(p: &Pos, shift: &Shift, key: String) -> laravel::Result<
         parts: Vec::new(),
         asked: None,
         taken: Default::default(),
+        add_ons: Vec::new(),
     };
     let sale = NewSale {
         submit_key: key,

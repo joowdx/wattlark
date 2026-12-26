@@ -20,7 +20,7 @@ data class SoldOne(
     val photos: List<ItemPhoto>,
     val noPhoto: NoPhoto?,
     val asksPhoto: Asks = Asks.No,
-    /** Null under Shift, where nothing changes. */
+    /** Null where nothing changes: under Shift, and for one that asks for no photo. */
     val place: SoldPlace? = null,
 ) {
     /** "Helmet cleaning 2". */

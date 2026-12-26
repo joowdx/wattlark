@@ -1,0 +1,124 @@
+{
+  "names": [
+    "Wash",
+    "Dry",
+    "Hot wash",
+    "Linen Spray, 100 ml",
+    "Linen Spray, 200 ml",
+    "Fabric Spray",
+    "Shoe Cleaning, Basic, White",
+    "Shoe Cleaning, Premium, White",
+    "Shoe Cleaning, Premium, Colored",
+    "Wash & Fold (5 kg)",
+    "Café-style Hanger",
+    "1.5 L Bleach"
+  ],
+  "searches": [
+    {
+      "what": "a value finds the variants that have it",
+      "typed": "200 ml",
+      "found": [
+        "Linen Spray, 200 ml"
+      ]
+    },
+    {
+      "what": "a name finds all its variants, in their order",
+      "typed": "linen",
+      "found": [
+        "Linen Spray, 100 ml",
+        "Linen Spray, 200 ml"
+      ]
+    },
+    {
+      "what": "every word has to be there, in any order",
+      "typed": "white shoe",
+      "found": [
+        "Shoe Cleaning, Basic, White",
+        "Shoe Cleaning, Premium, White"
+      ]
+    },
+    {
+      "what": "the start of a word is enough",
+      "typed": "sh pr w",
+      "found": [
+        "Shoe Cleaning, Premium, White"
+      ]
+    },
+    {
+      "what": "the middle of a word is not",
+      "typed": "ash",
+      "found": []
+    },
+    {
+      "what": "capitals make no difference",
+      "typed": "WASH",
+      "found": [
+        "Wash",
+        "Hot wash",
+        "Wash & Fold (5 kg)"
+      ]
+    },
+    {
+      "what": "spaces around and between make no difference",
+      "typed": "  linen   100 ",
+      "found": [
+        "Linen Spray, 100 ml"
+      ]
+    },
+    {
+      "what": "a comma is no part of a word",
+      "typed": "spray, 100",
+      "found": [
+        "Linen Spray, 100 ml"
+      ]
+    },
+    {
+      "what": "other signs are no part of a word",
+      "typed": "(5 fold &",
+      "found": [
+        "Wash & Fold (5 kg)"
+      ]
+    },
+    {
+      "what": "letters with an accent are letters",
+      "typed": "café",
+      "found": [
+        "Café-style Hanger"
+      ]
+    },
+    {
+      "what": "a word after a hyphen has a start too",
+      "typed": "style",
+      "found": [
+        "Café-style Hanger"
+      ]
+    },
+    {
+      "what": "a number with a point is found as it is typed",
+      "typed": "1.5",
+      "found": [
+        "1.5 L Bleach"
+      ]
+    },
+    {
+      "what": "nothing has it",
+      "typed": "300 ml",
+      "found": []
+    },
+    {
+      "what": "nothing typed is no search",
+      "typed": "",
+      "found": null
+    },
+    {
+      "what": "only spaces are no search",
+      "typed": "   ",
+      "found": null
+    },
+    {
+      "what": "only signs are no search",
+      "typed": ",",
+      "found": null
+    }
+  ]
+}

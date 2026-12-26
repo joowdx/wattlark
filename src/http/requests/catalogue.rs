@@ -7,10 +7,12 @@
 use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
+use super::item_variants::VariantsInput;
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
 use crate::actions::item_asks::AskedChanges;
+use crate::actions::item_ways::WayChanges;
 use crate::actions::package_parts::NewPart;
-use crate::models::{Asks, ItemKind};
+use crate::models::{Asks, ItemKind, SoldAs};
 use crate::rules::Amount;
 use crate::support::Money;
 
@@ -21,8 +23,9 @@ pub struct StoreItem {
     pub name: String,
     #[validate(required)]
     pub kind: ItemKind,
-    #[validate(required, Amount::positive())]
-    pub price: String,
+    /// Of an item without variants; each of those has its own.
+    #[validate(required_without(variants), Amount::positive())]
+    pub price: Option<String>,
     #[validate(max_length(20))]
     pub unit: Option<String>,
     #[validate(min_value(0), max_value(1_000_000))]
@@ -35,8 +38,14 @@ pub struct StoreItem {
     pub asks_photo: Option<Asks>,
     pub asks_name: Option<Asks>,
     pub tracked: Option<bool>,
+    /// How it is sold and what it offers (024); the actions have their rules.
+    pub sold: Option<SoldAs>,
+    pub one_only: Option<bool>,
+    pub add_ons: Option<Vec<Uuid>>,
     /// What is in a package (018); the action has its rules.
     pub parts: Option<Vec<PartInput>>,
+    /// The options and variants of a product or service (025); the action has their rules.
+    pub variants: Option<VariantsInput>,
 }
 
 #[laravel::input]
@@ -71,7 +80,10 @@ impl From<StoreItem> for NewItem {
         Self {
             name: input.name,
             kind: input.kind,
-            price: Money::parse(&input.price).expect("checked by the amount rule"),
+            price: input
+                .price
+                .and_then(|price| Money::parse(&price))
+                .expect("checked by the amount rule"),
             unit: input.unit,
             opening: input.opening,
             low_stock: input.low_stock,
@@ -82,6 +94,11 @@ impl From<StoreItem> for NewItem {
                 name: input.asks_name,
                 tracked: input.tracked,
             },
+            way: WayChanges {
+                sold: input.sold,
+                one_only: input.one_only,
+            },
+            add_ons: input.add_ons,
             parts: input.parts.map(parts),
         }
     }
@@ -105,6 +122,9 @@ pub struct UpdateItem {
     pub asks_photo: Sometimes<Asks>,
     pub asks_name: Sometimes<Asks>,
     pub tracked: Sometimes<bool>,
+    pub sold: Sometimes<SoldAs>,
+    pub one_only: Sometimes<bool>,
+    pub add_ons: Sometimes<Vec<Uuid>>,
     pub parts: Sometimes<Vec<PartInput>>,
 }
 
@@ -124,6 +144,11 @@ impl UpdateItem {
                 name: self.asks_name.present().copied(),
                 tracked: self.tracked.present().copied(),
             },
+            way: WayChanges {
+                sold: self.sold.present().copied(),
+                one_only: self.one_only.present().copied(),
+            },
+            add_ons: self.add_ons.present().cloned(),
             parts: self.parts.present().cloned().map(parts),
         }
     }

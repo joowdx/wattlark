@@ -70,6 +70,7 @@ pub async fn sell(
                 parts: Vec::new(),
                 asked: None,
                 taken: Default::default(),
+                add_ons: Vec::new(),
             })
             .collect(),
         order_number: None,

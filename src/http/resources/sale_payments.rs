@@ -76,6 +76,25 @@ impl<'a> From<&'a LaterPayment> for Details<'a> {
     }
 }
 
+impl<'a> Details<'a> {
+    /// What a receipt shows is all that was paid in one go (024 research R9).
+    pub(super) async fn of_payments(
+        payments: impl Iterator<Item = &'a LaterPayment>,
+    ) -> laravel::Result<Vec<Self>> {
+        let payments: Vec<_> = payments.collect();
+        let read = payments.iter().filter(|p| p.amount_read_minor.is_some());
+        let mut rest: HashMap<Uuid, i64> = HashMap::new();
+        for row in LaterPayment::with(read.map(|p| p.id)).await? {
+            *rest.entry(row.undone_by()).or_default() += row.amount_minor;
+        }
+        let whole = |payment: &'a LaterPayment| Self {
+            amount_minor: payment.amount_minor + rest.get(&payment.id).unwrap_or(&0),
+            ..payment.into()
+        };
+        Ok(payments.into_iter().map(whole).collect())
+    }
+}
+
 impl SalePaymentResource {
     /// The payments of `sales`, by sale.
     pub async fn many(sales: &[Sale], currency: &str) -> laravel::Result<HashMap<Uuid, Self>> {

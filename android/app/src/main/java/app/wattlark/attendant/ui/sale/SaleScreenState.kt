@@ -5,13 +5,17 @@ import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
+import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ServicePhoto
+import app.wattlark.attendant.sale.AddOnRoom
 import app.wattlark.attendant.sale.AskingItem
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.Lack
+import app.wattlark.attendant.sale.MOST_ADD_ONS
 import app.wattlark.attendant.sale.PhotoPlace
+import app.wattlark.attendant.sale.SellCard
 import app.wattlark.attendant.sale.Shortage
 import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.sale.UnitsLeft
@@ -19,12 +23,14 @@ import app.wattlark.attendant.sale.askingItems
 import app.wattlark.attendant.sale.asksName
 import app.wattlark.attendant.sale.has
 import app.wattlark.attendant.sale.haveOneOf
+import app.wattlark.attendant.sale.isStopped
 import app.wattlark.attendant.sale.lacking
 import app.wattlark.attendant.sale.lineFrom
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.missingPick
 import app.wattlark.attendant.sale.packagesChanged
 import app.wattlark.attendant.sale.pricedBy
+import app.wattlark.attendant.sale.sellCards
 import app.wattlark.attendant.sale.shortage
 import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.sale.unitsLeft
@@ -97,17 +103,26 @@ data class SaleScreenState(
     val removed: Removed? = null,
     val recorded: RecordedSale? = null,
     val photographing: Photographing? = null,
+    /** Whose add-ons are open. */
+    val addOnsOpen: AddOnsOpen? = null,
+    /** Whose variants are open. */
+    val variantsOpen: VariantsOpen? = null,
+    /** A change that waits for a yes, because photos or add-ons go with it. */
+    val erasing: Erasing? = null,
 ) {
     /** Packages only in a shop that has them. */
     val filters: List<KindFilter>
         get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
-    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
+
+    /** What is sold on its own; add-ons and choices are offered with what they belong to. */
+    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { it.sold == Sold.Alone && (filter.kind == null || it.kind == filter.kind) }
+    val sellCards: List<SellCard> get() = catalogue?.sellCards(items).orEmpty()
     val count: Long get() = lines.sumOf { it.quantity }
     val totalMinor: Long get() = lines.sumOf { it.totalMinor }
 
     /** The code on the payment screen, for the total as it is now. */
     val code: ShownCode? get() = payment.code(totalMinor)
-    val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && missingPick == null && payment.isComplete
+    val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && missingPick == null && !lines.isStopped && payment.isComplete
 
     /** A choice without a product: one must be picked before the sale is recorded. */
     val missingPick: String? get() = lines.missingPick
@@ -123,7 +138,7 @@ data class SaleScreenState(
     internal val shortage: Shortage? get() = catalogue?.shortage(lines)
     private val asked: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
-            is Lack.Photo -> askingItems[first.at].singleItems[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
+            is Lack.Photo -> askingItems[first.at].all[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
             Lack.Name -> SaleProblem.NameNeeded()
             null -> null
         }
@@ -150,7 +165,17 @@ data class SaleScreenState(
     /** One more of [item] as a tap adds it, or null when there is not enough on hand (010 FR-006). */
     fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(unitsLeft, item)
 
-    fun hasOneMoreOf(line: DraftLine): Boolean = unitsLeft.haveOneOf(line)
+    /** How many more of the add-on the sale can take. */
+    fun roomFor(addOn: CatalogueItem) = AddOnRoom(unitsLeft[addOn.id], MOST_ADD_ONS - lines.sumOf { it.addOns.rows })
+
+    fun hasOneMoreOf(line: DraftLine): Boolean = line.stop == null && unitsLeft.haveOneOf(line)
+
+    /** Whether all of [line] can be [variant] instead. */
+    fun canBecome(line: DraftLine, variant: CatalogueItem): Boolean = variant.id == line.item.id || unitsLeft.has(variant.id, line.quantity)
+
+    /** How many of a card's item, or of all its variants, are in the sale. */
+    fun inSale(card: SellCard): Long =
+        lines.filter { if (card.familyId == null) it.item.id == card.item.id else it.familyId == card.familyId }.sumOf { it.quantity }
 
     /** Whether every package of [line] can have [itemId] in the choice at [place]. */
     fun canPick(line: DraftLine, place: Int, itemId: String): Boolean {

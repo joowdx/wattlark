@@ -7,7 +7,7 @@ use laravel::prelude::*;
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::{ItemSalesFilter, ItemSalesView, ItemSalesViewFilter};
 use crate::http::resources::{ItemTotalRow, MoneyResource};
-use crate::models::{ItemTotals, Sale, Shop};
+use crate::models::{Families, ItemTotals, Sale, Shop};
 use crate::support::{Money, shop_time};
 
 pub async fn index(
@@ -34,8 +34,8 @@ pub async fn index(
     let money = |minor: i64| MoneyResource::new(Money(minor), &shop.currency);
     let total = money(totals.iter().map(|t| t.amount_minor).sum());
     let unpaid = money(totals.iter().map(|t| t.unpaid_minor).sum());
-    let rows = totals.into_iter();
-    let rows: Vec<_> = rows.map(|t| ItemTotalRow::new(t, &shop.currency)).collect();
+    let families = Families::of(shop.id).await?;
+    let rows = ItemTotalRow::list(totals, &families, &shop.currency);
     let status = if fields.is_empty() { 200 } else { 400 };
     let page = inertia::render(
         "ItemSales",

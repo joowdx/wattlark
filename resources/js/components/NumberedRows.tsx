@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** The rows shown at once; a quantity can be 999. */
 const ROWS = 30;
@@ -10,12 +11,15 @@ export default function NumberedRows({
     list,
     label,
     keys,
+    tall = false,
     children,
 }: {
     list: RefObject<HTMLUListElement | null>;
     label: string;
     /** One for each single item. */
     keys: string[];
+    /** A row can have several things under each other, and its number stays at the top. */
+    tall?: boolean;
     /** The row of the single item at a place. */
     children: (at: number) => ReactNode;
 }) {
@@ -29,10 +33,18 @@ export default function NumberedRows({
                     <li
                         key={key}
                         tabIndex={-1}
-                        className="flex items-center gap-1 rounded-md"
+                        className={cn(
+                            'flex gap-1 rounded-md',
+                            tall ? 'items-start' : 'items-center',
+                        )}
                     >
                         {keys.length > 1 && (
-                            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-[#383838] px-1 text-sm font-bold tabular-nums">
+                            <span
+                                className={cn(
+                                    'grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-[#383838] px-1 text-sm font-bold tabular-nums',
+                                    tall && 'mt-1.5',
+                                )}
+                            >
                                 {at + 1}
                             </span>
                         )}

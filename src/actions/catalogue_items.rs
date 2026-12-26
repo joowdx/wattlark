@@ -3,18 +3,21 @@
 //! reactivate it, and change its price, low-stock level or picture. A price is never edited; a
 //! change appends one (003 research R8). The kind never changes.
 
-use laravel::model::{create, update};
-use laravel::str::Uuid;
-use serde_json::{Map, Value, json};
+pub(super) mod adding;
+pub(super) mod changing;
 
-use super::item_asks::{self, AskedChanges};
-use super::package_parts::{self, NewPart};
-use super::{Refusal, item_pictures};
+use laravel::model::create;
+use laravel::str::Uuid;
+use serde_json::Value;
+
+use super::item_asks::AskedChanges;
+use super::item_ways::WayChanges;
+use super::package_parts::NewPart;
+use super::{Refusal, item_variants};
 use crate::models::{
-    AskedFor, AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice,
-    NewAuditEntry, StockEntry, StockType, item_picture,
+    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemFamily, ItemKind, ItemPrice,
+    NewAuditEntry,
 };
-use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
 
 pub struct NewItem {
@@ -29,6 +32,9 @@ pub struct NewItem {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
+    pub way: WayChanges,
+    /// Its add-ons in order (024); None for none.
+    pub add_ons: Option<Vec<Uuid>>,
     /// What is in a package, None for another kind.
     pub parts: Option<Vec<NewPart>>,
 }
@@ -47,6 +53,8 @@ pub struct ItemChanges {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
+    pub way: WayChanges,
+    pub add_ons: Option<Vec<Uuid>>,
     pub parts: Option<Vec<NewPart>>,
 }
 
@@ -56,99 +64,12 @@ pub async fn create(
     new: NewItem,
     now_ms: i64,
 ) -> laravel::Result<CatalogueItem> {
-    let product = new.kind.stocked();
-    let unit = new.unit.as_deref().map(str::trim).filter(|u| !u.is_empty());
-    if product && unit.is_none() {
-        return Err(Refusal::invalid(
-            "unit",
-            "say what one unit is, like sachet or bottle",
-        ));
-    }
-    if !product && (unit.is_some() || new.opening.is_some() || new.low_stock.is_some()) {
-        return Err(Refusal::invalid(
-            "kind",
-            "only a product has a unit and stock",
-        ));
-    }
-    item_pictures::check(new.kind, new.icon.as_deref(), new.colour)?;
-    let asked = new.asked.on(AskedFor::start(new.kind), new.kind)?;
-    let unit = unit.map(str::to_owned);
-    let plain = item_picture::plain_icon(new.kind).map(str::to_owned);
-    let icon = new.icon.clone().or(plain);
+    adding::check(&new)?;
     transaction::write(async || {
         refuse_taken_name(shop, &new.name, None).await?;
-        let colour = match new.colour {
-            Some(chosen) => Some(chosen),
-            None => item_pictures::starting_colour(shop, new.kind).await?,
-        };
-        let item = create!(CatalogueItem {
-            shop_id: shop,
-            name: new.name.trim().to_owned(),
-            kind: new.kind,
-            unit: unit.clone(),
-            low_stock: new.low_stock,
-            icon: icon.clone(),
-            colour,
-            asks_photo: asked.photo,
-            asks_name: asked.name,
-            tracked: asked.tracked,
-            created_ms: now_ms,
-        })
-        .await?;
-        let price = add_price(actor, &item, new.price, now_ms).await?;
-        let mut data = sales_ledger::price_data(&price);
-        data["name"] = json!(item.name);
-        data["kind"] = json!(item.kind);
-        item_asks::tell(&item, &mut data);
-        if product {
-            data["unit"] = json!(item.unit);
-            data["low_stock"] = json!(item.low_stock);
-        }
-        if let (Some(icon), Some(colour)) = (&item.icon, item.colour) {
-            data["icon"] = json!(icon);
-            data["colour"] = json!(colour);
-        }
-        audit(actor, &item, AuditAction::Create, data).await?;
-        if product {
-            open_stock(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
-        }
-        if item.kind == ItemKind::Package || new.parts.is_some() {
-            let parts = new.parts.as_deref().unwrap_or_default();
-            package_parts::save(actor, &item, parts, now_ms).await?;
-        }
-        Ok(item)
+        adding::add(actor, shop, &new, None, now_ms).await
     })
     .await
-}
-
-/// The product's first stock entry: the units on the shelf when it was added (AS2-2).
-async fn open_stock(
-    actor: Uuid,
-    item: &CatalogueItem,
-    units: i64,
-    now_ms: i64,
-) -> laravel::Result<()> {
-    let entry = create!(StockEntry {
-        shop_id: item.shop_id,
-        item_id: item.id,
-        r#type: StockType::Opening,
-        delta: units,
-        recorded_by: actor,
-        ts_ms: now_ms,
-        arrived_ms: now_ms,
-        time_certain: true,
-    })
-    .await?;
-    AuditEntry::append(NewAuditEntry {
-        actor: Some(actor),
-        shop: Some(item.shop_id),
-        entity: AuditEntity::Stock,
-        entity_id: entry.id,
-        action: AuditAction::Opening,
-        data: stock_ledger::stock_data(&entry),
-    })
-    .await?;
-    Ok(())
 }
 
 pub async fn update(
@@ -157,88 +78,15 @@ pub async fn update(
     changes: ItemChanges,
     now_ms: i64,
 ) -> laravel::Result<()> {
-    let ItemChanges {
-        name,
-        active,
-        price,
-        kind,
-        unit,
-        low_stock,
-        icon,
-        colour,
-        asked,
-        parts,
-    } = changes;
-    if kind.is_some_and(|k| k != item.kind) {
-        return Err(Refusal::conflict(
-            "kind_fixed",
-            "kind",
-            "an item keeps its kind; retire it and add a new item instead",
-        ));
+    changing::check(item, &changes)?;
+    if item.family_id.is_some() {
+        return item_variants::retire::change_one(actor, item, &changes, now_ms).await;
     }
-    let unit = unit.map(|u| u.trim().to_owned()).filter(|u| !u.is_empty());
-    if !item.kind.stocked() && (unit.is_some() || low_stock.flatten().is_some()) {
-        return Err(Refusal::invalid(
-            "kind",
-            "only a product has a unit and stock",
-        ));
-    }
-    item_pictures::check(item.kind, icon.as_deref(), colour)?;
-    let asked = asked.on(item.asked_for(), item.kind)?;
-    let name = name.map(|n| n.trim().to_owned());
     transaction::write(async || {
-        if let Some(n) = &name {
-            refuse_taken_name(item.shop_id, n, Some(item.id)).await?;
+        if let Some(name) = &changes.name {
+            refuse_taken_name(item.shop_id, name, Some(item.id)).await?;
         }
-        let mut changed = Map::new();
-        if let Some(n) = name.as_ref().filter(|n| **n != item.name) {
-            changed.insert("name".into(), json!(n));
-        }
-        if let Some(a) = active.filter(|a| *a != item.active) {
-            changed.insert("active".into(), json!(a));
-        }
-        if let Some(u) = unit.as_ref().filter(|u| Some(*u) != item.unit.as_ref()) {
-            changed.insert("unit".into(), json!(u));
-        }
-        if let Some(l) = low_stock.filter(|l| *l != item.low_stock) {
-            changed.insert("low_stock".into(), json!(l));
-        }
-        if let Some(i) = icon.as_ref().filter(|i| Some(*i) != item.icon.as_ref()) {
-            changed.insert("icon".into(), json!({ "from": item.icon, "to": i }));
-        }
-        if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
-            changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
-        }
-        item_asks::tell_changes(item, asked, &mut changed);
-        if !changed.is_empty() {
-            update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
-                name: name.clone().unwrap_or_else(|| item.name.clone()),
-                active: active.unwrap_or(item.active),
-                unit: unit.clone().or_else(|| item.unit.clone()),
-                low_stock: low_stock.unwrap_or(item.low_stock),
-                icon: icon.clone().or_else(|| item.icon.clone()),
-                colour: colour.or(item.colour),
-                asks_photo: asked.photo,
-                asks_name: asked.name,
-                tracked: asked.tracked,
-            })
-            .await?;
-            audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;
-        }
-        let previous = item.current_price().await?.map(|p| p.price_minor);
-        if let Some(price) = price.filter(|p| Some(p.0) != previous) {
-            let row = add_price(actor, item, price, now_ms).await?;
-            let mut data = sales_ledger::price_data(&row);
-            data["previous_minor"] = json!(previous);
-            audit(actor, item, AuditAction::SetPrice, data).await?;
-        }
-        if let Some(parts) = &parts {
-            package_parts::save(actor, item, parts, now_ms).await?;
-        }
-        if let Some(active) = active.filter(|a| *a != item.active) {
-            package_parts::check_active(item, active).await?;
-        }
-        Ok(())
+        changing::change(actor, item, &changes, now_ms).await
     })
     .await
 }
@@ -259,14 +107,22 @@ async fn add_price(
     .await
 }
 
-async fn refuse_taken_name(shop: Uuid, name: &str, except: Option<Uuid>) -> laravel::Result<()> {
-    let taken = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
-        .filter(CatalogueItem::name.eq(name.trim().to_owned()))
-        .first()
-        .await?
-        .is_some_and(|other| Some(other.id) != except);
-    if taken {
+/// An item with variants has a name too, though none of its variants is named so.
+pub(super) async fn refuse_taken_name(
+    shop: Uuid,
+    name: &str,
+    except: Option<Uuid>,
+) -> laravel::Result<()> {
+    let name = name.trim().to_owned();
+    let item = CatalogueItem::query()
+        .filter(CatalogueItem::listed(shop))
+        .filter(CatalogueItem::name.eq(name.clone()));
+    let item = item.first().await?;
+    let family = ItemFamily::query()
+        .filter(ItemFamily::shop_id.eq(shop))
+        .filter(ItemFamily::ended_ms.is_null())
+        .filter(ItemFamily::name.eq(name));
+    if item.is_some_and(|other| Some(other.id) != except) || family.exists().await? {
         return Err(Refusal::conflict(
             "name_taken",
             "name",

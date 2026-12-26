@@ -11,11 +11,13 @@ controls are shadcn components.
 | `POST /shops/{shop}/prices` | optional `variants`: makes an item with variants |
 | `PUT /items/{catalogue_item}/variants` | new: the whole item as it should be; handler `item_variants.rs`, `update`. The id is of any of its variants, or of an item without variants to turn them on |
 | `GET /shops/{shop}/counter` | `families[]`, and `family`, `values` and `add_ons[].not_for` of each item, as in the catalogue of the attendant API |
-| `GET /shops/{shop}/stock`, `GET /shops/{shop}/items` | rows have `family` |
+| `GET /shops/{shop}/stock` | rows have `family` (`id`, `name`) and `values`, the names |
+| `GET /shops/{shop}/items` | an item with variants is one row with the sum, its own id as `item_id`, and `variants[]`: a row for each that was sold, and last `Without a variant` |
 
 Body of `variants`: `options[]` with `id` (null when new), `name` and `values[]` (`id`, `name`); `variants[]` with `values`
 (places), `on`, `price_minor`, `opening`, `low_stock`; `present[]`: for each new option, the place of the value that the
-present ones have. The shared fields are those of an item today; `add_ons[].not_for` has places of values.
+present ones have. The shared fields are those of an item today; `add_ons[]` has ids. `not_for[]` has `add_on` (id), `option` and `value`
+(places). All places are from 1. Every field may be left out of the `PUT`, which keeps what is stored.
 
 Only the owner, by the item policy of today.
 

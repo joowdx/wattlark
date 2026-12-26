@@ -40,6 +40,8 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
         icon: None,
         colour: None,
         asked: AskedChanges::default(),
+        way: Default::default(),
+        add_ons: None,
         parts: Some(parts),
     };
     let made = catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms()).await;
@@ -59,7 +61,7 @@ async fn f018_as3_1_a_choice_has_a_name_two_products_and_a_usual_one(app: Applic
         usual: shelf.tide.id,
         ..choice("Detergent", 1, &two)
     };
-    let two_or_more = "A choice needs two different products or more.";
+    let two_or_more = "A choice needs two different items or more.";
     let refusals = [
         (
             choice("", 1, &two),
@@ -83,9 +85,9 @@ async fn f018_as3_1_a_choice_has_a_name_two_products_and_a_usual_one(app: Applic
             two_or_more,
         ),
         (
-            choice("Extra", 1, &[&shelf.ariel, &shelf.folding]),
+            choice("Extra", 1, &[&shelf.ariel, &shelf.hot_wash]),
             "parts.1",
-            "Folding is no product. Only products can be chosen.",
+            "Hot wash cannot be chosen. Only products and services can.",
         ),
         (other_usual, "parts.1", "Say which one is the usual one."),
     ];

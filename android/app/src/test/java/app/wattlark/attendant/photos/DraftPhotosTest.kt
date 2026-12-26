@@ -76,8 +76,8 @@ class DraftPhotosTest {
     fun f021_as2_10_the_photos_stay_with_their_item_when_another_goes() {
         val three = NumberedPhotos().with(1, left).with(3, right)
 
-        assertEquals("the gap is closed", listOf(listOf(left), listOf(right)), three.withoutItem(2).taken(2))
-        assertEquals(listOf(emptyList(), listOf(right)), three.withoutItem(1).taken(2))
+        assertEquals("the gap is closed", listOf(listOf(left), listOf(right)), three.withoutItems(2..2).taken(2))
+        assertEquals(listOf(emptyList(), listOf(right)), three.withoutItems(1..1).taken(2))
         assertEquals("the last ones go", listOf(listOf(left), emptyList(), emptyList()), three.ofFirst(2).taken(3))
     }
 

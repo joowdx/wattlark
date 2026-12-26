@@ -1,10 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
+use super::{MoneyResource, OfferResource, VariantResource};
 use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::services::offers::Offers;
 use crate::support::Money;
 
 /// A row of the `Catalogue` page (003 contracts/ui-props.md); a product adds its unit, units on
@@ -26,6 +27,16 @@ pub struct CatalogueRow {
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
     pub low: bool,
+    #[serde(flatten)]
+    pub offer: OfferResource<Uuid>,
+    /// The values that an add-on is not for, by its id (025).
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub not_for: BTreeMap<Uuid, Vec<Uuid>>,
+    #[serde(flatten)]
+    pub variant: VariantResource,
+    /// The names of the items on sale that offer it, and of the packages with it in a choice.
+    pub offered_by: Vec<String>,
+    pub picked_in: Vec<String>,
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -79,11 +90,31 @@ impl CatalogueRow {
         price: ItemPrice,
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
+        offers: &Offers,
         currency: &str,
     ) -> Self {
+        // An item with variants is said once.
+        let names = |of: Vec<&CatalogueItem>| {
+            let families = &offers.families;
+            let mut names: Vec<String> = Vec::new();
+            for item in of {
+                let name = families.family(item).map_or(&item.name, |f| &f.item.name);
+                names.push(name.clone());
+            }
+            names.dedup();
+            names
+        };
+        let offer = OfferResource::with(&item, offers, |add_on| add_on);
+        let not_for = offer.add_ons.iter().flatten();
+        let not_for = not_for.map(|add_on| (*add_on, offers.not_for(&item, *add_on)));
         let on_hand = item.kind.stocked().then(|| on_hand.unwrap_or(0));
         Self {
             parts,
+            not_for: not_for.filter(|(_, of)| !of.is_empty()).collect(),
+            offer: offer.clone(),
+            variant: VariantResource::new(&item, &offers.families),
+            offered_by: names(offers.offering(item.id)),
+            picked_in: names(offers.picking(item.id)),
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

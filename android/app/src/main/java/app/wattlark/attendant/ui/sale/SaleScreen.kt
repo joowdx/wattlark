@@ -100,6 +100,7 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
             SaleBar(state.lines, state.count, state.totalMinor, currency, viewModel::openSheet, Modifier.padding(8.dp))
         }
     }
+    if (!state.sheetOpen) OpenVariants(state, viewModel, currency)
 }
 
 /** Three cards in a row on a phone, two from 150 % font size, more on a tablet. */
@@ -114,10 +115,13 @@ private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) =
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 
 private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
-    val items = state.items.filter { it.kind == kind }
-    if (items.isEmpty()) return
+    val cards = state.sellCards.filter { it.item.kind == kind }
+    if (cards.isEmpty()) return
     wide(kind.name) { SectionTitle(title) }
-    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) }) }
+    items(cards, key = { it.familyId ?: it.item.id }) { card ->
+        val hasOne = card.familyId != null || state.oneOf(card.item) != null
+        ItemCard(card, currency, state.inSale(card), state.unitsAreOwn, enabled = hasOne, onClick = { viewModel.tap(card) })
+    }
 }
 
 @Composable

@@ -1264,6 +1264,279 @@
       "laundry": {"stage": "ready", "since_ms": 40, "undoes_next": 2},
       "services": {"stage": "in_progress", "since_ms": 50, "undoes_next": 3},
       "no_effect": [], "taken_back": [4], "handled": true
+    },
+    {
+      "what": "added: nothing was started",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [],
+      "runs": [],
+      "stage": "to_do", "since_ms": 0,
+      "laundry": null,
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": false
+    },
+    {
+      "what": "added: the services are in progress",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: the services were ready",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 25,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 25, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: finished at that very time",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 20, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: finished after it",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: finished again after it",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "finished", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 30,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 30, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: the second finish taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "finished", "ts_ms": 30, "arrived_ms": 30},
+        {"id": 4, "submission": "s4", "position": 0, "step": "undo", "undoes": 3, "ts_ms": 35, "arrived_ms": 35}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 25,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 25, "undoes_next": 2},
+      "no_effect": [], "taken_back": [3], "handled": true
+    },
+    {
+      "what": "added: the first finish taken back after it",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 2, "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [], "taken_back": [2], "handled": true
+    },
+    {
+      "what": "added: ready twice, added twice",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 35, "tracked": true}, {"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "finished", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 35,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 35, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: nothing of it is tracked",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": false}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: released before it",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 35, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "released", "since_ms": 30,
+      "laundry": null,
+      "services": {"stage": "released", "since_ms": 30, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: the release before it taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 35, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 30, "arrived_ms": 30},
+        {"id": 4, "submission": "s4", "position": 0, "step": "undo", "undoes": 3, "ts_ms": 40, "arrived_ms": 40}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 35,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 35, "undoes_next": 2},
+      "no_effect": [], "taken_back": [3], "handled": true
+    },
+    {
+      "what": "added: released after it, early",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "reason": "taken_early", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "released", "since_ms": 30,
+      "laundry": null,
+      "services": {"stage": "released", "since_ms": 30, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: the order had no tracked service",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [],
+      "runs": [{"kind": "washer", "no": 1, "state": "waiting"}],
+      "stage": "to_wash", "since_ms": 0,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
+      "services": {"stage": "to_do", "since_ms": 15, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": false
+    },
+    {
+      "what": "added: the laundry was packed, and stays so",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [{"kind": "washer", "no": 1, "state": "out", "machine": 101, "put_in_ms": 5}],
+      "stage": "to_do", "since_ms": 15,
+      "laundry": {"stage": "ready", "since_ms": 10, "undoes_next": 2},
+      "services": {"stage": "to_do", "since_ms": 15, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: the service that came with it is started",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [{"kind": "washer", "no": 1, "state": "out", "machine": 101, "put_in_ms": 5}],
+      "stage": "in_progress", "since_ms": 20,
+      "laundry": {"stage": "ready", "since_ms": 10, "undoes_next": 2},
+      "services": {"stage": "in_progress", "since_ms": 20, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: started before there was a service",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 12, "arrived_ms": 12}
+      ],
+      "runs": [{"kind": "washer", "no": 1, "state": "out", "machine": 101, "put_in_ms": 5}],
+      "stage": "to_do", "since_ms": 15,
+      "laundry": {"stage": "ready", "since_ms": 10, "undoes_next": 2},
+      "services": {"stage": "to_do", "since_ms": 15, "undoes_next": null},
+      "no_effect": [{"id": 3, "why": "no_service"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: released before it, with no service",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "additions": [{"ts_ms": 15, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 12, "arrived_ms": 12}
+      ],
+      "runs": [{"kind": "washer", "no": 1, "state": "out", "machine": 101, "put_in_ms": 5}],
+      "stage": "released", "since_ms": 12,
+      "laundry": {"stage": "released", "since_ms": 12, "undoes_next": 3},
+      "services": null,
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "added: washed and served, only the service is in progress again",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "additions": [{"ts_ms": 25, "tracked": true}],
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 8, "arrived_ms": 8},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 4, "submission": "s4", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [{"kind": "washer", "no": 1, "state": "out", "machine": 101, "put_in_ms": 5}],
+      "stage": "in_progress", "since_ms": 25,
+      "laundry": {"stage": "ready", "since_ms": 8, "undoes_next": 2},
+      "services": {"stage": "in_progress", "since_ms": 25, "undoes_next": 4},
+      "no_effect": [], "taken_back": [], "handled": true
     }
   ],
   "photos": [

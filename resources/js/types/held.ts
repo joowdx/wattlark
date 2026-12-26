@@ -134,6 +134,14 @@ export type HeldContent =
 
 export type PhotoChange = 'added' | 'replaced' | 'removed';
 
+export type WrongParts = {
+    item: string;
+    /** A package had other parts, it was not sold on its own, not offered as an add-on, or its item has variants now. */
+    why: 'parts' | 'alone' | 'offer' | 'variants';
+    /** The item that an add-on was taken with. */
+    taken_with: string | null;
+};
+
 export type HeldRecordRow = {
     id: string;
     kind: RecordKind | null;
@@ -150,8 +158,8 @@ export type HeldRecordRow = {
     /** The live sale that has its reference. */
     clash: SaleRef | null;
     wrong_price: { item: string; price: Money } | null;
-    /** The first package in it that never had its parts. */
-    wrong_parts: { item: string } | null;
+    /** The first item in it that never was sold so. */
+    wrong_parts: WrongParts | null;
     belongs_to: { id: string; kind: RecordKind | null } | null;
     /** How many undecided records belong to it. */
     waiting: number;

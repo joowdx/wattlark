@@ -16,6 +16,10 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,11 +31,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.sale.SingleItem
+import app.wattlark.attendant.ui.sale.AddOnsTaken
 import app.wattlark.attendant.ui.sale.SaleProblem
 
 private val SmallPhoto = 56.dp
+
+/** Of the single items of a line, until more are asked for. */
+private const val ROWS_AT_ONCE = 30
 
 /** What the photos on the lines of a sale need. */
 class LinePhotos(
@@ -43,23 +52,36 @@ class LinePhotos(
     val onRemove: (SingleItem) -> Unit,
 )
 
+/** What the single items of a line have on top. */
+class LineRowAddOns(val currency: String, val onOpen: (SingleItem) -> Unit)
+
 /** A row for each of [items]. One that is in a package goes only with the package. */
 @Composable
-fun PhotoRows(items: List<SingleItem>, photos: LinePhotos, modifier: Modifier = Modifier) {
+fun ItemRows(items: List<SingleItem>, photos: LinePhotos, modifier: Modifier = Modifier, addOns: LineRowAddOns? = null) {
+    var shown by rememberSaveable { mutableIntStateOf(ROWS_AT_ONCE) }
+    val needed = items.indexOfFirst { it.place == photos.needed?.place }
+    val inSight = shown.coerceAtLeast(needed + 1)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.fillMaxWidth()) {
-        items.forEach { item ->
-            val isNeeded = photos.needed?.place == item.place
-            Column(modifier = if (isNeeded) Modifier.bringIntoViewRequester(photos.neededRow) else Modifier) {
-                ItemPhotos(
-                    ItemRow(item.label, item.number, item.photos.taken.size, item.lacksPhoto, item.noPhoto?.let { stringResource(R.string.service_photo_without) }),
-                    onOpen = { photos.onOpen(item.photos.taken[it]) },
-                    onTake = { photos.onTake(item) }.takeUnless { item.photos.areAll },
-                    onRemove = { photos.onRemove(item) }.takeIf { item.number != null && item.place.part == null },
-                ) { at, size -> Taken(item.photos.taken[at], size) }
-                if (isNeeded) ProblemText(stringResource(R.string.sale_photo_needed, item.label))
+        items.take(inSight).forEachIndexed { at, item ->
+            Column(modifier = if (at == needed) Modifier.bringIntoViewRequester(photos.neededRow) else Modifier) {
+                RowOf(item, photos, addOns)
+                if (at == needed) ProblemText(stringResource(R.string.sale_photo_needed, item.label))
             }
         }
+        if (items.size > inSight) OutlinedPill(stringResource(R.string.show_more), onClick = { shown = inSight + ROWS_AT_ONCE })
     }
+}
+
+@Composable
+private fun RowOf(item: SingleItem, photos: LinePhotos, addOns: LineRowAddOns?) {
+    val without = stringResource(R.string.service_photo_without)
+    ItemPhotos(
+        ItemRow(item.label, item.number, item.photos.taken.size, item.lacksPhoto, without.takeIf { item.noPhoto != null && item.asksPhoto == Asks.Required }),
+        onOpen = { photos.onOpen(item.photos.taken[it]) },
+        onTake = { photos.onTake(item) }.takeUnless { item.asksPhoto == Asks.No || item.photos.areAll },
+        onRemove = { photos.onRemove(item) }.takeIf { item.number != null && item.place.part == null },
+        addOns = addOns?.let { RowAddOns(onOpen = { it.onOpen(item) }) { AddOnsTaken(item.addOns, it.currency) } },
+    ) { at, size -> Taken(item.photos.taken[at], size) }
 }
 
 /** In the order taken, with a ring around [current]; without [onOpen] they are only shown. */

@@ -471,7 +471,11 @@ describe('held records', () => {
                 open={[
                     held({
                         reason: 'unknown_parts',
-                        wrong_parts: { item: 'Full' },
+                        wrong_parts: {
+                            item: 'Full',
+                            why: 'parts',
+                            taken_with: null,
+                        },
                     }),
                 ]}
                 decided={[]}
@@ -483,6 +487,33 @@ describe('held records', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
         expect(state.posted[0].body).toMatchObject({ outcome: 'accept' });
     });
+
+    it.each([
+        [
+            { item: 'Rush Service', why: 'alone', taken_with: null },
+            'Rush Service was never sold on its own before this sale.',
+        ],
+        [
+            { item: 'Laces', why: 'offer', taken_with: 'Deep Cleaning' },
+            'Laces was never offered so with Deep Cleaning before this sale.',
+        ],
+        [
+            { item: 'Glue', why: 'variants', taken_with: null },
+            'Glue now comes in variants.',
+        ],
+        [null, 'A package never had these parts before this sale.'],
+    ] as const)(
+        'f024 AS6-3 says what of a sale never was so: %o',
+        (wrong_parts, said) => {
+            render(
+                <HeldRecords
+                    open={[held({ reason: 'unknown_parts', wrong_parts })]}
+                    decided={[]}
+                />,
+            );
+            expect(text(screen.getByTestId('held-reason'))).toBe(said);
+        },
+    );
 
     it('f018 AS6-3 parts it never had, found after another problem, may be accepted anyway', () => {
         state.errors = {

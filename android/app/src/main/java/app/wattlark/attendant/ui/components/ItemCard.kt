@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.sale.SellCard
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.PictureShape
 import app.wattlark.attendant.ui.theme.PillShape
@@ -36,16 +37,16 @@ import app.wattlark.attendant.ui.theme.picture
 import app.wattlark.attendant.ui.theme.pressEffect
 import java.util.Locale
 
-/** A product or service: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. Not [enabled] when no more can be sold. */
+/** A product or service, or one with variants: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. Not [enabled] when no more can be sold. */
 @Composable
-fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ItemCard(card: SellCard, currency: String, inSale: Long, ownUnits: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val item = card.item
     val interactions = remember { MutableInteractionSource() }
-    val price = formatMoney(item.priceMinor, currency)
     // Reads as one item, e.g. "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock".
     val spoken = listOfNotNull(
         item.name,
         stringResource(item.kind.spokenName),
-        price,
+        priceText(card.prices, currency, R.string.price_range_spoken),
         item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) },
         spokenInSale(inSale),
     ).joinToString(", ")
@@ -66,11 +67,16 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Bool
         }
         Column(modifier = Modifier.padding(top = 8.dp).clearAndSetSemantics {}) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, maxLines = if (largeFont()) 2 else 1, overflow = TextOverflow.Ellipsis)
-            Text(price, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
+            Text(priceText(card.prices, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
             item.onHand?.let { StockLine(it, item, ownUnits) }
         }
     }
 }
+
+/** The lowest and the highest, or the one price when all are the same. */
+@Composable
+fun priceText(prices: LongRange, currency: String, range: Int = R.string.price_range): String =
+    if (prices.first == prices.last) formatMoney(prices.first, currency) else stringResource(range, formatMoney(prices.first, currency), formatMoney(prices.last, currency))
 
 @Composable
 fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {

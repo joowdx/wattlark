@@ -22,10 +22,10 @@ async fn f014_as8_11_a_payment_counts_until_its_undo_is_approved(app: Applicatio
     let refused = f.asks_undo(&f.p.ana, &paid).await.unwrap();
     f.shift_page(&shift)
         .await
-        .equals("shift.expected.minor", 56_000)
-        .equals("pendingVoids", 1);
+        .equals("shift.expected.minor", 56_000);
     let page = f.owner_opens(&f.p.path("/voids")).await;
-    page.equals("requests.0.id", json!(refused.id))
+    page.equals("pendingVoids", 1)
+        .equals("requests.0.id", json!(refused.id))
         .equals("requests.0.reason", "Wrong order")
         .equals("requests.0.requested_by", "ana")
         .equals("requests.0.payment.id", json!(paid.id))

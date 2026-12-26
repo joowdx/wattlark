@@ -239,24 +239,40 @@ export type Asked = {
     tracked: boolean;
 };
 
-export type CatalogueItem = Asked & {
-    id: string;
-    name: string;
-    kind: ItemKind;
-    /** Services and products only: what its picture shows, and the number of its colour. */
-    icon: string | null;
-    colour: number | null;
-    active: boolean;
-    price: Money;
-    price_from_ms: number;
-    /** Products only (010 US2). */
-    unit: string | null;
-    on_hand: number | null;
-    low_stock: number | null;
-    low: boolean;
-    /** Packages only (018), in the owner's order. */
-    parts?: PackagePart[];
+/** How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). */
+export type SoldAs = 'alone' | 'add_on' | 'choice';
+
+/** An add-on of an item, and the values of a variant that do not have it (025). */
+export type OfferedAddOn = { id: string; not_for: string[] };
+
+/** Of products and services: how they are sold; of the others: what they offer (024). */
+export type AddOnSettings<AddOn = string> = {
+    sold?: SoldAs;
+    /** A single item can have it once. */
+    one_only?: boolean;
+    /** In the owner's order. */
+    add_ons?: AddOn[];
 };
+
+export type CatalogueItem = Asked &
+    AddOnSettings & {
+        id: string;
+        name: string;
+        kind: ItemKind;
+        /** Services and products only: what its picture shows, and the number of its colour. */
+        icon: string | null;
+        colour: number | null;
+        active: boolean;
+        price: Money;
+        price_from_ms: number;
+        /** Products only (010 US2). */
+        unit: string | null;
+        on_hand: number | null;
+        low_stock: number | null;
+        low: boolean;
+        /** Packages only (018), in the owner's order. */
+        parts?: PackagePart[];
+    };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */
 export type PackagePart = {
@@ -464,6 +480,23 @@ export type SaleLine = {
     photos: ServicePhoto[];
     /** What was in one package; empty for any other item. */
     parts: SalePart[];
+    /** What was taken with its single items, on top of the line's price (024). */
+    add_ons: SaleAddOn[];
+};
+
+export type SaleAddOn = {
+    /** The single item of the line it was taken with, from 1. */
+    piece: number;
+    item_id: string;
+    item_name: string;
+    item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
+    unit_price: Money;
+    total: Money;
+    /** Why there is no photo although this required one and the item itself did not. */
+    no_photo: NoPhoto | null;
 };
 
 export type SalePart = {
@@ -725,21 +758,22 @@ export type OpenShift = {
 /** Where the money that the owner takes goes, and what it can be paid with. */
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
-export type CounterItem = Asked & {
-    id: string;
-    name: string;
-    kind: ItemKind;
-    price: Money;
-    /** Services and products only. */
-    icon: string | null;
-    colour: number | null;
-    /** These three are set for products only. */
-    unit: string | null;
-    on_hand: number | null;
-    low: boolean | null;
-    /** Packages only (018), in the owner's order. */
-    parts?: PackagePart[];
-};
+export type CounterItem = Asked &
+    AddOnSettings<OfferedAddOn> & {
+        id: string;
+        name: string;
+        kind: ItemKind;
+        price: Money;
+        /** Services and products only. */
+        icon: string | null;
+        colour: number | null;
+        /** These three are set for products only. */
+        unit: string | null;
+        on_hand: number | null;
+        low: boolean | null;
+        /** Packages only (018), in the owner's order. */
+        parts?: PackagePart[];
+    };
 export type * from './reconciliation';
 export type * from './held';
 
@@ -811,6 +845,8 @@ export type StockEntryRow = {
     device: string | null;
     /** The name of the package that it was sold in (018); null for any other entry. */
     package: string | null;
+    /** The name of the item that it was an add-on of (024); null for any other entry. */
+    with: string | null;
     reversed: boolean;
     reversible: boolean;
 };

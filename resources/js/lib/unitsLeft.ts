@@ -101,3 +101,13 @@ export function shortage(
         ? `Only ${item.on_hand} ${item.name} left`
         : `No ${item.name} left`;
 }
+
+type Counted = Pick<CounterItem, 'on_hand'>;
+
+/** "34 on hand" of what has units to count; nothing of anything else. */
+export const onHand = ({ on_hand }: Counted): string[] =>
+    on_hand === null ? [] : [`${Math.max(on_hand, 0)} on hand`];
+
+/** Why something cannot be taken that has too few units. */
+export const tooFew = ({ on_hand }: Counted): string =>
+    (on_hand ?? 0) > 0 ? `Only ${on_hand} on hand` : 'None on hand';

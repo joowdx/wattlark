@@ -1,5 +1,6 @@
 import { Camera, LoaderCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import LargePhotos from '@/components/LargePhotos';
 import PhotoFile from '@/components/PhotoFile';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,7 @@ export default function LinePhotos({
     taken,
     limit,
     onTake,
+    children,
 }: {
     shopId: string;
     id: string;
@@ -38,6 +40,8 @@ export default function LinePhotos({
     limit: PictureLimit;
     /** Changes what is taken now, which may be more than this shows. */
     onTake: (change: (taken: Taken) => Taken) => void;
+    /** What else can be done with the single item, beside its photos. */
+    children?: ReactNode;
 }) {
     const all = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
@@ -48,6 +52,9 @@ export default function LinePhotos({
     const { ref: strip, fits } = useFits(SIDE, GAP);
     const { photos, skipped, adding, said } = taken;
     const missing = isMissing(asks, taken);
+    /** Only what is beside the photos is shown: none is asked for, and there is none. */
+    const alone =
+        children !== undefined && asks === 'no' && photos.length === 0;
     const adds = asks !== 'no' && (adding > 0 || photos.length < MOST_OF_ONE);
     const shown = photos.slice(0, Math.max(1, adds ? fits - 1 : fits));
     const rest = photos.length - shown.length;
@@ -88,7 +95,10 @@ export default function LinePhotos({
         <div ref={all} className="flex min-w-0 flex-1 flex-col gap-1">
             <div
                 ref={strip}
-                className="flex min-h-14 flex-wrap items-center gap-2"
+                className={cn(
+                    'flex flex-wrap items-center gap-2',
+                    (!children || photos.length > 0) && 'min-h-14',
+                )}
             >
                 {shown.map((photo, i) => {
                     const more = i === shown.length - 1 ? rest : 0;
@@ -168,18 +178,21 @@ export default function LinePhotos({
                         Skip photo
                     </Button>
                 )}
-                {photos.length === 0 && (skipped || !adds) && (
+                {photos.length === 0 && !alone && (skipped || !adds) && (
                     <span className="text-sm text-muted-foreground">
                         {adds ? 'Photo skipped' : 'No photo'}
                     </span>
                 )}
+                {children}
             </div>
-            <PhotoFile
-                ref={input}
-                label={`Photo of ${name}`}
-                multiple
-                onChoose={(files) => void choose(files)}
-            />
+            {!alone && (
+                <PhotoFile
+                    ref={input}
+                    label={`Photo of ${name}`}
+                    multiple
+                    onChoose={(files) => void choose(files)}
+                />
+            )}
             {messages.length > 0 && (
                 <div
                     id={`${id}-said`}

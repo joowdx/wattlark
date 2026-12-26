@@ -29,9 +29,34 @@ pub struct LaterPayment {
     pub time_certain: bool,
     pub phone_id: Option<Uuid>,
     pub submit_key: String,
+    /// The payment that this one was made with, for another sale of the same order (024). That one has
+    /// the reference and the photo, and is the one undone.
+    pub with_id: Option<Uuid>,
 }
 
 impl LaterPayment {
+    /// The payment that is asked to be undone when this one is: it is taken back with those it was
+    /// made with (024 research R9).
+    pub fn undone_by(&self) -> Uuid {
+        self.with_id.unwrap_or(self.id)
+    }
+
+    /// The rows made with any of `firsts`, without those themselves.
+    pub async fn with(firsts: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
+        let firsts = firsts.into_iter().map(Some);
+        Self::query()
+            .filter(Self::with_id.is_in(firsts))
+            .get()
+            .await
+    }
+
+    /// All that was paid in one go with it.
+    pub async fn whole_minor(&self) -> laravel::Result<i64> {
+        let first = Self::find_or_fail(self.undone_by()).await?;
+        let rest = Self::with([first.id]).await?;
+        Ok(first.amount_minor + rest.iter().map(|row| row.amount_minor).sum::<i64>())
+    }
+
     /// The payment that a tablet recorded under `key`.
     pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
         Self::query()
@@ -66,10 +91,11 @@ impl Payments {
             .order_by(LaterPayment::id.asc())
             .get()
             .await?;
-        let mut undos = UndoHistory::of(payments.iter().map(|p| p.id)).await?;
+        let undos = UndoHistory::of(payments.iter().map(LaterPayment::undone_by)).await?;
         let mut by_sale: HashMap<Uuid, Self> = HashMap::new();
         for payment in payments {
-            let undo = undos.remove(&payment.id).unwrap_or_default();
+            let undo = undos.get(&payment.undone_by()).cloned();
+            let undo = undo.unwrap_or_default();
             let payments = by_sale.entry(payment.sale_id).or_default();
             payments.0.push((payment, undo));
         }

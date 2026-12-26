@@ -31,6 +31,7 @@ import type {
     SalePayment,
     SaleRef,
     SharedProps,
+    WrongParts,
 } from '@/types';
 
 const link = 'underline underline-offset-4';
@@ -138,7 +139,7 @@ function Reason({
                 ? `${record.wrong_price.item} never had the price ${record.wrong_price.price.text}`
                 : 'An item never had this price';
         case 'unknown_parts':
-            return `${record.wrong_parts?.item ?? 'A package'} never had these parts before this sale.`;
+            return partsReason(record.wrong_parts);
         case 'shift_already_closed':
             return 'This shift is already closed';
         case 'void_live':
@@ -173,6 +174,20 @@ function Reason({
                     photoReason(record.content, decided)) ||
                 'The server could not read or store it'
             );
+    }
+}
+
+/** What of a sale never was so (018, 024, 025). */
+function partsReason(wrong: WrongParts | null) {
+    switch (wrong?.why) {
+        case 'alone':
+            return `${wrong.item} was never sold on its own before this sale.`;
+        case 'offer':
+            return `${wrong.item} was never offered so with ${wrong.taken_with} before this sale.`;
+        case 'variants':
+            return `${wrong.item} now comes in variants.`;
+        default:
+            return `${wrong?.item ?? 'A package'} never had these parts before this sale.`;
     }
 }
 

@@ -1,169 +1,30 @@
-//! The attendant API's catalogue, sale and closing shapes (010 attendant-api.md "Shapes").
-
-use std::collections::HashMap;
+//! The attendant API's sale and closing shapes (010 attendant-api.md "Shapes").
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::families::NamedValues;
+use super::sale_orders::{AddsTo, ExtraAddOn, ExtraSale, OfOrder};
 use super::{
-    AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, AppShopIcon, MethodRef,
-    OrderRef, PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
+    AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, MethodRef, OrderRef,
+    PaymentInfo, PaymentState, SaleResource, ShiftSummary,
 };
-use crate::actions::machine_statuses::{StatusCode, StoredCycles};
-use crate::actions::meter_states::{self, MeterState};
-use crate::models::{
-    Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Payment, PhotoState, RefSource,
-    SaleState, Shop, StockEntry,
-};
-use crate::services::ChannelLive;
-
-/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
-#[derive(Debug, Serialize)]
-pub struct AppCatalogue {
-    pub items: Vec<AppItem>,
-    pub machines: Vec<AppMachine>,
-    pub shop_icon: Option<AppShopIcon>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct AppItem {
-    pub id: Uuid,
-    pub name: String,
-    pub kind: ItemKind,
-    pub price_minor: i64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub unit: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub on_hand: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub low: Option<bool>,
-    /// The level at which the app itself marks it low while offline (010 AS2-4).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub low_stock: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub below_zero: Option<bool>,
-    /// The picture that the owner chose; a machine's service has none (016 US5).
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub icon: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub colour: Option<i64>,
-    /// What its sale asks for, and whether the queue follows it (021).
-    pub asks_photo: Asks,
-    pub asks_name: Asks,
-    pub tracked: bool,
-    /// What is in a package now.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub parts: Option<Vec<PartResource>>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct AppMachine {
-    pub id: Uuid,
-    pub name: String,
-    pub kind: MachineKind,
-}
-
-impl AppCatalogue {
-    pub async fn load(shop: &Shop) -> laravel::Result<Self> {
-        let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id).await?;
-        let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
-        let items = items
-            .into_iter()
-            .map(|(item, price)| {
-                let parts = parts.remove(&item.id);
-                let units = item
-                    .kind
-                    .stocked()
-                    .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
-                AppItem::new(item, &price, units, parts)
-            })
-            .collect();
-        let machines = Machine::listed(shop.id)
-            .await?
-            .into_iter()
-            .filter(|m| m.active)
-            .map(|m| AppMachine {
-                id: m.id,
-                name: m.name,
-                kind: m.kind,
-            })
-            .collect();
-        Ok(Self {
-            items,
-            machines,
-            shop_icon: AppShopIcon::of(shop.id).await?,
-        })
-    }
-}
-
-impl AppItem {
-    fn new(
-        item: CatalogueItem,
-        price: &ItemPrice,
-        on_hand: Option<i64>,
-        parts: Option<Vec<PartResource>>,
-    ) -> Self {
-        Self {
-            low: on_hand.map(|units| item.is_low(units)),
-            low_stock: item.low_stock,
-            below_zero: on_hand.map(|units| units < 0),
-            id: item.id,
-            kind: item.kind,
-            price_minor: price.price_minor,
-            unit: item.unit,
-            name: item.name,
-            on_hand,
-            icon: item.icon,
-            colour: item.colour,
-            asks_photo: item.asks_photo,
-            asks_name: item.asks_name,
-            tracked: item.tracked,
-            parts,
-        }
-    }
-}
-
-/// `GET /machine-states`: whether each active machine counts as running. The meters check the
-/// attendants' own sales, so no other status and no cause is sent (AS8-11).
-#[derive(Debug, Serialize)]
-pub struct AppMachineStates {
-    pub machines: Vec<AppMachineState>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct AppMachineState {
-    pub id: Uuid,
-    pub running: bool,
-}
-
-impl AppMachineStates {
-    pub async fn load(
-        shop: &Shop,
-        live: &HashMap<Uuid, ChannelLive>,
-        now_ms: i64,
-    ) -> laravel::Result<Self> {
-        let cycles = StoredCycles::of(shop.id).await?;
-        let (fitted, _) = meter_states::fitted(shop, live, now_ms).await?;
-        let running = |machine: &Machine, meter: &MeterState| {
-            cycles.status(machine, None, meter, now_ms).code == StatusCode::Running
-        };
-        let machines = fitted
-            .into_iter()
-            .map(|(machine, on)| AppMachineState {
-                id: machine.id,
-                running: on.is_some_and(|on| running(&machine, &on.state)),
-            })
-            .collect();
-        Ok(Self { machines })
-    }
-}
+use crate::models::{ItemKind, Payment, PhotoState, RefSource, SaleState};
 
 #[derive(Debug, Serialize)]
 pub struct AppSale {
     pub id: Uuid,
+    /// The one that it made.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub order: Option<OrderRef>,
+    /// The one that it added to (024).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub adds_to: Option<AppAddsTo>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub order_additions: Vec<AppExtraSale>,
+    /// What it added to an order; its `lines` are empty then.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub add_ons: Vec<AppExtraAddOn>,
     /// The customer's name of a sale without an order (021).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -192,6 +53,74 @@ pub struct AppSale {
     pub lines: Vec<AppSaleLine>,
 }
 
+/// The order that a sale added to, and the first sale of it.
+#[derive(Debug, Serialize)]
+pub struct AppAddsTo {
+    #[serde(flatten)]
+    pub order: OrderRef,
+    pub sale_id: Uuid,
+}
+
+/// A sale that added to the order of another one later.
+#[derive(Debug, Serialize)]
+pub struct AppExtraSale {
+    pub id: Uuid,
+    pub ts_ms: i64,
+    pub total_minor: i64,
+    /// Left out unless it is.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub voided: bool,
+}
+
+#[derive(Debug, Serialize)]
+pub struct AppExtraAddOn {
+    pub line: i64,
+    pub with: String,
+    pub piece: i64,
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub variant: Option<NamedValues>,
+    pub item_kind: ItemKind,
+    pub quantity: i64,
+    pub unit_price_minor: i64,
+}
+
+impl From<AddsTo> for AppAddsTo {
+    fn from(to: AddsTo) -> Self {
+        Self {
+            order: to.order.order,
+            sale_id: to.sale_id,
+        }
+    }
+}
+
+impl From<ExtraSale> for AppExtraSale {
+    fn from(extra: ExtraSale) -> Self {
+        Self {
+            id: extra.id,
+            ts_ms: extra.ts_ms,
+            total_minor: extra.total.minor,
+            voided: extra.voided,
+        }
+    }
+}
+
+impl From<ExtraAddOn> for AppExtraAddOn {
+    fn from(add_on: ExtraAddOn) -> Self {
+        Self {
+            line: add_on.line,
+            with: add_on.with,
+            piece: add_on.piece,
+            item_id: add_on.item_id,
+            item_name: add_on.item_name,
+            variant: add_on.variant,
+            item_kind: add_on.item_kind,
+            quantity: add_on.quantity,
+            unit_price_minor: add_on.unit_price.minor,
+        }
+    }
+}
+
 /// When the customer paid, or that they still owe it (014 FR-031).
 #[derive(Clone, Copy, Debug, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -207,10 +136,19 @@ impl From<SaleResource> for AppSale {
         let shift = sale.place.map(|p| p.shift_id);
         let own = |p: &PaymentInfo| p.state == PaymentState::Counts && p.shift_id == shift;
         let taken = sale.payments.into_iter().find(own);
-        let order = sale.order.map(|o| o.order);
+        let any = sale.of_order.any().map(|o| o.order);
+        let OfOrder {
+            order,
+            adds_to,
+            order_additions,
+            add_ons,
+        } = sale.of_order;
         Self {
             id: sale.id,
-            order,
+            order: order.map(|o| o.order),
+            adds_to: adds_to.map(Into::into),
+            order_additions: order_additions.into_iter().map(Into::into).collect(),
+            add_ons: add_ons.into_iter().map(Into::into).collect(),
             name: sale.name,
             key: sale.key,
             ts_ms: sale.ts_ms,
@@ -225,7 +163,7 @@ impl From<SaleResource> for AppSale {
                 Payment::Later => Paid::Later,
                 Payment::Cash | Payment::Method => Paid::AtOnce,
             },
-            taken: order
+            taken: any
                 .zip(taken)
                 .map(|(order, taken)| AppPayment::new(order, taken)),
             method: sale.payment.method,

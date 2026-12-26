@@ -21,11 +21,13 @@ pub async fn show(
         open_shift,
         methods,
     } = Till::of(&shop).await?;
+    let (items, families) = CounterItem::for_shop(&shop).await?;
     Ok(inertia::render(
         "Counter",
         props! {
             open_shift,
-            items => CounterItem::for_shop(&shop).await?,
+            items,
+            families,
             methods,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             order_names => names_in_queue(&shop).await?,

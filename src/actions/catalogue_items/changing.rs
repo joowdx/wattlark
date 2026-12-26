@@ -1,0 +1,115 @@
+//! Changes one item of the price list, also a variant of one (025). The caller has the transaction
+//! open.
+
+use laravel::model::update;
+use laravel::str::Uuid;
+use serde_json::{Map, Value, json};
+
+use super::{ItemChanges, add_price, audit};
+use crate::actions::{Refusal, add_on_sets, item_asks, item_pictures, item_ways, package_parts};
+use crate::models::{AuditAction, CatalogueItem};
+use crate::services::sales_ledger;
+
+/// What `item` can never be changed to.
+pub(in crate::actions) fn check(
+    item: &CatalogueItem,
+    changes: &ItemChanges,
+) -> laravel::Result<()> {
+    if changes.kind.is_some_and(|k| k != item.kind) {
+        return Err(Refusal::conflict(
+            "kind_fixed",
+            "kind",
+            "an item keeps its kind; retire it and add a new item instead",
+        ));
+    }
+    let unit = changes
+        .unit
+        .as_deref()
+        .is_some_and(|u| !u.trim().is_empty());
+    if !item.kind.stocked() && (unit || changes.low_stock.flatten().is_some()) {
+        return Err(Refusal::invalid(
+            "kind",
+            "only a product has a unit and stock",
+        ));
+    }
+    item_pictures::check(item.kind, changes.icon.as_deref(), changes.colour)?;
+    changes.asked.on(item.asked_for(), item.kind)?;
+    Ok(())
+}
+
+pub(in crate::actions) async fn change(
+    actor: Uuid,
+    item: &CatalogueItem,
+    changes: &ItemChanges,
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let ItemChanges {
+        active,
+        price,
+        low_stock,
+        colour,
+        ..
+    } = *changes;
+    let asked = changes.asked.on(item.asked_for(), item.kind)?;
+    let name = changes.name.as_deref().map(str::trim);
+    let unit = changes.unit.as_deref().map(str::trim);
+    let unit = unit.filter(|unit| !unit.is_empty());
+    let icon = changes.icon.as_deref();
+
+    let mut changed = Map::new();
+    if let Some(n) = name.filter(|n| *n != item.name) {
+        changed.insert("name".into(), json!(n));
+    }
+    if let Some(a) = active.filter(|a| *a != item.active) {
+        changed.insert("active".into(), json!(a));
+        if item.family_id.is_some() {
+            changed.insert("variant".into(), json!(name.unwrap_or(&item.name)));
+        }
+    }
+    if let Some(u) = unit.filter(|u| Some(*u) != item.unit.as_deref()) {
+        changed.insert("unit".into(), json!(u));
+    }
+    if let Some(l) = low_stock.filter(|l| *l != item.low_stock) {
+        changed.insert("low_stock".into(), json!(l));
+    }
+    if let Some(i) = icon.filter(|i| Some(*i) != item.icon.as_deref()) {
+        changed.insert("icon".into(), json!({ "from": item.icon, "to": i }));
+    }
+    if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
+        changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
+    }
+    item_asks::tell_changes(item, asked, &mut changed);
+    if !changed.is_empty() {
+        update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
+            name: name.unwrap_or(&item.name).to_owned(),
+            active: active.unwrap_or(item.active),
+            unit: unit.or(item.unit.as_deref()).map(str::to_owned),
+            low_stock: low_stock.unwrap_or(item.low_stock),
+            icon: icon.or(item.icon.as_deref()).map(str::to_owned),
+            colour: colour.or(item.colour),
+            asks_photo: asked.photo,
+            asks_name: asked.name,
+            tracked: asked.tracked,
+        })
+        .await?;
+        audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;
+    }
+    let previous = item.current_price().await?.map(|p| p.price_minor);
+    if let Some(price) = price.filter(|p| Some(p.0) != previous) {
+        let row = add_price(actor, item, price, now_ms).await?;
+        let mut data = sales_ledger::price_data(&row);
+        data["previous_minor"] = json!(previous);
+        audit(actor, item, AuditAction::SetPrice, data).await?;
+    }
+    if let Some(parts) = &changes.parts {
+        package_parts::save(actor, item, parts, now_ms).await?;
+    }
+    item_ways::save(actor, item, changes.way, now_ms).await?;
+    if let Some(add_ons) = &changes.add_ons {
+        add_on_sets::save(actor, item, add_ons, now_ms).await?;
+    }
+    if let Some(active) = active.filter(|a| *a != item.active) {
+        package_parts::check_active(item, active).await?;
+    }
+    Ok(())
+}

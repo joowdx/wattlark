@@ -60,6 +60,8 @@ pub async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> Catalogue
         icon: None,
         colour: None,
         asked: AskedChanges::default(),
+        way: Default::default(),
+        add_ons: None,
         parts: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
@@ -122,6 +124,8 @@ pub async fn package(kit: &Kit, name: &str, price: i64, parts: Vec<NewPart>) -> 
         icon: None,
         colour: None,
         asked: AskedChanges::default(),
+        way: Default::default(),
+        add_ons: None,
         parts: Some(parts),
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);

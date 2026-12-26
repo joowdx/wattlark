@@ -280,7 +280,10 @@ async fn f014_fr032_nothing_is_taken_for_a_sale_that_owes_nothing(app: Applicati
     let f = floor(&app).await;
     let paid = f.sell(1, 0, None).await;
     let page = f.pays(&paid, None, json!({})).await;
-    page.equals("errors._code", "already_paid");
+    page.equals(
+        "errors.amount_minor",
+        "This is not what is owed for the order.",
+    );
 
     let voided = f.sell_later(None, 1, 0).await;
     let sale = f.sale(&voided).await;
@@ -312,7 +315,7 @@ async fn f014_fr032_paying_later_is_no_way_to_pay(app: Application) {
     let f = floor(&app).await;
     let order = f.sell_later(None, 1, 0).await;
     let url = format!("/orders/{}/payments", order.id);
-    let nothing = payment_form(None, json!({ "payment": null }));
+    let nothing = payment_form(None, json!({ "payment": null, "amount_minor": 0 }));
     let errors = f.refused_input(&url, &nothing).await;
     assert_eq!(errors["payment"][0], "Pick how it is paid.");
     f.pays(&order, None, json!({ "payment": "later" }))
@@ -341,6 +344,7 @@ async fn f014_fr030_an_order_paid_later_carries_no_method(app: Application) {
     let new = NewLaterPayment {
         submit_key: laravel::str::random(32),
         payment: NewPayment::Cash,
+        sales: None,
         shown_minor: None,
         release: false,
     };
@@ -359,7 +363,7 @@ async fn f014_fr036_an_attendant_never_sees_or_takes_on_the_web(app: Application
     list.await.assert_status(403);
     let url = format!("/orders/{}/payments", order.id);
     let body = json!({ "submit_key": laravel::str::random(32), "shift_id": null,
-        "payment": "cash", "release": false });
+        "payment": "cash", "amount_minor": 0, "release": false });
     let post = app.post(url).acting_as(&f.p.ana).json(&body);
     post.await.assert_status(403);
 }

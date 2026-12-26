@@ -1,0 +1,953 @@
+{
+  "items": {
+    "spray": {
+      "options": [
+        {
+          "name": "Size",
+          "values": [
+            "100 ml",
+            "200 ml",
+            "500 ml"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "spray-100",
+          "values": [
+            "100 ml"
+          ],
+          "price_minor": 12000,
+          "on_hand": 8
+        },
+        {
+          "id": "spray-200",
+          "values": [
+            "200 ml"
+          ],
+          "price_minor": 20000,
+          "on_hand": 3
+        },
+        {
+          "id": "spray-500",
+          "values": [
+            "500 ml"
+          ],
+          "price_minor": 38000,
+          "on_hand": 0
+        }
+      ]
+    },
+    "wire": {
+      "options": [
+        {
+          "name": "Colour",
+          "values": [
+            "Red",
+            "Black"
+          ]
+        },
+        {
+          "name": "Length",
+          "values": [
+            "5 m",
+            "10 m"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "red-5",
+          "values": [
+            "Red",
+            "5 m"
+          ],
+          "price_minor": 4500,
+          "on_hand": 6
+        },
+        {
+          "id": "black-5",
+          "values": [
+            "Black",
+            "5 m"
+          ],
+          "price_minor": 4500,
+          "on_hand": 0
+        },
+        {
+          "id": "black-10",
+          "values": [
+            "Black",
+            "10 m"
+          ],
+          "price_minor": 8000,
+          "on_hand": 4
+        }
+      ]
+    },
+    "shoe": {
+      "options": [
+        {
+          "name": "Type",
+          "values": [
+            "Basic",
+            "Deep"
+          ]
+        },
+        {
+          "name": "Colour",
+          "values": [
+            "Colored",
+            "White"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "bc",
+          "values": [
+            "Basic",
+            "Colored"
+          ],
+          "price_minor": 19900,
+          "on_hand": null
+        },
+        {
+          "id": "bw",
+          "values": [
+            "Basic",
+            "White"
+          ],
+          "price_minor": 24900,
+          "on_hand": null
+        },
+        {
+          "id": "dc",
+          "values": [
+            "Deep",
+            "Colored"
+          ],
+          "price_minor": 29900,
+          "on_hand": null
+        },
+        {
+          "id": "dw",
+          "values": [
+            "Deep",
+            "White"
+          ],
+          "price_minor": 34900,
+          "on_hand": null
+        }
+      ]
+    },
+    "bag": {
+      "options": [
+        {
+          "name": "Size",
+          "values": [
+            "Small",
+            "Large"
+          ]
+        },
+        {
+          "name": "Colour",
+          "values": [
+            "Red",
+            "Blue"
+          ]
+        },
+        {
+          "name": "Handle",
+          "values": [
+            "Short",
+            "Long"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "srs",
+          "values": [
+            "Small",
+            "Red",
+            "Short"
+          ],
+          "price_minor": 6000,
+          "on_hand": 2
+        },
+        {
+          "id": "sbl",
+          "values": [
+            "Small",
+            "Blue",
+            "Long"
+          ],
+          "price_minor": 6500,
+          "on_hand": 2
+        },
+        {
+          "id": "lrl",
+          "values": [
+            "Large",
+            "Red",
+            "Long"
+          ],
+          "price_minor": 9000,
+          "on_hand": 2
+        }
+      ]
+    },
+    "wire_black_out": {
+      "options": [
+        {
+          "name": "Colour",
+          "values": [
+            "Red",
+            "Black"
+          ]
+        },
+        {
+          "name": "Length",
+          "values": [
+            "5 m",
+            "10 m"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "red-5",
+          "values": [
+            "Red",
+            "5 m"
+          ],
+          "price_minor": 4500,
+          "on_hand": 6
+        },
+        {
+          "id": "black-5",
+          "values": [
+            "Black",
+            "5 m"
+          ],
+          "price_minor": 4500,
+          "on_hand": 0
+        },
+        {
+          "id": "black-10",
+          "values": [
+            "Black",
+            "10 m"
+          ],
+          "price_minor": 8000,
+          "on_hand": 0
+        }
+      ]
+    },
+    "spray_retired": {
+      "options": [
+        {
+          "name": "Size",
+          "values": [
+            "100 ml",
+            "200 ml",
+            "500 ml"
+          ]
+        }
+      ],
+      "variants": [
+        {
+          "id": "spray-100",
+          "values": [
+            "100 ml"
+          ],
+          "price_minor": 12000,
+          "on_hand": 8
+        }
+      ]
+    }
+  },
+  "picks": [
+    {
+      "what": "one option: each value has its own price and units, and none on hand cannot be tapped",
+      "item": "spray",
+      "picked": [
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "100 ml",
+            "price_minor": 12000,
+            "exact": true,
+            "on_hand": 8,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "200 ml",
+            "price_minor": 20000,
+            "exact": true,
+            "on_hand": 3,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "500 ml",
+            "price_minor": 38000,
+            "exact": true,
+            "on_hand": 0,
+            "why": "none_on_hand",
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "one option: the pick is complete",
+      "item": "spray",
+      "picked": [
+        "200 ml"
+      ],
+      "tiles": [
+        [
+          {
+            "value": "100 ml",
+            "price_minor": 12000,
+            "exact": true,
+            "on_hand": 8,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "200 ml",
+            "price_minor": 20000,
+            "exact": true,
+            "on_hand": 3,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "500 ml",
+            "price_minor": 38000,
+            "exact": true,
+            "on_hand": 0,
+            "why": "none_on_hand",
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": "spray-200"
+    },
+    {
+      "what": "two options, nothing picked: the lowest price of each value",
+      "item": "shoe",
+      "picked": [
+        null,
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Basic",
+            "price_minor": 19900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Deep",
+            "price_minor": 29900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Colored",
+            "price_minor": 19900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "White",
+            "price_minor": 24900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "two options, one picked: the other shows its price with it",
+      "item": "shoe",
+      "picked": [
+        "Deep",
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Basic",
+            "price_minor": 19900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Deep",
+            "price_minor": 29900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Colored",
+            "price_minor": 29900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "White",
+            "price_minor": 34900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "two options, the second picked first",
+      "item": "shoe",
+      "picked": [
+        null,
+        "White"
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Basic",
+            "price_minor": 24900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Deep",
+            "price_minor": 34900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Colored",
+            "price_minor": 19900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "White",
+            "price_minor": 24900,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "two options, both picked: the other values show what they would cost",
+      "item": "shoe",
+      "picked": [
+        "Deep",
+        "White"
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Basic",
+            "price_minor": 24900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Deep",
+            "price_minor": 34900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Colored",
+            "price_minor": 29900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "White",
+            "price_minor": 34900,
+            "exact": true,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": "dw"
+    },
+    {
+      "what": "a value that is not sold with the one picked says with which",
+      "item": "wire",
+      "picked": [
+        "Red",
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Red",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Black",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "5 m",
+            "price_minor": 4500,
+            "exact": true,
+            "on_hand": 6,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "10 m",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_with",
+            "not_with": [
+              "Red"
+            ]
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "the units are those of the variant, and none on hand cannot be tapped",
+      "item": "wire",
+      "picked": [
+        null,
+        "5 m"
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Red",
+            "price_minor": 4500,
+            "exact": true,
+            "on_hand": 6,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Black",
+            "price_minor": 4500,
+            "exact": true,
+            "on_hand": 0,
+            "why": "none_on_hand",
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "5 m",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "10 m",
+            "price_minor": 8000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "three options, one picked: the lowest price of what is left",
+      "item": "bag",
+      "picked": [
+        "Small",
+        null,
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Small",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Large",
+            "price_minor": 9000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Red",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Blue",
+            "price_minor": 6500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Short",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Long",
+            "price_minor": 6500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "three options, two picked: only the picked values that do not go with it are named",
+      "item": "bag",
+      "picked": [
+        "Small",
+        "Blue",
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Small",
+            "price_minor": 6500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Large",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_with",
+            "not_with": [
+              "Blue"
+            ]
+          }
+        ],
+        [
+          {
+            "value": "Red",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Blue",
+            "price_minor": 6500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Short",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_with",
+            "not_with": [
+              "Blue"
+            ]
+          },
+          {
+            "value": "Long",
+            "price_minor": 6500,
+            "exact": true,
+            "on_hand": 2,
+            "why": null,
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "three options: a value that goes with each pick alone, and not with both, names both",
+      "item": "bag",
+      "picked": [
+        "Small",
+        "Red",
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Small",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Large",
+            "price_minor": 9000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Red",
+            "price_minor": 6000,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Blue",
+            "price_minor": 6500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "Short",
+            "price_minor": 6000,
+            "exact": true,
+            "on_hand": 2,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Long",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_with",
+            "not_with": [
+              "Small",
+              "Red"
+            ]
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "a value of which no variant is on hand cannot be tapped, whatever is picked",
+      "item": "wire_black_out",
+      "picked": [
+        null,
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "Red",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "Black",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": "none_on_hand",
+            "not_with": []
+          }
+        ],
+        [
+          {
+            "value": "5 m",
+            "price_minor": 4500,
+            "exact": false,
+            "on_hand": null,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "10 m",
+            "price_minor": 8000,
+            "exact": false,
+            "on_hand": null,
+            "why": "none_on_hand",
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "a value without a variant on sale is not sold now",
+      "item": "spray_retired",
+      "picked": [
+        null
+      ],
+      "tiles": [
+        [
+          {
+            "value": "100 ml",
+            "price_minor": 12000,
+            "exact": true,
+            "on_hand": 8,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "200 ml",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_sold",
+            "not_with": []
+          },
+          {
+            "value": "500 ml",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_sold",
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    },
+    {
+      "what": "a picked variant that is not sold any more is no variant",
+      "item": "spray_retired",
+      "picked": [
+        "200 ml"
+      ],
+      "tiles": [
+        [
+          {
+            "value": "100 ml",
+            "price_minor": 12000,
+            "exact": true,
+            "on_hand": 8,
+            "why": null,
+            "not_with": []
+          },
+          {
+            "value": "200 ml",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_sold",
+            "not_with": []
+          },
+          {
+            "value": "500 ml",
+            "price_minor": null,
+            "exact": false,
+            "on_hand": null,
+            "why": "not_sold",
+            "not_with": []
+          }
+        ]
+      ],
+      "variant": null
+    }
+  ]
+}

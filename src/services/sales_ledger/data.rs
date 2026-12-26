@@ -1,29 +1,11 @@
 //! The `data` of each POS entry.
 
-use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    ItemKind, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
-    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto, Shift,
-    ShiftMethodTotal, VoidDecision, VoidRequest,
+    ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion, PaymentUndoDecision,
+    PaymentUndoRequest, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
 };
-
-pub fn sale_data(
-    sale: &Sale,
-    lines: &[SaleLine],
-    parts: &[SaleLinePart],
-    photos: &[ServicePhoto],
-) -> Value {
-    let mut parts = SaleLinePart::by_line(parts.to_vec());
-    let mut of_line = |line: &SaleLine| parts.remove(&line.id).unwrap_or_default();
-    let mut data = sale_columns(sale);
-    data["lines"] = lines
-        .iter()
-        .map(|l| line_data(l, &of_line(l), photos))
-        .collect();
-    data
-}
 
 pub fn shift_open_data(shift: &Shift) -> Value {
     json!({
@@ -157,9 +139,9 @@ pub fn void_decision_data(decision: &VoidDecision) -> Value {
     })
 }
 
-/// A payment for a sale to be paid later.
+/// A payment for a sale to be paid later. One made with another names that one.
 pub fn payment_data(payment: &LaterPayment) -> Value {
-    json!({
+    let mut data = json!({
         "sale_id": payment.sale_id,
         "shift_id": payment.shift_id,
         "payment": payment.payment,
@@ -176,7 +158,11 @@ pub fn payment_data(payment: &LaterPayment) -> Value {
         "time_certain": payment.time_certain,
         "phone_id": payment.phone_id,
         "submit_key": payment.submit_key,
-    })
+    });
+    if let Some(first) = payment.with_id {
+        data["with"] = json!(first);
+    }
+    data
 }
 
 pub fn payment_undo_request_data(request: &PaymentUndoRequest) -> Value {
@@ -200,75 +186,4 @@ pub fn payment_undo_decision_data(decision: &PaymentUndoDecision) -> Value {
         "decided_by": decision.decided_by,
         "ts_ms": decision.ts_ms,
     })
-}
-
-pub(super) fn sale_columns(sale: &Sale) -> Value {
-    json!({
-        "shift_id": sale.shift_id,
-        "recorded_by": sale.recorded_by,
-        "ts_ms": sale.ts_ms,
-        "arrived_ms": sale.arrived_ms,
-        "time_certain": sale.time_certain,
-        "payment": sale.payment,
-        "payment_version_id": sale.payment_version_id,
-        "payment_ref": sale.payment_ref,
-        "ref_source": sale.ref_source,
-        "ref_read": sale.ref_read,
-        "photo_sha256": sale.photo_sha256,
-        "amount_read_minor": sale.amount_read_minor,
-        "total_minor": sale.total_minor,
-        "submit_key": sale.submit_key,
-        "phone_id": sale.phone_id,
-    })
-}
-
-/// The line of a package also has its parts. `photos` may have those of other lines too.
-pub(super) fn line_data(line: &SaleLine, parts: &[SaleLinePart], photos: &[ServicePhoto]) -> Value {
-    let mut data = json!({
-        "line_no": line.line_no,
-        "item_id": line.item_id,
-        "item_name": line.item_name,
-        "item_kind": line.item_kind,
-        "quantity": line.quantity,
-        "unit_price_minor": line.unit_price_minor,
-        "line_total_minor": line.line_total_minor,
-        "tracked": line.tracked,
-        "asks_photo": line.asks_photo,
-        "no_photo": line.no_photo,
-        "photos": photo_data(photos, line.id, None),
-    });
-    if line.item_kind == ItemKind::Package {
-        data["parts"] = parts.iter().map(|p| part_data(p, photos)).collect();
-    }
-    data
-}
-
-fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
-    json!({
-        "part_no": part.part_no,
-        "item_id": part.item_id,
-        "item_name": part.item_name,
-        "item_kind": part.item_kind,
-        "quantity": part.quantity,
-        "unit_price_minor": part.unit_price_minor,
-        "choice_name": part.choice_name,
-        "tracked": part.tracked,
-        "asks_photo": part.asks_photo,
-        "no_photo": part.no_photo,
-        "photos": photo_data(photos, part.sale_line_id, Some(part.id)),
-    })
-}
-
-/// The photos of a line, or of a part of it: which pictures, not the pictures.
-fn photo_data(photos: &[ServicePhoto], line: Uuid, part: Option<Uuid>) -> Value {
-    let of_it = |p: &&ServicePhoto| p.sale_line_id == line && p.sale_part_id == part;
-    let row = |p: &ServicePhoto| {
-        json!({
-            "piece": p.piece,
-            "position": p.position,
-            "sha256": p.sha256,
-            "taken_ms": p.taken_ms,
-        })
-    };
-    photos.iter().filter(of_it).map(row).collect()
 }

@@ -32,9 +32,9 @@ data and ports for check servers, no setting of a device changed, one commit for
   `specs/025-item-variants/spec.md` Assumptions
 - [ ] T002 [P] Run every automated check of `specs/025-item-variants/quickstart.md` on `master`, and write down what is
   red before this feature
-- [ ] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
+- [X] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
   take out 024's AS1-9, AS2-18, AS2-19 and AS7-2; `parity_every_025_…` in `tests/parity.rs`
-- [ ] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
+- [X] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
   with photos and add-ons, and Laundry Bag with sales. T011 adds the helper that gives them variants: by size, by colour
   and length with one combination off, by type and colour
 
@@ -44,12 +44,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Purpose**: a variant is an item with a family. No screen changes.
 
-- [ ] T005 Test first in `tests/f025_update.rs`: `f025_as4_10_…` and `f025_sc007_…` on `tests/fixtures/shop_0_1_0.sql`,
+- [X] T005 Test first in `tests/f025_update.rs`: `f025_as4_10_…` and `f025_sc007_…` on `tests/fixtures/shop_0_1_0.sql`,
   and on `tests/fixtures/shop_024.sql`, made here by the code of 024, with add-ons sold, an extra sale and one payment
   of two sales; a stop halfway and a second run give the same; every trigger that names `catalogue_items` is there with
   the same text; and in `tests/f025_schema.rs` every rule of `data-model.md` "New tables" and "Changed tables", and that
   a name can be used again after its family ended
-- [ ] T006 `database/migrations/…_create_variant_tables.rs` (research R11), idempotent: `data-model.md`
+- [X] T006 `database/migrations/…_create_variant_tables.rs` (research R11), idempotent: `data-model.md`
   `item_families.name`, `item_families.kind`, `item_families.ended_ms`; `data-model.md` `item_options.name`,
   `item_options.place`, `item_options.removed_ms`; `data-model.md` `item_option_values.name`,
   `item_option_values.place`, `item_option_values.removed_ms`; `data-model.md` `variant_values.option_id`,
@@ -57,13 +57,13 @@ data and ports for check servers, no setting of a device changed, one commit for
   `data-model.md` `catalogue_items.name`, `catalogue_items.family_id`, `catalogue_items.retired_with_item`,
   `catalogue_items.dropped_ms`; `data-model.md` `sale_lines.variant`, `sale_line_parts.variant`,
   `sale_add_ons.variant`. Needs T005
-- [ ] T007 [P] `src/models/item_family.rs` with its options, values and factory: the full name, the range of prices,
-  what is on sale; tests in `tests/f025_family.rs`. Needs T006
-- [ ] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
+- [X] T007 [P] `src/models/item_family.rs` with its options, values and factory: the full name, what is
+  on sale; tests in `tests/f025_family.rs`. The page works out the range of prices from its rows. Needs T006
+- [X] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
   a search finds (research R9, R10); read by T021, T024 and T025
-- [ ] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
+- [X] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
   `tests/f025_rebuild.rs`. Needs T006
-- [ ] T010 [P] `src/http/resources/families.rs`: rows of items grouped by family, for every list (research R12). Needs
+- [X] T010 [P] `src/http/resources/families.rs`: rows of items grouped by family, for every list (research R12). Needs
   T007
 
 **Checkpoint**: the update is green on both shops, and nothing looks different.
@@ -74,12 +74,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: add Linen Spray with 100 ml and 200 ml. Prices shows one row, and Stock the right units for each.
 
-- [ ] T011 [US1] Tests in `tests/f025_set_up.rs`: `f025_as1_1_…` to `f025_as1_8_…` through HTTP, every case of
+- [X] T011 [US1] Tests in `tests/f025_set_up.rs`: `f025_as1_1_…` to `f025_as1_8_…` through HTTP, every case of
   `data-model.md` "Rules on save" for a new item, and the history. Needs T007
-- [ ] T012 [US1] `src/actions/item_variants/steps.rs`, pure: from what is there and what is wanted to the steps, with
+- [X] T012 [US1] `src/actions/item_variants/steps.rs`, pure: from what is there and what is wanted to the steps, with
   the messages; `src/actions/item_variants.rs` does them in one transaction and shares settings with all variants
   (research R3, R7). Needs T011
-- [ ] T013 [US1] `src/http/requests/item_variants.rs`, `src/http/handlers/item_variants.rs`, `PUT
+- [X] T013 [US1] `src/http/requests/item_variants.rs`, `src/http/handlers/item_variants.rs`, `PUT
   /items/{catalogue_item}/variants`, `variants` in `POST /shops/{shop}/prices`, `families[]` in the answer, and the
   words in `history.rs`. Needs T010, T012
 - [ ] T014 [P] [US1] Vitest `f025 AS1-1` to `f025 AS1-7` in `resources/js/__tests__/variant-fields.test.tsx`; then
@@ -99,25 +99,25 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell one of each variant of a product and of a service.
 
-- [ ] T017 [US2] Tests in `tests/f025_sell.rs`: `f025_as2_8_…` to `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`,
+- [X] T017 [US2] Tests in `tests/f025_sell.rs`: `f025_as2_8_…` to `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`,
   `f024_as2_18_…`, `f025_sc003_…` over random sales. Needs T012, T016
-- [ ] T018 [US2] `src/actions/sale_pricing.rs`, `sale_packages.rs`, `sale_add_ons.rs`: the refusals of `data-model.md`
+- [X] T018 [US2] `src/actions/sale_pricing.rs`, `sale_packages.rs`, `sale_add_ons.rs`: the refusals of `data-model.md`
   "A sale", also `409 price_changed` for a variant that is off, and `variant` on lines, parts and add-ons;
   `sales_ledger` with it only when there. Needs T017
-- [ ] T019 [US2] The catalogue answer of the app (attendant-api): `families[]`, `family`, `values`, `add_ons` as
+- [X] T019 [US2] The catalogue answer of the app (attendant-api): `families[]`, `family`, `values`, `add_ons` as
   objects; the same in the props of the Counter in `src/http/resources/counters.rs`; `not_for` in the check of an
   add-on. Needs T010, T016
-- [ ] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
+- [X] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
   `add_ons` read in both forms; `$UNIT` test with a stored answer of 024. Needs T019
-- [ ] T021 [P] [US2] `$APP/sale/Variants.kt`, pure, over `variants.json`. Needs T008
-- [ ] T022 [US2] `$APP/ui/sale/VariantTiles.kt` on 024's `PickTiles.kt`; `$DEVICE` `f025_as2_2_…` to `f025_as2_4_…`,
+- [X] T021 [P] [US2] `$APP/sale/Variants.kt`, pure, over `variants.json`. Needs T008
+- [X] T022 [US2] `$APP/ui/sale/VariantTiles.kt` on 024's `PickTiles.kt`; `$DEVICE` `f025_as2_2_…` to `f025_as2_4_…`,
   `f024_as7_2_…`. Needs T021
-- [ ] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
+- [X] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
   another variant on a line, add-ons that come off; tests `f025_as2_1_…`, `f025_as2_5_…`, `f025_as2_6_…`,
   `f025_as2_9_…`, `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`, `f024_as2_19_…`. Needs T020, T021
 - [ ] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
   one over 1,000 items. Needs T001, T008, T020
-- [ ] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
+- [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
 - [ ] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
   `resources/js/components/pick/VariantPick.tsx`, `ItemSearch.tsx`, `ItemCards.tsx`, `SaleLineFields.tsx`,
   `hooks/useSaleLines.ts`. Needs T001, T013, T019, T025
@@ -130,7 +130,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: do each for one variant. Only that one changes, and each entry names it.
 
-- [ ] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
+- [X] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
   stock, on the web and for the app, and in the low-stock notice. Needs T010, T012
 - [ ] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
   `Show.tsx`. Needs T001, T027
@@ -145,12 +145,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: a product with sales and 8 on hand gets two sizes. The present one has 8 and the old price.
 
-- [ ] T030 [US4] Tests in `tests/f025_change.rs`: `f025_as4_1_…` to `f025_as4_9_…`, `f025_sc006_…`, and the other cases
+- [X] T030 [US4] Tests in `tests/f025_change.rs`: `f025_as4_1_…` to `f025_as4_9_…`, `f025_sc006_…`, and the other cases
   of `data-model.md` "Rules on save"; an item only in a package or among add-ons too; two values that change names with
   each other; an item with variants that ended, and a new one of that name. In `tests/f025_generated.rs`: random steps,
   after which all variants of an item have the same shared settings (research R3), and an item with 100 variants saved
   in under 2 seconds. Needs T012
-- [ ] T031 [US4] `src/actions/item_variants/steps.rs` for an item in use: the present one, dropped rows, off, retired
+- [X] T031 [US4] `src/actions/item_variants/steps.rs` for an item in use: the present one, dropped rows, off, retired
   with its item, turned off again (research R5, R6). Retiring and putting back an item with variants in
   `src/actions/item_variants/retire.rs`, new, called by `src/actions/catalogue_items.rs`, which is at its limit of
   lines. Needs T030
@@ -165,12 +165,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell two variants of one item; the sale, the order and Item totals name each.
 
-- [ ] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
+- [X] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
   then `variant` in the resources of sales, orders, held records and the stock entries, and
   `src/http/resources/item_totals.rs` by family, with `Without a variant`. Needs T018
 - [ ] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
   `HeldRecordCard.tsx`. Needs T001, T033
-- [ ] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
+- [X] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
   lines; tests `f025_as6_1_…`, `f025_as6_2_…`. Needs T020, T033
 
 **Checkpoint**: quickstart, the scenarios of US6.
@@ -182,11 +182,11 @@ data and ports for check servers, no setting of a device changed, one commit for
 **Independent test**: sell a package with a variant as a fixed part and two as picks, and a service with a variant as an
 add-on.
 
-- [ ] T036 [US5] Tests in `tests/f025_parts.rs`: `f025_as5_1_…` to `f025_as5_3_…`, `f025_as5_5_…`; then what they need
+- [X] T036 [US5] Tests in `tests/f025_parts.rs`: `f025_as5_1_…` to `f025_as5_3_…`, `f025_as5_5_…`; then what they need
   in `src/actions/package_parts.rs` and `add_on_sets.rs`. Needs T018
 - [ ] T037 [P] [US5] Vitest `f025 AS5-1`, `f025 AS5-2`; then picking variants in `PackageFields.tsx` and
   `AddOnsField.tsx`, and names of picks in `ChoicePick.tsx`. Needs T026
-- [ ] T038 [P] [US5] `$APP/ui/sale/ChoiceTiles.kt`: picks of one item named by their variant; test `f025_as5_2_…`,
+- [X] T038 [P] [US5] `$APP/ui/sale/ChoiceTiles.kt`: picks of one item named by their variant; test `f025_as5_2_…`,
   `f025_as5_5_…`. Needs T023
 
 **Checkpoint**: quickstart, the scenarios of US5.
@@ -197,9 +197,9 @@ add-on.
 
 **Independent test**: with the server stopped, sell two variants, change them on the web, and connect.
 
-- [ ] T039 [US7] Tests in `tests/f025_offline.rs`: `f025_as7_2_…`, `f025_as7_3_…`; then `src/actions/phone_records/`
+- [X] T039 [US7] Tests in `tests/f025_offline.rs`: `f025_as7_2_…`, `f025_as7_3_…`; then `src/actions/phone_records/`
   with the words for an item that now comes in variants. Needs T031
-- [ ] T040 [P] [US7] `$APP/records/ShownFigures.kt`, `WaitingSales.kt`; `$UNIT` `f025_as7_1_…`. Needs T023
+- [X] T040 [P] [US7] `$APP/records/ShownFigures.kt`, `WaitingSales.kt`; `$UNIT` `f025_as7_1_…`. Needs T023
 
 **Checkpoint**: quickstart, the scenarios of US7.
 

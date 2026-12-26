@@ -36,6 +36,7 @@ fn new(payment: NewPayment) -> NewLaterPayment {
     NewLaterPayment {
         submit_key: laravel::str::random(32),
         payment,
+        sales: None,
         shown_minor: None,
         release: false,
     }
@@ -169,7 +170,11 @@ impl Floor<'_> {
         changes: Value,
     ) -> AssertablePage {
         let url = format!("/orders/{}/payments", order.id);
-        let page = self.owner_posts(&url, &payment_form(shift, changes)).await;
+        let mut form = payment_form(shift, changes);
+        if form["amount_minor"].is_null() {
+            form["amount_minor"] = json!(self.sale(order).await.total_minor);
+        }
+        let page = self.owner_posts(&url, &form).await;
         self.wait(SEC);
         page
     }

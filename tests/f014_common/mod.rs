@@ -121,6 +121,7 @@ impl Floor<'_> {
             parts: Vec::new(),
             asked: None,
             taken: Default::default(),
+            add_ons: Vec::new(),
         };
         let lines = [
             line(self.p.wash.id, washes, 6_000),

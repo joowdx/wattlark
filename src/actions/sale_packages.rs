@@ -7,10 +7,11 @@ use laravel::model::create;
 use laravel::str::Uuid;
 
 use super::sale_photos::Taken;
+use super::single_items::SingleItems;
 use super::{Made, item_asks};
 use crate::models::{
-    AskedFor, CatalogueItem, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine, SaleLinePart,
-    SetPart,
+    AskedFor, CatalogueItem, Families, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine,
+    SaleLinePart, SetPart, SoldVariant,
 };
 
 /// What the seller saw in one package: a fixed item, or the pick of a choice.
@@ -26,6 +27,8 @@ pub struct NewLinePart {
 /// A part that passed the check, ready to store.
 pub struct PricedPart {
     pub item: CatalogueItem,
+    /// Its names, when it is a variant (025).
+    pub variant: Option<SoldVariant>,
     pub quantity: i64,
     /// The item's own price at the time of the sale.
     pub unit_price_minor: i64,
@@ -68,6 +71,7 @@ pub async fn check(
     item: &CatalogueItem,
     quantity: i64,
     parts: &[NewLinePart],
+    families: &Families,
     made: &Made,
 ) -> laravel::Result<Result<Vec<PricedPart>, Misfit>> {
     let invalid = |message: String| Ok(Err(Misfit::Invalid(message)));
@@ -93,6 +97,10 @@ pub async fn check(
     let Some(items) = items_of(item, parts).await? else {
         return invalid("Pick an item from the price list.".to_owned());
     };
+    let dropped = items.iter().any(|item| item.dropped_ms.is_some());
+    if dropped && !made.accepted_despite(HeldReason::UnknownParts) {
+        return Ok(Err(Misfit::Unknown));
+    }
     // Attended, the price is the present one, whatever the clock says.
     let at = if made.waited() { made.ms } else { i64::MAX };
     let prices = ItemPrice::at(items.iter().map(|i| i.id), at).await?;
@@ -107,10 +115,12 @@ pub async fn check(
         }
         let pieces = quantity * sold.quantity;
         let taken = sold.taken.for_asked(asked, pieces);
-        if let Some((_, message)) = taken.misfit(asked, pieces, &item.name) {
+        let single = SingleItems::alone(asked, pieces);
+        if let Some((_, message)) = taken.misfit(&single, &item.name) {
             return invalid(message);
         }
         priced.push(PricedPart {
+            variant: families.variant(&item),
             asked,
             taken,
             choice: set.as_ref().and_then(|set| set.parts[no].part.name.clone()),
@@ -154,6 +164,7 @@ pub async fn save(line: &SaleLine, parts: &[PricedPart]) -> laravel::Result<Vec<
                 quantity: part.quantity,
                 unit_price_minor: part.unit_price_minor,
                 choice_name: part.choice.clone(),
+                variant: part.variant.as_ref().map(SoldVariant::column),
                 tracked: part.asked.tracked,
                 asks_photo: part.asked.photo,
                 no_photo: part.taken.no_photo,

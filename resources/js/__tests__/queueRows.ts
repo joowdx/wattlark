@@ -25,6 +25,7 @@ export const bought = (
     colour: null,
     photos: [],
     no_photo: null,
+    add_ons: [],
     ...more,
 });
 

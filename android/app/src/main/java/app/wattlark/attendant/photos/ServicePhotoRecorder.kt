@@ -32,9 +32,13 @@ class ServicePhotoRecorder(private val photos: ServicePhotoStore, private val sc
                 photos = emptyList(),
                 noPhoto = line.noPhoto ?: spaceFor(line.asksPhoto, line.photos),
                 parts = line.parts.map { it.copy(photos = emptyList(), noPhoto = it.noPhoto ?: spaceFor(it.asksPhoto, it.photos)) },
+                addOns = if (line.asksPhoto == Asks.Required) line.addOns else line.addOns.map { it.withoutPhotoOf(line) },
             )
         },
     )
+
+    private fun Entry.SaleMade.AddOn.withoutPhotoOf(line: Entry.SaleMade.Line) =
+        copy(noPhoto = noPhoto ?: spaceFor(asksPhoto, line.photos.filter { it.piece == piece }))
 
     private fun spaceFor(asks: Asks, lost: List<SoldPhoto>) = NoPhoto.Space.takeIf { asks == Asks.Required && lost.isNotEmpty() }
 }

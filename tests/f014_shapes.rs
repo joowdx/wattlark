@@ -53,6 +53,7 @@ async fn f014_as1_7_the_owners_lists_show_the_order_of_a_sale(app: Application) 
         parts: Vec::new(),
         asked: None,
         taken: Default::default(),
+        add_ons: Vec::new(),
     };
     owner_sells_line(&kit, Some(&shift), line(kit.pos.wash.id, 6_000)).await;
     owner_sells_line(&kit, Some(&shift), line(kit.product.id, 1_500)).await;
