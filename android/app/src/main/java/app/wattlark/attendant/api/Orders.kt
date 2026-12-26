@@ -30,6 +30,23 @@ data class SoldItem(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     /** The owner has not decided yet about a change of one of its photos. */
     @SerialName("change_waiting") val changeWaiting: Boolean = false,
+    /** Those of a package are with its first part, and their pieces count its packages. */
+    @SerialName("add_ons") val addOns: List<SoldAddOn> = emptyList(),
+) {
+    /** Whether the queue follows it, for itself or for what was added to it. */
+    val isFollowed: Boolean get() = tracked || addOns.any { it.tracked }
+}
+
+/** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
+@Serializable
+data class SoldAddOn(
+    val piece: Int,
+    @SerialName("item_id") val itemId: String,
+    @SerialName("item_name") val itemName: String,
+    @SerialName("item_kind") val itemKind: ItemKind,
+    val quantity: Long,
+    @SerialName("sale_id") val saleId: String? = null,
+    val tracked: Boolean = false,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */

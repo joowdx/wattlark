@@ -10,11 +10,34 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Field as FieldRow, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useKept, useOverlay } from '@/hooks/useOverlay';
-import { ITEMS, ThingPicture, pesos, priceRange, saveAddOns, thing } from './data';
-import type { Offer, Thing } from './data';
+import { ITEMS, ThingPicture, offeredBy, pesos, pickedIn, priceRange, saveThing, thing } from './data';
+import type { Offer, Sold, Thing } from './data';
 
 const KINDS: Record<Thing['kind'], string> = { washer: 'Washing', dryer: 'Drying', service: 'Service', product: 'Product', package: 'Package' };
+const SOLD: Record<Sold, string> = { alone: 'On its own', add_on: 'Add-on only', choice: 'Choice only' };
+const ABOUT: Record<Sold, string> = {
+    alone: 'On Sell and the Counter. It can be an add-on or a choice too.',
+    add_on: 'Only with an item that offers it as an add-on.',
+    choice: 'Only as a pick in a package.',
+};
+const isEither = (t: Thing) => t.kind === 'product' || t.kind === 'service';
+const cannotBeSold = ({ id, sold }: Thing) => (sold === 'add_on' && !offeredBy(id).length) || (sold === 'choice' && !pickedIn(id).length);
+/** Why the server refuses it (contracts/owner-web.md). */
+const refusal = ({ id }: Thing, sold: Sold) => {
+    const picked = pickedIn(id);
+    const offered = offeredBy(id);
+
+    if (sold === 'add_on' && picked.length) {
+        return `It is a pick in ${listed.format(picked)}. Take it out of ${picked.length > 1 ? 'them' : 'it'} first.`;
+    }
+
+    if (sold === 'choice' && offered.length) {
+        return `${listed.format(offered)} ${offered.length > 1 ? 'offer' : 'offers'} it as an add-on. Take it off there first.`;
+    }
+};
 const listed = new Intl.ListFormat('en', { type: 'conjunction' });
 const notFor = (o: Offer) => (o.notFor.length ? `Not for ${listed.format(o.notFor)}` : undefined);
 
@@ -33,8 +56,18 @@ export default function Prices() {
                         <ItemContent className="min-w-0 gap-0.5">
                             <ItemTitle className="wrap-anywhere">{t.name}</ItemTitle>
                             <ItemDescription>
-                                {priceRange(t)}, {t.addOnOnly ? 'add-on only' : KINDS[t.kind].toLowerCase()}
+                                {priceRange(t)}, {KINDS[t.kind].toLowerCase()}
                             </ItemDescription>
+                            {t.sold && t.sold !== 'alone' && (
+                                <p className="mt-1.5 flex flex-wrap gap-1.5">
+                                    <Badge variant="outline">{SOLD[t.sold]}</Badge>
+                                    {cannotBeSold(t) && (
+                                        <Badge variant="outline" className="text-warning">
+                                            Cannot be sold yet
+                                        </Badge>
+                                    )}
+                                </p>
+                            )}
                             {t.addOns && (
                                 <ul aria-label={`Add-ons of ${t.name}`} className="mt-1.5 flex flex-wrap gap-1.5">
                                     {t.addOns.map((o) => (
@@ -69,6 +102,9 @@ function EditForm({ of }: { of: Thing }) {
     const { close, leave } = useOverlay();
     const form = useRef<HTMLFormElement>(null);
     const [offers, setOffers] = useState(of.addOns ?? []);
+    const [sold, setSold] = useState<Sold>(of.sold ?? 'alone');
+    const [oneOnly, setOneOnly] = useState(of.oneOnly ?? of.kind === 'service');
+    const [refused, setRefused] = useState<string>();
     useKept(() => form.current!);
 
     return (
@@ -78,8 +114,11 @@ function EditForm({ of }: { of: Thing }) {
             onSubmit={(e) => {
                 e.preventDefault();
 
-                if (!offers.some((o) => nothingLeft(of, o))) {
-                    saveAddOns(of.id, offers);
+                const why = refusal(of, sold);
+                setRefused(why);
+
+                if (!why && !offers.some((o) => nothingLeft(of, o))) {
+                    saveThing(of.id, { sold, oneOnly, addOns: offers });
                     close();
                 }
             }}
@@ -89,6 +128,18 @@ function EditForm({ of }: { of: Thing }) {
                     <ThingPicture of={of} size={76} />
                     <Field id="name" name="name" label="Name" autoComplete="off" defaultValue={of.name} className="min-w-0 flex-1" />
                 </div>
+                {isEither(of) && (
+                    <SoldFields
+                        sold={sold}
+                        oneOnly={oneOnly}
+                        error={refused}
+                        onSold={(next) => {
+                            setSold(next);
+                            setRefused(undefined);
+                        }}
+                        onOneOnly={setOneOnly}
+                    />
+                )}
                 {of.kind !== 'product' && <AddOnFields of={of} offers={offers} onChange={setOffers} />}
                 <input type="hidden" name="add_ons" value={JSON.stringify(offers)} />
             </OverlayBody>
@@ -102,11 +153,41 @@ function EditForm({ of }: { of: Thing }) {
     );
 }
 
+/** Where it is sold, and whether a single item can have it more than once. */
+function SoldFields({ sold, oneOnly, error, onSold, onOneOnly }: { sold: Sold; oneOnly: boolean; error?: string; onSold: (sold: Sold) => void; onOneOnly: (on: boolean) => void }) {
+    return (
+        <>
+            <Field id="sold" label="Sold" hint={ABOUT[sold]} error={error}>
+                <input type="hidden" name="sold" value={sold} />
+                <ToggleGroup id="sold" type="single" variant="outline" aria-label="Sold" aria-describedby={error ? 'sold-error sold-hint' : 'sold-hint'} value={sold} onValueChange={(next) => next && onSold(next as Sold)}>
+                    {Object.entries(SOLD).map(([value, name]) => (
+                        <ToggleGroupItem key={value} value={value} className="min-h-11 px-4 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground phone:px-2.5">
+                            {name}
+                        </ToggleGroupItem>
+                    ))}
+                </ToggleGroup>
+            </Field>
+            {sold !== 'choice' && (
+                <div>
+                    <input type="hidden" name="one_only" value={oneOnly ? '1' : '0'} />
+                    <FieldRow orientation="horizontal">
+                        <FieldLabel htmlFor="one-only" className="min-h-11 flex-1 items-center">
+                            One only
+                        </FieldLabel>
+                        <Switch id="one-only" checked={oneOnly} onCheckedChange={onOneOnly} aria-describedby="one-only-hint" />
+                    </FieldRow>
+                    <FieldDescription id="one-only-hint">A single item can have it once.</FieldDescription>
+                </div>
+            )}
+        </>
+    );
+}
+
 /** The option of which every value is taken away, so that no variant offers the add-on. */
 const nothingLeft = (of: Thing, offer: Offer) => of.options?.find(([, values]) => values.every((v) => offer.notFor.includes(v)));
 
 function AddOnFields({ of, offers, onChange }: { of: Thing; offers: Offer[]; onChange: (offers: Offer[]) => void }) {
-    const free = ITEMS.filter((t) => t !== of && (t.kind === 'product' || t.kind === 'service') && !t.options);
+    const free = ITEMS.filter((t) => t !== of && isEither(t) && t.sold !== 'choice' && !t.options);
     const change = (id: string, notForNow: string[]) => onChange(offers.map((o) => (o.id === id ? { id, notFor: notForNow } : o)));
 
     return (

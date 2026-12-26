@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.machine
@@ -27,9 +28,12 @@ val Entry.SaleMade.soldItems: List<SoldItem>
             SoldItem(
                 it.kind, it.item.name, it.quantity, sold?.item?.name, it.item.id, packageLine, it.tracked, it.photos.shown, it.noPhoto,
                 line = i + 1, part = sold?.let { at + 1 }, it.asksPhoto,
+                addOns = if (at == 0) line.addOns.map { addOn -> addOn.sold() } else emptyList(),
             )
         }
     }
+
+private fun Entry.SaleMade.AddOn.sold() = SoldAddOn(piece, item.id, item.name, kind, quantity, tracked = tracked)
 
 /** As the server gives them once it has the sale. */
 val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting, piece = it.piece) }
@@ -68,8 +72,8 @@ data class BoughtPackage(val name: String, val itemId: String?, val quantity: Lo
 val List<SoldItem>.boughtTogether: List<Bought>
     get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage?.let { items.packageOf(it) }, items.sameTogether()) }
 
-/** The services that are followed in the queue, each name once. */
-val Order.services: List<SoldItem> get() = items.filter { it.tracked }.sameTogether()
+/** What is followed in the queue as a service, each name once. */
+val Order.services: List<SoldItem> get() = items.filter { it.isFollowed }.sameTogether()
 
 /** Those that are not finished yet. */
 val ShownOrder.unfinishedServices: List<SoldItem>

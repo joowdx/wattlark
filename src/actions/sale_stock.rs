@@ -3,39 +3,70 @@
 
 use std::collections::HashMap;
 
+use super::sale_add_ons::PricedAddOn;
 use super::sale_pricing::Priced;
 use super::{Made, Refusal};
 use crate::models::{CatalogueItem, Shop, StockEntry};
 
-/// The products that `line` takes, each with its units.
-fn products(line: &Priced) -> impl Iterator<Item = (&CatalogueItem, i64)> {
-    let itself = std::iter::once((&line.item, line.quantity));
-    let parts = line.parts.iter();
-    let parts = parts.map(|part| (&part.item, line.quantity * part.quantity));
-    itself.chain(parts).filter(|(item, _)| item.kind.stocked())
+/// Units of an item that a sale takes, and where it was sent.
+pub(super) struct Takes<'a> {
+    field: String,
+    item: &'a CatalogueItem,
+    units: i64,
 }
 
-/// Refuses a sale at the first line that has a product the shop does not have enough of. The same
-/// product on several lines and in packages counts together.
-pub(super) async fn check(shop: &Shop, lines: &[Priced], made: &Made) -> laravel::Result<()> {
+/// What `lines` take: the items themselves, the parts of packages and the add-ons.
+pub(super) fn of_lines(lines: &[Priced]) -> Vec<Takes<'_>> {
+    let mut takes = Vec::with_capacity(lines.len());
+    for (at, line) in lines.iter().enumerate() {
+        let of_line = |item, units| Takes {
+            field: format!("lines.{at}.item_id"),
+            item,
+            units,
+        };
+        takes.push(of_line(&line.item, line.quantity));
+        let parts = line.parts.iter();
+        takes.extend(parts.map(|part| of_line(&part.item, line.quantity * part.quantity)));
+        takes.extend(of_add_ons(&format!("lines.{at}.add_ons"), &line.add_ons));
+    }
+    takes
+}
+
+/// What `add_ons` take, which were sent in `field`.
+pub(super) fn of_add_ons<'a>(
+    field: &str,
+    add_ons: &'a [PricedAddOn],
+) -> impl Iterator<Item = Takes<'a>> {
+    add_ons.iter().enumerate().map(move |(at, add_on)| Takes {
+        field: format!("{field}.{at}.item_id"),
+        item: &add_on.item,
+        units: add_on.quantity,
+    })
+}
+
+/// Refuses a sale at the first place that takes a product the shop does not have enough of. The same
+/// product on several lines, in packages and as an add-on counts together.
+pub(super) async fn check(shop: &Shop, takes: &[Takes<'_>], made: &Made) -> laravel::Result<()> {
     if made.waited() {
         return Ok(());
     }
+    let products = || takes.iter().filter(|t| t.item.kind.stocked());
     let mut taken = HashMap::new();
-    for (item, units) in lines.iter().flat_map(products) {
-        *taken.entry(item.id).or_insert(0) += units;
+    for take in products() {
+        *taken.entry(take.item.id).or_insert(0) += take.units;
     }
     if taken.is_empty() {
         return Ok(());
     }
     let on_hand = StockEntry::on_hand_all(shop.id).await?;
-    for (at, line) in lines.iter().enumerate() {
-        for (item, _) in products(line) {
-            let left = on_hand.get(&item.id).copied().unwrap_or(0);
-            if taken[&item.id] > left {
-                let field = format!("lines.{at}.item_id");
-                return Err(Refusal::lacking("out_of_stock", field, said(item, left)));
-            }
+    for Takes { field, item, .. } in products() {
+        let left = on_hand.get(&item.id).copied().unwrap_or(0);
+        if taken[&item.id] > left {
+            return Err(Refusal::lacking(
+                "out_of_stock",
+                field.clone(),
+                said(item, left),
+            ));
         }
     }
     Ok(())

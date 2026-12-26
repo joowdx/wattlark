@@ -3,8 +3,9 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
+use super::{MoneyResource, OfferResource};
 use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::services::offers::Offers;
 use crate::support::Money;
 
 /// A row of the `Catalogue` page (003 contracts/ui-props.md); a product adds its unit, units on
@@ -26,6 +27,11 @@ pub struct CatalogueRow {
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
     pub low: bool,
+    #[serde(flatten)]
+    pub offer: OfferResource,
+    /// The names of the items on sale that offer it, and of the packages with it in a choice.
+    pub offered_by: Vec<String>,
+    pub picked_in: Vec<String>,
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -79,11 +85,16 @@ impl CatalogueRow {
         price: ItemPrice,
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
+        offers: &Offers,
         currency: &str,
     ) -> Self {
+        let names = |of: Vec<&CatalogueItem>| of.iter().map(|i| i.name.clone()).collect();
         let on_hand = item.kind.stocked().then(|| on_hand.unwrap_or(0));
         Self {
             parts,
+            offer: OfferResource::new(&item, offers),
+            offered_by: names(offers.offering(item.id)),
+            picked_in: names(offers.picking(item.id)),
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

@@ -40,6 +40,9 @@ export const NOTHING: Taken = {
 /** One single item of a line; its key stays while others are removed. */
 export type Piece = { key: string; taken: Taken };
 
+/** One with what it asks for: the strictest of its item and of the add-ons taken with it (024 R4). */
+export type AskedPiece = Piece & { asks: Asks };
+
 /** The item asks for a photo that is neither there nor skipped. */
 export const isMissing = (asks: Asks, { photos, skipped }: Taken) =>
     asks === 'required' && photos.length === 0 && !skipped;

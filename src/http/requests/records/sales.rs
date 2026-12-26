@@ -2,6 +2,7 @@ use laravel::str::Uuid;
 
 use super::NamedInput;
 use crate::actions::phone_records::Work;
+use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
 use crate::actions::sale_photos::{self, Taken};
@@ -46,6 +47,28 @@ struct LineData {
     asks_name: Option<Asks>,
     tracked: Option<bool>,
     photos: Option<Vec<TakenInput>>,
+    #[validate(one_of("camera", "space"))]
+    no_photo: Option<NoPhoto>,
+    /// What was taken with its single items (024).
+    #[validate(max_items(200))]
+    add_ons: Option<Vec<AddOnData>>,
+}
+
+#[laravel::input]
+struct AddOnData {
+    /// The single item of the line.
+    #[validate(required, min_value(1))]
+    piece: i64,
+    #[validate(required)]
+    item_id: Uuid,
+    #[validate(required, min_value(1), max_value(99))]
+    quantity: i64,
+    #[validate(required, min_value(1))]
+    shown_minor: i64,
+    asks_photo: Option<Asks>,
+    asks_name: Option<Asks>,
+    tracked: Option<bool>,
+    /// Only when this requires a photo and its line does not.
     #[validate(one_of("camera", "space"))]
     no_photo: Option<NoPhoto>,
 }
@@ -124,6 +147,20 @@ impl From<LineData> for NewLine {
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
             asked: Some(asked(line.asks_photo, line.asks_name, line.tracked)),
             taken: taken(line.photos, line.no_photo),
+            add_ons: line.add_ons.into_iter().flatten().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<AddOnData> for NewAddOn {
+    fn from(add_on: AddOnData) -> Self {
+        Self {
+            piece: add_on.piece,
+            item_id: add_on.item_id,
+            quantity: add_on.quantity,
+            shown_minor: add_on.shown_minor,
+            asked: Some(asked(add_on.asks_photo, add_on.asks_name, add_on.tracked)),
+            no_photo: add_on.no_photo,
         }
     }
 }

@@ -230,6 +230,7 @@ pub async fn owner_sells(kit: &Kit, shown: Option<&Shift>) -> Sale {
         parts: Vec::new(),
         asked: None,
         taken: Default::default(),
+        add_ons: Vec::new(),
     };
     owner_sells_line(kit, shown, sachet).await
 }

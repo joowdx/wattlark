@@ -58,6 +58,8 @@ pub struct StockEntry {
     pub sale_id: Option<Uuid>,
     /// The part of the sale's package that the units left in; only for `Sold`.
     pub sale_part_id: Option<Uuid>,
+    /// The add-on of the sale that the units were; only for `Sold` (024).
+    pub sale_add_on_id: Option<Uuid>,
     pub void_decision_id: Option<Uuid>,
     pub reverses_id: Option<Uuid>,
     pub submit_key: Option<String>,

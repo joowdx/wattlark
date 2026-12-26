@@ -165,7 +165,12 @@ pub async fn record(app: &Application, token: &str, kind: &str, mut data: Value)
 async fn to_do(lines: &Value) -> bool {
     let lines = || lines.as_array().into_iter().flatten();
     let parts = || lines().filter_map(|l| l["parts"].as_array()).flatten();
-    if lines().chain(parts()).any(|l| l["tracked"] == true) {
+    let add_ons = || lines().filter_map(|l| l["add_ons"].as_array()).flatten();
+    if lines()
+        .chain(parts())
+        .chain(add_ons())
+        .any(|l| l["tracked"] == true)
+    {
         return true;
     }
     let ids = lines()

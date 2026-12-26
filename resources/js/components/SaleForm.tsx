@@ -56,6 +56,7 @@ export default function SaleForm({
         name: '',
     });
     const sale = useSaleLines(items);
+    const alone = items.filter(({ sold = 'alone' }) => sold === 'alone');
     const lack =
         sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
     const { data, processing } = form;
@@ -105,7 +106,7 @@ export default function SaleForm({
         });
     };
 
-    if (items.length === 0) {
+    if (alone.length === 0) {
         return (
             <Empty
                 action={{
@@ -126,7 +127,7 @@ export default function SaleForm({
                 aria-label="New sale"
             >
                 <ItemCards
-                    items={items}
+                    items={alone}
                     picked={sale.count}
                     canAdd={sale.canAdd}
                     onPick={sale.add}
@@ -149,12 +150,16 @@ export default function SaleForm({
                                         shopId={shopId}
                                         line={line}
                                         items={items}
-                                        amount={moneyText(line.minor, currency)}
+                                        currency={currency}
                                         error={(...field) =>
                                             errors[
                                                 ['lines', i, ...field].join('.')
                                             ]
                                         }
+                                        addOnErrors={errorsUnder(
+                                            errors,
+                                            `lines.${i}.add_ons.`,
+                                        )}
                                         photoLimit={photoLimit}
                                         hasMore={sale.hasMore(line)}
                                         canPick={(at, product) =>
@@ -170,6 +175,13 @@ export default function SaleForm({
                                         }
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
+                                        }
+                                        onErase={sale.erase}
+                                        addOnLimits={(addOn) =>
+                                            sale.addOnLimits(line, addOn)
+                                        }
+                                        onAddOn={(addOn, has) =>
+                                            sale.setAddOn(line, addOn, has)
                                         }
                                         onRemove={() => removeLine(line.key)}
                                     />
@@ -278,6 +290,18 @@ export default function SaleForm({
         </>
     );
 }
+
+/** What the server said about the fields whose names start with `field`, each once. */
+const errorsUnder = (
+    errors: Partial<Record<string, string>>,
+    field: string,
+) => [
+    ...new Set(
+        Object.entries(errors).flatMap(([name, said]) =>
+            name.startsWith(field) && said ? [said] : [],
+        ),
+    ),
+];
 
 const recordText = (payBy: string) =>
     payBy === LATER ? 'Record, not paid' : 'Record sale';

@@ -34,8 +34,10 @@ use super::{Computer, Files, count, files, photos, run};
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
 pub const ACCOUNT_PASSWORD: &str = "the meters' password";
 
-/// It has no package (018), and no service to take photos for (021).
-const NOT_SOLD: [&str; 4] = [
+/// It has no package (018), no service to take photos for (021), and no add-ons (024).
+const NOT_SOLD: [&str; 6] = [
+    "sale_add_ons",
+    "order_additions",
     "sale_line_parts",
     "service_photos",
     "service_photo_changes",
@@ -214,6 +216,8 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         icon: None,
         colour: None,
         asked: AskedChanges::default(),
+        way: Default::default(),
+        add_ons: None,
         parts: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())
@@ -318,6 +322,7 @@ async fn decide(app: &Application, kit: &Kit) {
         parts: Vec::new(),
         asked: None,
         taken: Default::default(),
+        add_ons: Vec::new(),
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
     owner_sells_line(kit, open.as_ref(), all_of_it).await;

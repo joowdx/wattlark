@@ -7,6 +7,7 @@ use laravel::model::create;
 use laravel::str::Uuid;
 
 use super::sale_photos::Taken;
+use super::single_items::SingleItems;
 use super::{Made, item_asks};
 use crate::models::{
     AskedFor, CatalogueItem, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine, SaleLinePart,
@@ -107,7 +108,8 @@ pub async fn check(
         }
         let pieces = quantity * sold.quantity;
         let taken = sold.taken.for_asked(asked, pieces);
-        if let Some((_, message)) = taken.misfit(asked, pieces, &item.name) {
+        let single = SingleItems::alone(asked, pieces);
+        if let Some((_, message)) = taken.misfit(&single, &item.name) {
             return invalid(message);
         }
         priced.push(PricedPart {

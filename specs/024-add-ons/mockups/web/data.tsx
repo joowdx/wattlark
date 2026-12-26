@@ -10,6 +10,8 @@ export type Part = { name: string | null; items: string[] };
 export type Variant = { price: number; onHand?: number };
 /** An add-on of an item, and the values of its variants that it is not offered for. */
 export type Offer = { id: string; notFor: string[] };
+/** Whether it is sold on its own, only with another item, or only as a pick in a package. */
+export type Sold = 'alone' | 'add_on' | 'choice';
 export type Thing = {
     id: string;
     name: string;
@@ -22,12 +24,12 @@ export type Thing = {
     options?: [name: string, values: string[]][];
     variants?: Record<string, Variant>;
     addOns?: Offer[];
-    /** Sold only with another item. */
-    addOnOnly?: boolean;
+    /** Without it, it is sold on its own. */
+    sold?: Sold;
     oneOnly?: boolean;
 };
 
-const extra = { kind: 'service', addOnOnly: true, oneOnly: true } as const;
+const extra = { kind: 'service', sold: 'add_on', oneOnly: true } as const;
 export const ITEMS: Thing[] = [
     { id: 'wash', name: 'Wash', kind: 'washer', price: 7000 },
     { id: 'dry', name: 'Dry', kind: 'dryer', price: 7000 },
@@ -44,21 +46,26 @@ export const ITEMS: Thing[] = [
     { id: 'surf', name: 'Surf', kind: 'product', price: 1000, icon: 'sachet', colour: 1, onHand: 12 },
     { id: 'tide', name: 'Tide', kind: 'product', price: 1500, icon: 'powder', colour: 3, onHand: 0 },
     { id: 'downy', name: 'Downy', kind: 'product', price: 1000, icon: 'conditioner', colour: 2, onHand: 21 },
-    { id: 'del', name: 'Del', kind: 'product', price: 900, icon: 'conditioner', colour: 6, onHand: 18 },
+    { id: 'del', name: 'Del', kind: 'product', price: 900, icon: 'conditioner', colour: 6, onHand: 18, sold: 'choice' },
     { id: 'repel', name: 'Water Repellent', price: 12000, icon: 'stain', colour: 7, ...extra },
     { id: 'reglue', name: 'Partial Reglue', price: 15000, icon: 'shoe', colour: 8, ...extra },
     { id: 'sole', name: 'Sole Unyellowing', price: 15000, icon: 'stars', colour: 3, ...extra },
     { id: 'rush', name: 'Rush Service', price: 9900, icon: 'delivery', colour: 5, ...extra },
-    { id: 'laces', name: 'Shoelaces', kind: 'product', price: 6000, icon: 'bag', colour: 4, onHand: 14, addOnOnly: true },
+    { id: 'laces', name: 'Shoelaces', kind: 'product', price: 6000, icon: 'bag', colour: 4, onHand: 14, sold: 'add_on' },
+    { id: 'scent', name: 'Deodorizing', price: 8000, icon: 'soap', colour: 12, ...extra },
 ];
 
 export const thing = (id: string) => ITEMS.find((t) => t.id === id)!;
 /** The picked value for which `of` does not offer the add-on. */
 export const notWith = (of: Thing, id: string, values: string[]) => of.addOns?.find((o) => o.id === id)?.notFor.find((v) => values.includes(v));
 /** Stands in for the server: what Prices saves, the Counter sells. */
-export const saveAddOns = (id: string, addOns: Offer[]) => {
-    thing(id).addOns = addOns.length ? addOns : undefined;
+export const saveThing = (id: string, { sold, oneOnly, addOns }: { sold: Sold; oneOnly: boolean; addOns: Offer[] }) => {
+    Object.assign(thing(id), { sold, oneOnly, addOns: addOns.length ? addOns : undefined });
 };
+export const offeredBy = (id: string) => ITEMS.filter((t) => t.addOns?.some((o) => o.id === id)).map((t) => t.name);
+export const pickedIn = (id: string) => ITEMS.filter((t) => t.parts?.some((p) => p.name && p.items.includes(id))).map((t) => t.name);
+export const costOf = (o: Record<string, number>) => Object.entries(o).reduce((sum, [id, n]) => sum + n * thing(id).price, 0);
+export const priceWith = (t: Thing, values: string[]) => t.variants?.[values.join()]?.price ?? t.price;
 export const pesos = (minor: number) => moneyText(minor, 'PHP');
 export const priceRange = (t: Thing) => {
     const prices = Object.values(t.variants ?? {}).map((v) => v.price);

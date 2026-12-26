@@ -12,6 +12,7 @@ use super::{MoneyResource, SalePaymentResource};
 use crate::actions::sale_asks::{Lack, Sold, lacking};
 use crate::actions::sale_photos::Taken;
 use crate::actions::sales::{NewLine, NewSale};
+use crate::actions::single_items::{AskingAddOn, SingleItems};
 use crate::actions::{sale_packages, sale_payments};
 use crate::models::{
     AskedFor, CatalogueItem, HeldName, HeldReason, NoPhoto, PhoneRecord, Sale, SaleName, Shop,
@@ -53,7 +54,7 @@ impl From<Sold> for HeldPhotos {
         Self {
             photos: sold.photos,
             no_photo: sold.no_photo,
-            photo_missing: sold.lacks_photo().is_some(),
+            photo_missing: sold.lacks_photo.is_some(),
         }
     }
 }
@@ -98,8 +99,12 @@ pub(super) async fn read(
         Some(HeldReason::UnknownParts) => wrong_parts(&items, &sale, record.made_ms).await?,
         _ => None,
     };
-    let total = sale.lines.iter().fold(0_i64, |sum, l| {
-        sum.saturating_add(l.shown_minor.saturating_mul(l.quantity))
+    let amounts = sale.lines.iter().flat_map(|l| {
+        let add_ons = l.add_ons.iter().map(|a| (a.shown_minor, a.quantity));
+        add_ons.chain([(l.shown_minor, l.quantity)])
+    });
+    let total = amounts.fold(0_i64, |sum, (price, quantity)| {
+        sum.saturating_add(price.saturating_mul(quantity))
     });
     let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
     let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
@@ -120,7 +125,7 @@ pub(super) async fn read(
         name: name(&items, l.item_id),
         quantity: l.quantity,
         unit_price: money(l.shown_minor, shop),
-        taken: held(l.asked, l.quantity, &l.taken).into(),
+        taken: line_itself(&l).into(),
         parts: l
             .parts
             .iter()
@@ -152,11 +157,27 @@ pub(super) async fn read(
 fn asking(line: &NewLine) -> impl Iterator<Item = Sold> {
     let parts = line.parts.iter();
     let parts = parts.map(|p| held(p.asked, line.quantity * p.quantity, &p.taken));
-    parts.chain([held(line.asked, line.quantity, &line.taken)])
+    parts.chain([line_itself(line)])
+}
+
+/// `line` itself, with what was taken with it.
+fn line_itself(line: &NewLine) -> Sold {
+    let add_ons = line.add_ons.iter().map(|add_on| AskingAddOn {
+        piece: add_on.piece,
+        asked: add_on.asked.unwrap_or(AskedFor::NOTHING),
+        no_photo: add_on.no_photo,
+    });
+    let of = SingleItems {
+        asked: line.asked.unwrap_or(AskedFor::NOTHING),
+        pieces: line.quantity,
+        add_ons: add_ons.collect(),
+    };
+    Sold::new(&of, &line.taken)
 }
 
 fn held(asked: Option<AskedFor>, pieces: i64, taken: &Taken) -> Sold {
-    Sold::new(asked.unwrap_or(AskedFor::NOTHING), pieces, taken)
+    let asked = asked.unwrap_or(AskedFor::NOTHING);
+    Sold::new(&SingleItems::alone(asked, pieces), taken)
 }
 
 /// The first package of `sale` that never had its parts before `ms`.

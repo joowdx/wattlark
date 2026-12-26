@@ -50,6 +50,7 @@ What was taken with a single item, as sold.
 | `sale_id` | TEXT | the sale that has its money |
 | `sale_line_id` | TEXT | a line of that sale; for an extra sale, a line of the order's first sale |
 | `piece` | INTEGER | 1 to the line's quantity |
+| `place` | INTEGER | from 1, the order they were taken in with the line; ids of one millisecond have none |
 | `item_id` | TEXT | the add-on |
 | `item_name` | TEXT | as sold, 1 or more |
 | `item_kind` | TEXT | `product`, `service` |
@@ -133,8 +134,8 @@ When two reasons hold, the first in this order is stored: `voided`, `released`, 
 
 | What | Entity, action | Data |
 |---|---|---|
-| Sold or One only | `item` `update` | `sold` and `one_only`, each `{from, to}`, only what differs; `way`: the new row with id, `from_ms`, `sold`, `one_only` |
-| Add-ons of an item | `item` `update` | `add_ons`: `{from, to}`, each a list of ids and names; `add_on_set`: the new set with id, `from_ms` and the ids in order |
+| Sold or One only | `item` `update` | `sold` and `one_only`, each `{from, to}`, only what differs; `way`: the new row with id, `from_ms`, `sold`, `one_only`, `set_by` |
+| Add-ons of an item | `item` `update` | `add_ons`: `{from, to}`, each a list of ids and names; `add_on_set`: the new set with id, `from_ms`, `set_by` and the ids in order |
 | A sale | `sale` `record`, as today | `lines[].add_ons` only when there are some; for an extra sale `order` with id and number, and `add_ons` with the line and number |
 | A payment of several sales | `payment` `record`, one for each | `with` only when there is one |
 | Void of a first sale | `void` entries, one for each sale, as today | – |

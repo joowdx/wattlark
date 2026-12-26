@@ -3,6 +3,7 @@
 
 use app::actions::sale_asks::{Lack, Sold, lacking};
 use app::actions::sale_photos::{NewPhoto, Taken};
+use app::actions::single_items::{AskingAddOn, SingleItems};
 use app::models::{AskedFor, Asks, CatalogueItem, ItemKind, NoPhoto};
 use laravel::model::update;
 use laravel::testing::prelude::*;
@@ -78,14 +79,38 @@ struct ExampleItem {
     /// How many each single one has.
     photos: Vec<usize>,
     no_photo: Option<NoPhoto>,
+    /// What was taken with it (024).
+    #[serde(default)]
+    add_ons: Vec<ExampleAddOn>,
+}
+
+#[derive(Deserialize)]
+struct ExampleAddOn {
+    piece: i64,
+    asks_photo: Asks,
+    asks_name: Asks,
+    no_photo: Option<NoPhoto>,
+}
+
+fn asked(photo: Asks, name: Asks) -> AskedFor {
+    AskedFor {
+        photo,
+        name,
+        tracked: false,
+    }
 }
 
 impl ExampleItem {
-    fn asked(&self) -> AskedFor {
-        AskedFor {
-            photo: self.asks_photo,
-            name: self.asks_name,
-            tracked: false,
+    fn single_items(&self) -> SingleItems {
+        let add_ons = self.add_ons.iter().map(|add_on| AskingAddOn {
+            piece: add_on.piece,
+            asked: asked(add_on.asks_photo, add_on.asks_name),
+            no_photo: add_on.no_photo,
+        });
+        SingleItems {
+            asked: asked(self.asks_photo, self.asks_name),
+            pieces: self.photos.len() as i64,
+            add_ons: add_ons.collect(),
         }
     }
 
@@ -111,9 +136,9 @@ fn f021_fr011_the_examples_that_the_app_reads_too() {
         let taken: Vec<Taken> = example.sold.iter().map(ExampleItem::taken).collect();
         let sold = example.sold.iter().zip(&taken);
         let sold: Vec<Sold> = sold
-            .map(|(item, taken)| Sold::new(item.asked(), item.photos.len() as i64, taken))
+            .map(|(item, taken)| Sold::new(&item.single_items(), taken))
             .collect();
-        let strictest = Asks::strictest(sold.iter().map(|s| s.asked.name));
+        let strictest = Asks::strictest(sold.iter().map(|s| s.name));
         assert_eq!(strictest, example.asks_name, "{}", example.what);
 
         let lacks = lacking(&sold, example.name.as_deref()).into_iter();

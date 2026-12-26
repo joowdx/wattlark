@@ -68,7 +68,7 @@ async fn paid() -> Paid {
         .create()
         .await
         .unwrap();
-    let data = sales_ledger::sale_data(&sale, &[], &[], &[]);
+    let data = sales_ledger::sale_data(&sale, &[], &[], &[], &[]);
     ledger::record(
         owner,
         &shop,

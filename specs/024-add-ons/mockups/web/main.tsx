@@ -4,9 +4,10 @@ import PageHeader from '@/components/PageHeader';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import Counter from './Counter';
 import Prices from './Prices';
+import Queue from './Queue';
 import './app.css';
 
-const PAGES = { Counter, Prices };
+const PAGES = { Counter, Queue, Prices };
 type Page = keyof typeof PAGES;
 
 function Mockup() {

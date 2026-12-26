@@ -8,6 +8,7 @@ use serde::Serialize;
 use serde_json::{Map, Value};
 
 use super::{labels, photo_changes};
+use crate::models::package_part::listed;
 use crate::models::{Asks, AuditEntry, Shop, item_picture};
 use crate::support::Money;
 
@@ -93,6 +94,8 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
             match k.as_str() {
                 "asks_photo" | "asks_name" => asks(k, v),
                 "tracked" => tracked(v).map(str::to_owned),
+                "sold" | "one_only" => way(k, v),
+                "add_ons" => add_ons(v),
                 _ => Some(format!(
                     "{}: {}",
                     labels::audit_field(k),
@@ -128,6 +131,39 @@ fn tracked(value: &Value) -> Option<&'static str> {
         Value::Object(_) => Some("no longer tracked in the Queue"),
         _ => None,
     }
+}
+
+/// `Sold: On its own → Add-on only` and `One only: off → on` (024).
+fn way(key: &str, value: &Value) -> Option<String> {
+    let said = |v: &Value| match v.as_bool() {
+        Some(on) => Some(if on { "on" } else { "off" }),
+        None => serde_json::from_value(v.clone()).ok().map(labels::sold),
+    };
+    let [from, to] = ["from", "to"].map(|at| value.get(at).and_then(said));
+    Some(format!("{}: {} → {}", labels::audit_field(key), from?, to?))
+}
+
+/// `Add-ons: added Rush Service; removed Laces` (024).
+fn add_ons(value: &Value) -> Option<String> {
+    let names = |at: &str| -> Option<Vec<&str>> {
+        let list = value.get(at)?.as_array()?.iter();
+        Some(list.filter_map(|item| item["name"].as_str()).collect())
+    };
+    let (from, to) = (names("from")?, names("to")?);
+    let but = |these: &[&str], those: &[&str]| -> Vec<String> {
+        let only = these.iter().filter(|name| !those.contains(name));
+        only.map(|name| (*name).to_owned()).collect()
+    };
+    let said: Vec<String> = [("added", but(&to, &from)), ("removed", but(&from, &to))]
+        .into_iter()
+        .filter(|(_, names)| !names.is_empty())
+        .map(|(what, names)| format!("{what} {}", names.join(", ")))
+        .collect();
+    let said = match said.as_slice() {
+        [] => "in another order".to_owned(),
+        some => some.join("; "),
+    };
+    Some(format!("Add-ons: {said}"))
 }
 
 fn tells(key: &str) -> bool {
@@ -168,26 +204,45 @@ fn text(key: &str, value: &Value, currency: &str) -> Option<String> {
     }
 }
 
-/// `2 × Detergent`, for one line of a recorded sale; `1 × Full (Wash, 2 × Dry)` for a package.
+/// `2 × Detergent`, for one line of a recorded sale; `1 × Full (Wash, 2 × Dry)` for a package. What was
+/// taken with it follows: `2 × Deep Cleaning with Rush Service and 3 × Laces`.
 fn sale_line(line: &Value) -> Option<String> {
     let name = line.get("item_name")?.as_str()?;
-    let sold = format!("{} × {name}", line.get("quantity")?);
-    let parts = line.get("parts").and_then(Value::as_array);
-    let parts: Vec<_> = parts.into_iter().flatten().filter_map(part).collect();
-    Some(if parts.is_empty() {
-        sold
-    } else {
-        format!("{sold} ({})", parts.join(", "))
-    })
+    let rows = |of: &str| line.get(of).and_then(Value::as_array).into_iter().flatten();
+    let mut sold = format!("{} × {name}", line.get("quantity")?);
+    let parts: Vec<_> = rows("parts").filter_map(part).collect();
+    if !parts.is_empty() {
+        sold = format!("{sold} ({})", parts.join(", "));
+    }
+    // One add-on taken with several of the line is said once.
+    let mut add_ons: Vec<(&str, i64)> = Vec::new();
+    for add_on in rows("add_ons") {
+        let name = add_on.get("item_name")?.as_str()?;
+        let quantity = add_on.get("quantity")?.as_i64()?;
+        match add_ons.iter_mut().find(|(of, _)| *of == name) {
+            Some((_, taken)) => *taken += quantity,
+            None => add_ons.push((name, quantity)),
+        }
+    }
+    let add_ons: Vec<_> = add_ons.iter().map(|(name, n)| counted(name, *n)).collect();
+    if add_ons.is_empty() {
+        return Some(sold);
+    }
+    let add_ons: Vec<&str> = add_ons.iter().map(String::as_str).collect();
+    Some(format!("{sold} with {}", listed(&add_ons, "and")))
 }
 
 /// One part of a package: `Wash`, or `2 × Wash`.
 fn part(part: &Value) -> Option<String> {
     let name = part.get("item_name")?.as_str()?;
-    Some(match part.get("quantity")?.as_i64()? {
+    Some(counted(name, part.get("quantity")?.as_i64()?))
+}
+
+fn counted(name: &str, quantity: i64) -> String {
+    match quantity {
         1 => name.to_owned(),
         many => format!("{many} × {name}"),
-    })
+    }
 }
 
 /// The random tail of a UUIDv7; its head is a timestamp shared by records made together.

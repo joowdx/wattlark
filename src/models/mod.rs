@@ -1,4 +1,5 @@
 mod account;
+mod add_on_set;
 mod appliance_profile;
 mod asks;
 pub mod audit_entry;
@@ -9,12 +10,14 @@ mod fitting;
 mod held_decision;
 mod held_name;
 pub mod item_picture;
+mod item_way;
 mod later_payment;
 mod machine;
 mod meter;
 mod meter_channel;
 mod no_shift_day;
 mod order;
+mod order_addition;
 mod order_number;
 pub mod package_part;
 mod payment_code;
@@ -32,6 +35,7 @@ mod reading_minute;
 mod receipt_photo;
 mod reconciliation;
 mod sale;
+mod sale_add_on;
 mod sale_name;
 mod server_run;
 mod service_photo;
@@ -45,6 +49,7 @@ mod user;
 mod void;
 
 pub use account::{Account, AccountFactory, AccountStatus};
+pub use add_on_set::{AddOnSet, AddOnSetItem, AddOns};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };
@@ -60,12 +65,14 @@ pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use fitting::Fitting;
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use held_name::HeldName;
+pub use item_way::{ItemWay, ItemWays, SoldAs, Way};
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use meter::{Meter, MeterFactory, PasswordStatus};
 pub use meter_channel::MeterChannel;
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
+pub use order_addition::{AdditionReason, OrderAddition};
 pub use order_number::OrderNumber;
 pub use package_part::{PackagePart, PackagePartItem, PartSet, SetPart};
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
@@ -91,8 +98,9 @@ pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, Receip
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{
     ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,
-    SalePolicy, SoldItem,
+    SalePolicy, SoldItem, TakenWith,
 };
+pub use sale_add_on::SaleAddOn;
 pub use sale_name::SaleName;
 pub use server_run::ServerRun;
 pub use service_photo::{

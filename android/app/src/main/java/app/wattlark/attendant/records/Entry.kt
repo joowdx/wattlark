@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.api.SaleAddOnRequest
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.SalePartRequest
 import app.wattlark.attendant.api.SoldPhoto
@@ -150,7 +151,10 @@ sealed interface Entry {
             val photos: List<SoldPhoto> = emptyList(),
             /** Why a required one is missing. */
             val noPhoto: NoPhoto? = null,
+            val addOns: List<AddOn> = emptyList(),
         ) {
+            val totalMinor: Long get() = quantity * priceMinor + addOns.sumOf { it.quantity * it.priceMinor }
+
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
                 get() = if (kind == ItemKind.Package) {
@@ -159,6 +163,21 @@ sealed interface Entry {
                     listOf(Part(item, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, photos = photos, noPhoto = noPhoto))
                 }
         }
+
+        /** So many with the single item [piece] of the line, from 1 (024). */
+        @Serializable
+        data class AddOn(
+            val piece: Int,
+            val item: Ref,
+            val kind: ItemKind,
+            val quantity: Long,
+            val priceMinor: Long,
+            val tracked: Boolean = false,
+            val asksPhoto: Asks = Asks.No,
+            val asksName: Asks = Asks.No,
+            /** Why it has no photo, when only the add-on needs one. */
+            val noPhoto: NoPhoto? = null,
+        )
 
         /** What is in one package; [priceMinor] is what one costs alone. */
         @Serializable
@@ -175,7 +194,7 @@ sealed interface Entry {
             val noPhoto: NoPhoto? = null,
         )
 
-        val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
+        val totalMinor: Long get() = lines.sumOf { it.totalMinor }
     }
 
     @Serializable
@@ -343,6 +362,8 @@ fun KeptRecord.entry(): Entry? = try {
 }
 
 private fun Entry.SaleMade.Line.request() =
-    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto)
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto, addOns.map { it.request() })
+
+private fun Entry.SaleMade.AddOn.request() = SaleAddOnRequest(piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked, noPhoto)
 
 private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto)

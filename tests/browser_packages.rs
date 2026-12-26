@@ -195,7 +195,7 @@ async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(a
     enter_on(&tab, &button(OVERLAY, "Add the item")).await;
     tab.must(
         format!(
-            "{}.textContent.includes('A choice needs two different products or more.')",
+            "{}.textContent.includes('A choice needs two different items or more.')",
             q(OVERLAY)
         ),
         "it does not say that products are missing",

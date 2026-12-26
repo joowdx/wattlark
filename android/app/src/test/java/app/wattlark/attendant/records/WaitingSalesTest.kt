@@ -44,6 +44,16 @@ class WaitingSalesTest {
         assertNull(waiting.withReference("REF222"))
     }
 
+    @Test
+    fun f024_as6_1_the_total_of_a_sale_that_waits_has_its_add_ons() = runTest {
+        clock.heard(1_000_000)
+        val repellent = Entry.SaleMade.AddOn(piece = 1, Ref("water", "Water Repellent"), ItemKind.Service, 1, 12_000)
+        val shoes = Entry.SaleMade.Line(Ref("deep", "Deep Cleaning"), ItemKind.Service, 1, 29_900, addOns = listOf(repellent))
+        made(Entry.SaleMade(SHIFT, by("REF111"), listOf(shoes)))
+
+        assertEquals(41_900L, waiting.withReference("REF111")?.totalMinor)
+    }
+
     private fun by(reference: String) = Paid.By(Ref("maya", "Maya"), "v1", PaymentReference(reference, ReferenceSource.Typed))
 
     private suspend fun made(entry: Entry): String {

@@ -181,6 +181,10 @@ function facts(row: StockEntryRow): string | null {
         case 'write_off':
             return entry.reason && WRITE_OFF_REASONS[entry.reason];
         case 'sold':
+            if (row.with) {
+                return `Sale, with ${row.with}`;
+            }
+
             return row.package ? `Sale, in ${row.package}` : 'Sale';
         case 'voided_back':
             return 'Void';
