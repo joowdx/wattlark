@@ -83,6 +83,7 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         shopId="shop-1"
                         line={line}
                         items={items}
+                        families={[]}
                         currency="PHP"
                         error={() => undefined}
                         photoLimit={{ bytes: 1, message: '' }}

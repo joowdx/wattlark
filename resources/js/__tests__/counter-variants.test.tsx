@@ -160,12 +160,12 @@ const ITEMS = [
     }),
 ];
 
-const counter = () =>
+const counter = (items = ITEMS) =>
     render(
         <SaleForm
             shopId="shop-1"
             shiftId={null}
-            items={ITEMS}
+            items={items}
             families={[SHOES, SPRAY, WIRE]}
             currency="PHP"
             methods={[]}
@@ -478,5 +478,37 @@ describe('the search at the Counter', () => {
         open('Ironing');
         type('wire');
         expect(fireEvent.keyDown(search(), { key: 'Enter' })).toBe(false);
+    });
+
+    const packageOf = (...items: string[]) =>
+        item('set', 'package', 'Care set', 180, {
+            icon: 'package',
+            colour: 7,
+            parts: [{ name: 'Spray', quantity: 1, items, usual: items[0] }],
+        });
+
+    it('f025 AS5-2 names the picks of one item by their variant, at the price of the package', () => {
+        counter([...ITEMS, packageOf('spray 100 ml', 'spray 200 ml')]);
+        open('Care set');
+        press('Spray: 100 ml, change');
+        expect(
+            dialog()
+                .getAllByRole('radio')
+                .map((r) => r.textContent),
+        ).toEqual(['100 ml8 on hand', '200 ml3 on hand']);
+        fireEvent.click(dialog().getByRole('radio', { name: /^200 ml/ }));
+
+        expect(button('Spray: 200 ml, change')).toBeTruthy();
+        expect(lines()[0].textContent).toContain('₱180.00');
+        expect(record()[0]).toMatchObject({
+            item_id: 'set',
+            parts: [{ item_id: 'spray 200 ml' }],
+        });
+    });
+
+    it('f025 AS5-2 names picks of different items in full', () => {
+        counter([...ITEMS, packageOf('spray 100 ml', 'wire Red 5 m')]);
+        open('Care set');
+        expect(button('Spray: Linen Spray, 100 ml, change')).toBeTruthy();
     });
 });

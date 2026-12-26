@@ -72,3 +72,18 @@ export const valueNames = (
         .flatMap(({ values }) => values)
         .filter(({ id }) => ids.includes(id))
         .map(({ name }) => name);
+
+/** What a choice offers; variants of one item are told apart by their values alone (025 AS5-2). */
+export function namedAsPicks(
+    items: CounterItem[],
+    families: Family[],
+): CounterItem[] {
+    const family = families.find(({ id }) => id === items[0]?.family);
+
+    return family && items.every((item) => item.family === family.id)
+        ? items.map((item) => ({
+              ...item,
+              name: valueNames(family, item.values).join(', '),
+          }))
+        : items;
+}

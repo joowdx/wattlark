@@ -13,6 +13,7 @@ import { moneyText } from '@/lib/money';
 import { times } from '@/lib/packages';
 import { hasAddOns } from '@/lib/saleLines';
 import type { CounterLine } from '@/lib/saleLines';
+import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
@@ -22,6 +23,7 @@ export default function SaleLineFields({
     shopId,
     line,
     items,
+    families,
     currency,
     error,
     addOnErrors = [],
@@ -44,6 +46,7 @@ export default function SaleLineFields({
     line: CounterLine;
     /** What the shop sells, for what is in a package. */
     items: CounterItem[];
+    families: Family[];
     currency: string;
     /** What the server said about the line, or about a field in it. */
     error: (...field: (string | number)[]) => string | undefined;
@@ -133,6 +136,7 @@ export default function SaleLineFields({
                         of={item}
                         parts={item.parts}
                         items={items}
+                        families={families}
                         canPick={canPick}
                         onPick={onPick}
                         onErase={onErase}

@@ -158,6 +158,7 @@ export default function SaleForm({
                                         shopId={shopId}
                                         line={line}
                                         items={items}
+                                        families={families}
                                         currency={currency}
                                         error={(...field) =>
                                             errors[
