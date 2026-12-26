@@ -15,7 +15,7 @@ use super::carried::{CARRIED, Carried, NOW};
 use super::{Places, copy, first_entries};
 use crate::models::{ApplianceProfile, ChainStatus};
 use crate::services::{AuditGate, stock_figures};
-use crate::support::{data_file, transaction};
+use crate::support::{data_file, on_heap, transaction};
 
 /// Where the new database is until it takes the place of the live one.
 pub fn path(places: &Places) -> PathBuf {
@@ -71,8 +71,7 @@ async fn made(
                 carry(carried, now_ms).await?;
             }
             count_from_before().await?;
-            // Boxed: the entries nest deep enough to fill a thread's stack.
-            Box::pin(first_entries::write(folder, &on_hand, owner, now_ms)).await
+            on_heap(|| first_entries::write(folder, &on_hand, owner, now_ms)).await
         })
         .await
     })

@@ -18,6 +18,8 @@ pub mod tls_front;
 pub mod tplink;
 pub mod transaction;
 
+use std::pin::Pin;
+
 use sha2::{Digest, Sha256};
 
 pub use account_number::account_number;
@@ -32,4 +34,16 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 /// Wall time in epoch milliseconds, the unit every stored time uses (data-model.md).
 pub fn now_ms() -> i64 {
     laravel::now().timestamp().as_millisecond()
+}
+
+/// The future `make` gives, on the heap. It is made in here so that no room for it stays taken on the
+/// caller's stack: the actions nest deep enough to fill a thread's.
+#[inline(never)]
+pub fn on_heap<'a, F>(
+    make: impl FnOnce() -> F,
+) -> Pin<Box<dyn Future<Output = F::Output> + Send + 'a>>
+where
+    F: Future + Send + 'a,
+{
+    Box::pin(make())
 }

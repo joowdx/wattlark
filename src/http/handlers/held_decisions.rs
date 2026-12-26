@@ -10,6 +10,7 @@ use crate::http::requests::held_records::StoreHeldDecision;
 use crate::http::requests::records::read_back;
 use crate::models::{HeldOutcome, PhoneRecord, User};
 use crate::services::{Clock, held_records};
+use crate::support::on_heap;
 
 pub async fn store(
     Authenticated(user): Authenticated<User>,
@@ -29,14 +30,14 @@ pub async fn store(
         anyway: input.anyway,
     };
     let work = read_back(&record.payload).await?;
-    decide(&user, &record, work, &answer, clock.wall_ms()).await?;
+    on_heap(|| decide(&user, &record, work, &answer, clock.wall_ms())).await?;
 
     // The owner was told only of the first one's other problem.
     answer.anyway = false;
     let (mut decided, mut left) = (1, 0);
     for waiting in held_records::waiting_on(&record, &open) {
         let work = read_back(&waiting.payload).await?;
-        match decide(&user, waiting, work, &answer, clock.wall_ms()).await {
+        match on_heap(|| decide(&user, waiting, work, &answer, clock.wall_ms())).await {
             Ok(_) => decided += 1,
             Err(error) if error.downcast_ref::<Refusal>().is_some() => left += 1,
             Err(error) => return Err(error),

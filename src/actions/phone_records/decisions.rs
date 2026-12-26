@@ -14,7 +14,7 @@ use crate::models::{
     Phone, PhoneRecord, RecordKind, Shop, User,
 };
 use crate::services::{phone_ledger, queue_news};
-use crate::support::{shop_time, transaction};
+use crate::support::{on_heap, shop_time, transaction};
 
 const CANNOT: &str = "The server cannot store it.";
 
@@ -39,7 +39,7 @@ pub async fn decide(
         let decision = write(owner, record, answer, now_ms).await?;
         let work = held::with_name(record, work).await?;
         match (answer.outcome, &work) {
-            (HeldOutcome::Accept, _) => Box::pin(accept(owner, record, work, answer)).await?,
+            (HeldOutcome::Accept, _) => on_heap(|| accept(owner, record, work, answer)).await?,
             (HeldOutcome::Refuse, Some(Work::Photos { order, .. })) => {
                 tell_refused(record, order).await?;
             }
@@ -157,7 +157,7 @@ async fn accept(
         despite,
     };
     let made = Made::of(record, Some(accepted));
-    apply::apply(&phone, &user, work, &made, None).await
+    on_heap(|| apply::apply(&phone, &user, work, &made, None)).await
 }
 
 /// Why the record that `record` belongs to is not on the server.

@@ -21,7 +21,7 @@ use crate::models::{
     ServicePhotoChange, Shift, Shop, StockEntry, User, VoidRequest,
 };
 use crate::services::recorder::Recorder;
-use crate::support::now_ms;
+use crate::support::{now_ms, on_heap};
 
 #[derive(Serialize)]
 pub struct Taken {
@@ -71,8 +71,8 @@ pub async fn store(
             false => None,
         };
         let marked = Marked::by(sent.work.as_ref());
-        let taken = match phone_records::take(&phone, sent, session.as_ref()).await {
-            Ok(Answer::Kept(row)) => kept(&phone, &reader, &row).await,
+        let taken = match on_heap(|| phone_records::take(&phone, sent, session.as_ref())).await {
+            Ok(Answer::Kept(row)) => on_heap(|| kept(&phone, &reader, &row)).await,
             Ok(Answer::Earlier) => Ok(("stored", json!({}))),
             Ok(Answer::Refused(error)) => {
                 let mut body = attendant_body(&error).1;

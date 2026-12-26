@@ -1,6 +1,5 @@
 use laravel::auth::Auth;
 use laravel::http::{Next, Request, Response, middleware};
-use laravel::prelude::*;
 
 use crate::models::User;
 
