@@ -12,6 +12,7 @@ use super::data::{
 };
 use super::entries::{Slot, slot};
 use super::photo_changes::photo_change_data;
+use super::received;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
     PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto,
@@ -45,6 +46,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     }
     if found.is_ok() {
         found = photo_changes(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = received::check(&mut ledger).await?;
     }
     Ok(match found {
         Err(status) => Some(status),

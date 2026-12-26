@@ -16,6 +16,7 @@ pub mod payment_methods;
 pub mod people;
 pub mod phones;
 pub mod receipt_photos;
+pub mod received_payments;
 pub mod reconciliations;
 pub mod records;
 pub mod sales;

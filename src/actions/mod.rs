@@ -43,6 +43,7 @@ pub mod reading_series;
 pub mod readings;
 pub mod rebuild;
 pub mod receipt_photos;
+pub mod received_payments;
 pub mod reconciliations;
 mod refusal;
 pub mod sale_asks;
