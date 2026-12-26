@@ -137,8 +137,10 @@ tests/f024_*.rs, tests/common/shop_0_1_0.rs, tests/browser_add_ons.rs
 tests/fixtures/add_ons.json, shop_0_1_0.sql            # new; queue_orders.json gets additions
 ```
 
-**Structure Decision**: The existing server, web and Android projects. Files near 300 lines (`later_payments.rs`,
-`sales_ledger/data.rs`, `check.rs`, `app_orders.rs`) get their new part in a file of its own.
+**Structure Decision**: The existing server, web and Android projects. Files at the limit of 300 lines
+(`order_states.rs`, `models/sale.rs`, `catalogue_items.rs`, `sales_ledger/data.rs`, `check.rs`, `app_orders.rs`) get
+their new part in a file of its own: additions in `src/services/order_states/additions.rs`, payments of several sales in
+`src/actions/order_payments.rs`.
 
 ## Order of Work
 

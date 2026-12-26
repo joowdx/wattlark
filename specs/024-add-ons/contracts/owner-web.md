@@ -11,6 +11,7 @@ No new page. Changed:
 |---|---|
 | `POST /shops/{shop}/prices`, `PATCH /items/{catalogue_item}` | `sold`, `one_only`, `add_ons: [id]` (in order) |
 | `GET /shops/{shop}/prices` | each item has `sold`, `one_only`, `add_ons`, `offered_by` (names) and `picked_in` (names) |
+| `GET /shops/{shop}/counter` | each item has `sold`, `one_only`, `add_ons`, as in the catalogue of the attendant API |
 | `POST /shops/{shop}/sales` (Counter) | `lines.*.add_ons`, as in the attendant API |
 | `POST /orders/{order}/additions` | new: `submit_key`, `payment`, `add_ons`; handler `order_additions.rs`, `store` |
 | `POST /orders/{order}/payments` | pays all that is owed; `amount_minor` as shown |
@@ -31,14 +32,16 @@ Only the owner, by the item and shop policies of today.
 |---|---|
 | Add-on only, but a pick | `It is a pick in Full and Shoe Care. Take it out of them first.` |
 | Choice only, but offered | `Deep Cleaning offers it as an add-on. Take it off there first.` |
+| a pick that is Add-on only | `Rush Service is Add-on only. Change that first, or pick another.` |
 
 - The package form: a choice holds products and services.
 
 ## Counter
 
-As in the app contract: buttons for choices, rows for single items, tiles, All and the numbers. The tiles are in a dialog
-from 768 px and in a sheet from the bottom below that. Indent under a line: 20 px. With the keyboard: arrows move between
-tiles, Space takes, `+` and `−` change the number, Escape closes and keeps what was taken.
+As in the app contract: buttons for choices, rows for single items, tiles, All and the numbers. The tiles are in a
+dialog from 768 px and in a sheet from the bottom below that. Indent under a line: 20 px. With the keyboard: arrows move
+between tiles, Space takes, `+` and `−` change the number, Escape closes and keeps what was taken. The limit of 200 and
+the question before photos are erased are as in the app.
 
 ## Queue, Released, Unpaid
 

@@ -76,11 +76,11 @@ Index: `order_id`. The extra sale is not the first sale of any order.
 
 | Where | Change |
 |---|---|
-| `stock_entries` | new nullable `sale_add_on_id`, only with `type` `sold`; unique; a trigger: of the same sale and item |
-| `later_payments` | new nullable `with_id`: the payment this one was made with. A trigger: that one is of the same shop, time and user, has no `with_id` itself, and this row has no `payment_ref` and no `photo_sha256` |
+| `stock_entries` | new nullable `sale_add_on_id`, only with `type` `sold`; unique, by an index of its own; a trigger: of the same sale and item |
+| `later_payments` | new nullable `with_id`: the payment this one was made with. A trigger: that one is of the same shop, time and user, has no `with_id` itself, and this row has no `payment_ref` and no `photo_sha256`. Its `submit_key` is the SHA-256, in 64 hex digits, of the first row's key, a colon and the id of its sale |
 | `payment_undo_requests` | a trigger: the payment has no `with_id` |
 | triggers `orders_of_something_to_do`, `queue_entries_of_a_service` | made again: a tracked add-on counts too, also of an extra sale |
-| trigger `service_photos_of_an_item` | made again: also an item that asks only through an add-on (research R4) |
+| trigger `later_payments_open_shift` | made again: for a row with `with_id` it looks up the record by the key of that first row, so that a payment that waited is accepted after its shift was closed |
 
 `catalogue_items`, `sales`, `sale_lines`, `orders`, `void_requests`, `phone_records` and `audit_log` stay as they are.
 
@@ -95,6 +95,7 @@ Index: `order_id`. The extra sale is not the first sale of any order.
 | `choice`, but items on sale offer it as an add-on | `422` on `sold`, names the items |
 | an add-on that is the item itself, a wash, a dry, a package, retired or Choice only | `422` on `add_ons.{i}` |
 | add-ons on a product | `422` |
+| a package on sale, or put back, with a pick that is Add-on only | `422` on the choice, names the pick. As a fixed part it is allowed |
 | nothing differs | no new row and no history entry |
 
 **A sale**, besides the rules of today (research R5):
@@ -105,6 +106,7 @@ Index: `order_id`. The extra sale is not the first sale of any order.
 | an add-on that is not offered, One only and more than 1, or at another price | the same |
 | add-ons on a product, or `piece` above the quantity | `422 invalid` |
 | the same add-on twice for one single item | `422 invalid` |
+| more than 200 rows of add-ons in one sale | `422 invalid`; the app and the Counter stop before that (research R14) |
 | more units than on hand, all lines, parts and add-ons together | `409 out_of_stock`, as today |
 | no lines and no `order` | `422 invalid` |
 
@@ -124,20 +126,22 @@ When two reasons hold, the first in this order is stored: `voided`, `released`, 
 | Case | Attended | Waited |
 |---|---|---|
 | `sales` are not exactly those owed now | `409 already_paid` or `422` on `amount_minor`, as today | stored for those named |
-| amount is not the sum of their totals | `422` on `amount_minor` | held, `unreadable`, as today |
+| amount is not the sum of their totals | `422` on `amount_minor` | held, `cannot_store`, as today |
+| the order or one of `sales` is held itself | – | held, `waits_for_held` |
 
 ## In the change history
 
 | What | Entity, action | Data |
 |---|---|---|
-| Sold or One only | `item` `update` | `sold` and `one_only`, each `{from, to}`, only what differs |
-| Add-ons of an item | `item` `update` | `add_ons`: `{from, to}`, each a list of ids and names |
+| Sold or One only | `item` `update` | `sold` and `one_only`, each `{from, to}`, only what differs; `way`: the new row with id, `from_ms`, `sold`, `one_only` |
+| Add-ons of an item | `item` `update` | `add_ons`: `{from, to}`, each a list of ids and names; `add_on_set`: the new set with id, `from_ms` and the ids in order |
 | A sale | `sale` `record`, as today | `lines[].add_ons` only when there are some; for an extra sale `order` with id and number, and `add_ons` with the line and number |
 | A payment of several sales | `payment` `record`, one for each | `with` only when there is one |
 | Void of a first sale | `void` entries, one for each sale, as today | – |
 
-`sales_ledger` checks `sale_add_ons`, `order_additions` and `with_id` against these; `stock_ledger` checks
-`sale_add_on_id`. Old entries have none of the new keys and stay right.
+`sales_ledger` checks `item_ways`, `add_on_sets` with their items, `sale_add_ons`, `order_additions` and `with_id`
+against these; `stock_ledger` checks `sale_add_on_id`. A stock entry always writes that key, empty or not. A key that is
+missing in an old entry is read as empty, so old entries stay right.
 
 ## Worked out, never stored
 
@@ -146,6 +150,7 @@ When two reasons hold, the first in this order is stored: `voided`, `released`, 
 | What is offered now | latest set, without retired items |
 | Who offers an item, "cannot be sold yet" | latest sets and package parts of items on sale (`offers_of`) |
 | Total of a sale | lines plus `sale_add_ons` |
+| A payment | its first row and those `with` it (research R9) |
 | Owed for an order | totals of its sales that are to be paid later, not voided and not paid |
 | Services of an order | replay with its live additions (research R7) |
 | Taken as an add-on, in Item totals | quantity of `sale_add_ons` that count |
@@ -156,14 +161,16 @@ When two reasons hold, the first in this order is stored: `voided`, `released`, 
 |---|---|
 | number and name: `order_names.rs`, `held_orders.rs` | owed and paid: `later_payments.rs`, `settled.rs`, `unpaid_orders.rs`, `queue_checks.rs` |
 | photos: `photo_changes.rs`, `order_photos.rs` | what was bought: `app_orders.rs`, `machine_orders.rs`, `queue_ledger.rs` |
-| "in the queue since": `queues.rs` | services: `order_states.rs`, `reconciliation/queue.rs` (washes and dries stay from the first) |
-| a refused step's order | news to the tablets: `queue_news.rs`; references: `phone_records/references.rs` |
+| "in the queue since": `queues.rs` | services: `order_states.rs` with `released_services`, `reconciliation/queue.rs` (washes and dries stay from the first) |
+| a refused step's order | news to the tablets: `queue_news.rs`; references: `phone_records/references.rs`, `phone_records/held.rs` |
+| the message after a sale: `handlers/sales.rs` | the order on a sale's card: `OrderRef` in `resources/sales.rs` |
 
 In the app the same split is in `Order`, `ShownOrder`, `Entry.SaleMade`, `ShopCache`, `ShownFigures` and `SoldSale`.
 
 ## Lists of 017 (rebuild)
 
-`CARRIED`: `item_ways`, `add_on_sets`, `add_on_set_items`, after `catalogue_items`. `LEFT_OUT`: `sale_add_ons`,
+`CARRIED`: the latest row of `item_ways` and the latest set of `add_on_sets` with its `add_on_set_items`, for each item,
+after `catalogue_items`. `LEFT_OUT`: `sale_add_ons`,
 `order_additions`, like the sales they belong to. `first_entries.rs` writes what an item offers now.
 
 ## On the tablet

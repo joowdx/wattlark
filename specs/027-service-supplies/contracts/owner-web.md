@@ -8,8 +8,10 @@ No new page. Look: `mockups/`, drawn first and accepted by the owner (tasks, Gat
 |---|---|
 | `GET /shops/{shop}/prices` | items have `uses`, `used_by`, `left_out`, `pack`, `sold` with `not_sold` |
 | `POST /shops/{shop}/prices`, `PATCH /items/{catalogue_item}`, `PUT /items/{catalogue_item}/variants` | optional `uses[]` (`item_id`, `amount`, or `amounts` by variant), `left_out[]` (`part`, `item_id`), `pack` (`name`, `units`) |
-| `GET /shops/{shop}/stock`, `GET /items/{catalogue_item}/stock` | `used`, and by service on the page of a product |
-| stock entries: stock-in, count, write-off | as today, units only |
+| `GET /shops/{shop}/counter` | items have `uses`, `left_out`; also the Not sold products, with units and an empty price, only for the warning |
+| `GET /shops/{shop}/stock` | `sold`, `pack`; units may be below zero |
+| `GET /items/{catalogue_item}/stock` | `used`, and by service |
+| stock entries: stock-in, count, write-off | units only, up to 10,000,000 |
 
 ## The form
 
@@ -29,8 +31,9 @@ What an item uses is under its name: `Uses 1 sachet Ariel`. Products that are No
 
 ## Stock
 
-- A column `Used` between Sold and Written off. On the page of a product it opens to each service with its units, and
-  each leads to the entries and from there to the sale (SC-004).
+- On the page of a product a row `Used` after `Sold`. It opens to each service with its units and, when a void put some
+  back, `3 put back`; each leads to the entries and from there to the sale (SC-004). The list of products keeps its
+  columns.
 - Below zero is marked, with `Below zero`.
 - A count difference of a product that is Not sold: units, and `–` for the value.
 - Packs in the forms of stock-in, count and write-off, as in the app.
@@ -41,7 +44,7 @@ Its card has `Used`, closed at first: `1 sachet Ariel, by Wash`. In a voided sal
 
 ## Counter
 
-The warning of the app contract, above the total.
+The warning of the app contract, above the total. What can still be added depends only on what is sold.
 
 ## Change history
 

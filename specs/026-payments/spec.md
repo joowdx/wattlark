@@ -423,4 +423,5 @@ was on the card before is in the card or one tap away.
 - FR-015 also closes a gap that is open today: the same reference in small letters can pay a second sale. It can be
   delivered before the rest.
 - The shops are in use. Existing payments, photos and references are carried over as they are.
-- Depends on 003, 011, 013, 014 and 015. 024 and 025 are not needed for it, and do not change it.
+- Depends on 003, 011, 013, 014 and 015. 024 and 025 are not needed for it. With 024, one payment
+  can pay all sales of an order; it is one payment here too, whichever of the two is built first.

@@ -12,7 +12,7 @@ An item with variants, as the owner sees it.
 | Column | Type | Rule |
 |---|---|---|
 | `id`, `shop_id` | TEXT | key |
-| `name` | TEXT | 1 to 60; unique in the shop among families, and by the action also among items |
+| `name` | TEXT | 1 to 60; unique in the shop among families whose `ended_ms` is empty, by an index; by the action also among items |
 | `kind` | TEXT | `product`, `service`; never changes |
 | `ended_ms` | INTEGER, null | when Variants was turned off again |
 
@@ -85,12 +85,16 @@ A product or a service has a family; a wash, a dry and a package never.
 
 A variant that others offer as an add-on can be turned off; the page names those items first (024 AS1-7).
 
+Names are unique, and a save can give one row the name that another row still has, for example when two values change
+places. The action first gives every row that gets another name a temporary one, its id, and then the right one, in the
+same transaction. Values and options likewise.
+
 **A sale**: a variant is an item, so the rules of today and of 024 hold. Added:
 
 | Case | Attended | Waited |
 |---|---|---|
 | the item is dropped, or is not sent as a variant any more | `409 price_changed`: `Linen Spray now comes in variants. Pick one.` | held, `unknown_parts` |
-| the variant is off now, was on before the sale | `409`, as a retired item today | stored |
+| the variant is off now, was on before the sale | `409 price_changed`: `Linen Spray, 200 ml is no longer sold.` Today a retired item gives these words without that code; now every item gives it, so that the app loads the prices again | stored |
 | an add-on with a value it is not for | `409 price_changed` | as a wrong add-on (024 R5) |
 
 ## In the change history
@@ -100,7 +104,7 @@ A variant that others offer as an add-on can be turned off; the page names those
 | Item gets variants, or its options, values or their order change | `item` `update`, with the id of the family | `family`: name, options with values, each `{from, to}`; `present`: the variant it was until now |
 | Variant added | `item` `create`, as an item today | also `family` and `values` |
 | Variant changed, off, on, retired with its item | `item` `update`, as an item today | `active`, `price_minor`, `low_stock`, only what differs |
-| Not offered for a value | `item` `update` | in `add_ons`: `not_for` with the value's names |
+| Not offered for a value | `item` `update` | in `add_ons`: `not_for` with the value's names; in `add_on_set` (024) `not_for` with the ids, checked by `sales_ledger` |
 | A sale | as today | `variant` on lines, parts and add-ons that have one |
 
 ## Worked out, never stored

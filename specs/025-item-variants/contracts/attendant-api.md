@@ -24,7 +24,8 @@ Icon, colour, `sold` and the photo settings stay on each item. Sell shows one ca
 ## Records and stock
 
 `item_id` is the variant, in `lines`, `parts`, `add_ons` and stock entries. No new field. New messages under
-`errors["lines.{i}.item_id"]`: `Linen Spray now comes in variants. Pick one.`
+`errors["lines.{i}.item_id"]`, both as `409 price_changed`: `Linen Spray now comes in variants. Pick one.` and
+`Linen Spray, 200 ml is no longer sold.`
 
 ## A sale and an order, wherever they are given
 

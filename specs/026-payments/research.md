@@ -57,6 +57,10 @@ Coming back (AS1-12) relies on Inertia restoring the loaded props and the scroll
 an approved void, payments with an approved undo and sales with several payments, and asks the rule that exists. The list
 query excludes these keys where it filters or adds up.
 
+**With 024**: one payment of an order can have a row for each of its sales (024 R9). They are one payment here: one row
+in the list, with the sum of what was paid, found by the reference of the first. Totals leave out only the rows whose
+sale is voided; the payment itself is voided when no row counts. Whichever of 024 and 026 is built second does this.
+
 **Rationale**: The rule stays in one place. These payments are few, also with 20,000.
 
 **Alternatives considered**: The same rule in SQL: two rules that must stay equal.

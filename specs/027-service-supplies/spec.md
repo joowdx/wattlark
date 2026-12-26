@@ -187,11 +187,11 @@ that range.
 
 **Acceptance Scenarios**:
 
-1. **AS5-1** **Given** a date range, **When** the owner views the stock, **Then** each product has the units used, apart
-   from those sold and written off, and opening, in, out and closing still add up.
+1. **AS5-1** **Given** a date range, **When** the owner opens a product in the stock, **Then** it has the units used,
+   apart from those sold and written off, and opening, in, out and closing still add up.
 2. **AS5-2** **Given** a product, **When** the owner opens what was used, **Then** they see how much each service used.
-3. **AS5-3** **Given** a sale, **When** the owner opens it, **Then** it says what it used and how much. For an attendant
-   the stock entry names the sale and the item.
+3. **AS5-3** **Given** a sale, **When** the owner opens it, **Then** it says what it used and how much, and the entry
+   in the stock of the product names that sale and the item.
 4. **AS5-4** **Given** Item totals and the totals of a shift, **When** anyone views them, **Then** what was used is not in
    them, because no money was paid for it.
 5. **AS5-5** **Given** a product that is Not sold, **When** a count finds fewer or more, **Then** the difference is shown
@@ -305,7 +305,8 @@ its entries are as if it had been online.
 
 **Afterwards**
 
-- **FR-016**: The stock of a date range MUST show used units apart from sold and written off, and by service.
+- **FR-016**: The stock of a product in a date range MUST show used units apart from sold and written off, and by
+  service. Attendants see units on hand, as today; the entries are on the owner's site.
 - **FR-017**: The owner's page of a sale MUST show what the sale used.
 - **FR-018**: Used units MUST NOT change any amount of money, Item totals or the check against the machines.
 - **FR-019**: A count difference of a product without a price MUST be shown in units only.

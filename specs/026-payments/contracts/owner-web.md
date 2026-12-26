@@ -68,6 +68,8 @@ The same in `payments` and in `sale.payments`:
 
 - `method` null means cash. `receipt` null means that nothing was kept. `received` is null for attendants and cash.
 - `state`: `counted`, `undone`, `voided`, `double`.
+- With 024, a payment for several sales of an order is one entry: `amount` is the sum, `name` and `sold` are those of the
+  order with its add-ons, and `state` is `voided` only when none of its sales counts (research R3).
 - `doubts` has the most important first (research R7). For the same number it also has the other payment's `id` and name.
 - `old_details` and `deleted_method` are marks of 015. They stay, and are no reason to look.
 

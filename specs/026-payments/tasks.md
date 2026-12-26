@@ -40,7 +40,8 @@
 **A release**: the shop can get this feature in three parts: after Phase 2, after Phase 9, and at the end. Each time, in this
 order, for what is new since the last one:
 
-1. The app gets the next free `versionCode` in `android/app/build.gradle.kts` if it changed. The lowest version allowed stays 8.
+1. The app gets the next free `versionCode` in `android/app/build.gradle.kts` if it changed. 026 does not raise
+   the lowest version allowed.
 2. Every automated check once, as in T087. Before the end the parity check still lists the 026 IDs that are not built yet.
 3. One review, as in T088.
 4. By hand, as in T089, the quickstart steps that work by then.
@@ -87,7 +88,8 @@ gap that is open today.
 - [X] T010 Use them for `sales.payment_ref` and `later_payments.payment_ref` (`data-model.md`, Validation, "Reference")
   in `src/actions/sale_payments.rs` (`number_for`, `live_with_reference`),
   `src/http/resources/held_orders.rs`, `src/http/resources/held_sales.rs` and where `corrected` is decided. The tests of 003 FR-005
-  and 015 AS2-8 move to the new rule. Needs T009
+  and 015 AS2-8 move to the new rule. With 024 built, a reference is in use as long as any row of its payment counts.
+  Needs T009
 - [X] T011 `$APP/pay/ReferenceNumber.kt`: `key` and validity; use them in `$APP/records/WaitingSales.kt`,
   `$APP/ui/sale/UsedReference.kt`, `$APP/ui/sale/TakenReceipt.kt`. A typed hyphen or space is kept. Needs T006
 - [X] T012 [P] The Counter's reference field takes spaces and hyphens too: `$C/PaymentChoice.tsx` and its test
@@ -119,7 +121,8 @@ gap that is open today.
 - [X] T018 `src/services/money_taken.rs`: `left_out(shop)` by the rule that exists (research R3). Needs T015
 - [X] T019 `src/services/payment_rows.rs`: the expression over both tables with method, details and latest entry, `of(shop)`,
   `find(id)`, and the conditions `counts`, `not_received` and `needs_a_look` (research R1, R7: here only amount and same reference, the
-  reasons that old payments can have). Needs T008, T016, T018
+  reasons that old payments can have). With 024 built, a payment and the rows `with` it
+  are one here, and in the totals, search, doubts and received (research R3), with tests: one of its sales voided, and an undo. Needs T008, T016, T018
 
 **Checkpoint**: T014 and T015 are green, everything else as before.
 

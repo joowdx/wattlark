@@ -13,7 +13,9 @@ Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate).
 | fewer than this sale uses | `Ariel: only 1 left in stock` |
 
 - It has a sign and words, is read out once, and does not stop `Record sale`.
-- Units on hand on the cards go down with what this sale uses.
+- Units on hand on the cards go down with what this sale sells and uses.
+- What can still be added depends only on what is sold: with 1 Ariel and a wash that uses it, 1 Ariel can be sold too,
+  with the warning.
 - One that is sold and not there is refused as today: `Only 1 Ariel left.`
 
 ## Queue
@@ -27,7 +29,6 @@ An add-on or an item added to an order (024) warns in the same way.
 - Units and packs: `5,500 ml`, under it `1 jug and 1,500 ml`.
 - With a pack, receiving, counting and writing off have two fields, `Jugs` and `ml`, and under them `Together 8,000 ml`.
   An empty field is 0. Both empty cannot be saved, except that a count may be typed as 0.
-- An entry: `Used by Wash`, with the sale's time. A tap opens the sale, if the attendant may see it (010).
 
 ## Receipt, order, shift
 

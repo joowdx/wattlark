@@ -32,8 +32,9 @@ was then.
 **Decision**: Retiring a used product writes a new set for each item that uses it, with that product `paused`. Putting it
 back writes sets without the pause. A paused product is not taken and not shown as used.
 
-**Rationale**: `active` has no past, but a sale made offline before the product was retired must still take it. The pause
-also remembers whom to give it back to (AS1-6).
+**Rationale**: `active` has no past, but a sale made offline before the product was retired must still take it. The
+pause also remembers whom to give it back to (AS1-6). For that a save of the uses while a product is paused carries its
+paused row over.
 
 ## R3. Left out in a package
 
@@ -62,17 +63,21 @@ item and units. Shared examples in `tests/fixtures/uses.json`. The server uses t
 
 ## R6. Selling and too little
 
-**Decision**: `sale_stock::check` stays as it is and looks only at what is sold (FR-014). What is used is saved without a
-check. Both kinds of entry are written in the transaction of the sale, sold first. The app and the Counter work out the
-warning with the function of R5: on hand, less what this sale sells, less what it uses, is below zero.
+**Decision**: `sale_stock::check` stays as it is and looks only at what is sold (FR-014). What is used is saved without
+a check. Both kinds of entry are written in the transaction of the sale, sold first. The app and the Counter work out
+two figures. **Left to sell** is on hand less what this sale sells: every limit asks only it, so what is used never
+stops a sale (AS2-9). **Left after uses** also takes off what the function of R5 gives: the cards show it, and below
+zero it warns.
 
 For the next sale, what is on hand counts everything, so a product below zero cannot be sold (AS2-8).
 
 ## R7. Not sold
 
-**Decision**: `item_ways.sold` gets the value `not_sold`, for products only. No price is asked for or shown; old prices stay
-in the past. `price_minor` in the catalogue answer becomes empty for it. Readers that list what can be sold look at
-`sold`, as for the other values in 024. Setting it to be sold again needs a price in the same save.
+**Decision**: `item_ways.sold` gets the value `not_sold`, for products only. No price is asked for or shown; old prices
+stay in the past. `price_minor` in the catalogue answer becomes empty for it. Readers that list what can be sold look at
+`sold`, as for the other values in 024. `CatalogueItem::on_sale` leaves out what has no price, so a Not sold product is
+not in it. A second query, `CatalogueItem::supplies`, gives those: the answers for the app and the Counter add them,
+because the warning needs their units. Setting it to be sold again needs a price in the same save.
 
 **A sale that has it**: attended `409 price_changed`; a waited one is stored if the product was sold at an earlier time,
 and else held with `unknown_price`, because there was none.
@@ -95,9 +100,11 @@ value.
 
 ## R10. Reports
 
-**Decision**: The stock report gets a column Used, net of voids, and Sold stays net of voids. Closing is still the sum. A
-product opens to what each item used, by `used_by_id`. The value of a count difference is left out for a product that is
-Not sold at the time of the count; its units are shown.
+**Decision**: The page of a product, which has a row for each type of entry today, gets the row Used beside Sold. Both
+are what left; `Put back by voids` stays a row of its own for both. Closing is still the sum. Used opens to what each
+item used, by `used_by_id`, with what was put back of it. The list of products keeps its columns: it has none for Sold
+or Written off either. Attendants have no list of entries today and get none. The value of a count difference is left
+out for a product that is Not sold at the time of the count; its units are shown.
 
 Item totals and shift totals read sale lines and stay as they are; a test proves it (AS5-4).
 
