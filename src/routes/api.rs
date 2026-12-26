@@ -85,8 +85,6 @@ pub fn routes(route: &mut Router) {
         route.get("/shops/{shop}/accounts", accounts::index);
         route.get("/shops/{shop}/devices", plugs::index);
         route.post("/shops/{shop}/scan", plug_scans::store);
-        route.post("/devices/{plug}/enable", plug_enablements::store);
-        route.post("/devices/{plug}/disable", plug_enablements::destroy);
 
         // Configuration changes stop while the audit chain fails verification.
         route.middleware(audit_ok).group(|route| {
@@ -98,6 +96,8 @@ pub fn routes(route: &mut Router) {
             route.post("/shops/{shop}/accounts", accounts::store);
             route.put("/accounts/{account}/password", account_passwords::update);
             route.post("/shops/{shop}/devices", plugs::store);
+            route.post("/devices/{plug}/enable", plug_enablements::store);
+            route.post("/devices/{plug}/disable", plug_enablements::destroy);
         });
 
         route.get("/shops/{shop}/status", shop_statuses::show);

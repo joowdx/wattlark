@@ -61,8 +61,6 @@ export default function StockShow({
     report: StockReport;
     entries: StockEntryRow[];
 }) {
-    // They come in the order made, which the time alone does not give (013 AS6-6).
-    const newest = [...entries].reverse();
     /** The entry whose reverse form is open. */
     const [reversing, setReversing] = useState<string | null>(null);
 
@@ -101,11 +99,11 @@ export default function StockShow({
                 <SectionHeading id="stock-entries" note="Newest first.">
                     Entries
                 </SectionHeading>
-                {newest.length === 0 ? (
+                {entries.length === 0 ? (
                     <Empty>No stock entries on these days.</Empty>
                 ) : (
                     <EntryTable
-                        rows={newest}
+                        rows={entries}
                         tz={shop.time_zone}
                         onReverse={setReversing}
                     />

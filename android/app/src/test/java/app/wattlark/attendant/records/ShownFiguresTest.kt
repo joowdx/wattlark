@@ -140,6 +140,28 @@ class ShownFiguresTest {
     }
 
     @Test
+    fun f010_as2_4_a_product_becomes_low_by_the_tablets_own_count() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(prices(onHand = 7, lowStock = 5), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 7, lowStock = 5), through = 0))
+
+        made(sale(4_000, quantity = 2))
+        assertEquals(true to true, lowNow())
+
+        made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 1))))
+        assertEquals("no longer at its level", false to false, lowNow())
+    }
+
+    @Test
+    fun f010_as2_4_without_a_level_it_is_as_the_server_said() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(prices(onHand = 7), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 7), through = 0))
+
+        made(sale(4_000, quantity = 2))
+
+        assertEquals(false to false, lowNow())
+    }
+
+    @Test
     fun f018_as6_1_what_is_in_packages_sold_offline_leaves_the_stock() = runTest {
         cache.keep(Answer.Prices, ApiResult.Ok(prices(onHand = 10), through = 0))
         cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
@@ -285,9 +307,13 @@ class ShownFiguresTest {
     private suspend fun made(entry: Entry): String =
         store.add(enrolment, entry.madeBy(Seller("sign-in-1", ana), tablet), RecordState.Waiting).made.key
 
-    private fun prices(onHand: Long) = Catalogue(listOf(CatalogueItem("soap", "Detergent", ItemKind.Product, 2_000, "sachet", onHand)), emptyList())
+    private suspend fun lowNow() = figures.prices.first()!!.value.items.single().low to figures.units.first()!!.value.items.single().low
 
-    private fun units(onHand: Long) = Stock(listOf(StockItem("soap", "Detergent", "sachet", onHand, low = false, belowZero = false)))
+    private fun prices(onHand: Long, lowStock: Long? = null) =
+        Catalogue(listOf(CatalogueItem("soap", "Detergent", ItemKind.Product, 2_000, "sachet", onHand, low = false, lowStock = lowStock)), emptyList())
+
+    private fun units(onHand: Long, lowStock: Long? = null) =
+        Stock(listOf(StockItem("soap", "Detergent", "sachet", onHand, low = false, belowZero = false, lowStock = lowStock)))
 
     private companion object {
         val MAYA = Ref("maya", "Maya")

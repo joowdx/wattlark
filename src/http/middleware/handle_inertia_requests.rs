@@ -103,7 +103,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 let shop = stock_shop.clone();
                 async move {
                     match shop {
-                        Some(shop) => StockRow::all(&shop).await.map(|rows| {
+                        Some(shop) => StockRow::active(&shop).await.map(|rows| {
                             Some(rows.iter().filter(|r| r.low || r.below_zero).count())
                         }),
                         None => Ok(None),

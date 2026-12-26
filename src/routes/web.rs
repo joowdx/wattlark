@@ -93,8 +93,6 @@ pub fn routes(route: &mut Router) {
                 route.get("/items/{catalogue_item}/stock", stock::show);
                 route.get("/shops/{shop}/plugs", plugs::index);
                 route.post("/shops/{shop}/scan", plug_scans::store);
-                route.post("/plugs/{plug}/enable", plug_enablements::store);
-                route.post("/plugs/{plug}/disable", plug_enablements::destroy);
                 route.post("/shops/{shop}/photos", smaller_photos::store);
                 route.get("/system", system::show);
                 route.post("/system/verify", audit_verifications::store);
@@ -124,6 +122,8 @@ pub fn routes(route: &mut Router) {
                     route.post("/shops/{shop}/accounts", accounts::store);
                     route.put("/accounts/{account}/password", account_passwords::update);
                     route.post("/shops/{shop}/plugs", plugs::store);
+                    route.post("/plugs/{plug}/enable", plug_enablements::store);
+                    route.post("/plugs/{plug}/disable", plug_enablements::destroy);
                     route.post("/shops/{shop}/attendants", attendants::store);
                     route.patch("/users/{user}", attendants::update);
                     route.put("/users/{user}/password", attendant_passwords::update);

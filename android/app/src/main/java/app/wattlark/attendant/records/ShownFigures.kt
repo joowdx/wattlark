@@ -58,6 +58,9 @@ data class ShownShift(val shift: Shift, val waiting: Set<String> = emptySet(), v
         }
 }
 
+/** Null when the product has no low-stock level. */
+private fun Long?.reachedBy(left: Long): Boolean? = this?.let { left <= it }
+
 /** Null is cash. */
 private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
 
@@ -68,7 +71,11 @@ private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
 class ShownFigures(private val cache: ShopCache, private val store: RecordStore, private val clock: MadeClock) {
     val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, entries, _ ->
         catalogue.copy(
-            items = catalogue.items.map { item -> item.onHand?.after(item.id, entries)?.let { item.copy(onHand = it, belowZero = it < 0) } ?: item },
+            items = catalogue.items.map { item ->
+                item.onHand?.after(item.id, entries)?.let { left ->
+                    item.copy(onHand = left, low = item.lowStock.reachedBy(left) ?: item.low, belowZero = left < 0)
+                } ?: item
+            },
         )
     }
 
@@ -77,7 +84,7 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
             stock.items.map { item ->
                 val left = item.onHand.after(item.id, entries)
                 val counted = entries.zip(times).lastOrNull { (entry, _) -> entry.counts(item.id) }?.second?.ms
-                item.copy(onHand = left, belowZero = left < 0, lastCountMs = counted ?: item.lastCountMs)
+                item.copy(onHand = left, low = item.lowStock.reachedBy(left) ?: item.low, belowZero = left < 0, lastCountMs = counted ?: item.lastCountMs)
             },
         )
     }
