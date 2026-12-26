@@ -59,5 +59,5 @@ async fn sales_today(shop: &Shop, user: &User, now_ms: i64) -> laravel::Result<V
         .filter(Shift::id.is_in(rows.iter().filter_map(|s| s.shift_id)))
         .get()
         .await?;
-    SaleResource::many(rows, &shifts, user, &shop).await
+    SaleResource::many(rows, &shifts, user, shop).await
 }

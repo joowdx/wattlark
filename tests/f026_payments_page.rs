@@ -439,7 +439,7 @@ async fn f026_as3_1_a_tick_on_the_page(app: Application) {
         .acting_as(&f.p.owner)
         .json(received)
         .await;
-    answer.assert_redirect_to(&address(&f, ""));
+    answer.assert_redirect_to(address(&f, ""));
     payments(&f, "")
         .await
         .equals("payments.data.0.received.by", "owner")

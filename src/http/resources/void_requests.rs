@@ -50,7 +50,7 @@ impl VoidRequestRow {
             .filter(Shift::id.is_in(shift_of.values().copied().flatten()))
             .get()
             .await?;
-        let sales = SaleResource::many(sales, &shifts, viewer, &shop).await?;
+        let sales = SaleResource::many(sales, &shifts, viewer, shop).await?;
         let rows = sales.iter().flat_map(|sale| {
             let row = |info: &VoidInfo, payment: Option<&PaymentResource>| Self {
                 info: info.clone(),
