@@ -15,7 +15,7 @@ use crate::models::{
     Shop, User,
 };
 
-pub use sold_items::{SoldItem, TakenWith};
+pub use sold_items::{SoldItem, SoldPackage, TakenWith};
 pub use totals::{ItemTotal, ItemTotals};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

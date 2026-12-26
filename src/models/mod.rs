@@ -13,6 +13,7 @@ mod item_family;
 pub mod item_picture;
 mod item_way;
 mod later_payment;
+mod left_out_set;
 mod machine;
 mod meter;
 mod meter_channel;
@@ -46,6 +47,7 @@ mod shop;
 mod shop_icon;
 mod stock_entry;
 mod unrecognised_activity;
+mod use_set;
 mod user;
 mod void;
 
@@ -72,6 +74,7 @@ pub use item_family::{
 };
 pub use item_way::{ItemWay, ItemWays, SoldAs, Way};
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
+pub use left_out_set::{LeftOut, LeftOutItem, LeftOutSet, LeftOutSetFactory, Out};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use meter::{Meter, MeterFactory, PasswordStatus};
 pub use meter_channel::MeterChannel;
@@ -103,7 +106,7 @@ pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, Receip
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{
     ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,
-    SalePolicy, SoldItem, TakenWith,
+    SalePolicy, SoldItem, SoldPackage, TakenWith,
 };
 pub use sale_add_on::SaleAddOn;
 pub use sale_name::SaleName;
@@ -118,5 +121,6 @@ pub use shop::{Shop, ShopFactory};
 pub use shop_icon::{IconBackground, IconKind, IconMark, ShopIcon, ShopIconFactory};
 pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
 pub use unrecognised_activity::UnrecognisedActivity;
+pub use use_set::{Use, UseSet, UseSetFactory, UseSetItem, Uses};
 pub use user::{Role, User, UserFactory};
 pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest, VoidRequestPolicy};

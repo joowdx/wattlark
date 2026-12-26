@@ -61,6 +61,9 @@ pub struct CatalogueItem {
     pub unit: Option<String>,
     /// At or below this many units the product shows as low; products only.
     pub low_stock: Option<i64>,
+    /// What a product comes in, and how many units it holds: `jug`, 4,000 (027).
+    pub pack_name: Option<String>,
+    pub pack_units: Option<i64>,
     /// The picture of a product or service, from the set of `item_picture` (016).
     pub icon: Option<String>,
     pub colour: Option<i64>,

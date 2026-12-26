@@ -18,6 +18,8 @@ pub enum StockType {
     Opening,
     StockIn,
     Sold,
+    /// Taken by a service of a sale, which only warns when it is too much (027).
+    Used,
     VoidedBack,
     WriteOff,
     Count,
@@ -25,7 +27,7 @@ pub enum StockType {
 }
 
 impl StockType {
-    /// The owner may reverse these; sold and voided-back stock moves only through a sale void.
+    /// The owner may reverse these; sold, used and voided-back stock moves only through a sale void.
     pub fn reversible(self) -> bool {
         matches!(
             self,
@@ -60,7 +62,12 @@ pub struct StockEntry {
     pub sale_part_id: Option<Uuid>,
     /// The add-on of the sale that the units were; only for `Sold` (024).
     pub sale_add_on_id: Option<Uuid>,
+    /// The item of the sale that used the units, and its name when it was sold; only for `Used`.
+    pub used_by_id: Option<Uuid>,
+    pub used_by_name: Option<String>,
     pub void_decision_id: Option<Uuid>,
+    /// The entry that a void puts back; None in a void from before 027.
+    pub puts_back_id: Option<Uuid>,
     pub reverses_id: Option<Uuid>,
     pub submit_key: Option<String>,
     pub line_no: Option<i64>,

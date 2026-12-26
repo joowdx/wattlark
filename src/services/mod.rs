@@ -42,6 +42,7 @@ pub mod storage;
 pub mod tablet_contact;
 pub mod transport;
 pub mod unpaid_orders;
+pub mod uses;
 
 pub use audit_gate::AuditGate;
 pub use clock::{Clock, SharedClock, SystemClock};
