@@ -79,8 +79,8 @@ turns on the marked ones. The item is on sale when one of its variants is.
 | Add an option | each row gets the value that the owner names; new rows for the others |
 | Remove an option or a value, or turn off | only while none of the variants was sold or has a stock entry. The first row of each remaining combination stays, the others are dropped |
 
-"In a package or offered" is about the present ones, so that no place is lost (FR-008).
-An opening entry of 0 units does not count as a stock entry here, because every product has one.
+"In a package or offered" is about the present ones, so that no place is lost (FR-008). 027 adds one more place: a
+service that uses it. An opening entry of 0 units does not count as a stock entry here, because every product has one.
 
 **A sale from a tablet that did not know**: its `item_id` is the row. When the row became a variant, the sale is that
 variant's. When it was dropped, the sale is held (`unknown_parts`), and the words are "It now comes in variants."

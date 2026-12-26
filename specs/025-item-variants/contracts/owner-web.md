@@ -10,6 +10,7 @@ controls are shadcn components.
 | `GET /shops/{shop}/prices` | `families[]` with options, values and all variants, on or off |
 | `POST /shops/{shop}/prices` | optional `variants`: makes an item with variants |
 | `PUT /items/{catalogue_item}/variants` | new: the whole item as it should be; handler `item_variants.rs`, `update`. The id is of any of its variants, or of an item without variants to turn them on |
+| `GET /shops/{shop}/counter` | `families[]`, and `family`, `values` and `add_ons[].not_for` of each item, as in the catalogue of the attendant API |
 | `GET /shops/{shop}/stock`, `GET /shops/{shop}/items` | rows have `family` |
 
 Body of `variants`: `options[]` with `id` (null when new), `name` and `values[]` (`id`, `name`); `variants[]` with `values`
