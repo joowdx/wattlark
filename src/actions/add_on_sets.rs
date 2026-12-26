@@ -71,6 +71,10 @@ pub(super) async fn save_not_for(
         },
     );
     not_for.retain(|id, values| add_ons.contains(id) && !values.is_empty());
+    // An item whose variants were turned off has no values to leave out.
+    if !not_for.is_empty() && !has_values(item.id).await? {
+        not_for.clear();
+    }
     if changed.is_none() && not_for == stored_not_for {
         return Ok(());
     }
@@ -96,6 +100,11 @@ pub(super) async fn copy(
     let items = named(item.shop_id, offered.item_ids.clone()).await?;
     let next = add(actor, item, &offered.item_ids, offered.not_for, now_ms).await?;
     tell(actor, item, &next, None, &items).await
+}
+
+async fn has_values(item: Uuid) -> laravel::Result<bool> {
+    let now = CatalogueItem::find(item).await?;
+    Ok(now.is_some_and(|now| now.family_id.is_some()))
 }
 
 async fn named(shop: Uuid, ids: Vec<Uuid>) -> laravel::Result<HashMap<Uuid, CatalogueItem>> {

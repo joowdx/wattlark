@@ -145,3 +145,36 @@ async fn f025_as5_4_variants_offer_the_same_add_ons_but_those_not_for_a_value(ap
         assert_eq!(offered, same, "{name}");
     }
 }
+
+/// Nothing is left to leave out once the item is one again.
+#[laravel::test]
+async fn f024_as1_9_an_item_without_its_variants_offers_all_its_add_ons(app: Application) {
+    let (kit, plain, _) = Box::pin(varied(&app)).await;
+    water_not_for_premium(&app, &kit, &plain).await;
+    let shoes = item(&kit, DEEP_WHITE).await;
+    let plain_again = json!({ "variants": null, "add_ons": ids(&[&plain.care.water]) });
+    assert_saved(&put(&app, &kit, &shoes, plain_again).await);
+
+    let both = ids(&[&plain.care.water, &plain.care.rush]);
+    let shoes = item(&kit, "Shoe Cleaning").await;
+    f024::save(&app, &kit, &shoes, json!({ "add_ons": both })).await;
+    let after = row(&app, &kit, "Shoe Cleaning").await;
+    assert_eq!((&after["add_ons"], after.get("not_for")), (&both, None));
+    f024::assert_checked().await;
+}
+
+#[laravel::test]
+async fn f024_as1_9_an_add_on_left_with_no_variant_on_sale_stops_no_other_change(app: Application) {
+    let (kit, plain, _) = Box::pin(varied(&app)).await;
+    water_not_for_premium(&app, &kit, &plain).await;
+    for name in ["Shoe Cleaning, Deep, Colored", DEEP_WHITE] {
+        let deep = item(&kit, name).await;
+        f024::save(&app, &kit, &deep, json!({ "active": false })).await;
+    }
+    let shoes = item(&kit, PREMIUM_WHITE).await;
+    for body in [json!({ "name": "Shoe Care" }), json!({ "active": false })] {
+        assert_saved(&put(&app, &kit, &shoes, body).await);
+    }
+    assert!(!item(&kit, "Shoe Care, Premium, White").await.active);
+    f024::assert_checked().await;
+}

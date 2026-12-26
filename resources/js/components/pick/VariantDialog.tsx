@@ -42,7 +42,7 @@ export default function VariantDialog({
     const { options } = family;
     const several = options.length > 1;
     const rows = variants.map(asVariant);
-    const withValue = (at: number, id: string) =>
+    const withValue = (at: number, id: string | null) =>
         options.map((_, i) => (i === at ? id : (picked[i] ?? null)));
     const reason = (at: number, tile: ValueTile) => {
         if (tile.why) {
@@ -76,8 +76,14 @@ export default function VariantDialog({
                         spacing={3}
                         aria-label={options[at].name}
                         value={picked[at] ?? ''}
+                        // A second tap lets go of it, for what does not go with it.
                         onValueChange={(id) =>
-                            onTap(withValue(at, id || picked[at]!))
+                            onTap(
+                                withValue(
+                                    at,
+                                    id || (several ? null : picked[at]!),
+                                ),
+                            )
                         }
                         className={cn(
                             'grid w-full',

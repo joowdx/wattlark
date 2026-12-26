@@ -134,6 +134,19 @@ describe('the variants of a new item', () => {
         });
     });
 
+    it('f025 AS1-2 a value that is typed and left without Enter is added too', () => {
+        newItem('service');
+        fill(1, 'Type', 'Deep');
+        const add = within(option(1)).getByLabelText('Values');
+        fireEvent.change(add, { target: { value: 'Premium' } });
+        const button = screen.getByRole('button', { name: 'Add the type' });
+        fireEvent.blur(add, { relatedTarget: button });
+        expect(rows()).toEqual(['Deep']);
+        fireEvent.blur(add);
+        fireEvent.blur(add);
+        expect(rows()).toEqual(['Deep', 'Premium']);
+    });
+
     it('f025 AS1-3 up to three options give every combination, and their number', () => {
         newItem();
         fill(1, 'Colour', 'Red', 'Black');

@@ -13,7 +13,7 @@ use app::support::now_ms;
 use f025_common::f003::ledger::{audit_catalogue, audit_stock};
 use f025_common::f003::{count, last_sale};
 use f025_common::f018::f014::{MINUTE, Signed, hour, key, opening, outcomes};
-use f025_common::f018::{in_cash, line};
+use f025_common::f018::{holds, in_cash, line, package, part};
 use f025_common::f024::f021::asking;
 use f025_common::f024::{WATER, owner_page, taken, with_add_ons};
 use f025_common::*;
@@ -218,4 +218,27 @@ async fn f025_as7_3_an_add_on_that_was_never_for_the_variant_waits(app: Applicat
     let stored = Sale::query().filter(Sale::total_minor.eq(49_900 + WATER));
     assert_eq!(stored.count().await.unwrap(), 1);
     ledgers_agree().await;
+}
+
+/// Glue was in the package when it was sold, and has gone since.
+#[laravel::test]
+async fn f025_as7_2_a_package_with_an_item_that_went_says_which_one(app: Application) {
+    let l = Box::pin(late(&app)).await;
+    let glue = old(&l, "Glue", None).await;
+    let wash = &l.kit.pos.wash;
+    let parts = vec![part(wash, 1), part(&glue, 1)];
+    let both = package(&l.kit, "Wash and Glue", 15_000, parts).await;
+    let held = [holds(wash, 1), holds(&glue, 1)];
+    let sale = l.sale(2, now_ms(), &[line(&both, 1, 15_000, &held)]);
+
+    let parts = [wash, &l.kit.pos.dry]
+        .map(|item| json!({ "quantity": 1, "items": [item.id], "usual": item.id }));
+    assert_saved(&f024::save(&app, &l.kit, &both, json!({ "parts": parts })).await);
+    let sizes = [option("Size", &["Small", "Large"])];
+    let body = variants(&sizes, &[on(&[1], 5_000), on(&[2], 9_000)], &[None]);
+    assert_saved(&put(&app, &l.kit, &glue, body).await);
+
+    let held = l.held(&app, sale, "unknown_parts").await;
+    assert_eq!(held["wrong_parts"]["item"], "Glue");
+    assert_eq!(held["wrong_parts"]["why"], "variants");
 }

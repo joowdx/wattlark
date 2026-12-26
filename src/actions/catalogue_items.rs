@@ -11,6 +11,7 @@ use laravel::str::Uuid;
 use serde_json::Value;
 
 use super::item_asks::AskedChanges;
+use super::item_variants::CHANGED;
 use super::item_ways::WayChanges;
 use super::package_parts::NewPart;
 use super::{Refusal, item_variants};
@@ -78,6 +79,7 @@ pub async fn update(
     changes: ItemChanges,
     now_ms: i64,
 ) -> laravel::Result<()> {
+    let item = &still_listed(item).await?;
     changing::check(item, &changes)?;
     if item.family_id.is_some() {
         return item_variants::retire::change_one(actor, item, &changes, now_ms).await;
@@ -89,6 +91,16 @@ pub async fn update(
         changing::change(actor, item, &changes, now_ms).await
     })
     .await
+}
+
+/// `item` as it is now. A page that was opened before may still show a row that went since (025).
+pub(super) async fn still_listed(item: &CatalogueItem) -> laravel::Result<CatalogueItem> {
+    let now = CatalogueItem::query()
+        .filter(CatalogueItem::listed(item.shop_id))
+        .filter(CatalogueItem::id.eq(item.id));
+    now.first()
+        .await?
+        .ok_or_else(|| super::add_on_sets::refused("name", CHANGED))
 }
 
 async fn add_price(

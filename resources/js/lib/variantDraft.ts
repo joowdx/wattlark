@@ -118,20 +118,29 @@ export const storedCells = (variants: CatalogueItem[]): Record<string, Cell> =>
         ]),
     );
 
-/**
- * Where a combination was before: its stored values, when it has of each new option the value that
- * the present variants have.
- */
-function placeBefore(
-    { values }: Combination,
-    options: DraftOption[],
-): string | undefined {
-    const goesOn = options.every(
+/** Whether it has of each new option the value that the present variants have. */
+const goesOn = ({ values }: Combination, options: DraftOption[]) =>
+    options.every(
         (option, at) => option.id || option.present === values[at].key,
     );
 
-    return goesOn
-        ? keyOf(values.filter((_, at) => options[at].id).map(({ key }) => key))
+/**
+ * The key of the stored variant that a combination was before: the first with its stored values,
+ * which is the one that the server keeps when an option goes.
+ */
+function placeBefore(
+    combination: Combination,
+    options: DraftOption[],
+    stored: Record<string, Cell>,
+): string | undefined {
+    const had = combination.values.filter((_, at) => options[at].id);
+
+    return goesOn(combination, options)
+        ? Object.keys(stored).find((key) => {
+              const has = key.split('+');
+
+              return had.every((value) => has.includes(value.key));
+          })
         : undefined;
 }
 
@@ -153,21 +162,24 @@ export function cellOf(
     stored: Record<string, Cell>,
     typed: Typed,
 ): Cell {
-    const before = placeBefore(combination, options);
-    const cell = before === undefined ? undefined : stored[before];
+    const { values } = combination;
+    const before = placeBefore(combination, options, stored);
     // All its values were there, and it was not: it was never on.
     const neverOn =
-        !cell &&
-        !!before &&
-        combination.values.every((value, at) => value.id || !options[at].id);
+        before === undefined &&
+        goesOn(combination, options) &&
+        options.some(({ id }) => id) &&
+        values.every((value, at) => value.id || !options[at].id);
 
     return {
-        ...(cell ?? {
-            on: !neverOn,
-            price: typedPrice(combination, typed),
-            opening: '0',
-            low_stock: '',
-        }),
+        ...(before === undefined
+            ? {
+                  on: !neverOn,
+                  price: typedPrice(combination, typed),
+                  opening: '0',
+                  low_stock: '',
+              }
+            : { ...stored[before], ...typed[before] }),
         ...typed[combination.key],
     };
 }

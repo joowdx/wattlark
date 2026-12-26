@@ -211,7 +211,7 @@ add-on.
   and `PRODUCT.md` where they name the price list
 - [ ] T043 Every check of `specs/025-item-variants/quickstart.md` once, and its scenarios on a check server and the real
   tablet; the parity check is green
-- [ ] T044 One review of the whole diff by a reader who did not write it; fix what it finds
+- [X] T044 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T045 The owner's checks SC-001 and SC-002, and what 024 SC-008 says about variants, with
   [quickstart.md](quickstart.md)
 

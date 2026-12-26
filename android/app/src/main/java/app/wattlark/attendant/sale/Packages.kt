@@ -153,7 +153,7 @@ data class DraftLine(
     private val hasOwn: Boolean get() = addOns.taken.isNotEmpty() || (1..quantity.toInt()).any { photos[it].taken.isNotEmpty() }
 
     /** The same thing; but the photos and add-ons of a variant stay on their own line (025 AS2-6). */
-    internal fun isOneWith(other: DraftLine) = key == other.key && (item.family == null || !hasOwn && !other.hasOwn)
+    internal fun isOneWith(other: DraftLine) = key == other.key && stop == other.stop && (item.family == null || !hasOwn && !other.hasOwn)
 
     /** What nothing asks a photo of any more has none. */
     private fun withPhotosAsked() = copy(photos = photos.asked(quantity.toInt(), ::asksPhotoOf))

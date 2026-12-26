@@ -150,7 +150,7 @@ export default function OptionFields({
     );
 }
 
-/** Adds what is typed with Enter, a comma or the button. */
+/** Adds what is typed with Enter, a comma or the button, or when the field is left. */
 function AddValues({
     id,
     one,
@@ -165,7 +165,11 @@ function AddValues({
     const [typed, setTyped] = useState('');
     const add = (text: string) => {
         const names = text.split(',').map((name) => name.trim());
-        onAdd(names.filter(Boolean));
+
+        if (names.some(Boolean)) {
+            onAdd(names.filter(Boolean));
+        }
+
         setTyped('');
     };
 
@@ -186,6 +190,12 @@ function AddValues({
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') {
                             e.preventDefault();
+                            add(typed);
+                        }
+                    }}
+                    onBlur={({ currentTarget, relatedTarget: next }) => {
+                        // The button beside it adds by itself.
+                        if (!currentTarget.parentElement?.contains(next)) {
                             add(typed);
                         }
                     }}
