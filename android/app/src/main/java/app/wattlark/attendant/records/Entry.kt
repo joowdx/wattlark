@@ -2,6 +2,7 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
+import app.wattlark.attendant.api.ExtraAddOnRequest
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Payment
@@ -74,6 +75,7 @@ val Paid.payment: Payment
 val Entry.paid: Paid?
     get() = when (this) {
         is Entry.SaleMade -> paid
+        is Entry.AddedToOrder -> paid
         is Entry.OrderPaid -> paid
         else -> null
     }
@@ -82,6 +84,7 @@ val Entry.paid: Paid?
 val Entry.moneyMinor: Long?
     get() = when (this) {
         is Entry.SaleMade -> totalMinor
+        is Entry.AddedToOrder -> totalMinor
         is Entry.OrderPaid -> amountMinor
         else -> null
     }
@@ -153,7 +156,7 @@ sealed interface Entry {
             val noPhoto: NoPhoto? = null,
             val addOns: List<AddOn> = emptyList(),
         ) {
-            val totalMinor: Long get() = quantity * priceMinor + addOns.sumOf { it.quantity * it.priceMinor }
+            val totalMinor: Long get() = quantity * priceMinor + addOns.sumOf { it.totalMinor }
 
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
@@ -177,7 +180,9 @@ sealed interface Entry {
             val asksName: Asks = Asks.No,
             /** Why it has no photo, when only the add-on needs one. */
             val noPhoto: NoPhoto? = null,
-        )
+        ) {
+            val totalMinor: Long get() = quantity * priceMinor
+        }
 
         /** What is in one package; [priceMinor] is what one costs alone. */
         @Serializable
@@ -195,6 +200,17 @@ sealed interface Entry {
         )
 
         val totalMinor: Long get() = lines.sumOf { it.totalMinor }
+    }
+
+    /** Add-ons for an order that was sold before: a sale of its own, whose first one stays as it is (024). */
+    @Serializable
+    @SerialName("added_to_order")
+    data class AddedToOrder(val shift: Which, val paid: Paid, val order: Which, val number: Long, val addOns: List<ToLine>) : Entry {
+        /** For a single item of [line] of the first sale, whose name is [with]. */
+        @Serializable
+        data class ToLine(val line: Int, val with: String, val addOn: SaleMade.AddOn)
+
+        val totalMinor: Long get() = addOns.sumOf { it.addOn.totalMinor }
     }
 
     @Serializable
@@ -233,10 +249,17 @@ sealed interface Entry {
         data class AddedPhoto(val sha256: String, @SerialName("before_ms") val beforeMs: Long)
     }
 
-    /** The money of an order that was to be paid later, all of it. */
+    /** The money that an order still owed, all of it: for its [sales], or for its first one when they are empty. */
     @Serializable
     @SerialName("order_paid")
-    data class OrderPaid(val order: Which, val number: Long, val shift: Which, val paid: Paid, val amountMinor: Long) : Entry
+    data class OrderPaid(
+        val order: Which,
+        val number: Long,
+        val shift: Which,
+        val paid: Paid,
+        val amountMinor: Long,
+        val sales: List<Which> = emptyList(),
+    ) : Entry
 
     @Serializable
     @SerialName("undo_asked")
@@ -251,7 +274,7 @@ val Entry.kind: RecordKind
     get() = when (this) {
         is Entry.ShiftOpened -> RecordKind.ShiftOpen
         is Entry.ShiftClosed -> RecordKind.ShiftClose
-        is Entry.SaleMade -> RecordKind.Sale
+        is Entry.SaleMade, is Entry.AddedToOrder -> RecordKind.Sale
         is Entry.VoidAsked -> RecordKind.VoidRequest
         is Entry.StockMoved -> RecordKind.Stock
         is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone -> RecordKind.Queue
@@ -281,6 +304,12 @@ fun Entry.data(): JsonObject = buildJsonObject {
             put("lines", ApiJson.encodeToJsonElement(entry.lines.map { it.request() }))
             pay(entry.paid)
             entry.number?.let { put("order_number", it) }
+        }
+        is Entry.AddedToOrder -> {
+            set("shift", Which.serializer(), entry.shift)
+            set("order", Which.serializer(), entry.order)
+            put("add_ons", ApiJson.encodeToJsonElement(entry.addOns.map { it.request() }))
+            pay(entry.paid)
         }
         is Entry.VoidAsked -> {
             set("sale", Which.serializer(), entry.sale)
@@ -326,6 +355,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
             set("shift", Which.serializer(), entry.shift)
             pay(entry.paid)
             put("amount_minor", entry.amountMinor)
+            if (entry.sales.isNotEmpty()) put("sales", ApiJson.encodeToJsonElement(entry.sales))
         }
         is Entry.UndoAsked -> {
             set("payment", Which.serializer(), entry.payment)
@@ -365,5 +395,7 @@ private fun Entry.SaleMade.Line.request() =
     SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto, addOns.map { it.request() })
 
 private fun Entry.SaleMade.AddOn.request() = SaleAddOnRequest(piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked, noPhoto)
+
+private fun Entry.AddedToOrder.ToLine.request() = addOn.run { ExtraAddOnRequest(line, piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked) }
 
 private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto)

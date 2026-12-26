@@ -24,6 +24,9 @@ pub struct StoreLaterPayment {
     pub version_id: Option<Uuid>,
     #[validate(prohibited_unless(payment, "method"), max_length(64))]
     pub reference: Option<String>,
+    /// What the page showed as owed.
+    #[validate(required)]
+    pub amount_minor: i64,
     /// The clothes are given to the customer in the same save.
     #[validate(required)]
     pub release: bool,
@@ -34,7 +37,8 @@ impl From<StoreLaterPayment> for NewLaterPayment {
         Self {
             submit_key: input.submit_key,
             payment: paid_by(input.payment, input.version_id, input.reference),
-            shown_minor: None,
+            sales: None,
+            shown_minor: Some(input.amount_minor),
             release: input.release,
         }
     }

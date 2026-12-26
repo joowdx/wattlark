@@ -18,6 +18,7 @@ use held::refused_by_rule;
 use signed::{made, named_attendant, signed_by};
 
 use super::later_payments::NewLaterPayment;
+use super::order_additions::NewAddition;
 use super::photo_changes::NewPhotoChange;
 use super::sales::NewSale;
 use super::stock::NewStock;
@@ -65,6 +66,12 @@ pub enum Work {
         shift: Reference,
         sale: NewSale,
     },
+    /// A sale that adds to an order (024).
+    Addition {
+        shift: Reference,
+        order: Reference,
+        addition: NewAddition,
+    },
     VoidRequest {
         sale: Reference,
         reason: String,
@@ -74,6 +81,8 @@ pub enum Work {
     Payment {
         order: Reference,
         shift: Reference,
+        /// Those of the order that it pays; the first one when empty.
+        sales: Vec<Reference>,
         payment: NewLaterPayment,
     },
     PaymentUndo {

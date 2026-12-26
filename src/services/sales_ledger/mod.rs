@@ -5,6 +5,7 @@
 //! The `*_data` builders are the single source of an entry's `data`: actions write them, the check
 //! compares them. An entry may carry extra keys (`previous_minor`, `pending`); only these count.
 
+mod additions;
 mod check;
 mod data;
 mod entries;
@@ -12,6 +13,7 @@ mod offers;
 mod photo_changes;
 mod sales;
 
+pub use additions::addition_data;
 pub use check::check;
 pub use data::{
     method_data, method_end_data, part_set_data, payment_data, payment_undo_decision_data,

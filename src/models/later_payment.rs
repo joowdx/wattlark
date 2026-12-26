@@ -41,6 +41,22 @@ impl LaterPayment {
         self.with_id.unwrap_or(self.id)
     }
 
+    /// The rows made with any of `firsts`, without those themselves.
+    pub async fn with(firsts: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
+        let firsts = firsts.into_iter().map(Some);
+        Self::query()
+            .filter(Self::with_id.is_in(firsts))
+            .get()
+            .await
+    }
+
+    /// All that was paid in one go with it.
+    pub async fn whole_minor(&self) -> laravel::Result<i64> {
+        let first = Self::find_or_fail(self.undone_by()).await?;
+        let rest = Self::with([first.id]).await?;
+        Ok(first.amount_minor + rest.iter().map(|row| row.amount_minor).sum::<i64>())
+    }
+
     /// The payment that a tablet recorded under `key`.
     pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
         Self::query()

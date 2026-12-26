@@ -6,12 +6,14 @@ use laravel::db;
 use laravel::model::create;
 use laravel::prelude::*;
 use laravel::str::Uuid;
+use serde_json::Value;
 
 use super::places::{Entering, Place};
+use super::queue_entries::Submission;
 use super::sale_add_ons::{self, NewAddOn};
 use super::sale_asks;
 use super::sale_packages::{self, NewLinePart};
-use super::sale_payments::{self, NewPayment};
+use super::sale_payments::{self, NewPayment, Paid};
 use super::sale_photos::{self, Taken};
 use super::sale_pricing::price_lines;
 use super::sale_stock;
@@ -70,7 +72,7 @@ pub async fn record(
     }
 }
 
-async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
+pub(super) async fn known(shop: Uuid, key: &str) -> laravel::Result<Option<Sale>> {
     Sale::query()
         .filter(Sale::shop_id.eq(shop))
         .filter(Sale::submit_key.eq(key.to_owned()))
@@ -96,29 +98,14 @@ async fn store(
         let add_ons = line.add_ons.iter().map(|add_on| add_on.total);
         add_ons.chain([line.total])
     });
-    let total = amounts
-        .into_iter()
-        .try_fold(Money(0), |sum, amount| sum.checked_add(amount))
-        .ok_or_else(|| Refusal::invalid("lines", "This sale is too large to record."))?;
-    let sale = create!(Sale {
-        shop_id: shop.id,
-        shift_id: shift.map(|s| s.id),
-        recorded_by: actor.id,
-        ts_ms: made.ms,
-        arrived_ms: made.arrived_ms,
-        time_certain: made.certain,
-        payment: paid.payment,
-        payment_version_id: paid.version_id,
-        payment_ref: paid.reference,
-        ref_source: paid.ref_source,
-        ref_read: paid.ref_read,
-        photo_sha256: paid.photo_sha256,
-        amount_read_minor: paid.amount_read_minor,
-        total_minor: total.0,
-        submit_key: new.submit_key.clone(),
-        phone_id: phone,
-    })
-    .await?;
+    let total = total(amounts, "lines")?;
+    let by = Submission {
+        user: actor.id,
+        key: &new.submit_key,
+        phone,
+        made,
+    };
+    let sale = insert(shop.id, shift.map(|s| s.id), paid, total, &by).await?;
     let mut lines = Vec::with_capacity(priced.len());
     let (mut parts, mut photos, mut add_ons) = (Vec::new(), Vec::new(), Vec::new());
     for (no, sold) in (1..).zip(&priced) {
@@ -154,16 +141,7 @@ async fn store(
     let stock = stock_of(&sale, &sold).await?;
     data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
-    made.stamp(&mut data);
-    AuditEntry::append(NewAuditEntry {
-        actor: Some(made.actor(actor.id)),
-        shop: Some(shop.id),
-        entity: AuditEntity::Sale,
-        entity_id: sale.id,
-        action: AuditAction::Record,
-        data,
-    })
-    .await?;
+    tell(&sale, data, made).await?;
     if let Some(name) = &name {
         order_names::keep(shop.id, sale.id, name, sale.ts_ms).await?;
     }
@@ -171,8 +149,62 @@ async fn store(
     Ok(sale)
 }
 
+/// What `amounts` come to; an error in `field` when that is more than a sale can hold.
+pub(super) fn total(
+    amounts: impl IntoIterator<Item = Money>,
+    field: &'static str,
+) -> laravel::Result<Money> {
+    let mut amounts = amounts.into_iter();
+    amounts
+        .try_fold(Money(0), |sum, amount| sum.checked_add(amount))
+        .ok_or_else(|| Refusal::invalid(field, "This sale is too large to record."))
+}
+
+pub(super) async fn insert(
+    shop: Uuid,
+    shift: Option<Uuid>,
+    paid: Paid,
+    total: Money,
+    by: &Submission<'_>,
+) -> laravel::Result<Sale> {
+    create!(Sale {
+        shop_id: shop,
+        shift_id: shift,
+        recorded_by: by.user,
+        ts_ms: by.made.ms,
+        arrived_ms: by.made.arrived_ms,
+        time_certain: by.made.certain,
+        payment: paid.payment,
+        payment_version_id: paid.version_id,
+        payment_ref: paid.reference,
+        ref_source: paid.ref_source,
+        ref_read: paid.ref_read,
+        photo_sha256: paid.photo_sha256,
+        amount_read_minor: paid.amount_read_minor,
+        total_minor: total.0,
+        submit_key: by.key.to_owned(),
+        phone_id: by.phone,
+    })
+    .await
+}
+
+/// Writes the entry of `sale` in the history.
+pub(super) async fn tell(sale: &Sale, mut data: Value, made: &Made) -> laravel::Result<()> {
+    made.stamp(&mut data);
+    AuditEntry::append(NewAuditEntry {
+        actor: Some(made.actor(sale.recorded_by)),
+        shop: Some(sale.shop_id),
+        entity: AuditEntity::Sale,
+        entity_id: sale.id,
+        action: AuditAction::Record,
+        data,
+    })
+    .await?;
+    Ok(())
+}
+
 /// One `sold` entry for each product sold (010 AS3-1).
-async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEntry>> {
+pub(super) async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEntry>> {
     let mut entries = Vec::new();
     for item in sold.iter().filter(|i| i.kind.stocked()) {
         entries.push(

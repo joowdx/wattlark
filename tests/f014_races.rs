@@ -129,6 +129,7 @@ async fn f014_fr032_two_payments_at_once_pay_once(app: Application) {
             let new = NewLaterPayment {
                 submit_key: laravel::str::random(32),
                 payment: NewPayment::Cash,
+                sales: None,
                 shown_minor: None,
                 release: false,
             };

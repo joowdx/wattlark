@@ -1,13 +1,12 @@
-use std::collections::HashMap;
-
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::later_payments::{LaterSale, PaymentInfo};
+use super::sale_orders::{OfOrder, SaleOrders};
 use super::{MoneyResource, PhotoChangeResource, SaleLineResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    Order, Outcome, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    Outcome, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -44,8 +43,8 @@ pub struct PlaceInfo {
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
-    /// Its order, when it sold a wash, a dry or a tracked service (014, 021).
-    pub order: Option<SaleOrder>,
+    #[serde(flatten)]
+    pub of_order: OfOrder,
     /// The customer's name of a sale without an order, until it is erased (021 FR-011).
     pub name: Option<String>,
     #[serde(skip)]
@@ -76,36 +75,6 @@ pub struct SaleResource {
     pub can_request_void: bool,
 }
 
-/// An order by the number that is on the bag.
-#[derive(Clone, Copy, Debug, Serialize)]
-pub struct OrderRef {
-    pub id: Uuid,
-    pub number: i64,
-}
-
-impl OrderRef {
-    /// By sale; a sale of only products and services has none.
-    pub(super) async fn of_sales(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
-        let orders = Order::query()
-            .filter(Order::sale_id.is_in(sales.iter().copied()))
-            .get()
-            .await?;
-        let reference = |o: Order| {
-            let (id, number) = (o.id, o.number);
-            (o.sale_id, Self { id, number })
-        };
-        Ok(orders.into_iter().map(reference).collect())
-    }
-}
-
-/// The order of a sale, with the customer's name until it is erased (018 FR-031).
-#[derive(Clone, Debug, Serialize)]
-pub struct SaleOrder {
-    #[serde(flatten)]
-    pub order: OrderRef,
-    pub name: Option<String>,
-}
-
 impl SaleResource {
     /// `sales` with their lines, voids, names and shifts, of which `shifts` are read already.
     /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
@@ -122,7 +91,7 @@ impl SaleResource {
         let mut photo_changes = PhotoChangeResource::of_sales(&sales).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
-        let mut orders = OrderRef::of_sales(&ids).await?;
+        let mut orders = SaleOrders::of(&ids, currency).await?;
         let mut customers = SaleName::of(ids.iter().copied()).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
@@ -160,20 +129,11 @@ impl SaleResource {
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
                 let customer = customers.remove(&sale.id);
-                let (order, customer) = match orders.remove(&sale.id) {
-                    Some(order) => (
-                        Some(SaleOrder {
-                            order,
-                            name: customer,
-                        }),
-                        None,
-                    ),
-                    None => (None, customer),
-                };
+                let of_order = orders.take(sale.id);
                 Some(Self {
                     id: sale.id,
-                    order,
-                    name: customer,
+                    name: customer.filter(|_| of_order.any().is_none()),
+                    of_order,
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
                     arrived_ms: sale.arrived_ms,

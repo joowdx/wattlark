@@ -10,6 +10,7 @@ pub mod item_variants;
 pub mod later_payments;
 pub mod machine_channels;
 pub mod meters;
+pub mod order_additions;
 pub mod order_photos;
 pub mod orders;
 pub mod payment_codes;

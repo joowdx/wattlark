@@ -139,9 +139,9 @@ pub fn void_decision_data(decision: &VoidDecision) -> Value {
     })
 }
 
-/// A payment for a sale to be paid later.
+/// A payment for a sale to be paid later. One made with another names that one.
 pub fn payment_data(payment: &LaterPayment) -> Value {
-    json!({
+    let mut data = json!({
         "sale_id": payment.sale_id,
         "shift_id": payment.shift_id,
         "payment": payment.payment,
@@ -158,7 +158,11 @@ pub fn payment_data(payment: &LaterPayment) -> Value {
         "time_certain": payment.time_certain,
         "phone_id": payment.phone_id,
         "submit_key": payment.submit_key,
-    })
+    });
+    if let Some(first) = payment.with_id {
+        data["with"] = json!(first);
+    }
+    data
 }
 
 pub fn payment_undo_request_data(request: &PaymentUndoRequest) -> Value {

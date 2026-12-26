@@ -253,14 +253,14 @@ with a screen reader.
   `data-model.md` "An extra sale" and "A payment of an order". Needs T040
 - [ ] T050 [US8] `src/models/order.rs` `sales()`, and each reader as in `data-model.md` "Places that read the sale of an
   order". Needs T049
-- [ ] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
+- [X] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
   `order` in `records/sales.rs`; the late ones with `data-model.md` `order_additions.reason`. `sales.rs` lets one with
   `order` be paid later and makes no order for it (research R6). `phone_records/references.rs` and `held.rs` know the
   order that it names. Needs T050
-- [ ] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`
+- [X] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`
   with `released_services` and a new `order_states/additions.rs`, `queue_ledger.rs`, `queue_news.rs` (research R7).
   Needs T050
-- [ ] T053 [US8] `src/actions/order_payments.rs`, called by `later_payments.rs`: one payment for all that is owed
+- [X] T053 [US8] `src/actions/order_payments.rs`, called by `later_payments.rs`: one payment for all that is owed
   (research R9), `data-model.md` `later_payments.with_id` with its key. The undo is found by `with_id` in
   `src/models/later_payment.rs`, `payment_undo.rs`, `src/actions/payment_undos.rs`, `src/services/money_taken.rs`,
   `settled.rs` and `unpaid_orders.rs`; the reference in `live_with_reference` of `src/actions/sale_payments.rs`; the
@@ -269,10 +269,10 @@ with a screen reader.
   `with` it are read as one, with the rules of research R9 "With 026", in its `payment_rows.rs`, `payment_search.rs`,
   `payment_totals.rs`, `receipt_checks.rs`, `money_taken::left_out`, `received_payments.rs`, `resources/payments.rs` and
   `payment_doubts.rs`, and in `payments` of an extra sale. Needs T050
-- [ ] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
+- [X] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
   R10); `also` in the answers. Needs T050
 - [ ] T055 [US8] `src/services/queue_checks.rs` and `sales_ledger`: To look at, `order`, `with`. Needs T051, T053
-- [ ] T056 [P] [US8] `$APP/queue/OrderReplay.kt` over the fixture, `OrderEdits.kt`, `ShownQueue.kt`, `SoldItems.kt`,
+- [X] T056 [P] [US8] `$APP/queue/OrderReplay.kt` over the fixture, `OrderEdits.kt`, `ShownQueue.kt`, `SoldItems.kt`,
   `records/`: an extra sale while offline, `f024_as8_7_…`, `f024_as8_11_…`. Needs T052
 - [ ] T057 [US8] `$APP/ui/queue/AddToOrder.kt`, `OrderSheet.kt`, `TakePaymentScreen.kt`, `ui/shift/SoldSale.kt`;
   `$DEVICE` `f024_as8_1_…` to `f024_as8_6_…`. Needs T034, T051, T056

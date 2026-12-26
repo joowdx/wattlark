@@ -25,7 +25,7 @@ pub async fn store(
     let released = input.release;
     let made = Made::at(clock.wall_ms());
     let paid = later_payments::take(&user, &order, place, input.into(), None, &made).await?;
-    let amount = Money(paid.amount_minor).format(&shop.currency);
+    let amount = Money(paid.whole_minor().await?).format(&shop.currency);
     let and = if released { " and released it" } else { "" };
     let number = order.number;
     let whose = match paid.shift_id {

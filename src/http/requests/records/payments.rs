@@ -16,6 +16,9 @@ pub(super) struct PaymentData {
     shift: NamedInput,
     #[validate(required)]
     payment: Payment,
+    /// The sales of the order that it pays; the first one when it names none (024).
+    #[validate(min_items(1), max_items(200))]
+    sales: Option<Vec<NamedInput>>,
     /// What the attendant saw as owed.
     #[validate(required)]
     amount_minor: i64,
@@ -32,12 +35,15 @@ pub(super) struct PaymentData {
 
 impl PaymentData {
     pub(super) fn work(self, key: &str) -> laravel::Result<Work> {
+        let sales = self.sales.unwrap_or_default().into_iter();
         Ok(Work::Payment {
             order: self.order.reference()?,
             shift: self.shift.reference()?,
+            sales: sales.map(NamedInput::reference).collect::<Result<_, _>>()?,
             payment: NewLaterPayment {
                 submit_key: key.to_owned(),
                 payment: paid_by(self.payment, self.version_id, self.reference, self.photo),
+                sales: None,
                 shown_minor: Some(self.amount_minor),
                 release: false,
             },

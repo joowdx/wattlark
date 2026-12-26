@@ -3,7 +3,7 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.RecordKind
 import kotlinx.coroutines.flow.first
 
-/** A sale, or the later payment of one, that the server does not have yet. */
+/** A sale, also one that added to an order, or the later payment of one, that the server does not have yet. */
 data class WaitingSale(val totalMinor: Long, val madeMs: Long)
 
 /** The money taken that is still on this tablet, which the server cannot compare a new one with. */
@@ -16,7 +16,7 @@ class WaitingSales(private val store: RecordStore, private val clock: MadeClock)
         val voided = entries.mapNotNull { (it as? Entry.VoidAsked)?.order }.toSet()
         val at = records.indices.firstOrNull { nth ->
             val entry = entries[nth]
-            entry?.reference == number && records[nth].made.key !in takenBack && (entry as? Entry.OrderPaid)?.order !in voided
+            entry?.reference == number && records[nth].made.key !in takenBack && entry?.laterOrder !in voided
         } ?: return null
         return WaitingSale(entries[at]?.moneyMinor ?: 0, clock.timesOf(records)[at].ms)
     }
@@ -33,5 +33,8 @@ class WaitingSales(private val store: RecordStore, private val clock: MadeClock)
         val KINDS = setOf(RecordKind.Sale, RecordKind.VoidRequest, RecordKind.Payment, RecordKind.PaymentUndo)
     }
 }
+
+/** The order that it came to after the sale, whose void covers it. */
+private val Entry.laterOrder: Which? get() = (this as? Entry.OrderPaid)?.order ?: (this as? Entry.AddedToOrder)?.order
 
 private val Entry.reference: String? get() = (paid as? Paid.By)?.reference?.number

@@ -2,6 +2,7 @@
 //! signed-in tablet and at the Counter.
 #![allow(dead_code, unused_imports)]
 
+pub mod additions;
 #[path = "../f021_common/mod.rs"]
 pub mod f021;
 

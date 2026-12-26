@@ -117,7 +117,8 @@ pub async fn price_lines(
             taken: &taken,
             field: format!("lines.{i}.add_ons"),
         };
-        let add_ons = sale_add_ons::check(shop, &with, &line.add_ons, made, &mut faults).await?;
+        let sent: Vec<_> = line.add_ons.iter().enumerate().collect();
+        let add_ons = sale_add_ons::check(shop, &with, &sent, made, &mut faults).await?;
         if let Some(add_ons) = &add_ons {
             let single = SingleItems {
                 asked,

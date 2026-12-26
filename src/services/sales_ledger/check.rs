@@ -158,7 +158,10 @@ async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let payments = LaterPayment::query().order_by(LaterPayment::ts_ms);
     for p in payments.get().await? {
         let (slot, data) = (Slot::Payment(p.id), payment_data(&p));
-        found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+        let entry = found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+        if entry.data["with"] != data["with"] {
+            return Ok(Err(broken(entry.id)));
+        }
     }
     let requests = PaymentUndoRequest::query().order_by(PaymentUndoRequest::ts_ms);
     for r in requests.get().await? {

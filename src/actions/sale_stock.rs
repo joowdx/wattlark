@@ -37,8 +37,8 @@ pub(super) fn of_add_ons<'a>(
     field: &str,
     add_ons: &'a [PricedAddOn],
 ) -> impl Iterator<Item = Takes<'a>> {
-    add_ons.iter().enumerate().map(move |(at, add_on)| Takes {
-        field: format!("{field}.{at}.item_id"),
+    add_ons.iter().map(move |add_on| Takes {
+        field: format!("{field}.{}.item_id", add_on.at),
         item: &add_on.item,
         units: add_on.quantity,
     })

@@ -3,7 +3,8 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::AppMethodTotal;
+use super::sale_orders::SaleOrders;
+use super::{AppExtraSale, AppMethodTotal};
 use crate::models::{IDLE_LIMIT_MS, Phone, Shift, ShiftMethodTotal, Shop, User, VoidRequest};
 
 #[derive(Debug, Serialize)]
@@ -99,16 +100,22 @@ pub struct AppVoidRequest {
     pub sale_id: Uuid,
     pub reason: String,
     pub ts_ms: i64,
+    /// What was added to the order of the sale later: an approval voids it too (024 AS8-9).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub also: Vec<AppExtraSale>,
 }
 
-impl From<VoidRequest> for AppVoidRequest {
-    fn from(request: VoidRequest) -> Self {
-        Self {
+impl AppVoidRequest {
+    pub async fn load(request: VoidRequest, currency: &str) -> laravel::Result<Self> {
+        let mut extras = SaleOrders::of(&[request.sale_id], currency).await?;
+        let extras = extras.take(request.sale_id).order_additions.into_iter();
+        Ok(Self {
             id: request.id,
             sale_id: request.sale_id,
             reason: request.reason,
             ts_ms: request.ts_ms,
-        }
+            also: extras.filter(|e| !e.voided).map(Into::into).collect(),
+        })
     }
 }
 
