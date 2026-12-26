@@ -4,13 +4,15 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, waits for one answer (FR-013) and the owner's approval. Goes together with
+**Status**: Draft, waits for the owner's approval. Goes together with
 [024 Add-ons](../024-add-ons/spec.md) and [025 Variants](../025-item-variants/spec.md)
 
 **Input**: User description: "Any service (wash dry or plain service) can we there define or whatever idon't know. Like
 some sort of ingredients if for baking or stuff? Say in wash, it consumes of course A detergent. So that should make our
 stocks down? Does that make sense? Or we can do a product that is not for selling only internal? idk how should we put
 that in system? Like it can be used to make certain service? But different service or specs can have different usage?"
+
+**Answered on 2026-12-27**: "When the record says the detergent is out, can a wash still be sold?" "Yes with warning."
 
 ## Overview
 
@@ -55,6 +57,7 @@ millilitre from the same stock; ordering supplies.
 | 010: units leave the stock as sold, written off or by a count | Also as used by a service |
 | 024 FR-006: a product is On its own, Add-on only or Choice only | It can also be Not sold |
 | 003: every item has a price | One that is Not sold has none |
+| 010 FR-006: a sale never takes more than is on hand | It still holds for what is sold. What is used can go below zero, with a warning |
 | 010: a delivery and a count are in units | Also in the pack it comes in, such as a jug of 4,000 ml |
 
 Everything else stays: past sales and stock entries never change, and the check against the machines counts only washes
@@ -114,7 +117,12 @@ and the wash. Approve a void of the sale and the two are back.
 6. **AS2-6** **Given** an item that uses something, **When** the attendant sells it, **Then** it takes as many taps as
    today, and the sale and the receipt do not list what is used.
 7. **AS2-7** **Given** too little on hand of something that an item uses, **When** the attendant adds the item, **Then**
-   FR-013 decides what happens, and they are told what is short and how much is left.
+   a warning in the sale says what is short and how much is left, such as "Ariel: none left in stock". It asks for no
+   extra tap, and the sale can be recorded.
+8. **AS2-8** **Given** a sale recorded with that warning, **When** anyone opens the stock, **Then** the product is below
+   zero and flagged, until a delivery or a count brings it to zero or more. Until then it cannot be sold on its own.
+9. **AS2-9** **Given** 1 Ariel on hand and a wash that uses 1, **When** a sale has the wash and 1 Ariel, **Then** it can
+   be recorded with the warning. With 2 Ariel it is refused, because only 1 is there to sell.
 
 ---
 
@@ -231,7 +239,7 @@ its entries are as if it had been online.
 2. **AS7-2** **Given** a sale made offline, **When** it arrives, **Then** the server takes what the item used at the time
    the sale was made, also if the owner has changed it since.
 3. **AS7-3** **Given** a sale made offline that takes more than there is, **When** it arrives, **Then** it is stored, and
-   the product is flagged as below zero, as in 010 FR-006.
+   the product is flagged as below zero, as online.
 
 ---
 
@@ -245,6 +253,8 @@ its entries are as if it had been online.
   missing.
 - Two parts of one package use the same product: the form shows it once for each part, and both count.
 - Amounts such as 20 ml are an average. The stock is then an estimate, and a count sets it right.
+- A delivery was not typed in and the stock says none: the wash is sold with the warning. Typing in the delivery late sets
+  the stock right.
 - A product is counted in bottles today and shall now be used by the millilitre: its unit cannot be converted. The owner
   retires it and adds one counted in ml.
 - A product with variants (025) is used: the owner picks one variant, such as Bag, Small.
@@ -285,11 +295,11 @@ its entries are as if it had been online.
 - **FR-011**: Used MUST be a type of stock entry of its own, naming the sale and the item that used it. It MUST be as
   permanent as every other entry, and only a void MUST be able to undo it.
 - **FR-012**: Selling MUST NOT take more taps than today. What is used MUST NOT be on the sale screen or the receipt.
-- **FR-013**: When there is less on hand than a sale uses, [NEEDS CLARIFICATION: may the service still be sold? Proposed:
-  yes, with a warning, and the product is flagged as below zero until a delivery or a count. The other way: refuse it, as
-  with a product that is sold.]
-- **FR-014**: What is on hand MUST be shared by what a sale sells and what it uses: a product that is sold MUST NOT count
-  units that the same sale uses.
+- **FR-013**: When there is less on hand than a sale uses, the sale MUST still be possible, in the app and at the Counter.
+  The attendant MUST see a warning that names the product and what is left, and the product MUST be flagged as below zero
+  until units on hand are zero or more again.
+- **FR-014**: What a sale sells MUST still be refused when it is more than is on hand (010 FR-006). What the same sale uses
+  MUST NOT count for that, so that it only leads to the warning.
 - **FR-015**: A product MAY have a pack with a name and a whole number of units from 2 to 100,000. Deliveries, counts and
   write-offs MUST then take packs and units, and MUST store units.
 
@@ -340,6 +350,8 @@ its entries are as if it had been online.
 - The stock goes down when the service is sold, not when the work is done. It is the one step that is always recorded, and
   the same as for products that are sold.
 - Whole units are enough, because a product can be counted in ml or grams.
+- A service is never refused for want of supplies, because the record can be wrong while the shelf is full, and a refused
+  wash might be run without a sale.
 - Attendants are not asked how much they really used. A wrong average shows up in the counts.
 - What the shop's washes use, and which packages leave it out, is for the owner to enter. The amounts here are examples.
 - Built after 024 and 025. Without them, User Stories 1, 2, 4 and 5 still work for items without variants and add-ons; Not

@@ -13,25 +13,25 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
-- [ ] Requirements are testable and unambiguous
+- [x] No [NEEDS CLARIFICATION] markers remain
+- [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
-- [ ] All acceptance scenarios are defined
+- [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
 - [x] Scope is clearly bounded
 - [x] Dependencies and assumptions identified
 
 ## Feature Readiness
 
-- [ ] All functional requirements have clear acceptance criteria
+- [x] All functional requirements have clear acceptance criteria
 - [x] User scenarios cover primary flows
 - [x] Feature meets measurable outcomes defined in Success Criteria
 - [x] No implementation details leak into specification
 
 ## Notes
 
-- The four open points are one question: whether a service can be sold when there is too little of what it uses (FR-013,
-  AS2-7). FR-014 has its scenario together with that answer.
+- The one marker (FR-013) was answered by the owner on 2026-12-27: a service can still be sold, with a warning. AS2-7 to
+  AS2-9 and FR-014 follow from it.
 - Readings for the owner to confirm when approving: a spec of its own beside 024; the stock goes down at the sale; a
   package can leave out what its parts use; products and packages use nothing of their own.
