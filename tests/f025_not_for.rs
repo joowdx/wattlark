@@ -61,6 +61,31 @@ async fn f024_as1_9_an_add_on_left_with_no_value_is_refused(app: Application) {
 }
 
 #[laravel::test]
+async fn f024_as1_9_what_is_stored_counts_when_only_a_part_is_sent(app: Application) {
+    let (kit, plain, _) = Box::pin(varied(&app)).await;
+    water_not_for_premium(&app, &kit, &plain).await;
+    let shoes = item(&kit, DEEP_WHITE).await;
+    let message = "No variant would offer it. Remove it instead.";
+    let mut no_deep = as_now(&kit, &shoes).await;
+    for off in [0, 1] {
+        no_deep["variants"]["variants"][off]["on"] = json!(false);
+    }
+    // Without the add-ons and what they are not for.
+    let page = put(&app, &kit, &shoes, no_deep.clone()).await;
+    assert_eq!(says(&page, "add_ons.0").as_deref(), Some(message));
+
+    let mut no_value = as_now(&kit, &shoes).await;
+    let not_for = |value| json!({ "add_on": plain.care.laces.id, "option": 1, "value": value });
+    no_value["variants"]["not_for"] = json!([not_for(1), not_for(2)]);
+    let page = put(&app, &kit, &shoes, no_value).await;
+    assert_eq!(says(&page, "add_ons.1").as_deref(), Some(message));
+
+    no_deep["add_ons"] = ids(&[&plain.care.laces, &plain.care.rush]);
+    assert_saved(&put(&app, &kit, &shoes, no_deep).await);
+    f024::assert_checked().await;
+}
+
+#[laravel::test]
 async fn f024_as1_9_what_an_add_on_is_not_for_stays_until_it_is_sent_again(app: Application) {
     let (kit, plain, _) = Box::pin(varied(&app)).await;
     water_not_for_premium(&app, &kit, &plain).await;

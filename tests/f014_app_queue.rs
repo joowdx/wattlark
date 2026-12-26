@@ -32,7 +32,7 @@ fn bought(kit: &Kit) -> Value {
     let one = |line: i64, item: &CatalogueItem| {
         json!({
             "line": line, "part": null, "asks_photo": "no",
-            "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null,
+            "item_id": item.id, "kind": item.kind, "name": item.name, "variant": null, "quantity": 1, "package": null,
             "tracked": false, "photos": [], "no_photo": null, "change_waiting": false,
         })
     };

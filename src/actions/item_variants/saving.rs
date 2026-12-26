@@ -47,7 +47,7 @@ impl Save<'_> {
 
         let id = self.save_family(family, &name).await?;
         let stored = options::save(self.shop, id, family, wanted, self.now_ms).await?;
-        let not_for = self.not_for(wanted, steps, &stored)?;
+        let not_for = self.not_for(rows, wanted, steps, &stored).await?;
         let mut source = None;
         for (step, name) in steps.rows.iter().zip(&names) {
             if let Some((item, _)) = of_step(rows, step) {

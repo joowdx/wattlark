@@ -29,7 +29,7 @@ async fn two_shifts(app: &Application) -> (Kit, Signed) {
 
 fn a_wash(kit: &Kit) -> Value {
     json!([{
-        "item_id": kit.pos.wash.id, "item_name": "Wash", "item_kind": "washer",
+        "item_id": kit.pos.wash.id, "item_name": "Wash", "item_kind": "washer", "variant": null,
         "quantity": 1, "unit_price_minor": 6_000, "line_total_minor": 6_000,
         "tracked": false, "asks_photo": "no", "no_photo": null, "photos": [],
     }])

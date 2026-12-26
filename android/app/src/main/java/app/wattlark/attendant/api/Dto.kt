@@ -418,7 +418,6 @@ data class ExtraAddOn(
     val piece: Int,
     @SerialName("item_id") val itemId: String,
     @SerialName("item_name") val itemName: String,
-    val variant: SoldVariant? = null,
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
