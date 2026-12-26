@@ -58,12 +58,12 @@ new path. The shares of a package (`shares.rs`) read only the line and its parts
 
 **Decision**: For one single item the setting is the strictest of its own and of its add-ons: required, optional, no. It
 is worked out by one function in `asks.rs` on the server and `Asks.kt` in the app, from the same examples. The photos
-belong to the line and number, as today. For a package with its own add-on, the single item is the package itself:
-line and number, no part. The reason for a missing photo is on the line or part as today, or on the add-on when only the
-add-on asked.
+belong to the line and number, as today. For a package with its own add-on, the single item is the package itself: line
+and number, no part. The reason for a missing photo is on the line or part when that itself requires one, as today; else
+on each add-on that does, also when the line only offers a photo. `sale_photos.rs` checks what was taken against the
+strictest setting, also for the line of a package.
 
-The trigger `service_photos_of_an_item` is made again, so that it also accepts an item that asks only through an
-add-on.
+The trigger `service_photos_of_an_item` stays: it looks only at the number of the single item.
 
 ## R5. Checking a sale
 
@@ -81,7 +81,8 @@ words are worked out from the record when it is shown, as the wrong part is toda
 
 **Rationale**: No released table with a list of words is rebuilt.
 
-**Not refused, but shown**: the same One only add-on twice through two sales (R8).
+**Not refused, but shown**: the same One only add-on twice through two sales, when the second one waited on a tablet
+(R8).
 
 ## R6. The order, and add-ons made later
 
@@ -94,6 +95,10 @@ number, photos) or all of them (money, services, what was bought, voids). The li
 
 **Alternatives considered**: A new line in the first sale: recorded sales never change (constitution II). A new kind of
 record for it: a second way to pay, void and total the same thing.
+
+An extra sale may always be paid later, also when none of its add-ons is tracked: the order is there to be paid. The
+rule of today, that only a wash, a dry or a tracked service can be paid later, is for a sale without `order`. An extra
+sale never makes an order of its own.
 
 The app sends it as a record of kind `sale` with `order` and `add_ons` and no `lines`. When the order was made on the
 same tablet and is not sent yet, `order` is its sale's record key, as for steps in the Queue.
@@ -125,13 +130,20 @@ payment as it was made, with reference, photo and amount read. The others name i
 have neither reference nor photo of their own. Each amount is its sale's total, as the trigger demands. The record says
 which sales it pays (`sales`); without it, it is the first sale.
 
-- An undo names the first row and covers all of them.
-- `money_taken`, method totals and shift totals add up rows as today and need no change.
-- "One reference pays one sale" stays as it is, because only the first row has the reference.
+- An undo is asked for the first row and covers all of them. Asked on the card of another sale, it goes to the first
+  row.
+- Today a payment finds its undo by its own id. `Payments::of`, `UndoHistory::of`, `money_taken` and the query of
+  `unpaid_orders` therefore look it up by `with_id`, when there is one. Sums still add up rows.
+- Each further row has a key of its own, made from the first key and its sale (data-model.md), so that sending the
+  record again finds all rows.
+- One of the sales can be voided. Its row no longer counts, the others do. The payment is voided only when no row
+  counts.
+- A reference is in use as long as any row of its payment counts, not only the first one.
 
 **With 026**: `payment_rows` reads a payment and those `with` it as one: one row, the amount added up, one tick, one
-receipt. The receipt's amount is compared with that sum. Its details belong to the first row. Whichever feature is built
-second does this; both tasks lists name it.
+receipt. Its details belong to the first row. The receipt is compared with the sum of all rows, because that was paid;
+totals add up only the rows that count. Its name and what was sold are those of the order, with the add-ons. Whichever
+feature is built second does this; both tasks lists name it.
 
 **Alternatives considered**: One payment row for the order, with its sum: the trigger, the shift totals and every sale
 card count money by sale.
@@ -156,8 +168,8 @@ An item whose Sold setting changes together with others in one save is not a cas
 **Decision**: `package_parts.rs` allows products and services in a choice, at least two in all. The table allows it
 already. A picked service carries `tracked` and its photo setting into `sale_line_parts`, as a fixed part does.
 
-When a pick changes to one that asks for no photo, the photos of that single item are erased after a question, by the
-rule that removing an item has today.
+When a pick changes to one that asks for no photo, or the last add-on that asked for one is taken off, the photos of
+that single item are erased after a question, by the rule that removing an item has today.
 
 ## R13. One way of picking
 
@@ -174,8 +186,10 @@ from 768 px and in a `Sheet` from the bottom below that. No new package.
 ## R14. All, and the numbers
 
 **Decision**: What All does is a pure function on the line's single items: `give(add_on, onHand)` and `takeAll(add_on)`,
-in Kotlin `sale/AddOns.kt` and TypeScript `lib/addOns.ts`, tested with the same examples (`tests/fixtures/add_ons.json`).
-The state "3 have it" comes from the same place.
+in Kotlin `sale/AddOns.kt` and TypeScript `lib/addOns.ts`, tested with the same examples
+(`tests/fixtures/add_ons.json`). The state "3 have it" comes from the same place, and so does the limit: a sale has at
+most 200 rows of add-ons, one for each single item and add-on. What would go over it is not given, with words on the
+tile.
 
 **Rationale**: Three programs show it or check it. The server reads the same file for its own check of a sale.
 
@@ -187,12 +201,14 @@ on the tablet, `ShownFigures.kt`. The server's refusal in `sale_stock.rs` reads 
 ## R16. The update of a shop in use
 
 **Decision**: One new migration, `…_create_add_on_tables.rs`. It makes five tables, adds two nullable columns and makes
-three triggers again. It changes no row.
+three triggers again (data-model.md, "Changed tables"). It changes no row.
 
 A new fixture, `tests/fixtures/shop_0_1_0.sql`, is a dump of a small shop made by the program of tag `v0.1.0`: prices,
-packages, sales with every kind of line, orders, later payments, stock, voids, held records, and its `migrations` table.
+packages, sales with every kind of line, orders, later payments, stock, voids, held records, a method that was renamed
+and one that was deleted, two payments of one sale, an undone one, numbers read and corrected, an amount read that
+differs, two references that differ only in capitals, photos here and erased, and its `migrations` table.
 `tests/common/shop_0_1_0.rs` loads it, runs `migrate`, and compares prices, units, totals, orders and the check of the
-history before and after. 024 makes it, and 025, 026 and 027 use it.
+history before and after. The first of 024 and 026 that is built makes both files; the others use them.
 
 **Lowest app version**: the server asks for the version that has add-ons. Which number that is, is known when it is
 built: the next one after the app of the feature delivered before.

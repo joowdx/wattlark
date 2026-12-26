@@ -21,19 +21,23 @@ Items not sold alone are in the answer, because add-ons, choices and the stock n
 
 ## Kind `sale` in `POST /records`
 
+The data of the record; its key and time are outside, as today.
+
 ```json
-{ "submit_key": "…", "payment": { "kind": "cash" },
+{ "shift": { "id": "…" }, "payment": "cash",
   "lines": [ { "item_id": "deep", "quantity": 2, "shown_minor": 29900,
-    "add_ons": [ { "piece": 2, "item_id": "sole", "quantity": 1, "shown_minor": 15000 } ] } ] }
+    "add_ons": [ { "piece": 2, "item_id": "sole", "quantity": 1, "shown_minor": 15000,
+      "tracked": true, "asks_photo": "required", "asks_name": "no" } ] } ] }
 ```
 
 | Field | Rule |
 |---|---|
-| `lines[].add_ons` | optional; prohibited for a product: `422 invalid`; at most 200 in a sale |
+| `lines[].add_ons` | optional; prohibited for a product: `422 invalid`; at most 200 in a sale; the app stops before that |
 | `add_ons[].piece` | 1 to the line's quantity |
 | `add_ons[].quantity` | 1 to 99 |
 | `add_ons[].shown_minor` | the price of one that the attendant saw |
-| `add_ons[].no_photo` | when only the add-on asked for a photo: why there is none, as on a line |
+| `add_ons[].tracked`, `asks_photo`, `asks_name` | as shown to the attendant, as on a line today |
+| `add_ons[].no_photo` | `camera` or `space`: why there is none, when this add-on requires a photo and the line or part itself does not |
 
 Answers are in data-model.md, "Rules on save". The message of a `409 price_changed` for an add-on is under
 `errors["lines.{i}.add_ons.{j}.item_id"]`:
@@ -50,15 +54,17 @@ Answers are in data-model.md, "Rules on save". The message of a `409 price_chang
 The same kind `sale`, with `order` in place of `lines`:
 
 ```json
-{ "submit_key": "…", "payment": { "kind": "later" }, "order": { "id": "…" },
-  "add_ons": [ { "line": 1, "piece": 2, "item_id": "sole", "quantity": 1, "shown_minor": 15000 } ] }
+{ "shift": { "id": "…" }, "payment": "later", "order": { "id": "…" },
+  "add_ons": [ { "line": 1, "piece": 2, "item_id": "sole", "quantity": 1, "shown_minor": 15000,
+    "tracked": true, "asks_photo": "no", "asks_name": "no" } ] }
 ```
 
 | Field | Rule |
 |---|---|
-| `order.id` or `order.sale_key` | one of both; the second is the record key of the first sale when it was not sent yet |
+| `payment` | `later` is always allowed here (research R6) |
+| `order` | `{ "id" }`, or `{ "key" }`: the record key of the first sale when it was not sent yet |
 | `lines` | left out |
-| `add_ons[].line` | `line_no` in the first sale |
+| `add_ons[].line` | `line_no` in the first sale. The other fields are those of a sale, without `no_photo` |
 | `order_number`, `name`, `taken` | prohibited: `422 invalid` |
 
 New answers: `409 released`, `409 voided`. Both have the order as it is now, as for a refused step.
@@ -67,7 +73,7 @@ New answers: `409 released`, `409 voided`. Both have the order as it is now, as 
 
 | Field | Rule |
 |---|---|
-| `sales` | optional: ids or record keys of the sales it pays. Without it: the first sale |
+| `sales` | optional: the sales it pays, each `{ "id" }` or `{ "key" }`. Without it: the first sale. When one of them is held, the payment waits for it |
 | `amount_minor` | the sum of their totals |
 
 An undo names the payment and covers all of them.

@@ -14,7 +14,7 @@ is the button, at least 48 dp high. The grid has at least 3 columns, and 2 at a 
 | Picked | ring in the accent colour and a tick; the number when it can be more than one | "Picked", "2 taken" |
 | Cannot be picked | dimmed, with the reason in place of the units | name, then the reason |
 
-Reasons: `None on hand`; for an extra sale `Has it already`.
+Reasons: `None on hand`; for an extra sale `Has it already`; at the limit of a sale `200 add-ons is the most`.
 
 ## The line of a sale (Sell)
 
@@ -43,7 +43,11 @@ was tapped. The tiles scroll. The foot stays: what they cost together, and `Done
 | all have it | One only: off. Others: `+` and `−` in the picture | off for all |
 | not enough on hand for all | – | none is given; `Only 2 on hand` |
 
-`+` and `−` go from 0 to 99, or to what is on hand.
+`+` and `−` go from 0 to 99, or to what is on hand. A sale has at most 200 rows of add-ons, one for each single item and
+add-on: a tile that would go over it cannot be picked, and All gives none.
+
+When the last add-on that asked for a photo is taken off and photos were taken: the question of "Choice", with `Go on`
+and `Keep`. `Keep` leaves the add-on.
 
 ## When the sale was changed elsewhere
 

@@ -11,6 +11,8 @@
 - Vitest: the title starts with `f024 ASN-M`, in `resources/js/__tests__/`.
 - Kotlin: `fun f024_asN_M_…`.
 
+**[P]**: can run beside others once what it needs is done, because it changes other files.
+
 **Paths**: `$APP` is `android/app/src/main/java/app/wattlark/attendant`, `$UNIT` is
 `android/app/src/test/java/app/wattlark/attendant`, `$DEVICE` is
 `android/app/src/androidTest/java/app/wattlark/attendant`, `$WORDS` is
@@ -45,12 +47,14 @@
 - [ ] T003 [P] Add `("024", "024")` to `SPECS`, and SC-001, SC-002, SC-008 and SC-009 to `OWNER_GATES` in
   `src/support/parity/lists.rs`, the sizes with them; there too AS1-9, AS2-18, AS2-19 and AS7-2 with the reason "built
   with 025", which 025 takes out again; in `tests/parity.rs` a `parity_every_024_…` test like the one before it
-- [ ] T004 [P] Make `tests/fixtures/shop_0_1_0.sql`: a shop as version 0.1.0 leaves it, with prices that changed,
-  packages, stock, sales of every kind, voids, orders in every state, payments and the history, written by the 0.1.0
-  code; and `tests/common/shop_0_1_0.rs`, which opens a copy of it and runs the migrations. 025, 026 and 027 use both
-- [ ] T005 [P] Make `tests/f024_common/mod.rs` on top of the shop of `tests/f014_tablet/mod.rs`: Deep Cleaning and
-  Premium with photos, a wash, the package Full with a choice, the add-ons Water Repellent, Sole Unyellowing, Laces (a
-  product with stock) and Rush Service, sold on a signed-in tablet and at the Counter
+- [ ] T004 [P] Make `tests/fixtures/shop_0_1_0.sql` with all that research R16 names, written by the 0.1.0 code; and
+  `tests/common/shop_0_1_0.rs`, which opens a copy of it and runs the migrations. 025, 026 and 027 use both. When 026
+  was built first both are there: only add what is missing. Then also compare the paths of these tasks with the code,
+  and correct them here
+- [ ] T005 [P] Make `tests/f024_common/mod.rs` on top of the shop of `tests/f014_tablet/mod.rs`, with what can be made
+  today: Deep Cleaning and Premium with photos, a wash, the package Full with a choice, Water Repellent, Sole
+  Unyellowing, Laces (a product with stock) and Rush Service, on a signed-in tablet and at the Counter. T013 and T027
+  add who offers what and how to sell it
 
 **Checkpoint**: all green except the parity check.
 
@@ -68,19 +72,21 @@
   `sale_add_ons.piece`, `sale_add_ons.item_name`, `sale_add_ons.item_kind`, `sale_add_ons.quantity`,
   `sale_add_ons.unit_price_minor`, `sale_add_ons.tracked`, `sale_add_ons.asks_photo`, `sale_add_ons.no_photo`;
   `data-model.md` `order_additions.sale_id`, `order_additions.order_id`, `order_additions.reason`; `data-model.md`
-  `stock_entries.sale_add_on_id`; `data-model.md` `later_payments.with_id`; the triggers made again. Needs T006
+  `stock_entries.sale_add_on_id`; `data-model.md` `later_payments.with_id`; the three triggers made again, with
+  `later_payments_open_shift`. Needs T006
 - [ ] T008 [P] `src/models/item_way.rs`, `add_on_set.rs`, `sale_add_on.rs`, `order_addition.rs` with their factories,
   and `src/models.rs`. `item_way` answers "how is it sold at this time" for one item and for all of a shop. Needs T007
 - [ ] T009 [P] `src/services/offers.rs` with tests in `tests/f024_offers.rs`: what an item offers at a time, and who
   offers or holds an item now (research R11). Needs T007
 - [ ] T010 `src/models/sale/sold_items.rs`: `SoldItem` also gives the add-ons, each with the item and single item it was
   taken with, also for an extra sale; `totals.rs` adds them. `tests/fixtures/sold_items.json` gets sales with add-ons,
-  read by `tests/f024_sold.rs` and `$UNIT/sale/SoldOnesTest.kt`. Needs T008
-- [ ] T011 [P] `tests/fixtures/add_ons.json`: cases for one, All, numbers, One only, products with too few units, and
-  what they cost together (research R14); read by T026, T033 and T038
-- [ ] T012 [P] `src/actions/rebuild/carried.rs`: `item_ways`, `add_on_sets`, `add_on_set_items` in `CARRIED`,
-  `sale_add_ons` and `order_additions` in `LEFT_OUT`; `first_entries.rs` writes what an item offers now; test in
-  `tests/f024_rebuild.rs`. Needs T007
+  read by `tests/f024_sold.rs` and by `$UNIT/sale/SoldOnesTest.kt` for `$APP/sale/SoldOnes.kt`, which gets them too.
+  Needs T008
+- [ ] T011 [P] `tests/fixtures/add_ons.json`: cases for one, All, numbers, One only, products with too few units, the
+  limit of 200, and what they cost together (research R14); read by T026, T029 and T036
+- [ ] T012 [P] `src/actions/rebuild/carried.rs`: the latest of `item_ways`, `add_on_sets`, `add_on_set_items` in
+  `CARRIED`, `sale_add_ons` and `order_additions` in `LEFT_OUT`; `first_entries.rs` writes what an item offers now; test
+  in `tests/f024_rebuild.rs`. Needs T007
 
 **Checkpoint**: `f024_migrates_0_1_0` is green, and nothing looks different.
 
@@ -93,13 +99,15 @@
 - [ ] T013 [US1] Tests in `tests/f024_offer.rs`: `f024_as1_1_…` to `f024_as1_8_…` through HTTP, with every case of
   `data-model.md` "Rules on save", "An item", and the history entries. Needs T008, T009
 - [ ] T014 [US1] `src/actions/add_on_sets.rs` and the part for One only of `src/actions/item_ways.rs`: compare with the
-  latest, write a new row only when something differs, with the history. Called by `src/actions/catalogue_items.rs` in
-  the same transaction. Needs T013
+  latest, write a new row only when something differs, with the history (`way`, `add_on_set`), checked by
+  `src/services/sales_ledger/offers.rs`, new. Called by `src/actions/catalogue_items.rs` in the same transaction; that
+  file is at its limit, so what is new stays in these two. Needs T013
 - [ ] T015 [US1] `src/http/requests/catalogue.rs` (`one_only`, `add_ons`), `src/http/resources/catalogue.rs` (`add_ons`,
   `offered_by`, `picked_in`) and `src/http/resources/history.rs` with `labels/history.rs` (words of owner-web "Change
   history"). Needs T014
-- [ ] T016 [P] [US1] The catalogue answer of the app in `src/http/resources/catalogue.rs`: `sold`, `one_only`, `add_ons`
-  without retired ones; test `f024_as1_6_…` that a new price is there. Needs T014
+- [ ] T016 [US1] The catalogue answer of the app in `src/http/resources/app_sales.rs` and the props of the Counter in
+  `src/http/resources/counters.rs`: `sold`, `one_only`, `add_ons` without retired ones; test `f024_as1_6_…` that a new
+  price is there. Needs T015
 - [ ] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
   AS1-7`, `f024 AS1-8`; then `resources/js/components/AddOnsField.tsx` (list, order, `Command`), One only in
   `ItemForm.tsx`, the add-ons in `ItemRows.tsx`, the names in `RetireItem.tsx`. Needs T001
@@ -113,14 +121,13 @@
 **Independent test**: set Sole Unyellowing to Add-on only. It is gone from Sell and the Counter and can be picked as an
 add-on.
 
-- [ ] T018 [US3] Tests in `tests/f024_sold_setting.rs`: `f024_as3_1_…` to `f024_as3_9_…`, SC-005 as
-  `f024_sc005_…`. Needs T014
+- [ ] T018 [US3] Tests in `tests/f024_sold_setting.rs`: `f024_as3_1_…` to `f024_as3_9_…`. Needs T014
 - [ ] T019 [US3] `src/actions/item_ways.rs` for `sold` with both refusals, `sold` in the requests and resources, and the
   refusal of such a line in `src/actions/sale_pricing.rs`. A fixed part of a package may be such an item (AS3-9).
   Needs T018
-- [ ] T020 [P] [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
+- [ ] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
   then `resources/js/components/SoldField.tsx`, the badges in `ItemRows.tsx`, and `ItemCards.tsx` without such items.
-  Needs T001
+  Needs T001, T016, T017, T019
 - [ ] T021 [P] [US3] `$APP/api/Dto.kt` (`sold`, `one_only`, `add_ons`, with defaults), `$APP/ui/sale/SaleScreenState.kt`
   without such items, the stock with them; `$UNIT` `f024_as3_2_…`, `f024_as3_7_…`. Needs T016
 
@@ -156,26 +163,31 @@ with a screen reader.
   to `f024_as2_17_…`. Needs T011
 - [ ] T027 [US2] Tests in `tests/f024_sell.rs`: `f024_as2_5_…`, `f024_as2_7_…` to `f024_as2_12_…`, `f024_as2_20_…`
   without variants, with every case of `data-model.md` "Rules on save", "A sale". Needs T010, T019
-- [ ] T028 [US2] `add_ons` in `src/http/requests/sales.rs` and `records/sales.rs`. Needs T027
+- [ ] T028 [US2] `add_ons` in `src/http/requests/sales.rs` and `records/sales.rs`, with `tracked`, `asks_photo`,
+  `asks_name` and `no_photo` as on a line, and at most 200. Needs T027
 - [ ] T029 [US2] `src/actions/sale_add_ons.rs`: fit, price and One only at the time of the sale, then saving;
   `sale_pricing.rs` calls it, and the total has them. Needs T028
 - [ ] T030 [US2] `src/actions/sale_stock.rs`: lines, parts and add-ons together against what is on hand, and one `sold`
-  entry for each product add-on. An approved void puts them back (`void_decisions.rs`). Needs T029
+  entry for each product add-on. An approved void puts them back (`void_decisions.rs`). SC-005 as `f024_sc005_…` in
+  `tests/f024_sell.rs`. Needs T029
 - [ ] T031 [US2] Photos, names and the queue: the strictest setting in `src/models/asks.rs`, `src/actions/sale_asks.rs`,
-  `sale_photos.rs`; a tracked add-on makes an order (research R4). Needs T029
+  `sale_photos.rs`, whose `misfit` gets the strictest one, also for the line of a package; the reason on the add-on when
+  the line offers a photo and the add-on requires it; a tracked add-on makes an order (research R4). Needs T029
 - [ ] T032 [US2] `src/services/sales_ledger/` in a file of its own and `stock_ledger.rs`: `lines[].add_ons` and
-  `sale_add_on_id`; a test changes each column by hand and the check finds it. Needs T030
+  `sale_add_on_id`; a test changes each column by hand, also of `item_ways`, `add_on_sets` and `add_on_set_items`, and
+  the check finds it. Needs T030
 - [ ] T033 [P] [US2] `$APP/sale/OnHand.kt`, `Asks.kt` with add-ons, and in `$APP/ui/sale/SaleViewModel.kt` taking,
-  removing with Undo, and a `409` (app-ui "When the sale was changed elsewhere"); `$UNIT` `f024_as2_1_…`,
-  `f024_as2_3_…`, `f024_as2_6_…`, `f024_as2_9_…`, `f024_as2_12_…`. Needs T021, T026
+  removing with Undo, the question before photos are erased, and a `409` (app-ui "When the sale was changed elsewhere");
+  `$UNIT` `f024_as2_1_…`, `f024_as2_3_…`, `f024_as2_6_…`, `f024_as2_9_…`, `f024_as2_12_…`. Needs T021, T026
 - [ ] T034 [US2] `$APP/ui/sale/AddOnTiles.kt` and `AddOnsTaken.kt` in `SaleLines.kt`; `$DEVICE` `f024_as2_2_…`,
-  `f024_as2_4_…`, `f024_as7_7_…`, `f024_as7_8_…`. Needs T022, T033
-- [ ] T035 [P] [US2] `$APP/api/Records.kt` and `records/Entry.kt`: a sale with add-ons; `$UNIT` test that a record of
-  the older app can be read. Needs T028
+  `f024_as2_4_…`, `f024_as7_7_…`, `f024_as7_8_…`. Needs T022, T023, T033
+- [ ] T035 [P] [US2] `$APP/api/Records.kt` and `records/Entry.kt`: a sale with add-ons and all fields of the contract;
+  `$UNIT` test that a record of the older app can be read. Needs T028
 - [ ] T036 [P] [US2] `resources/js/lib/addOns.ts` with a vitest over `add_ons.json`, `hooks/useSaleLines.ts` and
-  `lib/unitsLeft.ts`: `f024 AS2-13` to `f024 AS2-17`. Needs T011
+  `lib/unitsLeft.ts`: `f024 AS2-13` to `f024 AS2-17`. Needs T011, T016
 - [ ] T037 [US2] `resources/js/components/pick/AddOnPick.tsx` and `components/AddOnsTaken.tsx` in `SaleLineFields.tsx`,
-  with `f024 AS2-1` to `f024 AS2-6`, `f024 AS7-7`, `f024 AS7-8`; the Counter's request. Needs T024, T028, T036
+  with `f024 AS2-1` to `f024 AS2-6`, `f024 AS7-7`, `f024 AS7-8`; the question before photos are erased; the Counter's
+  request. Needs T024, T028, T036
 - [ ] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of
   50 lines and 200 add-ons in under 1 second. Needs T032
 
@@ -207,11 +219,12 @@ with a screen reader.
 **Independent test**: a package with a choice of two services; sell each.
 
 - [ ] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
-  `src/actions/package_parts.rs` and the texts of `src/http/requests/catalogue.rs` (research R12). Needs T019
+  `src/actions/package_parts.rs` and the texts of `src/http/requests/catalogue.rs` (research R12), with the refusal of a
+  pick that is Add-on only, on saving and on putting a package back, and its test. Needs T019
 - [ ] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
   `f024 AS4-4`; erasing the photo asks first. Needs T024
-- [ ] T046 [P] [US4] `$APP/ui/sale/SaleViewModel.kt` and `ChoiceTiles.kt`: photos and name of the picked service; tests
-  `f024_as4_2_…` to `f024_as4_4_…`. Needs T023
+- [ ] T046 [US4] `$APP/ui/sale/SaleViewModel.kt` and `ChoiceTiles.kt`: photos and name of the picked service; tests
+  `f024_as4_2_…` to `f024_as4_4_…`. Needs T023, T033
 
 **Checkpoint**: quickstart, the scenarios of US4.
 
@@ -239,13 +252,21 @@ with a screen reader.
 - [ ] T050 [US8] `src/models/order.rs` `sales()`, and each reader as in `data-model.md` "Places that read the sale of an
   order". Needs T049
 - [ ] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
-  `order` in `records/sales.rs`; the late ones with `data-model.md` `order_additions.reason`. Needs T050
-- [ ] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`,
-  `queue_ledger.rs`, `queue_news.rs` (research R7). Needs T050
-- [ ] T053 [US8] `src/actions/order_payments.rs` out of `later_payments.rs`, `payment_undos.rs`, `settled.rs`,
-  `unpaid_orders.rs`: one payment for all that is owed (research R9), `data-model.md` `later_payments.with_id`. When 026
-  is built already: `src/services/payment_rows.rs`, `payment_search.rs`, `receipt_checks.rs` and `payment_doubts.rs`
-  read a payment and those `with` it as one, with the sum. Needs T050
+  `order` in `records/sales.rs`; the late ones with `data-model.md` `order_additions.reason`. `sales.rs` lets one with
+  `order` be paid later and makes no order for it (research R6). `phone_records/references.rs` and `held.rs` know the
+  order that it names. Needs T050
+- [ ] T052 [US8] `tests/fixtures/queue_orders.json` with additions; `src/services/order_replay.rs`, `order_states.rs`
+  with `released_services` and a new `order_states/additions.rs`, `queue_ledger.rs`, `queue_news.rs` (research R7).
+  Needs T050
+- [ ] T053 [US8] `src/actions/order_payments.rs`, called by `later_payments.rs`: one payment for all that is owed
+  (research R9), `data-model.md` `later_payments.with_id` with its key. The undo is found by `with_id` in
+  `src/models/later_payment.rs`, `payment_undo.rs`, `src/actions/payment_undos.rs`, `src/services/money_taken.rs`,
+  `settled.rs` and `unpaid_orders.rs`; the reference in `live_with_reference` of `src/actions/sale_payments.rs`; the
+  `sales` it names in `phone_records/references.rs` and `held.rs`. Tests: all totals after an undo, after one of the
+  sales is voided, and a record that waited until its shift was closed. When 026 is built already, a payment and those
+  `with` it are read as one, with the rules of research R9 "With 026", in its `payment_rows.rs`, `payment_search.rs`,
+  `payment_totals.rs`, `receipt_checks.rs`, `money_taken::left_out`, `received_payments.rs`, `resources/payments.rs` and
+  `payment_doubts.rs`, and in `payments` of an extra sale. Needs T050
 - [ ] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
   R10); `also` in the answers. Needs T050
 - [ ] T055 [US8] `src/services/queue_checks.rs` and `sales_ledger`: To look at, `order`, `with`. Needs T051, T053
@@ -255,8 +276,8 @@ with a screen reader.
   `$DEVICE` `f024_as8_1_…` to `f024_as8_6_…`. Needs T034, T051, T056
 - [ ] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
   `resources/js/__tests__/add-to-order.test.tsx`; then `resources/js/components/AddToOrder.tsx`, `OrderSheet.tsx`,
-  `TakePayment.tsx`, `LaterPayments.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `lib/queue.ts`. Needs T001, T037, T051,
-  T053, T054
+  `TakePayment.tsx`, `LaterPayments.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `lib/queue.ts`; with 026 also
+  `PaymentSheet.tsx` and `PaymentLine.tsx`. Needs T001, T037, T051, T053, T054
 
 **Checkpoint**: quickstart, the scenarios of US8.
 
