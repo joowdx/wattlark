@@ -10,6 +10,7 @@ use serde::Serialize;
 use super::held_contents::{HeldContent, Read, SaleRef, items, name};
 use super::held_misfits::{wrong_parts, wrong_price};
 use super::held_records::money;
+use super::sale_payments::Details;
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_asks::{Lack, Sold, lacking};
@@ -174,14 +175,15 @@ pub(super) async fn paid(
     total: i64,
 ) -> laravel::Result<Paid> {
     let stored = Sale::recorded_on(record.phone_id, &record.record_key).await?;
-    let known = SalePaymentResource::many(stored.as_slice(), &shop.currency).await?;
+    let details = stored.iter().map(Details::from).collect();
+    let known = SalePaymentResource::by_receipt(details, &shop.currency).await?;
     let payment = match known.into_values().next() {
         Some(payment) => payment,
         None => SalePaymentResource::held(shop, record, payment, total).await?,
     };
     let clash = match &payment.reference {
         Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
-            sale_payments::live_with_reference(shop.id, number.trim()).await?
+            sale_payments::live_with_reference(shop.id, number).await?
         }
         _ => None,
     };

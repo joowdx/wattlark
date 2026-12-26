@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::sales::VoidInfo;
-use super::{PaymentInfo, SaleResource};
+use super::{PaymentResource, SaleResource};
 use crate::models::{LaterPayment, PaymentUndoRequest, Sale, Shift, Shop, User, VoidRequest};
 
 /// How many answered requests the list keeps below the waiting ones.
@@ -18,7 +18,7 @@ pub struct VoidRequestRow {
     pub info: VoidInfo,
     pub sale: SaleResource,
     /// The payment to take back; none when the whole sale is to be voided.
-    pub payment: Option<PaymentInfo>,
+    pub payment: Option<PaymentResource>,
     /// None for an owner's sale with no shift.
     pub shift_id: Option<Uuid>,
 }
@@ -50,9 +50,9 @@ impl VoidRequestRow {
             .filter(Shift::id.is_in(shift_of.values().copied().flatten()))
             .get()
             .await?;
-        let sales = SaleResource::many(sales, &shifts, viewer, &shop.currency).await?;
+        let sales = SaleResource::many(sales, &shifts, viewer, shop).await?;
         let rows = sales.iter().flat_map(|sale| {
-            let row = |info: &VoidInfo, payment: Option<&PaymentInfo>| Self {
+            let row = |info: &VoidInfo, payment: Option<&PaymentResource>| Self {
                 info: info.clone(),
                 sale: sale.clone(),
                 payment: payment.cloned(),

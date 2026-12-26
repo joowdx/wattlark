@@ -120,6 +120,28 @@ class PhotoStoreTest {
         assertArrayEquals(photo.jpeg, photos.read("newer"))
     }
 
+    @Test
+    fun f026_as5_7_the_text_is_sealed_beside_its_photo_also_after_a_restart() = runTest {
+        opened().keep("a1", ReceiptPhoto(photo.jpeg, "Ref No. 111222"))
+        recorded("a1")
+
+        val after = opened()
+
+        assertArrayEquals(photo.jpeg, after.read("a1"))
+        assertEquals("Ref No. 111222", after.text("a1")?.decodeToString())
+        assertFalse(folder.listFiles()!!.any { "111222" in it.readText(Charsets.ISO_8859_1) })
+    }
+
+    @Test
+    fun f026_as5_7_a_text_that_is_too_long_is_cut_between_two_letters() = runTest {
+        val photos = opened()
+        photos.keep("a1", ReceiptPhoto(photo.jpeg, "a" + "₱".repeat(10_000)))
+
+        val text = photos.text("a1")!!
+
+        assertEquals("a" + "₱".repeat((20 * 1024 - 1) / 3), text.decodeToString())
+    }
+
     private fun TestScope.opened(clock: MadeClock = clock()) = PhotoStore(PhotoFiles(folder, TurnedCipher), records, clock)
 
     private fun TestScope.clock() = MadeClock(records, tablet, backgroundScope)

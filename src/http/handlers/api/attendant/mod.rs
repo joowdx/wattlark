@@ -25,7 +25,6 @@ use crate::models::{Sale, Shift, Shop, User};
 
 async fn app_sales(sales: Vec<Sale>, shift: &Shift, user: &User) -> laravel::Result<Vec<AppSale>> {
     let shop = Shop::find_or_fail(shift.shop_id).await?;
-    let sales =
-        SaleResource::many(sales, std::slice::from_ref(shift), user, &shop.currency).await?;
+    let sales = SaleResource::many(sales, std::slice::from_ref(shift), user, &shop).await?;
     Ok(sales.into_iter().map(AppSale::from).collect())
 }

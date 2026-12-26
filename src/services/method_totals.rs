@@ -2,8 +2,7 @@
 
 use laravel::str::Uuid;
 
-use crate::models::{PaymentMethod, PaymentMethodVersion};
-use crate::services::money_taken::Taken;
+use crate::models::PaymentMethodVersion;
 
 /// What one method took, under the name it had when it last took money.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -57,41 +56,5 @@ impl MethodTotals {
     pub fn of(&self, method: Uuid) -> i64 {
         let total = self.0.iter().find(|t| t.method_id == method);
         total.map_or(0, |t| t.total_minor)
-    }
-}
-
-/// The money behind one method's total, the last taken first.
-pub struct MethodSales {
-    /// As the total has it, or the method's last name when it took nothing.
-    pub name: String,
-    pub total_minor: i64,
-    pub taken: Vec<Taken>,
-}
-
-impl MethodSales {
-    /// What of `taken` was paid by `method` and counts.
-    pub async fn of(method: &PaymentMethod, mut taken: Vec<Taken>) -> laravel::Result<Self> {
-        taken.retain(Taken::counts);
-        let used = taken.iter().filter_map(Taken::version_id);
-        let versions = PaymentMethodVersion::by_ids(used).await?;
-        let mut totals = MethodTotals::default();
-        taken.retain(|money| {
-            let version = money.version_id().and_then(|id| versions.get(&id));
-            let Some(version) = version.filter(|v| v.method_id == method.id) else {
-                return false;
-            };
-            totals.add(version, money.ts_ms(), money.amount_minor());
-            true
-        });
-        taken.sort_by_key(|t| std::cmp::Reverse((t.ts_ms(), t.sale.id)));
-        let name = match totals.by_name().first() {
-            Some(total) => total.name.clone(),
-            None => method.last().await?.name,
-        };
-        Ok(Self {
-            name,
-            total_minor: totals.of(method.id),
-            taken,
-        })
     }
 }

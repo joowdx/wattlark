@@ -118,7 +118,7 @@ fun AddToOrderScreen(
     val method = payment.method
     if (method != null) {
         PayByMethod(
-            payment, method, draft.totalMinor, confirm, state.busy, problem, shop, icon, camera, viewModel::pay, viewModel::add,
+            payment, method, draft.totalMinor, confirm, state.busy, problem, shop, icon, camera, viewModel::pay, viewModel::photographed, viewModel::add,
             changes = draft.addOns.changes.map { changeText(it, shop.currency) },
         )
         return

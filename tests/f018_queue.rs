@@ -131,6 +131,7 @@ async fn f018_as7_2_an_order_says_how_many_of_a_package_were_bought(app: Applica
     let page = owner_page(&app, &kit, "queue").await;
     let package = json!({
         "line_no": 1, "name": "Full", "icon": full.icon, "colour": full.colour, "quantity": 2,
+        "photos": [],
     });
     let page = page.assert_inertia();
     page.equals("orders.0.items.0.package", package);

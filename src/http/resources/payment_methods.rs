@@ -189,6 +189,8 @@ pub struct AppPaymentMethod {
     pub version_id: Uuid,
     pub name: String,
     pub asks_reference: bool,
+    /// The account its customers pay to, to compare a receipt with.
+    pub account: Option<String>,
     /// Shown exactly as sent; missing when there is a code.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
@@ -241,6 +243,7 @@ impl AppPaymentMethod {
         Self {
             id: version.method_id,
             version_id: version.id,
+            account: version.account(code.as_ref()).map(str::to_owned),
             name: version.name,
             asks_reference: version.asks_reference,
             number: version.number,

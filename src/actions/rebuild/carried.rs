@@ -150,6 +150,8 @@ pub const LEFT_OUT: &[&str] = &[
     "payment_undo_requests",
     "payment_undo_decisions",
     "receipt_photos",
+    "receipt_details",
+    "received_entries",
     "service_photos",
     "service_photo_changes",
     "service_photo_files",

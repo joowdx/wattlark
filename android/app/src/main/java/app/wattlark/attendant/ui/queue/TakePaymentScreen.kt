@@ -35,7 +35,7 @@ fun TakePaymentScreen(
     val problem = state.problem?.let { queueProblemText(it, nowMs, shop) }
     val method = payment.method
     if (state.shift != null && method != null) {
-        PayByMethod(payment, method, sheet.owedMinor, take, state.busy, problem, shop, icon, camera, viewModel::pay, viewModel::take)
+        PayByMethod(payment, method, sheet.owedMinor, take, state.busy, problem, shop, icon, camera, viewModel::pay, viewModel::photographed, viewModel::take)
         return
     }
     PaymentPage(

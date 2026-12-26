@@ -29,7 +29,10 @@ import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
 import app.wattlark.attendant.ui.pay.PayScreen
 import app.wattlark.attendant.ui.pay.TakePhoto
+import app.wattlark.attendant.ui.pay.doubts
+import app.wattlark.attendant.ui.pay.facts
 import app.wattlark.attendant.ui.sale.SalePayment
+import app.wattlark.attendant.ui.sale.TakenReceipt
 import app.wattlark.attendant.ui.theme.AppColors
 
 // What taking a payment for an order and adding to one have in common.
@@ -73,6 +76,7 @@ internal fun PayByMethod(
     icon: ShopPicture?,
     camera: TakePhoto,
     onChange: (SalePayment.() -> SalePayment) -> Unit,
+    onReceipt: (TakenReceipt) -> Unit,
     onRecord: () -> Unit,
     changes: List<String> = emptyList(),
 ) = PayScreen(
@@ -89,7 +93,8 @@ internal fun PayByMethod(
         canRecord = !busy && payment.isComplete,
         problem = problem,
         receipt = payment.receipt,
-        otherAmount = payment.receipt?.otherAmount(minor)?.let { formatMoney(it, shop.currency) },
+        facts = payment.receipt?.facts(shop).orEmpty(),
+        doubts = payment.receipt?.doubts(minor, method, shop).orEmpty(),
         changes = changes,
     ),
     PayActions(
@@ -97,7 +102,7 @@ internal fun PayByMethod(
         onCodeNotAccepted = { onChange { codeRefused() } },
         onReference = { onChange { copy(reference = it) } },
         onRecord = onRecord,
-        onReceipt = { onChange { with(it) } },
+        onReceipt = onReceipt,
         onPick = { onChange { picking(it) } },
         onUseNumber = { onChange { compared() } },
         onDropReceipt = { onChange { withoutReceipt() } },

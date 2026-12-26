@@ -33,6 +33,7 @@ fn header_of(path: &str) -> (&'static str, &'static str) {
         _ if ends("/machines") => ("Setup", "#14566b"),
         _ if ends("/meters") => ("Setup", "#6b4f14"),
         _ if ends("/prices") => ("Setup", "#4B2A86"),
+        _ if path.contains("/payments/taken") => ("Sales", "#4A5A10"),
         _ if ends("/payments") => ("Setup", "#14604f"),
         _ if ends("/attendants") => ("Setup", "#7a2447"),
         _ if ends("/devices") => ("Setup", "#38388f"),

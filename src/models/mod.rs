@@ -32,7 +32,9 @@ mod phone_stretch;
 mod queue_entry;
 mod reading;
 mod reading_minute;
+mod receipt_detail;
 mod receipt_photo;
+mod received_entry;
 mod reconciliation;
 mod sale;
 mod sale_add_on;
@@ -94,7 +96,9 @@ pub use phone_stretch::{PhoneStretch, PhoneStretchFactory};
 pub use queue_entry::{Others, QueueEntry, QueueStep, Running};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;
+pub use receipt_detail::{ReceiptDetail, ReceiptState};
 pub use receipt_photo::{PHOTO_KEPT_MS, PhotoState, Receipt, ReceiptPhoto, ReceiptPhotoPolicy};
+pub use received_entry::ReceivedEntry;
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{
     ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,

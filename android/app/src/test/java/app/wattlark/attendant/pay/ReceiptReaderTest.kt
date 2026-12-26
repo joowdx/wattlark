@@ -20,7 +20,7 @@ class ReceiptReaderTest {
     fun f015_as8_1_a_number_split_by_spaces_is_one() {
         val receipt = read(line("Ref No. 0012 345 678901 Dec 24, 2026 2:05 PM", y = 0))
 
-        assertEquals(listOf("0012345678901"), receipt.numbers.map { it.number })
+        assertEquals(listOf("0012 345 678901"), receipt.numbers.map { it.number })
     }
 
     @Test
@@ -52,13 +52,13 @@ class ReceiptReaderTest {
     @Test
     fun f015_as8_2_several_numbers_come_with_their_words() {
         val receipt = read(
-            line("InstaPay Ref. No. 654321", y = 0),
+            line("Trace No. 654321", y = 0),
             line("Confirmation number", y = 60),
             line("BP-2026-000777", y = 100),
         )
 
         assertEquals(
-            listOf(FoundNumber("654321", "InstaPay Ref. No."), FoundNumber("BP2026000777", "Confirmation number")),
+            listOf(FoundNumber("654321", "Trace No."), FoundNumber("BP-2026-000777", "Confirmation number")),
             receipt.numbers,
         )
     }
@@ -125,6 +125,37 @@ class ReceiptReaderTest {
     @Test
     fun f015_as8_5_two_different_amounts_are_none() {
         assertNull(read(line("Amount 104.00", y = 0), line("Amount 95.00", y = 40)).amountMinor)
+    }
+
+    @Test
+    fun f026_as5_1_number_and_amount_of_every_example() = ReceiptExamples.all.forEach {
+        assertEquals(it.what, it.expected.numbers, it.read.numbers.map { found -> found.number })
+        assertEquals(it.what, it.expected.amountMinor, it.read.amountMinor)
+    }
+
+    @Test
+    fun f026_as5_1_a_number_is_whole_or_none() {
+        val whole = listOf("7AD1 40EC B92F", "7AD1 FACE B92F", "7AD1-40EC-B92F")
+        whole.forEach { assertEquals(it, read(line("Ref No. $it", y = 0)).numbers.single().number) }
+        listOf("10:32 AM", "27Dec2026", "1032AM", "Completed").forEach {
+            assertEquals(it, "7AD1 40EC", read(line("Ref No. 7AD1 40EC $it", y = 0)).numbers.single().number)
+        }
+        listOf("7AD1 40EC FACE", "5012 34ó 678901", "7AD1 40ÉC B92F").forEach {
+            assertEquals(it, emptyList<FoundNumber>(), read(line("Ref No. $it", y = 0)).numbers)
+        }
+    }
+
+    @Test
+    fun f026_as5_4_the_fee_and_the_total_are_not_the_amount_without_its_word() {
+        assertEquals(14_000L, read(line("₱140.00", y = 0), line("Transfer fee ₱15.00", y = 40), line("Total ₱155.00", y = 80)).amountMinor)
+        assertEquals("nothing else can be it", 14_000L, read(line("Total ₱140.00", y = 0)).amountMinor)
+        assertNull("the fee is in it", read(line("Fee ₱15.00", y = 0), line("Total ₱155.00", y = 40)).amountMinor)
+        assertNull("the value of the amount was not read", read(line("Amount", y = 0), line("Fee 15.00", y = 40)).amountMinor)
+    }
+
+    @Test
+    fun f026_as5_1_an_amount_with_a_digit_read_as_a_letter_is_none() {
+        listOf("₱1ó0.00", "₱1O4.00", "PHP 1 40.00", "140.0ó").forEach { assertNull(it, read(line("Amount $it", y = 0)).amountMinor) }
     }
 
     private fun read(vararg lines: TextLine) = ReceiptReader.read(lines.toList())

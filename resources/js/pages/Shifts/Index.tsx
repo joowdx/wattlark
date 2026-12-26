@@ -8,7 +8,12 @@ import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import Filters from '@/components/Filters';
 import Initial from '@/components/Initial';
-import { MethodFigure, ofMethod, tookText } from '@/components/MethodTotals';
+import {
+    MethodFigure,
+    TakenFigure,
+    ofMethod,
+    tookText,
+} from '@/components/MethodTotals';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
 import SalesHeader from '@/components/SalesHeader';
@@ -24,10 +29,10 @@ import { durationText } from '@/lib/time';
 import { cn } from '@/lib/utils';
 import { noShiftSales, shifts as shiftRoutes } from '@/lib/routes';
 import type {
-    MethodSalesFilters,
     MethodTotal,
     Money,
     NoShiftRow,
+    PaymentFilters,
     SharedProps,
     ShiftSummary,
 } from '@/types';
@@ -225,6 +230,7 @@ function ShiftTable({
             amount('shift' in l ? l.shift[key] : noShiftAmount(l, key)),
         foot: amount(totals[key]),
     });
+    const listed = { of: 'shifts', ...filters };
     // The total has every method that any row has.
     const methods = totals.methods.map((m): Column<Line> => ({
         key: m.id,
@@ -236,10 +242,10 @@ function ShiftTable({
                     ('shift' in l ? l.shift : l.noShift).methods,
                     m.id,
                 )}
-                within={salesOf(l)}
+                within={paymentsOf(l)}
             />
         ),
-        foot: <MethodFigure total={m} within={filters} />,
+        foot: <MethodFigure total={m} within={listed} />,
     }));
 
     return (
@@ -263,7 +269,25 @@ function ShiftTable({
                         ),
                     foot: `Total of ${shifts.length === 1 ? '1 shift' : `${shifts.length} shifts`}${noShift.length > 0 ? ' and sales with no shift' : ''}`,
                 },
-                money('cash', 'Cash'),
+                {
+                    key: 'cash',
+                    label: 'Cash',
+                    align: 'end',
+                    cell: (l) => (
+                        <TakenFigure
+                            method="cash"
+                            total={('shift' in l ? l.shift : l.noShift).cash}
+                            within={paymentsOf(l)}
+                        />
+                    ),
+                    foot: (
+                        <TakenFigure
+                            method="cash"
+                            total={totals.cash}
+                            within={listed}
+                        />
+                    ),
+                },
                 ...methods,
                 money('voided', 'Voided'),
                 money('expected', 'Expected'),
@@ -284,20 +308,20 @@ function ShiftTable({
     );
 }
 
-/** The filters for the sales that a line adds up. */
-const salesOf = (l: Line): Partial<MethodSalesFilters> =>
+/** The filters for the payments that a line adds up. */
+const paymentsOf = (l: Line): Partial<PaymentFilters> =>
     'shift' in l
         ? { shift: l.shift.id }
         : { day: l.noShift.date, owner: l.noShift.owner_id };
 
-type Amount = 'cash' | 'voided' | 'expected' | 'counted' | 'difference';
+type Amount = 'voided' | 'expected' | 'counted' | 'difference';
 
 /** No float and no count: this money was never in a drawer (011 AS2-6). */
 function noShiftAmount(
     { noShift }: { noShift: NoShiftRow },
     key: Amount,
 ): Money | null {
-    return key === 'cash' || key === 'voided' ? noShift[key] : null;
+    return key === 'voided' ? noShift.voided : null;
 }
 
 function amount(m: Money | null) {

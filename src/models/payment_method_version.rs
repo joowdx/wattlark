@@ -4,7 +4,7 @@ use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
 use crate::models::{PaymentCode, PaymentMethod, Sale, ServerRun, Shop, User};
-use crate::support::Money;
+use crate::support::{Money, payment_qr};
 
 /// A payment method from `from_ms` until the next version replaced it or the method was deleted. A
 /// sale names the version it was made with, so a later change never rewrites it (015 research R3).
@@ -74,6 +74,12 @@ impl PaymentMethodVersion {
     pub fn shows_the_same_as(&self, other: &Self) -> bool {
         let shown = |v: &Self| (v.name.clone(), v.code_id, v.number.clone(), v.active);
         shown(self) == shown(other)
+    }
+
+    /// The account its customers pay to: the number, or that of `code`, this version's.
+    pub fn account<'a>(&'a self, code: Option<&'a PaymentCode>) -> Option<&'a str> {
+        let of_code = code.map(|code| payment_qr::account_number(&code.account));
+        self.number.as_deref().or(of_code)
     }
 
     /// What a customer who owes `total` scans: `code`, this version's, with the total in it once the

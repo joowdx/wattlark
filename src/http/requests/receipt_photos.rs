@@ -8,4 +8,6 @@ pub struct StoreReceiptPhoto {
     pub key: String,
     #[validate(required, mimes("jpg"), max_kilobytes(1024))]
     pub photo: UploadedFile,
+    /// The lines the app read from it.
+    pub text: Option<String>,
 }

@@ -6,12 +6,11 @@ import FormError from '@/components/FormError';
 import LateTimes from '@/components/LateTimes';
 import OwnerMark from '@/components/OwnerMark';
 import Row from '@/components/Row';
-import { PaymentLine } from '@/components/LaterPayments';
+import { PaymentLines } from '@/components/PaymentLine';
 import { payText, SalePicture } from '@/components/SaleList';
 import SalesHeader from '@/components/SalesHeader';
 import SalesPicture from '@/components/SalesPicture';
 import { VoidNote } from '@/components/SaleVoid';
-import SaleMarks from '@/components/SaleMarks';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
@@ -157,8 +156,10 @@ function SaleRow({
                 arrivedMs={sale.arrived_ms}
                 certain={sale.time_certain}
             />
-            <SaleMarks brief sale={sale} id={sale.id} />
-            {payment && <PaymentLine payment={payment} tz={tz} />}
+            <PaymentLines
+                payments={payment ? [payment] : sale.payments}
+                tz={tz}
+            />
             {children}
         </Row>
     );
