@@ -25,7 +25,8 @@ impl Number {
         let part = format!("%{}%", self.0);
         let end = self.instapay_end();
         db::raw!(
-            "(ref_key LIKE {part} OR instapay LIKE {part}
+            "(ref_key LIKE {part}
+              OR replace(replace(instapay, ' ', ''), '-', '') LIKE {part}
               OR upper(replace(replace(read_reference, ' ', ''), '-', '')) LIKE {part}
               OR {end} IN (ref_key, instapay_key,
                            upper(replace(replace(read_reference, ' ', ''), '-', ''))))"

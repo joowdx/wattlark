@@ -29,7 +29,11 @@ export function resetWeb() {
 const send = (url: string, data: Data, options: VisitOptions = {}) =>
     void web.sent.push({ url, data, options });
 
-export const router = { get: send, put: send };
+export const router = {
+    get: send,
+    put: send,
+    reload: (options: VisitOptions) => send('reload', {}, options),
+};
 
 export const usePage = () => ({
     url: '/',

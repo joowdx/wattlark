@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::payment_methods::MethodTotalResource;
 use super::{MethodRef, MoneyResource};
 use crate::models::{Shift, ShiftMethodTotal, User};
-use crate::services::payment_list::{MethodNames, Of, PaidBy, PaymentList};
+use crate::services::payment_list::{MethodNames, Of, PaidBy, PaymentList, Show};
 use crate::services::sales_periods::Within;
 use crate::support::Money;
 
@@ -83,6 +83,7 @@ impl WithinResource {
     pub async fn new(
         of: &Of,
         paid_by: Option<PaidBy>,
+        show: Show,
         currency: &str,
     ) -> laravel::Result<Option<Self>> {
         let Of::Figure(within) = of else {
@@ -95,7 +96,10 @@ impl WithinResource {
         };
         Ok(Some(Self {
             attendant: User::names(attendant).await?.into_values().next(),
-            at_closing: at_closing.map(|minor| MoneyResource::new(Money(minor), currency)),
+            // A part of the payments is not to be compared with the whole.
+            at_closing: at_closing
+                .filter(|_| show == Show::All)
+                .map(|minor| MoneyResource::new(Money(minor), currency)),
         }))
     }
 }

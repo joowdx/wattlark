@@ -43,6 +43,9 @@ export type Steps = {
     trouble?: string | false;
 };
 
+/** Not disabled at an end: the focus would go, and the arrow keys with it. */
+const STEP = 'aria-disabled:cursor-default aria-disabled:opacity-50';
+
 /** One payment with its receipt, over the page (026 US2). */
 export default function PaymentSheet({
     payment: p,
@@ -185,7 +188,8 @@ export default function PaymentSheet({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                disabled={steps.at === 0}
+                                className={STEP}
+                                aria-disabled={steps.at === 0}
                                 onClick={() => step(-1)}
                             >
                                 <ChevronLeft />
@@ -194,7 +198,8 @@ export default function PaymentSheet({
                             <Button
                                 variant="secondary"
                                 size="sm"
-                                disabled={steps.at === steps.of - 1}
+                                className={STEP}
+                                aria-disabled={steps.at === steps.of - 1}
                                 onClick={() => step(1)}
                             >
                                 Next

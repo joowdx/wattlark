@@ -6,6 +6,8 @@ import type { SharedProps, TakenPayment } from '@/types';
 /** All that the server is asked for again after a change, so the rows stay where they are. */
 export const AFTER_CHANGE = ['totals', 'paymentsToCheck'];
 
+const pageAddress = () => location.pathname + location.search;
+
 type Change = Partial<Pick<TakenPayment, 'received' | 'state' | 'can_undo'>>;
 
 export type PaymentChanges = {
@@ -47,6 +49,9 @@ export function usePaymentChanges(key: string): PaymentChanges {
                 return false;
             };
 
+            const address = pageAddress();
+            let late = false;
+
             saving.current.add(id);
             setFailed(null);
             change(id, {
@@ -63,6 +68,19 @@ export function usePaymentChanges(key: string): PaymentChanges {
                     only: AFTER_CHANGE,
                     preserveScroll: true,
                     preserveState: true,
+                    // Another filter was picked meanwhile: these are not its totals.
+                    onBeforeUpdate: (page) => {
+                        late = pageAddress() !== address;
+
+                        if (late) {
+                            page.url = pageAddress();
+                        }
+                    },
+                    onSuccess: () => {
+                        if (late) {
+                            router.reload({ only: AFTER_CHANGE });
+                        }
+                    },
                     onError: takeBack,
                     onHttpException: takeBack,
                     onNetworkError: takeBack,

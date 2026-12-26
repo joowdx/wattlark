@@ -85,6 +85,17 @@ async fn f026_as4_2_zeros_in_front_on_either_side(app: Application) {
 }
 
 #[laravel::test]
+async fn f026_as4_2_an_instapay_number_printed_in_groups(app: Application) {
+    let floor = floor(&app).await;
+    let shift = floor.opens(&floor.p.ana).await;
+    let paid = photographed(&floor, &shift, "7AD140ECB92F", None).await;
+    Paid::from(&paid).says("0004 0518 62093", None).await;
+    for number in ["862093", "5186", "0004051862093", "0518 62"] {
+        assert_eq!(found(floor.p.shop.id, number).await, [paid.id], "{number}");
+    }
+}
+
+#[laravel::test]
 async fn f026_as4_2_longer_references_that_end_alike_are_not_the_same(app: Application) {
     let floor = floor(&app).await;
     let shift = floor.opens(&floor.p.ana).await;

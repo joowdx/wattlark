@@ -252,7 +252,7 @@ describe('an open payment', () => {
         rerender(page([...rows, taken({ id: 'p3', name: 'Bag' })]));
         expect(sheet().getByText(/^Bag\./)).toBeTruthy();
         expect(sheet().getByText('3 of 3')).toBeTruthy();
-        expect(next().hasAttribute('disabled')).toBe(true);
+        expect(next().getAttribute('aria-disabled')).toBe('true');
 
         fireEvent.click(sheet().getByRole('button', { name: 'Previous' }));
         expect(sheet().getByText(/^Soap\./)).toBeTruthy();
@@ -403,6 +403,25 @@ describe('the tick for received', () => {
             preserveScroll: true,
         });
         expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    });
+});
+
+it('f026 AS3-8 a late answer leaves the filter picked meanwhile', () => {
+    show([taken()]);
+    fireEvent.click(tick());
+    const { options } = web.sent[0];
+    const answer = { url: '/shops/s1/payments/taken' } as Parameters<
+        NonNullable<typeof options.onBeforeUpdate>
+    >[0];
+    history.pushState({}, '', '/shops/s1/payments/taken?show=look');
+    options.onBeforeUpdate?.(answer);
+    void options.onSuccess?.(answer);
+    history.pushState({}, '', '/');
+
+    expect(answer.url).toBe('/shops/s1/payments/taken?show=look');
+    expect(web.sent.at(-1)).toMatchObject({
+        url: 'reload',
+        options: { only: ['totals', 'paymentsToCheck'] },
     });
 });
 

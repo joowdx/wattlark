@@ -3,6 +3,8 @@
   "zone": "Asia/Manila",
   "accounts": [
     { "why": "same account", "receipt": "001234567890", "method": "001234567890", "fits": true },
+    { "why": "only the end, without a sign for the rest", "receipt": "1234567890", "method": "9876001234567890", "fits": true },
+    { "why": "another end, without a sign for the rest", "receipt": "1234567891", "method": "9876001234567890", "fits": false },
     { "why": "written in groups", "receipt": "0012 3456 7890", "method": "0012-3456-7890", "fits": true },
     { "why": "zeros in front left out", "receipt": "1234567890", "method": "001234567890", "fits": true },
     { "why": "another account", "receipt": "001234567891", "method": "001234567890", "fits": false },

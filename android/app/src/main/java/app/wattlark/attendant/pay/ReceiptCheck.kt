@@ -63,7 +63,7 @@ object ReceiptCheck {
         if (start.length + end.length < FEWEST_SHOWN) return null
         // Banks print the same account with and without the zeros in front.
         val digits = full.signs.trimStart('0')
-        if ('*' !in shown.signs) return start.trimStart('0') == digits
+        if ('*' !in shown.signs) return digits.endsWith(start.trimStart('0'))
         return digits.startsWith(start.trimStart('0')) && digits.padStart(end.length, '0').endsWith(end)
     }
 

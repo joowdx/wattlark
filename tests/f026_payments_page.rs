@@ -290,6 +290,9 @@ async fn f026_as1_6_a_figure_of_a_shift_opens_its_payments(app: Application) {
     assert_eq!(shown(&page), ids([gcash.id]));
     page.equals("within.attendant", "ana")
         .equals("within.at_closing.minor", 6_000);
+    let part = format!("{}&show=open", by(f.p.gcash.method_id.to_string()));
+    let page = payments(&f, &part).await;
+    page.equals("within.at_closing", json!(null));
     let page = payments(&f, &by("cash".to_owned())).await;
     assert_eq!(shown(&page), ids([cash.id]));
     page.equals("within.at_closing.minor", 12_000);

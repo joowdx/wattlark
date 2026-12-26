@@ -161,13 +161,15 @@ async fn f026_as2_2_next_goes_on_past_the_last_loaded(app: Application) {
     sold(&f, &f.p.owner, None, 1, new).await;
     key(&tab, "ArrowLeft").await;
     sheet_says(&tab, "GCASH055").await;
+    let next = button(SHEET, "Next");
     for no in (1..55).rev() {
-        key(&tab, "ArrowRight").await;
+        tab.click(&next).await;
         sheet_says(&tab, &format!("GCASH{no:03}")).await;
     }
     sheet_says(&tab, "55 of 55").await;
-    let next = button(SHEET, "Next");
-    assert_eq!(tab.js(format!("{next}.disabled")).await, true);
+    // The focus is still on the button that has nothing more to show.
+    key(&tab, "ArrowLeft").await;
+    sheet_says(&tab, "54 of 55").await;
     key(&tab, "Escape").await;
     tab.must(format!("{} === null", q(SHEET)), "still open")
         .await;

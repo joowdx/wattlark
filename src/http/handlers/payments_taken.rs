@@ -35,7 +35,7 @@ pub async fn index(
         Err(refused) => (Of::Nothing, refused),
     };
     let list = PaymentList::of(&shop, &of, paid_by, filters.show()).await?;
-    let within = WithinResource::new(&of, paid_by, &shop.currency).await?;
+    let within = WithinResource::new(&of, paid_by, filters.show(), &shop.currency).await?;
     let status = if fields.is_empty() { 200 } else { 400 };
 
     let shown = Arc::new((list, names, shop));
