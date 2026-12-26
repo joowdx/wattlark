@@ -10,7 +10,7 @@ use laravel::str::Uuid;
 use super::places::{Entering, Place};
 use super::queue_entries::Submission;
 use super::sale_payments::{self, NewPayment, Paid};
-use super::{Made, Refusal, queue_steps};
+use super::{Made, Refusal, queue_steps, receipt_details};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, LaterPayment, NewAuditEntry, Order, Payment, Sale, Shift,
     Shop, User, VoidHistory,
@@ -93,9 +93,18 @@ async fn store(
         return Err(Refusal::invalid("payment", "Pick how it is paid."));
     }
     let shift = place.shift_for(Entering::Payment, made).await?;
-    let paid = sale_payments::check(&shop, &new.payment, made).await?;
+    let mut paid = sale_payments::check(&shop, &new.payment, made).await?;
+    let receipt = paid.receipt.take();
     let payment = insert(actor, &sale, shift, paid, &new.submit_key, phone, made).await?;
+    let kept = receipt_details::Paid {
+        shop: shop.id,
+        sale: sale.id,
+        later: Some(payment.id),
+    };
     let mut data = sales_ledger::payment_data(&payment);
+    if let Some(receipt) = receipt_details::keep(kept, receipt).await? {
+        data["receipt"] = sales_ledger::receipt_data(&receipt);
+    }
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(made.actor(actor.id)),

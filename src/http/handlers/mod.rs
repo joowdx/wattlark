@@ -39,6 +39,7 @@ pub mod phone_enrolments;
 pub mod phones;
 pub mod queues;
 pub mod receipt_photos;
+pub mod received_payments;
 pub mod reconciliations;
 pub mod released_orders;
 pub mod sales;

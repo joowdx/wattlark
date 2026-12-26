@@ -16,6 +16,7 @@ pub mod reference;
 pub mod shelly;
 pub mod shop_picture;
 pub mod shop_time;
+pub mod shown_account;
 pub mod tls_front;
 pub mod tplink;
 pub mod transaction;
