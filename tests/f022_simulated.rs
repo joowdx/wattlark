@@ -88,6 +88,26 @@ async fn f022_fr029_every_simulated_meter_is_read_with_its_login(app: Applicatio
     assert_eq!(refused, Err(DriverError::Auth));
 }
 
+#[laravel::test(app = simulated)]
+async fn f022_fr029_the_simulated_loads_move_on_their_own(app: Application) {
+    let drivers = app.resolve::<Drivers>().await;
+    let driver = drivers.meters(FAKE_DRIVER).unwrap();
+    let meter = driver.connect(MeterAddress {
+        ip: check_meters::THREE_CHANNELS.into(),
+        mac: None,
+        credentials: Credentials::Password(Password::new(OWN_PASSWORD.into())),
+        timeout: SOON,
+    });
+    // The third channel measures nothing: standby once the loads are followed.
+    for _ in 0..30 {
+        if meter.read().await.unwrap().channels[2].power_w == 1.8 {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("the loads stand still");
+}
+
 #[laravel::test]
 async fn f022_fr029_two_loads_on_one_meter_are_counted_within_minutes(_app: Application) {
     let t = Rig::new().await;

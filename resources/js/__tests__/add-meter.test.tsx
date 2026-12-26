@@ -72,7 +72,7 @@ function find(ip: string) {
 }
 
 describe('looking for meters', () => {
-    it('f022 AS2-1 the button opens the form, which looks at once', () => {
+    it('f019 AS3-1 the button opens the form, which looks at once', () => {
         show();
         press('Add meter');
 
@@ -482,7 +482,7 @@ describe('signing in to a meter', () => {
         );
     });
 
-    it('f022 AS2-11 the address stays when the owner comes back, its refusal does not', () => {
+    it('f019 AS3-2 the address stays when the owner comes back, its refusal does not', () => {
         scan([at(1)]);
         find('192.168.1.99');
         refuse({ ip: 'Nothing answers at this address.' });

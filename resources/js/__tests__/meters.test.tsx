@@ -148,7 +148,7 @@ describe('Meters', () => {
         expect(within(row()).getByRole('img', { name })).toBeTruthy();
     });
 
-    it('f022 AS1-2 one button adds a meter, also where there is none yet', () => {
+    it('f019 AS2-2 one button adds a meter, also where there is none yet', () => {
         show();
 
         expect(

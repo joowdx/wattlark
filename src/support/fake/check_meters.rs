@@ -62,7 +62,7 @@ pub fn drivers() -> Drivers {
     let drivers = Drivers::new()
         .with_meters(Arc::new(lan.driver()))
         .with_finder(Arc::new(lan.finder()));
-    tokio::spawn(async move {
+    laravel::task::spawn(async move {
         loop {
             follow(&lan, now_ms());
             tokio::time::sleep(Duration::from_millis(500)).await;

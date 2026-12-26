@@ -93,3 +93,7 @@ stands on 021's branch, and `master` is merged into it later.
 - App: lint and unit tests pass. Clippy and the format of Rust: nothing to say.
 - The figures of T003 cover the pages of the owner and the answers of the API. The program has no export, so the
   "export" of SC-007 and SC-008 is the owner's API.
+
+Repeated on 2026-12-26 on the finished 021 (`6fcee0d`), again without any code of 022: the figures of T003 and the
+tables of `tests/f017_common/before_022.sql` are those of that commit. The figures differ from the first ones only by
+what 021 added to photos.
