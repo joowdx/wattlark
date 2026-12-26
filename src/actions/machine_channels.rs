@@ -16,6 +16,8 @@ use crate::services::Drivers;
 use crate::services::recorder::Recorder;
 use crate::support::transaction;
 
+const GONE: &str = "This meter is no longer in the shop. Choose another one.";
+
 /// Fits `channel` to the machine or takes its meter off with `None`; with `move_it`, a meter held by
 /// another machine is taken off there first instead of being refused.
 pub async fn change(
@@ -90,13 +92,10 @@ pub async fn assign(
 ) -> laravel::Result<Vec<Uuid>> {
     let found = MeterChannel::find(channel).await?;
     let Some(found) = found else {
-        return Err(Refusal::invalid("channel_id", "no such meter"));
+        return Err(Refusal::invalid("channel_id", GONE));
     };
     if found.shop_id != machine.shop_id {
-        return Err(Refusal::invalid(
-            "channel_id",
-            "the meter belongs to another shop",
-        ));
+        return Err(Refusal::invalid("channel_id", GONE));
     }
     if let Some(open) = Fitting::open_for_channel(channel).await? {
         if open.machine_id == machine.id {
@@ -107,7 +106,7 @@ pub async fn assign(
             "channel_taken",
             "channel_id",
             format!(
-                "This meter is on {}. Take it off there first, or choose it again and confirm the move.",
+                "This meter is on {} now. Choose another meter, or take it off there first.",
                 holder.as_deref().unwrap_or("another machine")
             ),
         ));

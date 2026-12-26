@@ -113,6 +113,8 @@ pub enum Credentials {
 #[derive(Debug, Clone)]
 pub struct MeterAddress {
     pub ip: String,
+    /// The meter wanted there, when it is known: another one is not signed in to.
+    pub mac: Option<Mac>,
     pub credentials: Credentials,
     pub timeout: Duration,
 }
@@ -180,6 +182,9 @@ pub enum DriverError {
     Unreachable(String),
     #[error("timed out")]
     Timeout,
+    /// Another meter answers at the address.
+    #[error("another meter answers there: {0}")]
+    Another(Mac),
     /// It answers, but measures nothing as it is set up.
     #[error("the meter has no channels")]
     NoChannels,
@@ -232,6 +237,7 @@ mod tests {
     fn a_password_is_never_printed() {
         let address = MeterAddress {
             ip: "10.0.0.5".into(),
+            mac: None,
             credentials: Credentials::Account {
                 username: "owner@example.com".into(),
                 password: Password::new("hunter2hunter2".into()),

@@ -72,6 +72,7 @@ trait Bench {
     fn connect(&self, credentials: Credentials) -> Box<dyn MeterConnection> {
         self.driver().connect(MeterAddress {
             ip: self.ip(),
+            mac: None,
             credentials,
             timeout: LIMIT,
         })

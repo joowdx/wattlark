@@ -4,29 +4,30 @@ use laravel::model::update;
 use laravel::str::Uuid;
 use serde_json::json;
 
+use super::Refusal;
 use super::accounts::PasswordServices;
-use super::{Refusal, sign_ins};
+use super::sign_ins::{self, Tried};
 use crate::models::{AuditAction, AuditEntity, AuditEntry, Meter, NewAuditEntry, PasswordStatus};
 use crate::services::meter_driver::{Credentials, SignIn};
 use crate::services::secret_box::Secret;
 use crate::services::{Drivers, SecretBox};
 use crate::support::transaction;
 
-/// Stores the meter's own password once the meter took it, or when it does not answer to try it
-/// on; whether it was tried comes back with the meter.
+/// Stores the meter's own password once the meter took it, or when it cannot be tried: the meter
+/// does not answer, or asks for none yet. What came of trying it comes back with the meter.
 pub async fn set(
     actor: Uuid,
     meter: &Meter,
     password: Secret,
     with: PasswordServices<'_>,
     now_ms: i64,
-) -> laravel::Result<(Meter, bool)> {
+) -> laravel::Result<(Meter, Tried)> {
     check_takes_one(meter, with.drivers)?;
     let credentials = Credentials::Password(password.clone().into());
-    let answer = sign_ins::try_on(with.drivers, std::slice::from_ref(meter), credentials).await?;
+    let tried = sign_ins::try_on(with.drivers, std::slice::from_ref(meter), credentials).await?;
     let updated = transaction::write(async || {
         seal(meter.id, &password, with.secrets, now_ms).await?;
-        set_open(meter.id, answer.unwrap_or(false)).await?;
+        set_open(meter.id, tried == Tried::NotAsked).await?;
         AuditEntry::append(NewAuditEntry {
             actor: Some(actor),
             shop: Some(meter.shop_id),
@@ -40,7 +41,7 @@ pub async fn set(
     })
     .await?;
     with.recorder.reload(meter.id).await?;
-    Ok((updated, answer.is_some()))
+    Ok((updated, tried))
 }
 
 fn check_takes_one(meter: &Meter, drivers: &Drivers) -> laravel::Result<()> {

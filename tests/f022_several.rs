@@ -5,6 +5,7 @@ mod f001_recorder_common;
 #[path = "f022_common/page.rs"]
 mod page;
 
+use app::http::resources::{CycleHistory, HistoryItem};
 use app::models::{
     ApplianceProfile, AuditEntry, Cycle, CycleStatus, EventKind, Fitting, GapCause,
     IncompleteReason, Machine, Reading, Shop,
@@ -468,6 +469,20 @@ async fn f022_as4_4_a_meter_that_does_not_answer_is_one_row_that_names_all(app: 
     assert_eq!(lost.len(), 1, "{lost:?}");
     assert_eq!(lost[0]["place"], json!(names(&s.machines).await));
     assert_eq!(lost[0]["machine_id"], Value::Null);
+
+    // Each of its machines has it among its own events and in its history, another machine has not.
+    let other = p.dryer().await;
+    for (machine, has) in [(s.machines[0], 1), (s.machines[2], 1), (other, 0)] {
+        let shop = p.shop.id;
+        let path = format!("/api/shops/{shop}/events?machine_id={machine}&kind=gap");
+        let events = p.app.get(path).acting_as(&p.t.owner).await;
+        assert_eq!(events.json().as_array().unwrap().len(), has);
+        let history = CycleHistory::load(&p.shop, machine, None, p.t.now()).await;
+        let days = history.unwrap().days;
+        let items = days.iter().flat_map(|day| &day.items);
+        let gaps = items.filter(|item| matches!(item, HistoryItem::Gap { .. }));
+        assert_eq!(gaps.count(), has, "the history of {machine}");
+    }
     p.t.stop().await;
 }
 

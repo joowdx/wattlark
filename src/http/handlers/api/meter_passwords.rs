@@ -2,6 +2,7 @@ use laravel::prelude::*;
 
 use crate::actions::accounts::PasswordServices;
 use crate::actions::meter_passwords;
+use crate::actions::sign_ins::Tried;
 use crate::http::requests::meters::UpdateMeterPassword;
 use crate::http::resources::{MeterRow, MeterSources, SavedPassword};
 use crate::models::{Meter, User};
@@ -31,5 +32,6 @@ pub async fn update(
         now_ms,
     };
     let of = MeterRow::load(meter.id, from).await?;
+    let tried = tried == Tried::Taken;
     Ok(Json(SavedPassword { of, tried }))
 }

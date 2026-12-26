@@ -164,6 +164,7 @@ fn driver() -> TplinkDriver {
 fn connect(address: &str, password: &str, timeout: Duration) -> Box<dyn MeterConnection> {
     driver().connect(MeterAddress {
         ip: address.into(),
+        mac: None,
         credentials: meter_driver::Credentials::Account {
             username: USERNAME.into(),
             password: Secret::new(password.into()).into(),

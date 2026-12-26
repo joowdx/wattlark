@@ -180,7 +180,12 @@ impl Event {
         let cause = f.cause.map(name);
         db::query!(
             "SELECT * FROM events WHERE shop_id = {shop}
-               AND ({machine} IS NULL OR machine_id = {machine})
+               AND ({machine} IS NULL OR machine_id = {machine} OR (machine_id IS NULL AND EXISTS
+                    (SELECT 1 FROM machine_channels f JOIN meter_channels c ON c.id = f.channel_id
+                     WHERE f.machine_id = {machine} AND c.meter_id = events.meter_id
+                       AND (events.channel_id IS NULL OR events.channel_id = c.id)
+                       AND f.from_ms <= events.started_ms
+                       AND (f.to_ms IS NULL OR f.to_ms > events.started_ms))))
                AND ({meter} IS NULL OR meter_id = {meter})
                AND ({kind} IS NULL OR kind = {kind})
                AND ({cause} IS NULL OR cause = {cause})

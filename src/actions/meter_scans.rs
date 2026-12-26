@@ -79,7 +79,7 @@ pub async fn scan(
             StatusCode::CONFLICT,
             "scan_running",
             None,
-            "A scan of this shop is already running. Wait until it is done.",
+            "A scan is already running for this shop. Wait for it to finish.",
         ));
     };
     let mut found = match ip {

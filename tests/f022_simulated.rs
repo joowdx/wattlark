@@ -63,6 +63,7 @@ async fn f022_fr029_every_simulated_meter_is_read_with_its_login(app: Applicatio
         let timeout = SOON;
         let address = MeterAddress {
             ip,
+            mac: None,
             credentials,
             timeout,
         };

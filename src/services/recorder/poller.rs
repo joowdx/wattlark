@@ -263,9 +263,10 @@ impl Poller {
                 true
             }
             TickError::NoAddress
-            | TickError::Driver(DriverError::Unreachable(_) | DriverError::Timeout) => {
-                mono - since >= REDISCOVER_AFTER_MS
-            }
+            | TickError::Driver(
+                // What answers in a way no meter does may be another device by now.
+                DriverError::Unreachable(_) | DriverError::Timeout | DriverError::Protocol(_),
+            ) => mono - since >= REDISCOVER_AFTER_MS,
             _ => false,
         };
         if rediscover {

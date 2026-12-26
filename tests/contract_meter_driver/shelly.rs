@@ -158,11 +158,34 @@ async fn contract_three_wires_that_are_measured_apart_are_three_channels() {
     assert_eq!((read.channels.len(), read.running_s), (3, Some(11081)));
 }
 
+/// Another meter has another password. Refusing this one says nothing about the meter wanted.
+#[tokio::test]
+async fn contract_another_shelly_at_the_address_is_not_a_refused_password() {
+    let bench = Shelly::new("plus_1pm").await;
+    let mut connection = ShellyDriver.connect(MeterAddress {
+        mac: Some(MAC.parse().unwrap()),
+        ip: bench.ip(),
+        credentials: bench.login(PASSWORD),
+        timeout: LIMIT,
+    });
+    connection.read().await.unwrap();
+
+    let other = "AA:BB:CC:00:01:99";
+    bench.meter.set_mac(other);
+    bench.meter.set_password(Some("another"));
+    let another = Err(DriverError::Another(other.parse().unwrap()));
+    assert_eq!(connection.read().await, another);
+    let refused = bench.meter.log().refused;
+    assert_eq!(connection.read().await, another);
+    assert_eq!(bench.meter.log().refused, refused, "not signed in to again");
+}
+
 #[tokio::test]
 async fn contract_a_shelly_of_the_first_generation_is_not_read() {
     let meter = FakeShelly::start("first_generation", None).await;
     let mut connection = ShellyDriver.connect(MeterAddress {
         ip: meter.address(),
+        mac: None,
         credentials: Credentials::None,
         timeout: LIMIT,
     });

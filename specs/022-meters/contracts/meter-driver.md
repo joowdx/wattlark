@@ -28,7 +28,7 @@ knows only what is here (FR-015, FR-025). Lives in `src/services/meter_driver.rs
 | `locked_for()` | how long a meter stays locked after too many wrong passwords: Shelly 5 minutes, Tapo none |
 | `connect(address)` | a `MeterConnection`. Does not touch the network |
 
-`MeterAddress` has the IP address, the time limit and `Credentials`: `Account { username, password }`,
+`MeterAddress` has the IP address, the MAC address wanted there when it is known, the time limit and `Credentials`: `Account { username, password }`,
 `Password(password)` or `None`. A `Password` is never printed: its debug text is `***`.
 
 ## `MeterConnection`
@@ -56,6 +56,7 @@ A channel is a `Sample`, or `Silent` with a reason.
 | `Auth` | the sign-in was refused, or one is needed and none is known |
 | `Locked` | too many wrong passwords; treated as `Auth`, but the form says to wait |
 | `Unreachable`, `Timeout` | nothing answers |
+| `Another(mac)` | another meter answers at the address; it is not signed in to, and the wanted one is searched |
 | `NoChannels` | it answers, but measures nothing as it is set up |
 | `Protocol` | anything else, with a reason that never has a password in it |
 

@@ -95,7 +95,9 @@ impl FirstSignIn {
                 DriverError::Auth => self.refused(driver),
                 DriverError::Locked => sign_ins::locked(driver),
                 DriverError::NoChannels => no_channels(),
-                DriverError::Unreachable(_) | DriverError::Timeout => nothing_there(ip),
+                DriverError::Unreachable(_) | DriverError::Timeout | DriverError::Another(_) => {
+                    nothing_there(ip)
+                }
                 DriverError::Protocol(_) => Refusal::lacking(
                     "unsupported_model",
                     "ip",

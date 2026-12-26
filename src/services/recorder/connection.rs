@@ -31,6 +31,7 @@ impl Poller {
                 .ok_or(TickError::NoCredentials)?;
             let address = MeterAddress {
                 ip,
+                mac: Some(self.conf.mac),
                 credentials,
                 timeout: REQUEST_TIMEOUT,
             };
@@ -42,7 +43,10 @@ impl Poller {
 
     /// Asks the meter once; another meter at its address is not read.
     pub async fn poll(&mut self) -> Result<MeterRead, TickError> {
-        let read = self.connection()?.read().await.map_err(TickError::Driver)?;
+        let read = self.connection()?.read().await.map_err(|e| match e {
+            DriverError::Another(mac) => TickError::WrongMeter(mac),
+            e => TickError::Driver(e),
+        })?;
         if read.mac != self.conf.mac {
             return Err(TickError::WrongMeter(read.mac));
         }

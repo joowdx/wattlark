@@ -5,7 +5,8 @@ use laravel::str::Uuid;
 mod f001_recorder_common;
 
 use app::models::{AuditEntry, EventKind, Meter};
-use app::support::fake::MeterState;
+use app::services::DriverError;
+use app::support::fake::{Behaviour, MeterState};
 use f001_recorder_common::*;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -222,6 +223,21 @@ async fn us4_rediscovery_scans_at_most_once_a_minute_per_shop(_app: Application)
     t.run_secs(25).await;
     assert_eq!(t.lan.scans(), scans, "no scan before 30 s unreachable");
     assert_eq!(last_ip(f.device).await.as_deref(), Some(METER_IP));
+    t.stop().await;
+}
+
+/// Another device took the address and answers in a way that no meter does.
+#[laravel::test]
+async fn us4_a_meter_is_searched_when_something_else_answers_for_it(_app: Application) {
+    let t = Rig::new().await;
+    let f = t.register_meter().await;
+    t.run_secs(5).await;
+    t.lan.move_meter(METER_IP, OTHER_IP);
+    let mut stranger = MeterState::new(OTHER_MAC, "", "");
+    stranger.behaviour = Behaviour::Fail(DriverError::Protocol("not a meter".into()));
+    t.lan.add(METER_IP, stranger);
+    t.run_secs(60).await;
+    assert_eq!(last_ip(f.device).await.as_deref(), Some(OTHER_IP));
     t.stop().await;
 }
 

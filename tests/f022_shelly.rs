@@ -371,16 +371,27 @@ async fn f022_as3_4_a_shelly_with_another_address_is_found_again(app: Applicatio
 /// Its numbers are never those of the machine, and it is not waited for.
 #[laravel::test]
 async fn f022_as3_4_another_shelly_at_the_old_address_is_not_read_for_it(app: Application) {
-    let l = Laundry::new(&app).await;
+    another_at_the_old_address(&app, PASSWORD).await;
+}
+
+/// Its refusal is not that of the machine's meter.
+#[laravel::test]
+async fn f022_as3_4_another_shelly_with_another_password_is_not_waited_for(app: Application) {
+    another_at_the_old_address(&app, "the-one-of-the-other").await;
+}
+
+async fn another_at_the_old_address(app: &Application, password: &str) {
+    let l = Laundry::new(app).await;
     let s = l.fitted(Some(PASSWORD)).await;
     l.lan.moved(SHELLY_IP, OTHER_IP);
-    let other = l.lan.put(SHELLY_IP, "plus_1pm", Some(PASSWORD)).await;
+    let other = l.lan.put(SHELLY_IP, "plus_1pm", Some(password)).await;
     other.set_mac("AA:BB:CC:00:01:99");
     let from = l.p.t.now() + 1;
     l.p.t.run_secs(10).await;
 
     assert_eq!(s.stored().await.last_ip.as_deref(), Some(OTHER_IP));
     last(s.id, EventKind::WrongMeter).await;
+    assert_eq!(s.stored().await.password_status, PasswordStatus::Ok);
     let read = Reading::between(channel_of(s.id, 1), from, i64::MAX).await;
     let read = read.unwrap();
     assert!(!read.is_empty(), "read again at its new address");
@@ -607,6 +618,19 @@ async fn f022_as3_1_a_shelly_without_a_password_is_read_and_warned_of(app: Appli
     );
     assert_eq!(row["password_needed"], false);
     assert_eq!(row["password_set_ms"], Value::Null);
+
+    // A password for it is kept, but nothing says whether it is right.
+    let to = of_meter(s.id);
+    l.p.save(&to, PASSWORD)
+        .await
+        .assert_redirect_to(l.p.path("meters"));
+    let page = l.p.get(&l.p.path("meters")).await.assert_inertia();
+    page.flash(
+        "success",
+        "Password saved. This meter has no password set, so it could not be tried.",
+    );
+    let saved = l.p.api_save(&to, "not-the-one").await;
+    saved.assert_ok().assert_json_path("tried", false);
 
     // It gets its first password in the maker's app.
     s.meter.set_password(Some(PASSWORD));

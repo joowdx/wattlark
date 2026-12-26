@@ -97,7 +97,14 @@ impl Connection {
             Some(known) if !known.is_old(Instant::now()) => known,
             _ => self.about().await?,
         };
-        let status = self.status().await?;
+        let status = match self.status().await {
+            // Another meter may have come to this address since.
+            Err(DriverError::Auth) => {
+                self.about().await?;
+                return Err(DriverError::Auth);
+            }
+            status => status?,
+        };
         // It asked for a password, so one was set since it said that it has none.
         let known = if known.open && self.sign_in.is_some() {
             self.about().await?
@@ -118,6 +125,11 @@ impl Connection {
     async fn about(&self) -> Result<Known, DriverError> {
         let reply = self.ask(Ask::About, None).await?;
         let about = About::parse(&json(answered(&reply)?)?)?;
+        if let Some(wanted) = self.address.mac
+            && wanted != about.mac
+        {
+            return Err(DriverError::Another(about.mac));
+        }
         if about.first_generation {
             let why = "a meter of the first generation cannot be read";
             return Err(DriverError::Protocol(why.into()));

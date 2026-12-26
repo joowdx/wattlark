@@ -68,7 +68,7 @@ pub use audit_entries::AuditEntryResource;
 pub use banners::{Banner, ShopChoice};
 pub use catalogue::{CatalogueRow, PartResource, PictureChoices};
 pub use counters::{CounterItem, CounterMethod};
-pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, cycles_today};
+pub use cycles::{CycleHistory, CycleView, HISTORY_DAYS, HistoryItem, cycles_today};
 pub use event_rows::{EventPlaces, EventRow};
 pub use frame::Frame;
 pub use held_records::HeldRecordRow;

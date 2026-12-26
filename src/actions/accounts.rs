@@ -5,7 +5,8 @@ use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::json;
 
-use super::{Refusal, sign_ins};
+use super::Refusal;
+use super::sign_ins::{self, Tried};
 use crate::models::{
     Account, AccountStatus, AuditAction, AuditEntity, AuditEntry, Meter, NewAuditEntry,
 };
@@ -80,7 +81,7 @@ pub async fn set_password(
     password: Secret,
     with: PasswordServices<'_>,
     now_ms: i64,
-) -> laravel::Result<(Account, bool)> {
+) -> laravel::Result<(Account, Tried)> {
     let meters = Meter::query()
         .filter(Meter::account_id.eq(account.id))
         .filter(Meter::enabled.eq(true))
@@ -91,9 +92,7 @@ pub async fn set_password(
         username: account.username.clone(),
         password: password.clone().into(),
     };
-    let tried = sign_ins::try_on(with.drivers, &meters, credentials)
-        .await?
-        .is_some();
+    let tried = sign_ins::try_on(with.drivers, &meters, credentials).await?;
     let updated = transaction::write(async || {
         replace_password(actor, account, &password, with.secrets, now_ms).await
     })

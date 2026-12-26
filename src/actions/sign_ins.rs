@@ -25,32 +25,43 @@ pub async fn read(
 ) -> Result<MeterRead, DriverError> {
     let at = MeterAddress {
         ip: ip.to_owned(),
+        mac: None,
         credentials,
         timeout: TIMEOUT,
     };
     driver.connect(at).read().await
 }
 
+/// What came of trying a password before it is saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tried {
+    Taken,
+    /// The meter has no password set, so it takes any.
+    NotAsked,
+    NoAnswer,
+}
+
 /// Tries the credentials on the first of these meters, all of one driver, that answers at its last
-/// address: whether it answers without a password, or None when none answers.
+/// address.
 pub async fn try_on(
     drivers: &Drivers,
     meters: &[Meter],
     credentials: Credentials,
-) -> laravel::Result<Option<bool>> {
+) -> laravel::Result<Tried> {
     let there = join_all(meters.iter().map(|meter| answering(drivers, meter))).await;
     for (meter, ip) in there.into_iter().flatten() {
         let Some(driver) = drivers.meters(&meter.driver) else {
             continue;
         };
         match read(&*driver, ip, credentials.clone()).await {
-            Ok(read) => return Ok(Some(read.open)),
+            Ok(read) if read.open => return Ok(Tried::NotAsked),
+            Ok(_) => return Ok(Tried::Taken),
             Err(DriverError::Auth) => return Err(refused("The meter refused this password.")),
             Err(DriverError::Locked) => return Err(locked(&*driver)),
             Err(_) => {}
         }
     }
-    Ok(None)
+    Ok(Tried::NoAnswer)
 }
 
 /// The meter and its address when it is the one that answers there: no password goes to another.
