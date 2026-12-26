@@ -64,7 +64,7 @@ fun OrderNow.photosOpen(part: OrderPart): Boolean = when (part) {
 }
 
 val Order.now: OrderNow
-    get() = replay(Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, items.any { it.isFollowed }, soldMs), entries)
+    get() = replay(Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, items.any { it.hasService }, soldMs), entries)
 
 /** Of two made at the same time, the one that comes first in [entries] arrived first. */
 fun replay(sold: Sold, entries: List<OrderEntry>): OrderNow {

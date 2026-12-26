@@ -33,8 +33,14 @@ data class SoldItem(
     /** Those of a package are with its first part, and their pieces count its packages. */
     @SerialName("add_ons") val addOns: List<SoldAddOn> = emptyList(),
 ) {
-    /** Whether the queue follows it, for itself or for what was added to it. */
-    val isFollowed: Boolean get() = tracked || addOns.any { it.tracked }
+    /** What was taken with it and not with its package. */
+    val ownAddOns: List<SoldAddOn> get() = if (inPackage == null) addOns else emptyList()
+
+    /** Whether the queue follows it as a service, for itself or for what was taken with it. */
+    val isFollowed: Boolean get() = tracked || ownAddOns.any { it.tracked }
+
+    /** Whether it gives the order a service to do, also through the package that it was in. */
+    val hasService: Boolean get() = tracked || addOns.any { it.tracked }
 }
 
 /** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
@@ -47,11 +53,20 @@ data class SoldAddOn(
     val quantity: Long,
     @SerialName("sale_id") val saleId: String? = null,
     val tracked: Boolean = false,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    /** Why there is no photo, when this requires one and the item itself does not. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
 @Serializable
-data class PackageLine(@SerialName("line_no") val lineNo: Int, @SerialName("item_id") val itemId: String, val quantity: Long)
+data class PackageLine(
+    @SerialName("line_no") val lineNo: Int,
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    /** Of the package itself, which its add-ons asked for; only with its first part. */
+    val photos: List<ItemPhoto> = emptyList(),
+)
 
 /** A photo of the single item [piece], from 1; without an [id] while only this tablet knows of its sale. */
 @Serializable

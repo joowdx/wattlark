@@ -8,8 +8,10 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.photos.ServicePhoto
@@ -249,6 +251,63 @@ class OrderPhotosTest {
         assertEquals(listOf("Helmet cleaning 1", "Helmet cleaning 2", "Helmet cleaning 3"), ones.map { it.label })
         assertEquals(listOf(SoldPlace(1, piece = 1), SoldPlace(1, piece = 2), SoldPlace(3, piece = 1)), ones.map { it.place })
         assertEquals(listOf(0, 1, 1), ones.map { it.photos.size })
+    }
+
+    /** Shoes that ask for nothing themselves, with an add-on on the second pair. */
+    private fun shoes(asks: Asks = Asks.Required, noPhoto: NoPhoto? = null) = SoldItem(
+        ItemKind.Service, "Shoe cleaning", 2, line = 1,
+        addOns = listOf(SoldAddOn(2, "sole", "Sole Unyellowing", ItemKind.Service, 1, tracked = true, asksPhoto = asks, noPhoto = noPhoto)),
+    )
+
+    @Test
+    fun f024_as2_10_only_the_single_item_whose_add_on_asks_can_get_a_photo() = offline(shoes(noPhoto = NoPhoto.Camera)) {
+        val item = shown().order.items.single()
+
+        assertEquals("the add-on is followed", OrderPart.Services, item.orderPart)
+        assertTrue(shown().canChangePhotos(item))
+        assertEquals(listOf(null, SoldPlace(1, piece = 2)), listOf(one(1), one(2)).map { it.place })
+        assertEquals(listOf(Asks.No, Asks.Required), listOf(one(1), one(2)).map { it.asksPhoto })
+        assertEquals(listOf(null, NoPhoto.Camera), listOf(one(1), one(2)).map { it.noPhoto })
+
+        photos.take(shown(), one(2))
+        photos.taken("sole".toByteArray())
+        photos.goOn()
+        settled()
+        assertEquals(1, one(2).photos.size)
+        assertNull("it has one now", one(2).noPhoto)
+        assertNull("nor is there a reason with its add-on", shown().order.items.single().addOns.single().noPhoto)
+        assertTrue(one(2).needsItsPhoto)
+
+        queue.serve(shown())
+        queue.state.first { it.done != null && !it.busy }
+        assertFalse("its work started", shown().canChangePhotos(item))
+    }
+
+    @Test
+    fun f024_as2_10_an_add_on_that_asks_nothing_opens_no_photos() = offline(shoes(Asks.No)) {
+        assertFalse(shown().canChangePhotos(shown().order.items.single()))
+    }
+
+    @Test
+    fun f024_as2_10_the_add_on_of_a_second_line_is_with_its_own_single_item() {
+        val both = order.copy(items = listOf(shoes().copy(addOns = emptyList()), shoes().copy(line = 3)))
+        val together = both.items.boughtTogether.single().items.single()
+
+        assertEquals("numbered through all the lines", listOf(4), together.addOns.map { it.piece })
+        assertEquals(listOf(null, null, null, SoldPlace(3, piece = 2)), both.onesOf(together).map { it.place })
+        assertTrue(ShownOrder(both, both.now, emptyList(), after = null, unsent = emptySet()).canChangePhotos(together))
+    }
+
+    @Test
+    fun f024_as2_10_what_was_taken_with_a_package_asks_nothing_of_what_is_in_it() {
+        val inFull = shoes().copy(inPackage = "Full", packageLine = PackageLine(1, "full", 2), part = 1)
+        val full = order.copy(items = listOf(inFull))
+        val shown = ShownOrder(full, full.now, emptyList(), after = null, unsent = emptySet())
+
+        assertEquals("the order has work", Stage.ToDo, full.now.services?.stage)
+        assertNull("but not on this part", inFull.orderPart)
+        assertFalse(shown.canChangePhotos(inFull))
+        assertEquals(listOf(Asks.No, Asks.No), full.onesOf(inFull).map { it.asksPhoto })
     }
 
     private val photos get() = queue.photos

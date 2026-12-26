@@ -11,10 +11,12 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
 import java.io.File
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -23,23 +25,94 @@ import org.junit.Test
 /** What a sale really sold, over the examples that the server's tests read too (018 research R1). */
 class SoldItemsTest {
     @Serializable
-    private data class Examples(val cases: List<Example>)
+    private data class Examples(val cases: List<Example>, @SerialName("with_add_ons") val withAddOns: List<ExampleWithAddOns>)
 
     @Serializable
     private data class Example(val name: String, val lines: List<Line>, val sold: List<SoldItem>, val washes: List<String>, val dries: List<String>)
 
     @Serializable
-    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList(), val tracked: Boolean = false)
+    private data class ExampleWithAddOns(val name: String, val lines: List<Line>, val sold: List<Sold>, val washes: List<String>, val dries: List<String>)
+
+    /** An item, or what was taken [with] number [piece] of one. */
+    @Serializable
+    private data class Sold(
+        val name: String,
+        val kind: ItemKind,
+        val quantity: Long,
+        val tracked: Boolean = false,
+        @SerialName("package") val inPackage: String? = null,
+        val with: String? = null,
+        val piece: Int? = null,
+    )
+
+    @Serializable
+    private data class Line(
+        val name: String,
+        val kind: ItemKind,
+        val quantity: Long,
+        val parts: List<Part> = emptyList(),
+        val tracked: Boolean = false,
+        @SerialName("add_ons") val addOns: List<AddOn> = emptyList(),
+    )
+
+    @Serializable
+    private data class AddOn(val piece: Int, val name: String, val kind: ItemKind, val quantity: Long, val tracked: Boolean = false)
 
     @Serializable
     private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null, val tracked: Boolean = false)
 
-    private val examples = ApiJson.decodeFromString<Examples>(File("../../tests/fixtures/sold_items.json").readText()).cases
+    private val read = ApiJson.decodeFromString<Examples>(File("../../tests/fixtures/sold_items.json").readText())
+    private val examples = read.cases
 
     @Test
     fun f018_as7_5_the_lines_of_a_waiting_sale_are_what_was_sold() {
         assertTrue(examples.any { example -> example.lines.any { it.kind == ItemKind.Package } })
         examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems.map { sold -> sold.copy(itemId = null, packageLine = null, line = null, part = null) }) }
+    }
+
+    /** The server's list has them after the line; here they are in it. */
+    @Test
+    fun f024_as6_1_a_waiting_sale_has_its_add_ons_with_what_they_were_taken_with() {
+        assertTrue(read.withAddOns.isNotEmpty())
+        for (example in read.withAddOns) {
+            val items = sale(example.lines).soldItems
+            val listed = items.groupBy { it.line }.values.flatMap { of ->
+                val with = of.first().run { inPackage ?: name }
+                of.map { Sold(it.name, it.kind, it.quantity, it.tracked, it.inPackage) } +
+                    of.flatMap { it.addOns }.map { Sold(it.itemName, it.itemKind, it.quantity, it.tracked, with = with, piece = it.piece) }
+            }
+            assertEquals(example.name, example.sold, listed)
+            assertEquals(example.name, example.washes, items.runNames(MachineKind.Washer))
+            assertEquals(example.name, example.dries, items.runNames(MachineKind.Dryer))
+        }
+    }
+
+    @Test
+    fun f024_as6_1_a_waiting_sale_says_what_its_add_ons_asked_and_has_the_photos_of_a_package() {
+        val rush = Entry.SaleMade.AddOn(1, Ref("rush", "Rush"), ItemKind.Service, 1, 5_000, asksPhoto = Asks.Required, noPhoto = NoPhoto.Camera)
+        val parts = listOf("wash", "dry").map { Entry.SaleMade.Part(Ref(it, it), ItemKind.Service, 1) }
+        val full = Entry.SaleMade.Line(
+            Ref("full", "Full"), ItemKind.Package, 2, 20_000, parts,
+            photos = listOf(SoldPhoto(piece = 2, "bag", 0)), addOns = listOf(rush, rush.copy(piece = 2, noPhoto = null)),
+        )
+
+        val items = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(full)).soldItems
+
+        assertEquals(listOf(Asks.Required to NoPhoto.Camera, Asks.Required to null), items.first().addOns.map { it.asksPhoto to it.noPhoto })
+        assertEquals(listOf(listOf("bag" to 2), emptyList()), items.map { item -> item.packageLine!!.photos.map { it.sha256 to it.piece } })
+        assertTrue("not of the parts", items.all { it.photos.isEmpty() && it.asksPhoto == Asks.No })
+    }
+
+    @Test
+    fun f024_as5_2_the_answer_says_what_an_add_on_asked_and_the_photos_of_a_package() {
+        val sold = ApiJson.decodeFromString<SoldItem>(
+            """{"kind":"washer","name":"Wash","quantity":2,"line":1,"part":1,"package":"Full","asks_photo":"no",
+                "package_line":{"line_no":1,"item_id":"full","quantity":2,"photos":[{"id":"p1","piece":2,"sha256":"a","state":"here"}]},
+                "add_ons":[{"piece":2,"item_id":"rush","item_name":"Rush","item_kind":"service","quantity":1,"tracked":true,"asks_photo":"required","no_photo":"space"}]}""",
+        )
+
+        assertEquals(SoldAddOn(2, "rush", "Rush", ItemKind.Service, 1, tracked = true, asksPhoto = Asks.Required, noPhoto = NoPhoto.Space), sold.addOns.single())
+        assertEquals(2, sold.packageLine!!.photos.single().piece)
     }
 
     @Test
@@ -167,11 +240,13 @@ class SoldItemsTest {
         Paid.Cash,
         lines.map { line ->
             val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice, tracked = it.tracked) }
-            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts, line.tracked)
+            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts, line.tracked, addOns = line.addOns.map { it.sold() })
         },
         number = 27,
         name = null,
     )
+
+    private fun AddOn.sold() = Entry.SaleMade.AddOn(piece, Ref("i-$name", name), kind, quantity, priceMinor = 100, tracked = tracked)
 
     private fun wash(no: Int) = Run(MachineKind.Washer, no)
 

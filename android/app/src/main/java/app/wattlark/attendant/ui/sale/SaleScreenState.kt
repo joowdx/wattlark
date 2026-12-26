@@ -132,7 +132,7 @@ data class SaleScreenState(
     internal val shortage: Shortage? get() = catalogue?.shortage(lines)
     private val asked: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
-            is Lack.Photo -> askingItems[first.at].strictest[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
+            is Lack.Photo -> askingItems[first.at].all[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
             Lack.Name -> SaleProblem.NameNeeded()
             null -> null
         }
