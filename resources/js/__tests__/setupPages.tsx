@@ -41,18 +41,25 @@ function Form({
     action,
     children,
     transform = (data) => data,
+    onBefore,
     onSuccess,
     onError,
 }: {
     action?: string;
     children: (form: FormState) => ReactNode;
     transform?: (data: Record<string, unknown>) => Record<string, unknown>;
+    onBefore?: () => boolean | void;
     onSuccess?: (page: { flash: object }) => void;
     onError?: (errors: Refused) => void;
 }) {
     const [errors, setErrors] = useState<Refused>({});
     const send = (e: SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
+
+        if (onBefore?.() === false) {
+            return;
+        }
+
         server.to = action ?? '';
         server.sent = transform(
             Object.fromEntries(new FormData(e.currentTarget)),

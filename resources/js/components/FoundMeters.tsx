@@ -17,6 +17,7 @@ type Registered = {
 export default function FoundMeters({
     found,
     looking,
+    busy,
     focus,
     onAdd,
     onAgain,
@@ -25,6 +26,8 @@ export default function FoundMeters({
     found?: FoundMeter[];
     /** The network is being looked at. */
     looking: boolean;
+    /** So is an address, or the network: one at a time in a shop. */
+    busy: boolean;
     /** The meter that gets the focus. */
     focus?: { mac: string };
     onAdd: (meter: FoundMeter) => void;
@@ -60,7 +63,7 @@ export default function FoundMeters({
                         : found && summaryOf(found, registered)}
                 </p>
                 {!looking && (
-                    <Button variant="outline" onClick={onAgain}>
+                    <Button variant="outline" disabled={busy} onClick={onAgain}>
                         Scan again
                     </Button>
                 )}
@@ -73,7 +76,12 @@ export default function FoundMeters({
                             data-mac={f.mac}
                             tabIndex={-1}
                             picture={<MeterPicture kind={f.kind} />}
-                            title={modelText(f)}
+                            title={modelText(
+                                // Its model may be known only since it is added.
+                                registered.meters.find(
+                                    (m) => m.mac === f.mac,
+                                ) ?? f,
+                            )}
                             actions={
                                 <Standing
                                     meter={f}

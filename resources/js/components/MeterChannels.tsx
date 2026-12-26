@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import MachineSelect from '@/components/MachineSelect';
 import { OverlayForm, OverlayPart } from '@/components/OverlayForm';
 import { Button } from '@/components/ui/button';
@@ -99,6 +99,7 @@ export function ChannelPart({
 }: Around & { channel: MeterChannel }) {
     const { meter, machines, power } = around;
     const [changing, setChanging] = useState(false);
+    const change = useRef<HTMLButtonElement>(null);
     const several = meter.channels.length > 1;
     const machine = machines.find((m) => m.id === channel.machine_id);
     const label = several ? `Channel ${channel.number}` : 'Machine';
@@ -121,6 +122,7 @@ export function ChannelPart({
                     </p>
                 </div>
                 <Button
+                    ref={change}
                     variant="outline"
                     aria-label={several ? `Change ${label}` : undefined}
                     aria-expanded={changing}
@@ -140,7 +142,10 @@ export function ChannelPart({
                     {...around}
                     channel={channel}
                     none={none}
-                    onSaved={() => setChanging(false)}
+                    onSaved={() => {
+                        setChanging(false);
+                        change.current?.focus();
+                    }}
                 />
             )}
         </section>
@@ -148,7 +153,7 @@ export function ChannelPart({
 }
 
 function ChannelForm({
-    channel: { id, machine_id },
+    channel: { id, number, machine_id },
     meter,
     meters,
     machines,
@@ -161,7 +166,9 @@ function ChannelForm({
         meters,
         machines.filter((m) => m.id === chosen),
         [id],
+        meter.channels.length > 1 ? `Channel ${number}` : undefined,
     );
+    const leaves = machines.find((m) => m.id === now && m.id !== chosen);
 
     return (
         <OverlayPart
@@ -185,6 +192,10 @@ function ChannelForm({
                     machines={machines}
                     meters={meters}
                     now={machine_id}
+                    hint={
+                        leaves &&
+                        `${leaves.name} comes off and is not counted until it has a meter.`
+                    }
                     value={chosen}
                     onValueChange={setChosen}
                     error={errors['channels.0.machine_id']}

@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import Field from '@/components/Field';
 import { Button } from '@/components/ui/button';
 
 /** Finds a meter by its address when the scan did not; what was typed stays (022 AS2-11). */
 export default function MeterAddress({
+    ip,
+    onType,
     error,
     looking,
     disabled,
     onFind,
 }: {
+    ip: string;
+    onType: (ip: string) => void;
     error?: string;
     /** This address is being looked at. */
     looking: boolean;
     disabled: boolean;
     onFind: (ip: string) => void;
 }) {
-    const [ip, setIp] = useState('');
     const form = useRef<HTMLFormElement>(null);
 
     useEffect(() => {
@@ -45,7 +48,7 @@ export default function MeterAddress({
                 autoComplete="off"
                 className="w-full"
                 value={ip}
-                onChange={(e) => setIp(e.target.value)}
+                onChange={(e) => onType(e.target.value)}
                 error={error}
             />
             <Button

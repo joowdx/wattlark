@@ -192,6 +192,7 @@ describe('the channels in the details', () => {
         choose('Machine', 'Washer 1 · Shelly Pro EM · Channel 1');
         press('Save');
         const ask = within(screen.getByRole('alertdialog'));
+        expect(ask.getByText('Move Washer 1 to Channel 2?')).toBeTruthy();
         expect(
             ask.getByText(/Washer 1 is on Shelly Pro EM · Channel 1 now\./),
         ).toBeTruthy();
@@ -204,6 +205,24 @@ describe('the channels in the details', () => {
             channels: [{ id: 'c2', machine_id: 'm1' }],
             move: true,
         });
+    });
+
+    it('f022 AS4-4 says which machine comes off when another takes its channel', () => {
+        const taken =
+            'Washer 1 comes off and is not counted until it has a meter.';
+        show({
+            machines: [
+                machine(),
+                machine({ id: 'm2', name: 'Dryer 1', channel_id: null }),
+            ],
+            meters: [proEm({ channels: [channel({ machine_id: 'm1' })] })],
+        });
+        openDetails();
+        press('Change');
+        expect(said()).not.toContain(taken);
+        choose('Machine', 'Dryer 1');
+
+        expect(said()).toContain(taken);
     });
 
     it('f022 AS4-5 a meter with one channel names none, and can be left without a machine', () => {

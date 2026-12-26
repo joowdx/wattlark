@@ -33,6 +33,8 @@ export default function MeterSignIn({
     const [machineId, setMachineId] = useState('');
     /** The account whose saved password the meter refused. */
     const [refused, setRefused] = useState<string>();
+    /** The account of the last refusal, empty for a new one: its errors are not another's. */
+    const [answered, setAnswered] = useState<string>();
     const account =
         found.sign_in === 'account'
             ? accounts.find((a) => a.id === accountId)
@@ -62,6 +64,8 @@ export default function MeterSignIn({
             ask={ask}
             onSaved={onAdded}
             onRefused={({ _code }) => {
+                setAnswered(account?.id ?? '');
+
                 if (account && _code === 'password_refused') {
                     setRefused(account.id);
                 }
@@ -88,6 +92,11 @@ export default function MeterSignIn({
                                 aria-invalid={
                                     errors.account_id ? true : undefined
                                 }
+                                aria-describedby={
+                                    errors.account_id
+                                        ? 'meter-account-error'
+                                        : undefined
+                                }
                                 options={[
                                     ...accounts.map((a) => ({
                                         value: a.id,
@@ -99,11 +108,18 @@ export default function MeterSignIn({
                         </Field>
                     )}
                     {found.sign_in === 'account' && !account && (
-                        <NewAccount app={found.app} errors={errors} />
+                        <NewAccount
+                            app={found.app}
+                            errors={answered === '' ? errors : {}}
+                        />
                     )}
                     {account && refused === account.id && (
                         <Password
-                            error={errors.password}
+                            error={
+                                answered === account.id
+                                    ? errors.password
+                                    : undefined
+                            }
                             hint={countsFor(
                                 meters.filter(
                                     (m) => m.account_id === account.id,

@@ -39,6 +39,8 @@ export default function MeterDetails({
     const [renewing, setRenewing] = useState(
         password && meter.sign_in !== 'none',
     );
+    /** Back from New password, whose button gets the focus again. */
+    const [back, setBack] = useState(false);
     const account = accounts.find((a) => a.id === meter.account_id);
 
     return (
@@ -52,7 +54,10 @@ export default function MeterDetails({
                     account={account}
                     meters={meters}
                     machines={machines}
-                    onDone={() => setRenewing(false)}
+                    onDone={() => {
+                        setRenewing(false);
+                        setBack(true);
+                    }}
                 />
             ) : (
                 <>
@@ -86,6 +91,7 @@ export default function MeterDetails({
                         </dl>
                         {meter.sign_in !== 'none' && (
                             <Button
+                                autoFocus={back}
                                 variant={
                                     meter.password_needed
                                         ? 'default'
@@ -205,7 +211,7 @@ function Enablement({
                     description={
                         names.length > 0
                             ? `${namesText(names)} will not be counted until you enable it again.`
-                            : 'It is not read until you enable it again.'
+                            : 'It will not be read until you enable it again.'
                     }
                     confirmLabel="Disable"
                     busyLabel="Disabling…"

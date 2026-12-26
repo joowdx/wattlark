@@ -46,6 +46,7 @@ export function moveQuestion(
     meters: MeterRow[],
     chosen: Machine[],
     here: string[] = [],
+    to = 'this meter',
 ) {
     const moved = chosen.flatMap((machine) => {
         const from = fittingOf(meters, machine.id);
@@ -62,10 +63,10 @@ export function moveQuestion(
     const names = namesText(moved.map(({ name }) => name));
 
     return {
-        title: `Move ${names} to this meter?`,
+        title: `Move ${names} to ${to}?`,
         description: moved
             .map(({ name, from }) => `${name} is on ${from} now.`)
-            .concat('From then on this meter tells when it runs.')
+            .concat(`From then on ${to} tells when it runs.`)
             .join(' '),
         yes: moved.length === 1 ? 'Move the machine' : 'Move the machines',
     };

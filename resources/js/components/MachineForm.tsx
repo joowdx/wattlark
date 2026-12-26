@@ -254,7 +254,9 @@ function Meter({
     const id = `machine-${machine.id}-meter`;
     const holderOf = (meter?: MachineChannel) =>
         machines.find((m) => m.id !== machine.id && m.id === meter?.machine_id);
-    const holder = holderOf(meters.find((d) => d.channel_id === choice));
+    const chosen = meters.find((d) => d.channel_id === choice);
+    const holder = holderOf(chosen);
+    const one = chosen && chosen.channels > 1; // One of several, not the whole meter.
     const save = choice === '' ? 'Take the meter off' : 'Put this meter on';
 
     return (
@@ -266,14 +268,16 @@ function Meter({
                     move: holder !== undefined,
                 }),
             }}
-            save={holder ? 'Move the meter here' : save}
+            save={
+                holder ? (one ? 'Move it here' : 'Move the meter here') : save
+            }
             saving={holder ? 'Moving…' : 'Saving…'}
             unchanged={choice === now}
             ask={
                 holder && {
-                    title: `Move this meter to ${machine.name}?`,
+                    title: `Move ${one ? channelText(chosen) : 'this meter'} to ${machine.name}?`,
                     description: `It is on ${holder.name} now. ${holder.name} will have no meter and stops recording until you give it one.`,
-                    yes: 'Move the meter',
+                    yes: one ? 'Move it' : 'Move the meter',
                 }
             }
         >
@@ -285,6 +289,9 @@ function Meter({
                         value={choice}
                         onValueChange={setChoice}
                         aria-invalid={errors.channel_id ? true : undefined}
+                        aria-describedby={
+                            errors.channel_id ? `${id}-error` : undefined
+                        }
                         options={[
                             { value: '', label: 'No meter' },
                             ...freeFirst(meters, machine.id).map((d) => ({

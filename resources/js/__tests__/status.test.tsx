@@ -724,8 +724,8 @@ describe('Status', () => {
 
         expect(
             screen
-                .getByRole('link', { name: 'Add meters' })
+                .getByRole('link', { name: 'Add a meter' })
                 .getAttribute('href'),
-        ).toBe('/shops/4/meters');
+        ).toBe('/shops/4/meters#add');
     });
 });

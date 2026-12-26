@@ -17,13 +17,15 @@ export type MeterScan = {
     at?: { mac: string };
     /** Looks on the whole network, or at one address of it. */
     look: (ip?: string) => void;
+    /** What was told of the last look is over. */
+    forget: () => void;
 };
 
 /** Looks for meters: on the network at once, and then as it is asked. */
 export function useMeterScan(shopId: string): MeterScan {
     const [found, setFound] = useState<FoundMeter[]>();
     const [state, setState] = useState<
-        Omit<MeterScan, 'found' | 'looking' | 'look'>
+        Omit<MeterScan, 'found' | 'looking' | 'look' | 'forget'>
     >({ errors: {}, unreadable: false });
     const [looking, setLooking] = useState<MeterScan['looking']>('network');
     const started = useRef(false);
@@ -91,5 +93,5 @@ export function useMeterScan(shopId: string): MeterScan {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    return { found, looking, look, ...state };
+    return { found, looking, look, forget: () => told({}), ...state };
 }

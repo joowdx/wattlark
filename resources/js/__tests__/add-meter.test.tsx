@@ -379,6 +379,45 @@ describe('signing in to a meter', () => {
         });
     });
 
+    it('f022 AS2-13 the refusal of one account is not shown for another', () => {
+        const refusal = 'The saved password was refused.';
+        add([at(1)], { accounts: [liza] });
+        press('Add');
+        refuse({ _code: 'password_refused', password: refusal });
+        expect(said()).toContain(refusal);
+        choose('Account', 'Another account');
+
+        expect(screen.getByLabelText('Login')).toBeTruthy();
+        expect(said()).not.toContain(refusal);
+    });
+
+    it('f022 AS2-6 Enter in the form asks before it moves a machine', () => {
+        add([at(1, { sign_in: 'password' })], {
+            machines: [machine()],
+            meters: [
+                meter({
+                    id: 'd2',
+                    mac: `${MAC}2`,
+                    channels: [channel({ machine_id: 'm1' })],
+                }),
+            ],
+        });
+        choose('Machine', 'Washer 1 · Tapo P110M');
+        server.sent = {};
+        act(() =>
+            screen
+                .getByLabelText<HTMLInputElement>('Password')
+                .form!.requestSubmit(),
+        );
+
+        expect(server.sent).toEqual({});
+        const ask = within(screen.getByRole('alertdialog'));
+        act(() =>
+            ask.getByRole('button', { name: 'Move the machine' }).click(),
+        );
+        expect(server.sent).toMatchObject({ machine_id: 'm1', move: true });
+    });
+
     it('f022 AS2-6 the machine: none yet, then those without a meter, then the others', () => {
         const machines = [
             machine(),
@@ -441,6 +480,37 @@ describe('signing in to a meter', () => {
         expect(document.activeElement).toBe(
             document.querySelector(`[data-mac="${MAC}1"]`),
         );
+    });
+
+    it('f022 AS2-11 the address stays when the owner comes back, its refusal does not', () => {
+        scan([at(1)]);
+        find('192.168.1.99');
+        refuse({ ip: 'Nothing answers at this address.' });
+        expect(said()).toContain('Nothing answers at this address.');
+        press(/^Add .+192\.168\.1\.21$/);
+        press('Back');
+
+        expect(address().value).toBe('192.168.1.99');
+        expect(said()).not.toContain('Nothing answers at this address.');
+        expect(document.activeElement).toBe(
+            document.querySelector(`[data-mac="${MAC}1"]`),
+        );
+    });
+
+    it('f022 AS2-11 Scan again waits while an address is looked at', () => {
+        scan([at(1)]);
+        find('192.168.1.99');
+
+        expect(button('Scan again')!.disabled).toBe(true);
+        answer([]);
+        expect(button('Scan again')!.disabled).toBe(false);
+    });
+
+    it('f022 AS2-6 the list has the model that signing in told', () => {
+        const unknown = at(1, { support: 'unknown', model: null });
+        scan([unknown], { meters: [meter({ mac: `${MAC}1` })] });
+
+        expect(foundRow(`${MAC}1`).getByText('Tapo P110M')).toBeTruthy();
     });
 
     it('f022 AS2-3 Back is the list as it was, without looking again', () => {

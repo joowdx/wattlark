@@ -42,6 +42,7 @@ export default function AddMeter({
     onClose: () => void;
 }) {
     const scan = useMeterScan(shopId);
+    const [address, setAddress] = useState('');
     const [chosen, setChosen] = useState<FoundMeter>();
     const [added, setAdded] = useState<string>();
     /** The meter that has the focus when the list comes back. */
@@ -94,11 +95,14 @@ export default function AddMeter({
             ) : (
                 <Looking
                     scan={scan}
+                    address={address}
+                    onAddress={setAddress}
                     focus={last}
                     meters={meters}
                     machines={machines}
                     supported={supported}
                     onAdd={(meter) => {
+                        scan.forget();
                         setChosen(meter);
                         setLast({ mac: meter.mac });
                     }}
@@ -125,6 +129,8 @@ function focusFirst() {
 /** The first part: what is on the network, and the ways to a meter that is not in the list. */
 function Looking({
     scan: { found, looking, errors, trouble, unreadable, at, look },
+    address,
+    onAddress,
     focus,
     meters,
     machines,
@@ -133,6 +139,9 @@ function Looking({
     onLook,
 }: {
     scan: MeterScan;
+    /** The address typed, which stays when the owner comes back. */
+    address: string;
+    onAddress: (ip: string) => void;
     focus?: { mac: string };
     meters: MeterRow[];
     machines: Machine[];
@@ -159,6 +168,7 @@ function Looking({
                 <FoundMeters
                     found={found}
                     looking={looking === 'network'}
+                    busy={looking !== null}
                     focus={focus ?? at}
                     meters={meters}
                     machines={machines}
@@ -172,6 +182,8 @@ function Looking({
                 )}
                 <FormError errors={errors} />
                 <MeterAddress
+                    ip={address}
+                    onType={onAddress}
                     error={errors.ip}
                     looking={looking === 'address'}
                     disabled={looking !== null}

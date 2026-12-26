@@ -14,7 +14,8 @@ import type { ChannelLive, MachineLive } from '@/hooks/useLiveShop';
 import { useStrip } from '@/hooks/useStrip';
 import { needsLook } from '@/lib/fixes';
 import { statusText, useLabels } from '@/lib/labels';
-import { machineReadings, meters } from '@/lib/routes';
+import { machineReadings } from '@/lib/routes';
+import { addMeterUrl } from '@/lib/setup';
 import { cn } from '@/lib/utils';
 import type { SharedProps } from '@/types';
 import type { StatusMeter, StatusMachine } from '@/types/status';
@@ -194,8 +195,8 @@ export default function Status({
             {machines.length === 0 && unassigned.length === 0 && (
                 <Empty
                     action={{
-                        href: meters.index.url(shopId),
-                        label: 'Add meters',
+                        href: addMeterUrl(shopId),
+                        label: 'Add a meter',
                     }}
                 >
                     No machines yet. Add the shop&rsquo;s meters to start
