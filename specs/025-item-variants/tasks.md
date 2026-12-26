@@ -130,7 +130,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: do each for one variant. Only that one changes, and each entry names it.
 
-- [ ] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
+- [X] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
   stock, on the web and for the app, and in the low-stock notice. Needs T010, T012
 - [ ] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
   `Show.tsx`. Needs T001, T027
@@ -145,12 +145,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: a product with sales and 8 on hand gets two sizes. The present one has 8 and the old price.
 
-- [ ] T030 [US4] Tests in `tests/f025_change.rs`: `f025_as4_1_…` to `f025_as4_9_…`, `f025_sc006_…`, and the other cases
+- [X] T030 [US4] Tests in `tests/f025_change.rs`: `f025_as4_1_…` to `f025_as4_9_…`, `f025_sc006_…`, and the other cases
   of `data-model.md` "Rules on save"; an item only in a package or among add-ons too; two values that change names with
   each other; an item with variants that ended, and a new one of that name. In `tests/f025_generated.rs`: random steps,
   after which all variants of an item have the same shared settings (research R3), and an item with 100 variants saved
   in under 2 seconds. Needs T012
-- [ ] T031 [US4] `src/actions/item_variants/steps.rs` for an item in use: the present one, dropped rows, off, retired
+- [X] T031 [US4] `src/actions/item_variants/steps.rs` for an item in use: the present one, dropped rows, off, retired
   with its item, turned off again (research R5, R6). Retiring and putting back an item with variants in
   `src/actions/item_variants/retire.rs`, new, called by `src/actions/catalogue_items.rs`, which is at its limit of
   lines. Needs T030
@@ -182,7 +182,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 **Independent test**: sell a package with a variant as a fixed part and two as picks, and a service with a variant as an
 add-on.
 
-- [ ] T036 [US5] Tests in `tests/f025_parts.rs`: `f025_as5_1_…` to `f025_as5_3_…`, `f025_as5_5_…`; then what they need
+- [X] T036 [US5] Tests in `tests/f025_parts.rs`: `f025_as5_1_…` to `f025_as5_3_…`, `f025_as5_5_…`; then what they need
   in `src/actions/package_parts.rs` and `add_on_sets.rs`. Needs T018
 - [ ] T037 [P] [US5] Vitest `f025 AS5-1`, `f025 AS5-2`; then picking variants in `PackageFields.tsx` and
   `AddOnsField.tsx`, and names of picks in `ChoicePick.tsx`. Needs T026
