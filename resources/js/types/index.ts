@@ -636,6 +636,9 @@ export type SaleUse = {
     units: number;
     /** The name of the item that used it, as it was sold. */
     by: string;
+    /** Its own picture; without these it has the plain one of a product. */
+    icon?: string | null;
+    colour?: number | null;
 };
 
 /** A photo added, replaced or removed after the sale (021 AS5-5). */
@@ -872,6 +875,10 @@ export type StockUse = {
     units: number;
     /** Units that voids put back. */
     put_back: number;
+    /** For its picture, which it has only when these are given. */
+    kind?: ItemKind;
+    icon?: string | null;
+    colour?: number | null;
 };
 
 export type StockEntryRow = {
