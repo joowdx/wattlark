@@ -87,6 +87,8 @@ pub struct NamedVariant {
 pub struct FamilyName {
     pub id: Uuid,
     pub name: String,
+    /// The names of its options.
+    pub options: Vec<String>,
 }
 
 impl NamedVariant {
@@ -94,12 +96,14 @@ impl NamedVariant {
         let Some(variant) = families.variant(item) else {
             return Self::default();
         };
-        let values = variant.values.into_iter().map(|of| of.value);
+        let names = variant.values.into_iter().map(|of| (of.option, of.value));
+        let (options, values) = names.unzip();
         Self {
-            values: Some(values.collect()),
+            values: Some(values),
             family: Some(FamilyName {
                 id: variant.id,
                 name: variant.name,
+                options,
             }),
         }
     }

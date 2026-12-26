@@ -132,7 +132,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 - [X] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
   stock, on the web and for the app, and in the low-stock notice. Needs T010, T012
-- [ ] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
+- [X] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
   `Show.tsx`. Needs T001, T027
 - [X] T029 [P] [US3] `$APP/ui/stock/StockScreen.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt`; tests
   `f025_as3_1_…`, `f025_as3_3_…`. Needs T001, T020, T027
@@ -168,7 +168,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
   then `variant` in the resources of sales, orders, held records and the stock entries, and
   `src/http/resources/item_totals.rs` by family, with `Without a variant`. Needs T018
-- [ ] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
+- [X] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
   `HeldRecordCard.tsx`. Needs T001, T033
 - [X] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
   lines; tests `f025_as6_1_…`, `f025_as6_2_…`. Needs T020, T033

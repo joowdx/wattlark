@@ -1,7 +1,9 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import Choice from '@/components/Choice';
 import DataTable from '@/components/DataTable';
+import type { RowGroup } from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
@@ -109,14 +111,38 @@ const pictureOf = ({ item }: StockRow) => ({
     colour: item.colour,
 });
 
+/** A product, a variant, or the name above the variants of one, which has no stock of its own. */
+type Shown = { row: StockRow; group?: RowGroup };
+
+/** The rows with the name of each item above its variants, which are together (025 AS3-1). */
+const underNames = (rows: StockRow[]): Shown[] =>
+    rows.flatMap((row, i): Shown[] => {
+        const id = row.item.family?.id;
+
+        if (!id) {
+            return [{ row }];
+        }
+
+        const first = rows[i - 1]?.item.family?.id !== id;
+        const last = rows[i + 1]?.item.family?.id !== id;
+
+        return [
+            ...(first ? [{ row, group: 'head' as const }] : []),
+            { row, group: last ? 'last' : 'in' },
+        ];
+    });
+
 /** `3 products · 1 low · 1 below zero · 1 retired`. */
 function summary(rows: StockRow[]): string {
     const below = rows.filter((r) => r.item.below_zero).length;
     const low = rows.filter((r) => r.item.low && !r.item.below_zero).length;
-    const retired = rows.filter((r) => r.retired).length;
+    const products = (of: StockRow[]) =>
+        new Set(of.map(({ item }) => item.family?.id ?? item.id)).size;
+    const onSale = products(rows.filter((r) => !r.retired));
+    const retired = products(rows) - onSale;
 
     return [
-        counted(rows.length - retired, 'product'),
+        counted(onSale, 'product'),
         low > 0 && `${low} low`,
         below > 0 && `${below} below zero`,
         retired > 0 && `${retired} retired`,
@@ -126,36 +152,31 @@ function summary(rows: StockRow[]): string {
 }
 
 function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
+    /** A figure of a product or a variant; the name above variants has none. */
+    const only =
+        (cell: (row: StockRow) => ReactNode) =>
+        ({ row, group }: Shown) =>
+            group === 'head' ? '' : cell(row);
+
     return (
         <DataTable
             label="Stock"
-            rows={rows}
-            rowKey={(r) => r.item.id}
+            rows={underNames(rows)}
+            rowKey={({ row, group }) =>
+                group === 'head' ? row.item.family!.id : row.item.id
+            }
+            group={({ group }) => group}
             columns={[
                 {
                     key: 'product',
                     label: 'Product',
-                    cell: (r) => (
-                        <Named
-                            picture={<Picture {...pictureOf(r)} size={42} />}
-                        >
-                            <Link
-                                href={stock.show.url(r.item.id)}
-                                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
-                            >
-                                {r.item.name}
-                            </Link>
-                            {r.retired && (
-                                <Badge variant="secondary">Retired</Badge>
-                            )}
-                        </Named>
-                    ),
+                    cell: (shown) => <Product {...shown} />,
                 },
                 {
                     key: 'on_hand',
                     label: 'On hand',
                     align: 'end',
-                    cell: ({ item }) => (
+                    cell: only(({ item }) => (
                         <>
                             <span className="text-xl font-bold">
                                 {item.on_hand}
@@ -167,37 +188,72 @@ function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
                                 </span>
                             )}
                         </>
-                    ),
+                    )),
                 },
                 {
                     key: 'last_count',
                     label: 'Last count',
-                    cell: ({ item }) =>
+                    cell: only(({ item }) =>
                         item.last_count_ms === null ? (
                             'Never'
                         ) : (
                             <DayTime ms={item.last_count_ms} tz={tz} />
                         ),
+                    ),
                 },
                 {
                     key: 'missing',
                     label: 'Missing',
                     align: 'end',
-                    cell: (r) => unitsWorth(r.missing, r.missing_value),
+                    cell: only((r) => unitsWorth(r.missing, r.missing_value)),
                 },
                 {
                     key: 'surplus',
                     label: 'Surplus',
                     align: 'end',
-                    cell: (r) => unitsWorth(r.surplus, r.surplus_value),
+                    cell: only((r) => unitsWorth(r.surplus, r.surplus_value)),
                 },
                 {
                     key: 'level',
                     label: 'Level',
-                    cell: ({ item }) => level(item),
+                    cell: only(({ item }) => level(item)),
                 },
             ]}
         />
+    );
+}
+
+/** What a row is of; the name of a variant stands above it, so it says only its values. */
+function Product({ row, group }: Shown) {
+    const { id, name, family, values } = row.item;
+    const link = (says: string) => (
+        <Link
+            href={stock.show.url(id)}
+            aria-label={says === name ? undefined : name}
+            className="inline-flex min-h-11 items-center wrap-anywhere underline-offset-4 hover:underline"
+        >
+            {says}
+        </Link>
+    );
+    const retired = row.retired && <Badge variant="secondary">Retired</Badge>;
+
+    if (family && group !== 'head') {
+        return (
+            <div className="flex items-center gap-2 pl-13.5 font-semibold phone:pl-0">
+                {link(values?.join(', ') ?? name)}
+                {retired}
+            </div>
+        );
+    }
+
+    return (
+        <Named
+            picture={<Picture {...pictureOf(row)} size={42} />}
+            notes={family?.options.join(', ')}
+        >
+            {family ? family.name : link(name)}
+            {!family && retired}
+        </Named>
     );
 }
 
@@ -326,6 +382,7 @@ function RecordStock({
                             id="stock-item"
                             value={data.item_id}
                             onValueChange={(id) => form.setData('item_id', id)}
+                            searchable
                             aria-invalid={
                                 errors['entries.0.item_id'] ? true : undefined
                             }

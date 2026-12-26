@@ -805,6 +805,9 @@ export type StockRow = {
         low: boolean;
         below_zero: boolean;
         last_count_ms: number | null;
+        /** A variant only (025): its item, and its value of each option. */
+        family?: { id: string; name: string; options: string[] };
+        values?: string[];
     };
     /** Off the price list, with units left. */
     retired: boolean;

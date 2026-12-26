@@ -60,6 +60,7 @@ async fn f025_as3_1_the_variants_of_an_item_are_together_with_their_own_units(ap
             (at + 1, json!(["200 ml"]), json!(3)),
         ];
         assert_eq!(spray, sizes, "together, in the order of the owner");
+        assert_eq!(rows[at]["family"]["options"], json!(["Size"]));
         let wires: Vec<Value> = of("Wire")
             .into_iter()
             .map(|(_, values, _)| values)
