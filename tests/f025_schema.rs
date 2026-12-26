@@ -1,7 +1,5 @@
 //! 025 data-model.md: what the database itself refuses about items with variants, their options,
 //! values and variants.
-//!
-//! NOT YET RUN: written before 024 was ready and before the migration of 025, so never compiled.
 
 mod f003_common;
 

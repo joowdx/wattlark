@@ -44,12 +44,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Purpose**: a variant is an item with a family. No screen changes.
 
-- [ ] T005 Test first in `tests/f025_update.rs`: `f025_as4_10_…` and `f025_sc007_…` on `tests/fixtures/shop_0_1_0.sql`,
+- [X] T005 Test first in `tests/f025_update.rs`: `f025_as4_10_…` and `f025_sc007_…` on `tests/fixtures/shop_0_1_0.sql`,
   and on `tests/fixtures/shop_024.sql`, made here by the code of 024, with add-ons sold, an extra sale and one payment
   of two sales; a stop halfway and a second run give the same; every trigger that names `catalogue_items` is there with
   the same text; and in `tests/f025_schema.rs` every rule of `data-model.md` "New tables" and "Changed tables", and that
   a name can be used again after its family ended
-- [ ] T006 `database/migrations/…_create_variant_tables.rs` (research R11), idempotent: `data-model.md`
+- [X] T006 `database/migrations/…_create_variant_tables.rs` (research R11), idempotent: `data-model.md`
   `item_families.name`, `item_families.kind`, `item_families.ended_ms`; `data-model.md` `item_options.name`,
   `item_options.place`, `item_options.removed_ms`; `data-model.md` `item_option_values.name`,
   `item_option_values.place`, `item_option_values.removed_ms`; `data-model.md` `variant_values.option_id`,

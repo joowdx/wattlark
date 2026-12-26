@@ -22,16 +22,25 @@ pub type Rows = BTreeMap<String, (Vec<String>, Vec<String>)>;
 
 /// The shop as 0.1.0 left it, before any update.
 pub async fn shop() -> Computer {
+    shop_of(SQL).await
+}
+
+/// The shop that `sql` stores, before any update.
+pub async fn shop_of(sql: &'static str) -> Computer {
     let computer = Computer::new();
     std::fs::remove_file(computer.database()).unwrap();
     let mut file = opened(&computer.database()).await;
-    raw_sql(SQL).execute(&mut file).await.unwrap();
+    raw_sql(sql).execute(&mut file).await.unwrap();
     computer
 }
 
 /// The shop after the update, and its rows from before it.
 pub async fn updated() -> (Computer, Rows) {
-    let computer = shop().await;
+    updated_of(SQL).await
+}
+
+pub async fn updated_of(sql: &'static str) -> (Computer, Rows) {
+    let computer = shop_of(sql).await;
     let before = rows(&computer.database()).await;
     computer.migrate();
     (computer, before)
@@ -43,7 +52,7 @@ pub async fn opened(path: &Path) -> SqliteConnection {
     options.connect().await.unwrap()
 }
 
-async fn texts(file: &mut SqliteConnection, sql: &str) -> Vec<String> {
+pub async fn texts(file: &mut SqliteConnection, sql: &str) -> Vec<String> {
     let rows = query_scalar(AssertSqlSafe(sql)).fetch_all(file).await;
     rows.unwrap_or_else(|e| panic!("{sql}: {e}"))
 }
