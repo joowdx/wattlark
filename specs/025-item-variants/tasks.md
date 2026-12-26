@@ -26,7 +26,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw in `specs/025-item-variants/mockups/`: the form with Variants (one option, two options,
+- [X] T001 **Gate**: draw in `specs/025-item-variants/mockups/`: the form with Variants (one option, two options,
   turning on for an item sold before, a wrong name), Prices with an opened item, the stock on the web and in the app,
   Item totals, and the search on Sell and the Counter. At 360 px and wide. The owner accepts them; write the date in
   `specs/025-item-variants/spec.md` Assumptions
