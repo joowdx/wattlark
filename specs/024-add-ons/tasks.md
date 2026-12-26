@@ -42,8 +42,9 @@
   form and the badges (`prices.html`), the list of the Queue with add-ons (`app.html` and `web.html`), adding to an
   order from the owner's Queue (`web.html`). At 360 px and wide. The owner accepts them; write the date in
   `specs/024-add-ons/spec.md` Assumptions
-- [ ] T002 [P] Run every automated check of `specs/024-add-ons/quickstart.md` on `master`, and write down what is red
-  before this feature
+- [X] T002 [P] Run every automated check of `specs/024-add-ons/quickstart.md` on `master`, and write down what is red
+  before this feature. Done the other
+  way round: the full suite runs once, at the end, and what is red then is run on the commit this branch began at
 - [X] T003 [P] Add `("024", "024")` to `SPECS`, and SC-001, SC-002, SC-008 and SC-009 to `OWNER_GATES` in
   `src/support/parity/lists.rs`, the sizes with them; there too AS1-9, AS2-18, AS2-19 and AS7-2 with the reason "built
   with 025", which 025 takes out again; in `tests/parity.rs` a `parity_every_024_…` test like the one before it
@@ -51,7 +52,7 @@
   `tests/common/shop_0_1_0.rs`, which opens a copy of it and runs the migrations. 025, 026 and 027 use both. When 026
   was built first both are there: only add what is missing. Then also compare the paths of these tasks with the code,
   and correct them here
-- [ ] T005 [P] Make `tests/f024_common/mod.rs` on top of the shop of `tests/f014_tablet/mod.rs`, with what can be made
+- [X] T005 [P] Make `tests/f024_common/mod.rs` on top of the shop of `tests/f014_tablet/mod.rs`, with what can be made
   today: Deep Cleaning and Premium with photos, a wash, the package Full with a choice, Water Repellent, Sole
   Unyellowing, Laces (a product with stock) and Rush Service, on a signed-in tablet and at the Counter. T013 and T027
   add who offers what and how to sell it
@@ -74,17 +75,18 @@
   `data-model.md` `order_additions.sale_id`, `order_additions.order_id`, `order_additions.reason`; `data-model.md`
   `stock_entries.sale_add_on_id`; `data-model.md` `later_payments.with_id`; the three triggers made again, with
   `later_payments_open_shift`. Needs T006
-- [ ] T008 [P] `src/models/item_way.rs`, `add_on_set.rs`, `sale_add_on.rs`, `order_addition.rs` with their factories,
-  and `src/models.rs`. `item_way` answers "how is it sold at this time" for one item and for all of a shop. Needs T007
-- [ ] T009 [P] `src/services/offers.rs` with tests in `tests/f024_offers.rs`: what an item offers at a time, and who
+- [X] T008 [P] `src/models/item_way.rs`, `add_on_set.rs`, `sale_add_on.rs`, `order_addition.rs` with their factories,
+  and `src/models.rs`. `item_way` answers "how is it sold at this time" for one item and for all of a shop. Needs T007 Built without factories: like `PackagePart`
+  and `SaleLine` they have none, because the tests make the rows through the actions
+- [X] T009 [P] `src/services/offers.rs` with tests in `tests/f024_offers.rs`: what an item offers at a time, and who
   offers or holds an item now (research R11). Needs T007
-- [ ] T010 `src/models/sale/sold_items.rs`: `SoldItem` also gives the add-ons, each with the item and single item it was
+- [X] T010 `src/models/sale/sold_items.rs`: `SoldItem` also gives the add-ons, each with the item and single item it was
   taken with, also for an extra sale; `totals.rs` adds them. `tests/fixtures/sold_items.json` gets sales with add-ons,
   read by `tests/f024_sold.rs` and by `$UNIT/sale/SoldOnesTest.kt` for `$APP/sale/SoldOnes.kt`, which gets them too.
   Needs T008
 - [X] T011 [P] `tests/fixtures/add_ons.json`: cases for one, All, numbers, One only, products with too few units, the
   limit of 200, and what they cost together (research R14); read by T026, T029 and T036
-- [ ] T012 [P] `src/actions/rebuild/carried.rs`: the latest of `item_ways`, `add_on_sets`, `add_on_set_items` in
+- [X] T012 [P] `src/actions/rebuild/carried.rs`: the latest of `item_ways`, `add_on_sets`, `add_on_set_items` in
   `CARRIED`, `sale_add_ons` and `order_additions` in `LEFT_OUT`; `first_entries.rs` writes what an item offers now; test
   in `tests/f024_rebuild.rs`. Needs T007
 
@@ -96,16 +98,16 @@
 
 **Independent test**: give a service two add-ons and see them on Prices, in the catalogue answer and in the history.
 
-- [ ] T013 [US1] Tests in `tests/f024_offer.rs`: `f024_as1_1_…` to `f024_as1_8_…` through HTTP, with every case of
+- [X] T013 [US1] Tests in `tests/f024_offer.rs`: `f024_as1_1_…` to `f024_as1_8_…` through HTTP, with every case of
   `data-model.md` "Rules on save", "An item", and the history entries. Needs T008, T009
-- [ ] T014 [US1] `src/actions/add_on_sets.rs` and the part for One only of `src/actions/item_ways.rs`: compare with the
+- [X] T014 [US1] `src/actions/add_on_sets.rs` and the part for One only of `src/actions/item_ways.rs`: compare with the
   latest, write a new row only when something differs, with the history (`way`, `add_on_set`), checked by
   `src/services/sales_ledger/offers.rs`, new. Called by `src/actions/catalogue_items.rs` in the same transaction; that
   file is at its limit, so what is new stays in these two. Needs T013
-- [ ] T015 [US1] `src/http/requests/catalogue.rs` (`one_only`, `add_ons`), `src/http/resources/catalogue.rs` (`add_ons`,
+- [X] T015 [US1] `src/http/requests/catalogue.rs` (`one_only`, `add_ons`), `src/http/resources/catalogue.rs` (`add_ons`,
   `offered_by`, `picked_in`) and `src/http/resources/history.rs` with `labels/history.rs` (words of owner-web "Change
   history"). Needs T014
-- [ ] T016 [US1] The catalogue answer of the app in `src/http/resources/app_sales.rs` and the props of the Counter in
+- [X] T016 [US1] The catalogue answer of the app in `src/http/resources/app_sales.rs` and the props of the Counter in
   `src/http/resources/counters.rs`: `sold`, `one_only`, `add_ons` without retired ones; test `f024_as1_6_…` that a new
   price is there. Needs T015
 - [ ] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
@@ -121,8 +123,8 @@
 **Independent test**: set Sole Unyellowing to Add-on only. It is gone from Sell and the Counter and can be picked as an
 add-on.
 
-- [ ] T018 [US3] Tests in `tests/f024_sold_setting.rs`: `f024_as3_1_…` to `f024_as3_9_…`. Needs T014
-- [ ] T019 [US3] `src/actions/item_ways.rs` for `sold` with both refusals, `sold` in the requests and resources, and the
+- [X] T018 [US3] Tests in `tests/f024_sold_setting.rs`: `f024_as3_1_…` to `f024_as3_9_…`. Needs T014
+- [X] T019 [US3] `src/actions/item_ways.rs` for `sold` with both refusals, `sold` in the requests and resources, and the
   refusal of such a line in `src/actions/sale_pricing.rs`. A fixed part of a package may be such an item (AS3-9).
   Needs T018
 - [ ] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;

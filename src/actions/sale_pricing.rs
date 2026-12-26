@@ -7,8 +7,8 @@ use laravel::validation::InvalidInput;
 use super::sale_packages::{self, Misfit, PricedPart};
 use super::sale_photos::Taken;
 use super::sales::NewLine;
-use super::{Made, Refusal, item_asks};
-use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop};
+use super::{Made, Refusal, item_asks, item_ways};
+use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop, Way};
 use crate::support::Money;
 
 /// A line that passed every check, ready to store.
@@ -58,6 +58,12 @@ pub async fn price_lines(
         }
         let unit = Money(line.shown_minor);
         let mut changed = Vec::new();
+        if !item_ways::fits(&item, Way::sold_alone, made).await? {
+            if made.waited() {
+                return Err(never_alone(&item));
+            }
+            changed.push(format!("{} is not sold on its own any more.", item.name));
+        }
         if made.waited() {
             if !made.accepted_despite(HeldReason::UnknownPrice)
                 && !item.had_price(unit.0, made.ms).await?
@@ -137,6 +143,11 @@ fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Er
             item.name
         ),
     )
+}
+
+fn never_alone(item: &CatalogueItem) -> laravel::Error {
+    let message = format!("{} was never sold on its own before this sale.", item.name);
+    Refusal::conflict("unknown_parts", "lines", message)
 }
 
 fn unknown_parts(package: &CatalogueItem) -> laravel::Error {

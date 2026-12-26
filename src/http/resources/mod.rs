@@ -30,6 +30,7 @@ mod meter_pages;
 mod method_sales;
 mod money;
 mod no_shift_rows;
+mod offers;
 mod order_pages;
 mod orders;
 mod payment_methods;
@@ -86,6 +87,7 @@ pub use meter_pages::{AccountOption, MachineChannel, MeterRow, MeterSources};
 pub use method_sales::MethodSaleResource;
 pub use money::MoneyResource;
 pub use no_shift_rows::NoShiftRow;
+pub use offers::OfferResource;
 pub use order_pages::OrderPage;
 pub use orders::{OrderRow, QueuePage};
 pub use payment_methods::{

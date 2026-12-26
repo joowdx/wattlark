@@ -2,6 +2,7 @@
 //! the API and the screens call the same action.
 
 pub mod accounts;
+mod add_on_sets;
 pub mod attendants;
 pub mod catalogue_items;
 pub mod code_trials;
@@ -10,6 +11,7 @@ pub mod enrolments;
 pub mod first_sign_ins;
 pub mod item_asks;
 pub mod item_pictures;
+pub mod item_ways;
 pub mod later_payments;
 pub mod logins;
 pub mod machine_channels;
@@ -25,6 +27,7 @@ pub mod meter_scans;
 pub mod meter_states;
 pub mod meters;
 mod method_versions;
+mod opening_stock;
 pub mod order_names;
 pub mod order_numbers;
 mod orders;

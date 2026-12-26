@@ -12,9 +12,9 @@ use serde_json::{Map, Value, json};
 use super::carried::{CARRIED, LEFT_OUT};
 use crate::actions::item_asks;
 use crate::models::{
-    Account, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Fitting, Machine, Meter,
-    NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Shop, StockEntry, StockType,
-    User,
+    Account, AddOns, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Fitting, ItemWays,
+    Machine, Meter, NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Shop,
+    StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 
@@ -58,6 +58,7 @@ pub async fn write(
     {
         self::item(owner, &item).await?;
         parts(owner, &item).await?;
+        offered(owner, &item).await?;
         if let Some(units) = on_hand.get(&item.id) {
             opening(owner, &item, *units, now_ms).await?;
         }
@@ -214,6 +215,18 @@ async fn parts(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
     };
     let data = sales_ledger::part_set_data(&set);
     carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await
+}
+
+/// How it is sold and what it offers now, as the entries that set them (024).
+async fn offered(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
+    let ways = ItemWays::of([item.id]).await?;
+    let way = ways.latest(item.id).map(sales_ledger::way_data);
+    let add_ons = AddOns::present([item.id]).await?.remove(&item.id);
+    let add_ons = add_ons.as_ref().map(sales_ledger::add_on_set_data);
+    for data in way.into_iter().chain(add_ons) {
+        carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await?;
+    }
+    Ok(())
 }
 
 /// Stock below zero came from sales of goods that were never written in, so it starts at none.

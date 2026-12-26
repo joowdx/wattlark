@@ -29,6 +29,9 @@ pub struct LaterPayment {
     pub time_certain: bool,
     pub phone_id: Option<Uuid>,
     pub submit_key: String,
+    /// The payment that this one was made with, for another sale of the same order (024). That one has
+    /// the reference and the photo, and is the one undone.
+    pub with_id: Option<Uuid>,
 }
 
 impl LaterPayment {

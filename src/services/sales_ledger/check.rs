@@ -11,6 +11,7 @@ use super::data::{
     shift_close_columns, shift_open_data, void_decision_data, void_request_data,
 };
 use super::entries::{Slot, slot};
+use super::offers;
 use super::photo_changes::photo_change_data;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
@@ -19,7 +20,7 @@ use crate::models::{
 };
 use crate::services::ledger::{self, Entry, broken, unrecorded};
 
-type Ledger = ledger::Ledger<Slot>;
+pub(super) type Ledger = ledger::Ledger<Slot>;
 
 /// The first mismatch between the POS rows and their entries, or None when they agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
@@ -27,6 +28,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     let mut found = prices(&mut ledger).await?;
     if found.is_ok() {
         found = packages(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = offers::check(&mut ledger).await?;
     }
     if found.is_ok() {
         found = methods(&mut ledger).await?;
@@ -53,7 +57,7 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
 }
 
 /// The first mismatch of one kind of row, if any.
-type Checked = Result<(), ChainStatus>;
+pub(super) type Checked = Result<(), ChainStatus>;
 
 /// Ends the walk with the first mismatch found.
 macro_rules! found {

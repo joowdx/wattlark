@@ -12,7 +12,9 @@ use crate::actions::machine_statuses::StatusCode;
 use crate::actions::meter_states::StatusState;
 use crate::models::{EventKind, GapCause, ServicePhotoState};
 
-pub use history::{asks, audit_action, audit_entity, audit_field, said_of_running, shop_icon};
+pub use history::{
+    asks, audit_action, audit_entity, audit_field, said_of_running, shop_icon, sold,
+};
 pub use reconciliation::{
     IN_GRACE, MAYBE_UNMARKED, counted, cycle_flags, sale_state, stretch_cause, verdict,
     verdict_causes,

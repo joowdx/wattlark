@@ -136,7 +136,7 @@ async fn store(
         lines.push(line);
     }
     let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &photos);
-    let sold = SoldItem::by_sale(lines, parts).remove(&sale.id);
+    let sold = SoldItem::by_sale(lines, parts, Vec::new()).remove(&sale.id);
     let sold = sold.unwrap_or_default();
     if sale.payment == Payment::Later && !SoldItem::any_to_do(&sold) {
         let message = "Only a wash, a dry or a tracked service can be paid later.";

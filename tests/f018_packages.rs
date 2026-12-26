@@ -225,7 +225,7 @@ async fn f018_as3_1_an_unfinished_choice_says_what_is_missing(app: Application) 
         ("parts.3", no_name),
         (
             "parts.4",
-            Some("A choice needs two different products or more."),
+            Some("A choice needs two different items or more."),
         ),
         ("parts.5", Some("Say which one is the usual one.")),
         ("parts.0", None),

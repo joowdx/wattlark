@@ -89,6 +89,9 @@ async fn rows(shop: &Computer, table: &str) -> Vec<String> {
     texts(&shop.database(), &rows).await
 }
 
+/// Carried tables that the busy shop has no rows in; `f024_rebuild.rs` has them of 024.
+const UNUSED: [&str; 4] = ["shop_icons", "item_ways", "add_on_sets", "add_on_set_items"];
+
 async fn has_what_a_shop_of_today_has(older: Computer, today: Computer, tables: &[&str]) {
     let old = "SELECT count(*) FROM devices WHERE model IS NULL AND driver = 'fake.plug'";
     assert!(number(&older.database(), old).await > 0);
@@ -96,7 +99,7 @@ async fn has_what_a_shop_of_today_has(older: Computer, today: Computer, tables: 
     rebuild(&today);
     for table in tables {
         let expected = rows(&today, table).await;
-        assert!(!expected.is_empty() || *table == "shop_icons", "{table}");
+        assert!(!expected.is_empty() || UNUSED.contains(table), "{table}");
         assert_eq!(rows(&older, table).await, expected, "{table}");
     }
 }

@@ -33,6 +33,8 @@ impl Fx {
             icon: None,
             colour: None,
             asked: AskedChanges::default(),
+            way: Default::default(),
+            add_ons: None,
             parts: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())

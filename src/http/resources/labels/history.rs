@@ -1,6 +1,6 @@
 //! The words of the change history (005 AS5-3).
 
-use crate::models::{Asks, Running};
+use crate::models::{Asks, Running, SoldAs};
 
 pub fn audit_entity(e: &str) -> &'static str {
     match e {
@@ -92,12 +92,23 @@ pub fn asks(asks: Asks) -> &'static str {
     }
 }
 
+/// Where an item can be bought, as its form says it (024).
+pub fn sold(sold: SoldAs) -> &'static str {
+    match sold {
+        SoldAs::Alone => "On its own",
+        SoldAs::AddOn => "Add-on only",
+        SoldAs::Choice => "Choice only",
+    }
+}
+
 /// The name of a field an entry holds.
 pub fn audit_field(key: &str) -> String {
     match key {
         "asks_photo" => "photo".into(),
         "asks_name" => "name on the bag".into(),
         "lines" => "items".into(),
+        "sold" => "Sold".into(),
+        "one_only" => "One only".into(),
         "colour" => "color".into(),
         "contents" => "what is in it".into(),
         "previous_minor" => "was".into(),

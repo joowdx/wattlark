@@ -1,11 +1,11 @@
 //! What each item sold over a range of time, with packages as they were sold and by the items in
 //! them (018).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use super::{Sale, SaleLine, SaleLinePart};
+use super::{Sale, SaleLine};
 use crate::models::{
     CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, SoldItem, VoidHistory,
 };
@@ -39,7 +39,7 @@ pub struct ItemTotals {
 
 impl ItemTotal {
     /// `sold` added to its item's row in `rows`, which it gets if it has none.
-    fn add(rows: &mut Vec<Self>, sold: SoldItem, owed: bool) -> &mut Self {
+    fn add(rows: &mut Vec<Self>, sold: SoldItem, owed: bool) {
         let known = rows.iter().position(|t| t.item_id == sold.item_id);
         let at = known.unwrap_or_else(|| {
             rows.push(Self::of(&sold));
@@ -52,7 +52,6 @@ impl ItemTotal {
         if owed {
             row.unpaid_minor += sold.amount_minor;
         }
-        row
     }
 
     fn of(sold: &SoldItem) -> Self {
@@ -71,14 +70,24 @@ impl ItemTotal {
 }
 
 impl ItemTotals {
-    /// `line` in both views; `owed` when nobody has paid its sale yet.
-    fn add(&mut self, line: SaleLine, parts: Vec<SaleLinePart>, owed: bool) {
-        let row = ItemTotal::add(&mut self.as_sold, SoldItem::alone(line.clone()), owed);
-        for sold in SoldItem::of_line(line, parts) {
-            if sold.package.is_some() {
-                ItemTotal::add(&mut row.items, sold.clone(), owed);
+    /// A sale's `lines` and what it really `sold`; `owed` when nobody has paid it yet.
+    fn add(&mut self, lines: Vec<SaleLine>, sold: Vec<SoldItem>, owed: bool) {
+        for line in lines {
+            ItemTotal::add(&mut self.as_sold, SoldItem::alone(line), owed);
+        }
+        for item in sold {
+            if let Some(package) = &item.package {
+                let row = self
+                    .as_sold
+                    .iter_mut()
+                    .find(|t| t.item_id == package.item_id);
+                let row = row.expect("the line of the package was added");
+                ItemTotal::add(&mut row.items, item.clone(), owed);
             }
-            ItemTotal::add(&mut self.by_item, sold, owed);
+            if item.taken_with.is_some() {
+                ItemTotal::add(&mut self.as_sold, item.clone(), owed);
+            }
+            ItemTotal::add(&mut self.by_item, item, owed);
         }
     }
 
@@ -114,32 +123,33 @@ impl Sale {
         if let Some(to) = to_ms {
             sales = sales.filter(Sale::ts_ms.lt(to));
         }
-        let sales = sales.get().await?;
+        let mut sales = sales.get().await?;
         let voids = VoidHistory::of(&sales.iter().map(|s| s.id).collect::<Vec<_>>()).await?;
-        let counted: HashMap<Uuid, i64> = sales
-            .iter()
-            .filter(|s| {
-                voids
-                    .get(&s.id)
-                    .is_none_or(|h| h.state() != SaleState::Voided)
-            })
-            .map(|s| (s.id, s.ts_ms))
-            .collect();
+        let voided = |s: &Sale| {
+            let history = voids.get(&s.id);
+            history.is_some_and(|h| h.state() == SaleState::Voided)
+        };
+        sales.retain(|s| !voided(s));
+        sales.sort_by_key(|s| s.ts_ms);
         let later = sales.iter().filter(|s| s.payment == Payment::Later);
-        let later: HashSet<Uuid> = later.map(|s| s.id).collect();
-        let paid = LaterPayment::counted(later.iter().copied()).await?;
-        let owed = |sale: &Uuid| later.contains(sale) && !paid.contains_key(sale);
-        let mut lines = SaleLine::query()
-            .filter(SaleLine::sale_id.is_in(counted.keys().copied()))
+        let paid = LaterPayment::counted(later.map(|s| s.id)).await?;
+        let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
+        let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
+        for line in SaleLine::query()
+            .filter(SaleLine::sale_id.is_in(ids.iter().copied()))
+            .order_by(SaleLine::line_no)
             .get()
-            .await?;
-        lines.sort_by_key(|l| (counted[&l.sale_id], l.line_no));
-        let mut of_line = SaleLinePart::by_line(SaleLinePart::of(&lines).await?);
+            .await?
+        {
+            lines.entry(line.sale_id).or_default().push(line);
+        }
+        let mut sold = SoldItem::of_sales(ids).await?;
         let mut totals = ItemTotals::default();
-        for line in lines {
-            let parts = of_line.remove(&line.id).unwrap_or_default();
-            let owed = owed(&line.sale_id);
-            totals.add(line, parts, owed);
+        for sale in sales {
+            let lines = lines.remove(&sale.id).unwrap_or_default();
+            let sold = sold.remove(&sale.id).unwrap_or_default();
+            let owed = sale.payment == Payment::Later && !paid.contains_key(&sale.id);
+            totals.add(lines, sold, owed);
         }
         totals.finish().await
     }

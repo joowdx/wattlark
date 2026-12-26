@@ -313,7 +313,7 @@ describe('a choice in the form of a package', () => {
     it('f018 AS3-1 says at each field why it was refused', () => {
         edit([one('wash'), DETERGENT, { ...FABCON, name: '' }]);
         wire.errors = {
-            'parts.1': 'A choice needs two different products or more.',
+            'parts.1': 'A choice needs two different items or more.',
             'parts.1.quantity': 'Use a number from 1 to 99.',
             'parts.2': 'Pick one item, or name the choice.',
         };
@@ -330,7 +330,7 @@ describe('a choice in the form of a package', () => {
         const button = { name: 'Items to pick from' };
         const named = { name: 'Name of the choice' };
         expect(said(detergent.getByRole('button', button))).toBe(
-            'A choice needs two different products or more.',
+            'A choice needs two different items or more.',
         );
         expect(
             said(

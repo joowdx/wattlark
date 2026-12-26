@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::{
     AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, AppShopIcon, MethodRef,
-    OrderRef, PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
+    OfferResource, OrderRef, PartResource, PaymentInfo, PaymentState, SaleResource, ShiftSummary,
 };
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::meter_states::{self, MeterState};
@@ -16,6 +16,7 @@ use crate::models::{
     SaleState, Shop, StockEntry,
 };
 use crate::services::ChannelLive;
+use crate::services::offers::Offers;
 
 /// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
 #[derive(Debug, Serialize)]
@@ -51,6 +52,8 @@ pub struct AppItem {
     pub asks_photo: Asks,
     pub asks_name: Asks,
     pub tracked: bool,
+    #[serde(flatten)]
+    pub offer: OfferResource,
     /// What is in a package now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -67,6 +70,7 @@ impl AppCatalogue {
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
         let items = CatalogueItem::on_sale(shop.id).await?;
+        let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
         let items = items
             .into_iter()
@@ -76,7 +80,8 @@ impl AppCatalogue {
                     .kind
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
-                AppItem::new(item, &price, units, parts)
+                let offer = OfferResource::new(&item, &offers);
+                AppItem::new(item, &price, units, offer, parts)
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -102,6 +107,7 @@ impl AppItem {
         item: CatalogueItem,
         price: &ItemPrice,
         on_hand: Option<i64>,
+        offer: OfferResource,
         parts: Option<Vec<PartResource>>,
     ) -> Self {
         Self {
@@ -119,6 +125,7 @@ impl AppItem {
             asks_photo: item.asks_photo,
             asks_name: item.asks_name,
             tracked: item.tracked,
+            offer,
             parts,
         }
     }

@@ -2,26 +2,22 @@
 //! change. A set is never edited, so that a sale made offline is checked against what the package
 //! had then (research R3).
 
+mod rules;
+
 use std::collections::{HashMap, HashSet};
 
 use laravel::model::create;
 use laravel::str::Uuid;
-use laravel::validation::InvalidInput;
 use serde_json::json;
 
 use super::Refusal;
+use super::add_on_sets::refused;
 use crate::models::package_part::listed;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, NewAuditEntry, PackagePart,
-    PackagePartItem, PartSet, SetPart,
+    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemWays, NewAuditEntry,
+    PackagePart, PackagePartItem, PartSet, SetPart,
 };
 use crate::services::sales_ledger;
-
-/// The most and the fewest of one item in a package.
-const QUANTITIES: std::ops::RangeInclusive<i64> = 1..=99;
-const NAME_LENGTH: usize = 40;
-/// As many as a line of a sale can have.
-const MOST_PARTS: usize = 99;
 
 /// One part as the owner filled it in. With a name it is a choice of `items`.
 #[derive(Clone, Debug)]
@@ -58,7 +54,7 @@ pub(super) async fn save(
     if before.as_ref().is_some_and(|set| same(set, parts)) {
         return Ok(());
     }
-    check(item.shop_id, parts).await?;
+    rules::check(item.shop_id, parts).await?;
     // Two changes in one millisecond are two sets.
     let from_ms = before
         .as_ref()
@@ -89,7 +85,7 @@ pub(super) async fn save(
 pub(super) async fn check_active(item: &CatalogueItem, active: bool) -> laravel::Result<()> {
     match (item.kind, active) {
         (ItemKind::Package, false) => Ok(()),
-        (ItemKind::Package, true) => refuse_retired_parts(item).await,
+        (ItemKind::Package, true) => refuse_parts(item).await,
         (_, true) => Ok(()),
         (_, false) => refuse_in_a_package(item).await,
     }
@@ -125,10 +121,33 @@ async fn refuse_in_a_package(item: &CatalogueItem) -> laravel::Result<()> {
     ))
 }
 
-async fn refuse_retired_parts(package: &CatalogueItem) -> laravel::Result<()> {
-    let set = PartSet::present([package.id]).await?.remove(&package.id);
+async fn refuse_parts(package: &CatalogueItem) -> laravel::Result<()> {
+    let Some(set) = PartSet::present([package.id]).await?.remove(&package.id) else {
+        return Ok(());
+    };
+    refuse_retired_parts(package, &set).await?;
+    refuse_picks(&set).await
+}
+
+/// Refuses at the first choice with a pick that became Add-on only while the package was retired.
+async fn refuse_picks(set: &PartSet) -> laravel::Result<()> {
+    let items = CatalogueItem::query().filter(CatalogueItem::id.is_in(set.item_ids()));
+    let items = items.get().await?;
+    let ways = ItemWays::of(items.iter().map(|i| i.id)).await?;
+    for (i, part) in set.parts.iter().enumerate() {
+        let mut picks = items.iter().filter(|item| part.has(item.id));
+        if part.part.name.is_some()
+            && let Some(item) = picks.find(|item| rules::add_on_only(item, &ways))
+        {
+            return Err(refused(&format!("parts.{i}"), rules::no_pick(item)));
+        }
+    }
+    Ok(())
+}
+
+async fn refuse_retired_parts(package: &CatalogueItem, set: &PartSet) -> laravel::Result<()> {
     let items = CatalogueItem::query()
-        .filter(CatalogueItem::id.is_in(set.iter().flat_map(PartSet::item_ids)))
+        .filter(CatalogueItem::id.is_in(set.item_ids()))
         .filter(CatalogueItem::active.eq(false))
         .order_by(CatalogueItem::name);
     let items = items.get().await?;
@@ -151,94 +170,6 @@ async fn refuse_retired_parts(package: &CatalogueItem) -> laravel::Result<()> {
 
 fn same(set: &PartSet, parts: &[NewPart]) -> bool {
     set.parts.len() == parts.len() && parts.iter().zip(&set.parts).all(|(new, old)| new.is(old))
-}
-
-fn refused(field: &str, message: &str) -> laravel::Error {
-    let mut errors = InvalidInput::new();
-    errors.add(field, message);
-    errors.into()
-}
-
-/// Every rule of data-model.md "A package", all broken ones at once.
-async fn check(shop: Uuid, parts: &[NewPart]) -> laravel::Result<()> {
-    let ids = parts.iter().flat_map(|p| p.items.iter().copied());
-    let items = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
-        .filter(CatalogueItem::id.is_in(ids));
-    let items = items.get().await?.into_iter().map(|i| (i.id, i));
-    let items: HashMap<Uuid, CatalogueItem> = items.collect();
-
-    let mut errors = InvalidInput::new();
-    let units = parts.iter().map(|p| p.quantity.max(0));
-    if units.fold(0_i64, i64::saturating_add) < 2 {
-        errors.add("parts", "A package needs at least two things in it.");
-    }
-    if parts.len() > MOST_PARTS {
-        errors.add("parts", "A package can have at most 99 lines in it.");
-    }
-    let mut fixed = HashSet::new();
-    for (i, part) in parts.iter().enumerate() {
-        let at = format!("parts.{i}");
-        if !QUANTITIES.contains(&part.quantity) {
-            errors.add(format!("{at}.quantity"), "Use a number from 1 to 99.");
-        }
-        if let Err(message) = check_items(part, &items) {
-            errors.add(at.clone(), message);
-            continue;
-        }
-        match &part.name {
-            Some(name) if name.is_empty() || name.chars().count() > NAME_LENGTH => {
-                errors.add(format!("{at}.name"), "Use 1 to 40 characters.");
-            }
-            None if !fixed.insert(part.usual) => {
-                let name = &items[&part.usual].name;
-                let message = format!("{name} is already in it. Change how many instead.");
-                errors.add(at, message);
-            }
-            _ => {}
-        }
-    }
-    if errors.is_empty() {
-        Ok(())
-    } else {
-        Err(errors.into())
-    }
-}
-
-/// The items of one part: on sale, no package, and as many as its kind of part takes.
-fn check_items(part: &NewPart, items: &HashMap<Uuid, CatalogueItem>) -> Result<(), String> {
-    let mut own = Vec::with_capacity(part.items.len());
-    for id in &part.items {
-        let item = items.get(id).ok_or("Pick an item from the price list.")?;
-        if !item.active {
-            return Err(format!("{} is retired.", item.name));
-        }
-        if item.kind == ItemKind::Package {
-            return Err("A package cannot be in another one.".to_owned());
-        }
-        own.push(item);
-    }
-    let different: HashSet<&Uuid> = part.items.iter().collect();
-    if part.name.is_none() {
-        return if own.len() == 1 && part.items.contains(&part.usual) {
-            Ok(())
-        } else {
-            Err("Pick one item, or name the choice.".to_owned())
-        };
-    }
-    if different.len() < 2 || different.len() < own.len() {
-        return Err("A choice needs two different products or more.".to_owned());
-    }
-    if let Some(other) = own.iter().find(|item| item.kind != ItemKind::Product) {
-        return Err(format!(
-            "{} is no product. Only products can be chosen.",
-            other.name
-        ));
-    }
-    if !different.contains(&part.usual) {
-        return Err("Say which one is the usual one.".to_owned());
-    }
-    Ok(())
 }
 
 async fn add(

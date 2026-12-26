@@ -93,6 +93,8 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
             match k.as_str() {
                 "asks_photo" | "asks_name" => asks(k, v),
                 "tracked" => tracked(v).map(str::to_owned),
+                "sold" | "one_only" => way(k, v),
+                "add_ons" => add_ons(v),
                 _ => Some(format!(
                     "{}: {}",
                     labels::audit_field(k),
@@ -128,6 +130,39 @@ fn tracked(value: &Value) -> Option<&'static str> {
         Value::Object(_) => Some("no longer tracked in the Queue"),
         _ => None,
     }
+}
+
+/// `Sold: On its own → Add-on only` and `One only: off → on` (024).
+fn way(key: &str, value: &Value) -> Option<String> {
+    let said = |v: &Value| match v.as_bool() {
+        Some(on) => Some(if on { "on" } else { "off" }),
+        None => serde_json::from_value(v.clone()).ok().map(labels::sold),
+    };
+    let [from, to] = ["from", "to"].map(|at| value.get(at).and_then(said));
+    Some(format!("{}: {} → {}", labels::audit_field(key), from?, to?))
+}
+
+/// `Add-ons: added Rush Service; removed Laces` (024).
+fn add_ons(value: &Value) -> Option<String> {
+    let names = |at: &str| -> Option<Vec<&str>> {
+        let list = value.get(at)?.as_array()?.iter();
+        Some(list.filter_map(|item| item["name"].as_str()).collect())
+    };
+    let (from, to) = (names("from")?, names("to")?);
+    let but = |these: &[&str], those: &[&str]| -> Vec<String> {
+        let only = these.iter().filter(|name| !those.contains(name));
+        only.map(|name| (*name).to_owned()).collect()
+    };
+    let said: Vec<String> = [("added", but(&to, &from)), ("removed", but(&from, &to))]
+        .into_iter()
+        .filter(|(_, names)| !names.is_empty())
+        .map(|(what, names)| format!("{what} {}", names.join(", ")))
+        .collect();
+    let said = match said.as_slice() {
+        [] => "in another order".to_owned(),
+        some => some.join("; "),
+    };
+    Some(format!("Add-ons: {said}"))
 }
 
 fn tells(key: &str) -> bool {
