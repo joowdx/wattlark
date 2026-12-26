@@ -253,8 +253,12 @@ export type LeftOut = { part: string; item_id: string };
 export type Pack = { name: string; units: number };
 /** A product that an item uses, as the owner's form and Prices show it. */
 export type NamedUse = Use & { name: string; unit: string | null };
-/** An item that uses a product, with how much. */
-export type UsedBy = Use & { name: string };
+/** An item that uses a product, with how much; one for each variant. */
+export type UsedBy = Use & {
+    name: string;
+    /** The item that it is a variant of (025). */
+    family: { id: string; name: string } | null;
+};
 
 /** An add-on of an item, and the values of a variant that do not have it (025). */
 export type OfferedAddOn = { id: string; not_for: string[] };

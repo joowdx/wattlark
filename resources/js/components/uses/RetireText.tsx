@@ -11,7 +11,7 @@ export default function RetireText({
         <>
             {used_by.length > 0 && (
                 <strong className="mb-2 block font-semibold text-warning">
-                    {noMoreText(used_by.map(({ name }) => name))}
+                    {noMoreText(used_by)}
                 </strong>
             )}
             {sold === 'not_sold'

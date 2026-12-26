@@ -12,14 +12,14 @@ import PackFields from '@/components/PackFields';
 import LeaveOutThere from '@/components/uses/LeaveOutThere';
 import PackageUses from '@/components/uses/PackageUses';
 import RetireText from '@/components/uses/RetireText';
-import UsedBy from '@/components/uses/UsedBy';
+import UsedByList from '@/components/uses/UsedBy';
 import UsesField from '@/components/uses/UsesField';
 import UsesLines from '@/components/uses/UsesLines';
 import { draftPack, sentPack } from '@/lib/packs';
 import { draftUses, sentLeftOut, sentUses } from '@/lib/usesForm';
 import type { DraftUse, VariantRow } from '@/lib/usesForm';
 import { usersText } from '@/lib/usesText';
-import type { CatalogueItem, LeftOut, PackagePart } from '@/types';
+import type { CatalogueItem, LeftOut, PackagePart, UsedBy } from '@/types';
 import { item } from './setupPages';
 
 // What the owner sets about supplies (027 US1, US3, US4 and US6), in the parts of the item form.
@@ -274,41 +274,48 @@ describe('f027 AS1-4 what an item uses, on Prices', () => {
     });
 });
 
+const userOf = (name: string, amount = 1, family: UsedBy['family'] = null) => ({
+    item_id: name,
+    name,
+    amount,
+    family,
+});
+const SHOES = { id: 'shoes', name: 'Shoe Cleaning' };
+const SHOE_USERS = [
+    userOf('Shoe Cleaning, Basic', 20, SHOES),
+    userOf('Shoe Cleaning, Deep', 30, SHOES),
+];
+
 describe('f027 AS1-6 retiring a product that is used', () => {
-    const says = (names: string[], sold?: 'not_sold') =>
-        render(
-            <RetireText
-                item={{
-                    sold,
-                    used_by: names.map((name) => ({
-                        item_id: name,
-                        name,
-                        amount: 1,
-                    })),
-                }}
-            />,
-        ).container.textContent;
+    const says = (used_by: UsedBy[], sold?: 'not_sold') =>
+        render(<RetireText item={{ sold, used_by }} />).container.textContent;
 
     it('f027 AS1-6 names the services first', () => {
-        expect(says(['Wash', 'Hot wash'])).toMatch(
+        expect(says([userOf('Wash'), userOf('Hot wash')])).toMatch(
             /^Wash and Hot wash use it\. They will use it no more\.The counter stops/,
         );
-        expect(says(['Wash'], 'not_sold')).toBe(
+        expect(says([userOf('Wash')], 'not_sold')).toBe(
             'Wash uses it. It will use it no more.You can put it back on the list later.',
         );
         expect(says([])).toMatch(/^The counter stops offering it\./);
+    });
+
+    it('f027 AS1-6 names an item with variants once', () => {
+        expect(says(SHOE_USERS)).toMatch(
+            /^Shoe Cleaning uses it\. It will use it no more\./,
+        );
     });
 });
 
 describe('f027 AS1-7 the services that use a product', () => {
     it('f027 AS1-7 are named with their amounts', () => {
         render(
-            <UsedBy
+            <UsedByList
                 id="item"
                 items={ITEMS}
                 product={{
                     ...ARIEL,
-                    used_by: [{ item_id: 'Wash', name: 'Wash', amount: 2 }],
+                    used_by: [userOf('Wash', 2)],
                 }}
             />,
         );
@@ -317,19 +324,77 @@ describe('f027 AS1-7 the services that use a product', () => {
         expect(document.querySelector('[data-picture=washer]')).toBeTruthy();
     });
 
+    it('f027 AS1-7 an item with variants is there once, with the amount of each', () => {
+        render(
+            <UsedByList
+                id="item"
+                items={[
+                    ...ITEMS,
+                    item({
+                        id: 'Shoe Cleaning, Basic',
+                        // Not a service, which is the plain picture.
+                        kind: 'dryer',
+                    }),
+                ]}
+                product={{
+                    ...ARIEL,
+                    unit: 'ml',
+                    used_by: [SHOE_USERS[0], userOf('Wash', 5), SHOE_USERS[1]],
+                }}
+            />,
+        );
+        expect(
+            screen.getAllByRole('listitem').map((row) => row.textContent),
+        ).toEqual(['Shoe Cleaning20 ml Basic, 30 ml Deep', 'Wash5 ml']);
+        expect(document.querySelector('[data-picture=dryer]')).toBeTruthy();
+    });
+
+    it('f027 AS1-7 a variant of two options has both names', () => {
+        render(
+            <UsedByList
+                id="item"
+                items={[]}
+                product={{
+                    ...ARIEL,
+                    unit: 'ml',
+                    used_by: [
+                        userOf('Shoe Cleaning, Basic, White', 20, SHOES),
+                        userOf('Shoe Cleaning, Deep, White', 30, SHOES),
+                    ],
+                }}
+            />,
+        );
+        expect(
+            screen.getByText('20 ml Basic White, 30 ml Deep White'),
+        ).toBeTruthy();
+    });
+
     it('f027 AS1-7 or it says that nothing uses it yet', () => {
-        render(<UsedBy id="item" items={ITEMS} product={ARIEL} />);
+        render(<UsedByList id="item" items={ITEMS} product={ARIEL} />);
         expect(screen.getByText(/^Nothing uses it yet\./)).toBeTruthy();
     });
 });
 
 describe('f027 AS3-5 under a product that is not sold', () => {
     it('f027 AS3-5 is how many services use it', () => {
-        expect([0, 1, 3].map(usersText)).toEqual([
+        expect(
+            [
+                [],
+                [userOf('Wash')],
+                [userOf('Wash'), userOf('Dry'), userOf('Hot wash')],
+            ].map(usersText),
+        ).toEqual([
             'Nothing uses it yet',
             'Used by 1 service',
             'Used by 3 services',
         ]);
+    });
+
+    it('f027 AS3-5 counts an item with variants once', () => {
+        expect(usersText(SHOE_USERS)).toBe('Used by 1 service');
+        expect(usersText([...SHOE_USERS, userOf('Wash')])).toBe(
+            'Used by 2 services',
+        );
     });
 });
 

@@ -1,6 +1,12 @@
 import { namesText } from '@/lib/meters';
 import { amountText } from '@/lib/packs';
-import type { CatalogueItem, LeftOut, NamedUse, StockEntryRow } from '@/types';
+import type {
+    CatalogueItem,
+    LeftOut,
+    NamedUse,
+    StockEntryRow,
+    UsedBy,
+} from '@/types';
 
 // What an item uses, in words for the owner (027).
 
@@ -45,17 +51,55 @@ export function leftOutTexts(
     });
 }
 
+/** An item that uses a product: its one row, or one for each variant. */
+export type ProductUser = { id: string; name: string; rows: UsedBy[] };
+
+/** The items that use a product, in their order; one with variants is there once. */
+export function productUsers(rows: UsedBy[]): ProductUser[] {
+    const users = new Map<string, ProductUser>();
+
+    for (const row of rows) {
+        const { id, name } = row.family ?? { id: row.item_id, name: row.name };
+        const before = users.get(id)?.rows ?? [];
+        users.set(id, { id, name, rows: [...before, row] });
+    }
+
+    return [...users.values()];
+}
+
+/** `2 sachet`, or `20 ml Basic, 30 ml Deep` of an item with variants. */
+export const userAmountText = ({ rows }: ProductUser, unit: string | null) =>
+    rows
+        .map(({ amount, name, family }) =>
+            family
+                ? `${amountText(amount, unit)} ${variantName(name, family.name)}`
+                : amountText(amount, unit),
+        )
+        .join(', ');
+
+/** `Deep White` of `Shoe Cleaning, Deep, White`: without commas, as it stands in a list. */
+const variantName = (name: string, family: string) =>
+    (name.startsWith(`${family}, `) ? name.slice(family.length + 2) : name)
+        .split(', ')
+        .join(' ');
+
 /** Under a product that is not sold. */
-export const usersText = (users: number) =>
-    users === 0
+export function usersText(rows: UsedBy[]): string {
+    const users = productUsers(rows).length;
+
+    return users === 0
         ? 'Nothing uses it yet'
         : `Used by ${users} ${users === 1 ? 'service' : 'services'}`;
+}
 
-/** Before a product that `users` use is retired. */
-export const noMoreText = (users: string[]) =>
-    users.length === 1
-        ? `${users[0]} uses it. It will use it no more.`
-        : `${namesText(users)} use it. They will use it no more.`;
+/** Before a product that these items use is retired. */
+export function noMoreText(rows: UsedBy[]): string {
+    const names = productUsers(rows).map(({ name }) => name);
+
+    return names.length === 1
+        ? `${names[0]} uses it. It will use it no more.`
+        : `${namesText(names)} use it. They will use it no more.`;
+}
 
 /** Which item used what an entry of the stock took or put back; null for any other entry. */
 export function entryUseText({
