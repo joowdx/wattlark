@@ -38,7 +38,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| setup_only_from_loopback | mapped | f001_api_auth.rs::setup_only_from_loopback |
+| setup_only_from_loopback | mapped | f001_api_auth.rs::setup_from_any_machine_needs_the_code (023: the code guards setup, not the address) |
 | setup_only_once_and_audited_once | mapped | f001_api_auth.rs::setup_only_once_and_audited_once |
 | setup_validates_login_and_password | mapped | f001_api_auth.rs::setup_validates_login_and_password |
 | setup_response_sets_an_http_only_cookie | mapped | f001_api_auth.rs::setup_response_sets_an_http_only_cookie |
@@ -189,10 +189,10 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 
 | PHP test | Kind | Rust / reason |
 |---|---|---|
-| loopback_bind_keeps_serving_after_setup | difference | R6: framework `serve` binds; setup is loopback-checked per request (T018 note) |
+| loopback_bind_keeps_serving_after_setup | difference | R6: framework `serve` binds; one listener on all addresses from the start; the setup code guards setup (023) |
 | wildcard_bind_keeps_serving_after_setup | difference | R6: framework `serve` binds (T018 note) |
 | wildcard_bind_keeps_serving_when_owner_exists | difference | R6: framework `serve` binds (T018 note) |
-| serve_listens_on_loopback_until_an_owner_exists_then_on_the_wildcard_bind | difference | R6: one listener; setup refused off-loopback instead (f001_api_auth.rs::setup_only_from_loopback) |
+| serve_listens_on_loopback_until_an_owner_exists_then_on_the_wildcard_bind | difference | R6: one listener on all addresses from the start; the setup code guards setup (023, f001_api_auth.rs::setup_from_any_machine_needs_the_code) |
 | serve_restarts_the_web_child_after_it_exits | difference | R6: one process, no web child (T018 note) |
 | serve_stops_cleanly_on_sigterm | difference | R6: framework `serve` shutdown (T018 note) |
 | serve_refuses_a_bind_that_is_not_host_port | difference | R6: framework `serve` parses the bind (T018 note) |
@@ -292,7 +292,7 @@ Rust paths are under `tests/`. `f005_sse/` stands for `f005_shops_status_events/
 | PHP test | Kind | Rust / reason |
 |---|---|---|
 | as1_1_setup_on_loopback_creates_owner_and_signs_in | mapped | f005_setup_and_session.rs::f005_as1_1_setup_makes_the_owner_signs_in_and_goes_home |
-| as1_2_setup_from_lan_shows_explanation_no_form | mapped | f005_setup_and_session.rs::f005_as1_2_setup_from_the_lan_explains_and_refuses |
+| as1_2_setup_from_lan_shows_explanation_no_form | mapped | f005_setup_and_session.rs::f005_as1_2_another_machine_gets_the_same_form (023: the form, not an explanation) |
 | as1_3_add_shop_with_zone_becomes_current | mapped | f005_sse/shops.rs::f005_as1_3_add_shop_with_zone_becomes_current |
 
 ## Ui/As2StatusTest.php

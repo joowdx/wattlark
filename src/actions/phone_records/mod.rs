@@ -27,7 +27,7 @@ use crate::models::{
     PhoneSession, PhoneSignIn, RecordKind, RecordOutcome, User,
 };
 use crate::services::phone_ledger;
-use crate::support::{Money, transaction};
+use crate::support::{Money, on_heap, transaction};
 
 pub use decisions::{Answer as OwnersAnswer, decide};
 pub use orders::{Marks, NewMarks};
@@ -165,8 +165,7 @@ pub async fn take(
         return Err(Refusal::unauthorized("no_session", "sign in again"));
     }
     let key = sent.key.clone();
-    // Boxed, here and below: the actions inside nest deep enough to fill a thread's stack.
-    match transaction::write(async || Box::pin(keep(phone, sent, session)).await).await {
+    match transaction::write(async || on_heap(|| keep(phone, sent, session)).await).await {
         Ok(row) => Ok(Answer::Kept(Box::new(row))),
         // The same record won a race with this request.
         Err(error) if db::is_unique_violation(&error) => known(phone.id, &key)
@@ -207,7 +206,7 @@ async fn keep(
             // A savepoint: what a refused record wrote goes, and the record itself is still held.
             let stored = transaction::write(async || {
                 let row = new.insert(None).await?;
-                Box::pin(apply::apply(phone, user, work, &made, session)).await?;
+                on_heap(|| apply::apply(phone, user, work, &made, session)).await?;
                 Ok(row)
             })
             .await;

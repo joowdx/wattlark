@@ -25,11 +25,12 @@ cargo run -- serve
 
 Expected:
 - `data/master.key` exists with mode 0600.
+- The output shows `SETUP CODE:` and the code.
 - `http://127.0.0.1:8720/` redirects to `/setup`.
-- From another device, `/setup` is refused.
+- From another device, `http://<server-ip>:8720/setup` shows the same form.
 - A second `cargo run -- serve` against the same `data/` exits 1 and names the lock.
 
-Create the owner, then follow the README's "Using the screens" on a phone at 360 px. Every screen
+Create the owner with the code, then follow the README's "Using the screens" on a phone at 360 px. Every screen
 works with the internet cut.
 
 ## 3. Recording a real plug (US1, owner gate T040)

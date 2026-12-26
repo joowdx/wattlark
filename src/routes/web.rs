@@ -15,19 +15,17 @@ use crate::http::handlers::{
     stock_entries, stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
 use crate::http::middleware::{
-    HandleInertiaRequests, audit_ok, enabled_only, loopback_only, owner_only, pages_for_guests,
-    setup_done, setup_pending,
+    HandleInertiaRequests, audit_ok, enabled_only, owner_only, pages_for_guests, setup_done,
+    setup_pending,
 };
 
 pub fn routes(route: &mut Router) {
     route.middleware(setup_pending).group(|route| {
         route.get("/setup", setup::show);
     });
-    route
-        .middleware((loopback_only, audit_ok, setup_pending))
-        .group(|route| {
-            route.post("/setup", setup::store);
-        });
+    route.middleware((audit_ok, setup_pending)).group(|route| {
+        route.post("/setup", setup::store);
+    });
     route.middleware(setup_done).group(|route| {
         route.get("/login", sessions::create);
         route.post("/login", sessions::store);

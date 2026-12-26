@@ -256,7 +256,6 @@ pub fn error(code: &str) -> &'static str {
         "name_taken" => "That name is already used.",
         "not_found" => "That item does not exist.",
         "not_paid" => "This order is not paid.",
-        "not_local" => "Setup must be done on the server machine.",
         "other_meter" => "Another meter answers there now. Look again.",
         "other_shop" => "This meter is already in another shop.",
         "order_changed" => "This order was just changed.",

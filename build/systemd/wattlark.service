@@ -10,7 +10,10 @@
 #
 # The package folder is the working directory, so the paths in its .env (data/wattlark.db,
 # data/master.key, data/wattlark.lock) are relative to it. The first start creates
-# data/master.key (0600). Run other commands the same way, e.g.
+# data/master.key (0600). While there is no owner, each start prints a new setup code; read it with
+#   journalctl -u wattlark
+# and enter it at http://<server-ip>:8720/ on any machine on the shop LAN.
+# Run other commands the same way, e.g.
 #   cd /var/lib/wattlark && sudo -u wattlark ./wattlark migrate
 
 [Unit]

@@ -8,6 +8,8 @@ use crate::http::api_errors;
 /// twice; the 001 API takes it once and checks a confirmation only when one is sent.
 #[laravel::input]
 pub struct StoreOwner {
+    /// Without a rule: a missing code is a wrong one and is counted.
+    pub setup_code: Option<String>,
     #[validate(required, min_length(3), max_length(64))]
     pub username: String,
     #[validate(required, min_length(10))]

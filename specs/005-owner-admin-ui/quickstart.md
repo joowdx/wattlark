@@ -16,9 +16,10 @@ cargo test -p wattlark-browser-tests
 
 1. Stop any other poller of the plug (the lab dashboard).
 2. Start a fresh server: `WATTLARK_DB=data/ui-trial.db cargo run -p wattlark-server`.
-3. On the server machine, open `http://127.0.0.1:8720/`.
+3. Read the setup code in the server's output. On any machine on the network, open
+   `http://<server-ip>:8720/`.
    - Expected: the setup screen.
-   - Create the owner. Expected: the add-shop screen.
+   - Enter the code and create the owner. Expected: the add-shop screen.
 4. Add a shop. The time zone is preselected to the browser's zone.
 5. Machines → add "Washer 1" (washer).
 6. Accounts → add the TP-Link login and password, typed by the owner.
@@ -40,7 +41,7 @@ cargo test -p wattlark-browser-tests
 
 | Address | What it is |
 |---------|------------|
-| `/setup` | First run only, from the server machine: create the owner |
+| `/setup` | First run only, from any machine, with the setup code: create the owner |
 | `/login`, `/logout` | Sign in and out |
 | `/shops/new` | Add a shop |
 | `/shops/{id}/status` | Live readings and gaps per machine, unassigned plugs |

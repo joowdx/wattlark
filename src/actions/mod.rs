@@ -66,4 +66,4 @@ pub mod void_decisions;
 pub mod void_requests;
 
 pub use made::{Accepted, Made, RecordId, is_late};
-pub use refusal::Refusal;
+pub use refusal::{Refusal, throttled_as_refusal};

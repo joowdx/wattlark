@@ -470,7 +470,7 @@ describe('the sign-in page', () => {
     it.each([
         {
             name: 'first-time setup',
-            shown: <Setup loopback />,
+            shown: <Setup />,
             label: 'Wattlark',
         },
         {

@@ -21,9 +21,10 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SetupCode,
+    SystemClock,
 };
-use crate::services::{name_retention, photo_drafts, photo_retention, retention};
+use crate::services::{name_retention, photo_drafts, photo_retention, retention, setup_code};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
@@ -66,6 +67,7 @@ pub fn configure() -> ApplicationBuilder {
             });
             app.instance(Scans::default());
             app.instance(AuditGate::default());
+            app.instance(SetupCode::default());
             app.instance(TlsFront::default());
             app.singleton(async |app| {
                 let dir = app.config().section::<Wattlark>().data_dir.clone();
@@ -128,6 +130,11 @@ pub fn configure() -> ApplicationBuilder {
                 app.resolve::<AuditGate>().await?.verify().await?;
                 // A shipped profile file that drifted from its stored version stops the server.
                 crate::models::ApplianceProfile::sync_shipped().await?;
+                if !User::query().exists().await? {
+                    let code = app.resolve::<SetupCode>().await?.issue();
+                    // Not through the log: a log can be filtered, stored and sent on.
+                    eprint!("{}", setup_code::announcement(&code, serve_port()));
+                }
             }
             Ok(())
         })
@@ -161,6 +168,7 @@ pub fn configure() -> ApplicationBuilder {
             });
         })
         .with_errors(|errors, _| {
+            errors.dont_flash(["setup_code"]);
             errors.render(web_errors::refused);
             errors.respond(api_errors::respond);
         })
@@ -202,6 +210,21 @@ async fn storage_tick(
     clock: Inject<dyn Clock>,
 ) -> laravel::Result<()> {
     storage.check(clock.wall_ms()).await.map(drop)
+}
+
+/// `serve --port` wins over the configuration, which does not show it.
+fn serve_port() -> u16 {
+    let args: Vec<String> = std::env::args().collect();
+    let given = args
+        .iter()
+        .enumerate()
+        .find_map(|(at, arg)| match arg.as_str() {
+            "--port" => args.get(at + 1).map(String::as_str),
+            arg => arg.strip_prefix("--port="),
+        });
+    given
+        .and_then(|port| port.parse().ok())
+        .unwrap_or_else(|| laravel::config::config().section::<Server>().port)
 }
 
 fn ms(v: i64) -> Duration {

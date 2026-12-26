@@ -14,7 +14,7 @@ use crate::models::{
 };
 use crate::services::order_states::{self, OrderState};
 use crate::services::{queue_news, sales_ledger};
-use crate::support::transaction;
+use crate::support::{on_heap, transaction};
 
 /// The code of a change that came after the work had started.
 pub const LOCKED: &str = "photos_locked";
@@ -79,8 +79,7 @@ pub async fn change(
         return Ok(change);
     }
     let changed = transaction::write(async || {
-        // Boxed: an accepted change nests deep enough to fill a thread's stack.
-        let change = Box::pin(store(actor, order, &new, phone, made)).await?;
+        let change = on_heap(|| store(actor, order, &new, phone, made)).await?;
         queue_news::after_save(order).await?;
         Ok(change)
     })

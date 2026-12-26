@@ -86,3 +86,16 @@ impl Refusal {
         )
     }
 }
+
+/// A throttle's `429` as a refusal, so that it goes back to the form with its code like any other.
+pub fn throttled_as_refusal(error: laravel::Error) -> laravel::Error {
+    if error.status() != StatusCode::TOO_MANY_REQUESTS {
+        return error;
+    }
+    Refusal::error(
+        StatusCode::TOO_MANY_REQUESTS,
+        "rate_limited",
+        None,
+        "too many attempts",
+    )
+}

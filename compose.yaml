@@ -1,9 +1,10 @@
 services:
   wattlark:
     image: joowdx/wattlark:latest
-    # Meter discovery is a UDP broadcast on the shop LAN, and setup answers only loopback, so the
-    # container shares the host's network instead of mapping a port; that also publishes the TLS
-    # front the attendant phones use (WATTLARK_TLS_PORT, 8721).
+    # Meter discovery is a UDP broadcast on the shop LAN, so the container shares the host's network
+    # instead of mapping a port; that also publishes the TLS front the attendant phones use
+    # (WATTLARK_TLS_PORT, 8721). While there is no owner, `docker compose logs wattlark` shows the
+    # setup code.
     network_mode: host
     restart: unless-stopped
     environment:

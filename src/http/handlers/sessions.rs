@@ -3,12 +3,11 @@
 //! routes lead to setup (`setup_done`).
 
 use laravel::auth::Auth;
-use laravel::http::StatusCode;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::ValidRequest;
 
-use crate::actions::{Refusal, logins};
+use crate::actions::{logins, throttled_as_refusal};
 use crate::http::handlers::home;
 use crate::http::requests::sessions::StoreSession;
 use crate::http::resources::SignInShop;
@@ -34,17 +33,4 @@ pub async fn store(
 pub async fn destroy(auth: Auth<User>) -> laravel::Result<Redirect> {
     auth.logout().await?;
     Ok(Redirect::route(create, ()))
-}
-
-/// The throttle's `429` goes back to the form with its code, like any other refusal.
-fn throttled_as_refusal(error: laravel::Error) -> laravel::Error {
-    if error.status() != StatusCode::TOO_MANY_REQUESTS {
-        return error;
-    }
-    Refusal::error(
-        StatusCode::TOO_MANY_REQUESTS,
-        "rate_limited",
-        None,
-        "too many attempts",
-    )
 }
