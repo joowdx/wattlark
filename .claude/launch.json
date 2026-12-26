@@ -36,6 +36,24 @@
         "serve"
       ],
       "port": 8740
+    },
+    {
+      "name": "wattlark-simulated",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "DATABASE_URL=sqlite://data/simulated/check.db?mode=rwc&journal_mode=wal",
+        "WATTLARK_DATA=data/simulated",
+        "WATTLARK_KEY=data/simulated/master.key",
+        "WATTLARK_LOCK=data/simulated/wattlark.lock",
+        "WATTLARK_SIMULATED=true",
+        "SERVER_PORT=8770",
+        "WATTLARK_TLS_PORT=8771",
+        "cargo",
+        "run",
+        "--",
+        "serve"
+      ],
+      "port": 8770
     }
   ]
 }

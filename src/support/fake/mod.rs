@@ -1,6 +1,7 @@
 //! Scripted meters for tests and demos. A [`FakeLan`] holds meters by IP; tests change a meter's
 //! state, move it to another IP or make it fail while the server polls it.
 
+pub mod check_meters;
 mod clock;
 mod driver;
 mod free_space;

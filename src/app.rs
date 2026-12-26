@@ -26,6 +26,7 @@ use crate::services::{
 };
 use crate::services::{name_retention, photo_retention, retention};
 use crate::support::disk_free_space::DiskFreeSpace;
+use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
 use crate::support::os_net_diag::OsNetDiag;
@@ -44,8 +45,12 @@ pub fn configure() -> ApplicationBuilder {
                 Ok(secrets)
             });
             app.singleton(async |app| {
-                let names = &app.config().section::<Wattlark>().transports;
-                let transports = tplink::transports(names).map_err(std::io::Error::other)?;
+                let wattlark = app.config().section::<Wattlark>();
+                if wattlark.simulated {
+                    return Ok(check_meters::drivers());
+                }
+                let transports =
+                    tplink::transports(&wattlark.transports).map_err(std::io::Error::other)?;
                 let tapo = Arc::new(TplinkDriver::new(transports));
                 let driver = tapo.clone() as Arc<dyn PlugDriver>;
                 Ok(Drivers::new()

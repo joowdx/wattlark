@@ -29,6 +29,10 @@ pub struct Wattlark {
     /// Port of the TLS front the attendant app connects to (010 research R2)...
     #[env("WATTLARK_TLS_PORT", default = 8721)]
     pub tls_port: u16,
+
+    /// A check server: only simulated meters, and none of the network is asked (022)...
+    #[env("WATTLARK_SIMULATED", default = false)]
+    pub simulated: bool,
 }
 
 impl Wattlark {
