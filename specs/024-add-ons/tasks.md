@@ -223,7 +223,7 @@ with a screen reader.
   pick that is Add-on only, on saving and on putting a package back, and its test. Needs T019
 - [X] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
   `f024 AS4-4`; erasing the photo asks first. Needs T024
-- [ ] T046 [US4] `$APP/ui/sale/SaleViewModel.kt` and `ChoiceTiles.kt`: photos and name of the picked service; tests
+- [X] T046 [US4] `$APP/ui/sale/SaleViewModel.kt` and `ChoiceTiles.kt`: photos and name of the picked service; tests
   `f024_as4_2_…` to `f024_as4_4_…`. Needs T023, T033
 
 **Checkpoint**: quickstart, the scenarios of US4.

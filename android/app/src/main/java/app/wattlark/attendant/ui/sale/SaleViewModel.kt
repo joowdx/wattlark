@@ -20,7 +20,6 @@ import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.asksName
-import app.wattlark.attendant.sale.merged
 import app.wattlark.attendant.sale.pricedBy
 import app.wattlark.attendant.sale.sold
 import app.wattlark.attendant.ui.components.Status
@@ -143,9 +142,10 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     /** This one of several in a line. */
     fun takeOff(place: PhotoPlace) = _state.update { it.without(place) }
 
-    /** Another product of a choice, for every package of the line. */
+    /** Another item of a choice, for every package of the line. */
     fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
-        if (state.busy || !state.canPick(line, place, itemId)) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
+        val now = state.lines.firstOrNull { it.key == line.key }
+        if (now == null || state.busy || !state.canPick(now, place, itemId)) state else state.changing(now) { picking(place, itemId) }
     }
 
     /** Go on: what [Erasing] waits with is done, and the photos are gone. */

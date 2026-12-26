@@ -22,8 +22,11 @@ data class DraftPart(
     val item: CatalogueItem? get() = options.firstOrNull { it.id == pickedId }
     val name: String get() = choice ?: item?.name.orEmpty()
 
-    fun picking(itemId: String) =
-        if (itemId == pickedId || options.none { it.id == itemId }) this else copy(pickedId = itemId, photos = NumberedPhotos())
+    /** In so many [packages]. The photos stay with the single items while the pick asks for them. */
+    internal fun picking(itemId: String, packages: Long): DraftPart {
+        val pick = options.firstOrNull { it.id == itemId } ?: return this
+        return copy(pickedId = pick.id, photos = photos.asked(countIn(packages)) { pick.asksPhoto })
+    }
 
     /** How many there are in so many [packages]. */
     internal fun countIn(packages: Long): Int = (packages * quantity).toInt()
@@ -67,8 +70,8 @@ data class DraftLine(
     val changes: List<PackageChange>
         get() = (if (item.kind == ItemKind.Package) priceChange() + partChanges() else emptyList()) + addOns.changes
 
-    /** Another product in the choice at this place among the [parts]; two choices may have the same name. */
-    fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId) else part })
+    /** Another item in the choice at this place among the [parts]; two choices may have the same name. */
+    fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId, quantity) else part })
 
     /** So [each] of the single items has of the add-on. */
     fun taking(itemId: String, each: EachHas) = copy(addOns = addOns.having(itemId, each)).withPhotosAsked()
