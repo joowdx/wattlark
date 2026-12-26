@@ -6,6 +6,7 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.record
 import app.wattlark.attendant.ui.sale.SaleScreenState
 import app.wattlark.attendant.ui.sale.SaleViewModel
+import app.wattlark.attendant.ui.sale.variantSheet
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -110,6 +111,23 @@ class ShortSuppliesTest {
 
         assertTrue(sale.state.value.warnings.isEmpty())
         assertEquals(0L, sale.state.value.shownUnits("ariel"))
+    }
+
+    @Test
+    fun f027_as2_9_the_units_of_a_variant_go_down_with_what_the_sale_uses() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(VariantShop.CATALOGUE.replace(""""id":"iron",""", """"id":"iron","uses":[{"item_id":"spray200","amount":1}],"""))
+        repeat(3) { sale.tap("iron") }
+
+        sale.search("linen")
+        assertEquals(listOf(10L, 0L, 0L), sale.state.value.run { found!!.map { shown(it).onHand } })
+        sale.variants.open("spray")
+        val tile = sale.state.value.variantSheet!!.options.single()[1]
+        assertEquals("the tile of the 200 ml", 0L, tile.onHand)
+        assertTrue("what is used stops nothing", tile.canTap)
+
+        sale.pickValues("s200")
+        assertEquals(listOf("Ironing" to 3L, "Linen Spray, 200 ml" to 1L), sale.sold)
+        assertEquals(listOf("Linen Spray, 200 ml" to "2"), sale.state.value.warnings)
     }
 
     private val SaleScreenState.warnings get() = shortSupplies.map { it.name to it.leftText }

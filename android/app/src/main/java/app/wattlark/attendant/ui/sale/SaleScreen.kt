@@ -132,7 +132,7 @@ private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenS
 private fun LazyGridScope.found(items: List<CatalogueItem>, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
     if (items.isEmpty()) wide("nothing found") { NothingFound(state.searched) }
     items(items, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { item ->
-        FoundRow(item, currency, state.inSale(item), state.unitsAreOwn, enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) })
+        FoundRow(state.shown(item), currency, state.inSale(item), state.unitsAreOwn, enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) })
     }
 }
 

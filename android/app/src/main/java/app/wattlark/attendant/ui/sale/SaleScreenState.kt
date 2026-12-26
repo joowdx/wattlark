@@ -179,11 +179,13 @@ data class SaleScreenState(
     private val leftAfterUses: UnitsLeft by lazy { catalogue?.leftAfterUses(lines).orEmpty() }
 
     /** With the units that this sale leaves. Too few is said by the sale, so the card stops at none, or at what was below zero before. */
-    fun shown(card: SellCard): SellCard {
-        val now = card.item.onHand ?: return card
-        val left = leftAfterUses[card.item.id] ?: return card
-        return card.copy(item = card.item.having(left.coerceAtLeast(minOf(now, 0))))
+    fun shown(item: CatalogueItem): CatalogueItem {
+        val now = item.onHand ?: return item
+        val left = leftAfterUses[item.id] ?: return item
+        return item.having(left.coerceAtLeast(minOf(now, 0)))
     }
+
+    fun shown(card: SellCard): SellCard = card.copy(item = shown(card.item))
 
     /** One more of [item] as a tap adds it, or null when there is not enough on hand (010 FR-006). */
     fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(leftToSell, item)
