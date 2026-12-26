@@ -49,8 +49,7 @@ move the following ones: none is shown twice or left out. `preserveUrl` keeps a 
 starts at the newest.
 
 Coming back (AS1-12) relies on Inertia restoring the loaded props and the scroll place of `scroll-region` in
-`AppLayout`. This is not tried yet, and is the first browser test. If the props are not restored, the page keeps them
-with `useRemember`.
+`AppLayout`. Tried in Chrome (`f026_as1_12_…`): both are restored, and nothing of our own is needed for it.
 
 ## R3. What does not count
 
