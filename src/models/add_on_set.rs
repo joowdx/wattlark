@@ -51,6 +51,12 @@ pub struct AddOns {
 }
 
 impl AddOns {
+    /// Whether `add_on` is offered with a variant that has `values`, or with an item without any.
+    pub fn has_for(&self, add_on: Uuid, values: &[Uuid]) -> bool {
+        let not_for = self.not_for.get(&add_on).map_or(&[][..], Vec::as_slice);
+        self.item_ids.contains(&add_on) && !not_for.iter().any(|value| values.contains(value))
+    }
+
     /// The sets of each of `items`, the newest first.
     pub async fn of(
         items: impl IntoIterator<Item = Uuid>,

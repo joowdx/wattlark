@@ -11,8 +11,8 @@ use super::sale_pricing::{Faults, unknown_price};
 use super::single_items::AskingAddOn;
 use super::{Made, Refusal, item_asks, item_ways};
 use crate::models::{
-    AddOns, AskedFor, Asks, CatalogueItem, HeldReason, ItemKind, ItemWays, NoPhoto, SaleAddOn,
-    SaleLine, Shop,
+    AddOns, AskedFor, Asks, CatalogueItem, Families, HeldReason, ItemKind, ItemWays, NoPhoto,
+    SaleAddOn, SaleLine, Shop, SoldVariant,
 };
 use crate::support::Money;
 
@@ -37,6 +37,8 @@ pub struct NewAddOn {
 pub struct PricedAddOn {
     pub piece: i64,
     pub item: CatalogueItem,
+    /// Its names, when it is a variant (025).
+    pub variant: Option<SoldVariant>,
     pub quantity: i64,
     pub unit: Money,
     pub total: Money,
@@ -57,6 +59,8 @@ impl PricedAddOn {
 /// The line that add-ons are taken with.
 pub(super) struct With<'a> {
     pub item: &'a CatalogueItem,
+    /// Those of its shop.
+    pub families: &'a Families,
     pub pieces: i64,
     /// By the line itself.
     pub asked: AskedFor,
@@ -133,6 +137,7 @@ pub(super) async fn check(
         }
         priced.push(PricedAddOn {
             piece: new.piece,
+            variant: with.families.variant(item),
             item: item.clone(),
             quantity: new.quantity,
             unit,
@@ -166,11 +171,13 @@ async fn changed(
     ways: &ItemWays,
     made: &Made,
 ) -> laravel::Result<Vec<String>> {
-    let has = |offer: &AddOns| offer.item_ids.contains(&item.id);
+    let values = with.families.values(with.item.id);
+    let has = |offer: &AddOns| offer.has_for(item.id, values);
     let few = item_ways::right_in(ways, item, |way| !way.one_only || new.quantity == 1, made);
     let (name, taken_with) = (&item.name, &with.item.name);
     if made.waited() {
-        let offered = offers.iter().any(|o| o.set.from_ms <= made.ms && has(o));
+        let offered =
+            item.dropped_ms.is_none() && offers.iter().any(|o| o.set.from_ms <= made.ms && has(o));
         let accepted = made.accepted_despite(HeldReason::UnknownParts);
         if !accepted && !(offered && few) {
             let message =
@@ -222,6 +229,7 @@ pub(super) async fn save(
                 item_id: add_on.item.id,
                 item_name: add_on.item.name.clone(),
                 item_kind: add_on.item.kind,
+                variant: add_on.variant.as_ref().map(SoldVariant::column),
                 quantity: add_on.quantity,
                 unit_price_minor: add_on.unit.0,
                 tracked: add_on.asked.tracked,

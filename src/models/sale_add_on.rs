@@ -21,6 +21,8 @@ pub struct SaleAddOn {
     pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
+    /// As in [`SaleLine`].
+    pub variant: Option<String>,
     pub quantity: i64,
     pub unit_price_minor: i64,
     #[default]

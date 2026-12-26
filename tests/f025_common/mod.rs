@@ -132,7 +132,12 @@ pub fn variants(options: &[Value], rows: &[Value], present: &[Option<usize>]) ->
 }
 
 /// Prices after the owner saves `body` for the whole of `item`.
-pub async fn put(app: &Application, kit: &Kit, item: &CatalogueItem, body: Value) -> AssertablePage {
+pub async fn put(
+    app: &Application,
+    kit: &Kit,
+    item: &CatalogueItem,
+    body: Value,
+) -> AssertablePage {
     let answer = app
         .put(format!("/items/{}/variants", item.id))
         .acting_as(&kit.pos.owner)
@@ -199,4 +204,19 @@ pub async fn as_now(kit: &Kit, item: &CatalogueItem) -> Value {
 /// The sale in cash of `lines`, made on the tablet of `token` and stored.
 pub async fn sell(app: &Application, token: &str, lines: &[Value]) -> Value {
     f018::f014::f010::stored(app, token, "sale", f018::in_cash(lines)).await
+}
+
+/// Shoe Cleaning as it is, with Water Repellent not for Premium.
+pub async fn water_not_for_premium(app: &Application, kit: &Kit, plain: &Plain) {
+    let shoes = item(kit, "Shoe Cleaning, Deep, Colored").await;
+    let mut body = as_now(kit, &shoes).await;
+    body["add_ons"] = f024::ids(&[&plain.care.water, &plain.care.laces, &plain.care.rush]);
+    body["variants"]["not_for"] =
+        json!([{ "add_on": plain.care.water.id, "option": 1, "value": 2 }]);
+    assert_saved(&put(app, kit, &shoes, body).await);
+}
+
+pub async fn on_hand(kit: &Kit, item: &CatalogueItem) -> i64 {
+    let all = app::models::StockEntry::on_hand_all(kit.pos.shop.id).await;
+    all.unwrap()[&item.id]
 }

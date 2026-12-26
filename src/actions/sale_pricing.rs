@@ -1,6 +1,7 @@
 //! What a sale's lines cost: each at the price the seller saw (003 research R7). A wash or a dry is
 //! sold only by a shop with an active machine for it, which is chosen later (014). A sale that waited on a tablet is priced as it was
-//! paid: the item had that price before, and what was retired since still counts (013 research R4).
+//! paid: the item had that price before, and what was retired since still counts (013 research R4), but
+//! not what now comes in variants, as nobody knows which one it was (025 research R6).
 
 use laravel::validation::InvalidInput;
 
@@ -10,12 +11,16 @@ use super::sale_photos::Taken;
 use super::sales::NewLine;
 use super::single_items::SingleItems;
 use super::{Made, Refusal, item_asks, item_ways};
-use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop, Way};
+use crate::models::{
+    AskedFor, CatalogueItem, Families, HeldReason, Machine, MachineKind, Shop, SoldVariant, Way,
+};
 use crate::support::Money;
 
 /// A line that passed every check, ready to store.
 pub struct Priced {
     pub item: CatalogueItem,
+    /// Its names, when it is a variant (025).
+    pub variant: Option<SoldVariant>,
     pub quantity: i64,
     pub unit: Money,
     pub total: Money,
@@ -83,6 +88,7 @@ pub async fn price_lines(
         faults.end()?;
         return Ok(Vec::new());
     }
+    let families = Families::of(shop.id).await?;
     let mut priced = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
         let item_field = format!("lines.{i}.item_id");
@@ -93,8 +99,8 @@ pub async fn price_lines(
             faults.invalid(item_field, "Pick an item from the price list.");
             continue;
         };
-        if !item.active && !made.waited() {
-            faults.invalid(item_field, format!("{} is no longer sold.", item.name));
+        if let Some(message) = gone(&item, made)? {
+            faults.changed(item_field, message);
             continue;
         }
         let asked = line.asked.unwrap_or_else(|| item.asked_for());
@@ -105,6 +111,7 @@ pub async fn price_lines(
         let taken = line.taken.for_asked(asked, line.quantity);
         let with = With {
             item: &item,
+            families: &families,
             pieces: line.quantity,
             asked,
             taken: &taken,
@@ -147,7 +154,8 @@ pub async fn price_lines(
                 changed.push(format!("Price changed from {shown} to {now}."));
             }
         }
-        let parts = match sale_packages::check(&item, line.quantity, &line.parts, made).await? {
+        let parts = sale_packages::check(&item, line.quantity, &line.parts, &families, made);
+        let parts = match parts.await? {
             Ok(parts) => Some(parts),
             Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
             Err(Misfit::Invalid(message)) => {
@@ -182,6 +190,7 @@ pub async fn price_lines(
             continue;
         };
         priced.push(Priced {
+            variant: families.variant(&item),
             quantity: line.quantity,
             unit,
             total,
@@ -194,6 +203,23 @@ pub async fn price_lines(
     }
     faults.end()?;
     Ok(priced)
+}
+
+/// Why `item` is not sold any more; an error for a sale that waited and has to wait for the owner.
+fn gone(item: &CatalogueItem, made: &Made) -> laravel::Result<Option<String>> {
+    let varied = item.dropped_ms.is_some() && item.family_id.is_none();
+    let message = if varied {
+        format!("{} now comes in variants. Pick one.", item.name)
+    } else {
+        format!("{} is no longer sold.", item.name)
+    };
+    if !made.waited() {
+        return Ok((!item.active).then_some(message));
+    }
+    if item.dropped_ms.is_some() && !made.accepted_despite(HeldReason::UnknownParts) {
+        return Err(Refusal::conflict("unknown_parts", "lines", message));
+    }
+    Ok(None)
 }
 
 pub(super) fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Error {

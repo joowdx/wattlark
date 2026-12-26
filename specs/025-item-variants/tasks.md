@@ -34,7 +34,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   red before this feature
 - [X] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
   take out 024's AS1-9, AS2-18, AS2-19 and AS7-2; `parity_every_025_…` in `tests/parity.rs`
-- [ ] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
+- [X] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
   with photos and add-ons, and Laundry Bag with sales. T011 adds the helper that gives them variants: by size, by colour
   and length with one combination off, by type and colour
 
@@ -61,7 +61,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   on sale; tests in `tests/f025_family.rs`. The page works out the range of prices from its rows. Needs T006
 - [X] T008 [P] `tests/fixtures/variants.json` and `item_search.json`: what can be picked next, "from", why not, and what
   a search finds (research R9, R10); read by T021, T024 and T025
-- [ ] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
+- [X] T009 [P] `src/actions/rebuild/carried.rs`: the lists of `data-model.md` "Lists of 017"; test in
   `tests/f025_rebuild.rs`. Needs T006
 - [X] T010 [P] `src/http/resources/families.rs`: rows of items grouped by family, for every list (research R12). Needs
   T007
@@ -99,12 +99,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell one of each variant of a product and of a service.
 
-- [ ] T017 [US2] Tests in `tests/f025_sell.rs`: `f025_as2_8_…` to `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`,
+- [X] T017 [US2] Tests in `tests/f025_sell.rs`: `f025_as2_8_…` to `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`,
   `f024_as2_18_…`, `f025_sc003_…` over random sales. Needs T012, T016
-- [ ] T018 [US2] `src/actions/sale_pricing.rs`, `sale_packages.rs`, `sale_add_ons.rs`: the refusals of `data-model.md`
+- [X] T018 [US2] `src/actions/sale_pricing.rs`, `sale_packages.rs`, `sale_add_ons.rs`: the refusals of `data-model.md`
   "A sale", also `409 price_changed` for a variant that is off, and `variant` on lines, parts and add-ons;
   `sales_ledger` with it only when there. Needs T017
-- [ ] T019 [US2] The catalogue answer of the app (attendant-api): `families[]`, `family`, `values`, `add_ons` as
+- [X] T019 [US2] The catalogue answer of the app (attendant-api): `families[]`, `family`, `values`, `add_ons` as
   objects; the same in the props of the Counter in `src/http/resources/counters.rs`; `not_for` in the check of an
   add-on. Needs T010, T016
 - [X] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
