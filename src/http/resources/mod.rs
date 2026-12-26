@@ -2,6 +2,7 @@
 
 mod accounts;
 mod app_catalogue;
+mod app_order_sales;
 mod app_orders;
 mod app_payments;
 mod app_photos;

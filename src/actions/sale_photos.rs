@@ -1,7 +1,7 @@
 //! The photos a sale has for what its items ask for (021 FR-007, FR-016): what the seller took, whether
 //! an item can have it, and its rows. The files arrive on their own (`service_photos`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -111,6 +111,25 @@ pub fn single_name(bought: &[SoldItem], item: &SoldItem, piece: i64) -> String {
     let before: i64 = before.map(|i| i.quantity).sum();
     let all = same.iter().map(|i| i.quantity).sum();
     piece_name(&item.name, before + piece, all)
+}
+
+/// What the single item is called that `add_on` was taken with in the order of `bought`, numbered through
+/// the lines of that item (024).
+pub fn name_of_taken_with(bought: &[SoldItem], add_on: &SoldItem) -> Option<String> {
+    let with = add_on.taken_with.as_ref()?;
+    let mut lines = BTreeMap::new();
+    for item in bought.iter().filter(|i| i.taken_with.is_none()) {
+        let (id, quantity) = match &item.package {
+            Some(package) => (package.item_id, package.quantity),
+            None => (item.item_id, item.quantity),
+        };
+        if id == with.item_id {
+            lines.insert(item.line_no, quantity);
+        }
+    }
+    let before: i64 = lines.range(..add_on.line_no).map(|(_, n)| n).sum();
+    let all = lines.values().sum();
+    Some(piece_name(&with.name, before + with.piece, all))
 }
 
 /// Keeps what was taken for `line` and its `parts`, sold as `sold`.

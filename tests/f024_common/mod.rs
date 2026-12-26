@@ -5,6 +5,7 @@
 pub mod additions;
 #[path = "../f021_common/mod.rs"]
 pub mod f021;
+pub mod late;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::item_asks::AskedChanges;

@@ -4,11 +4,13 @@
 mod f024_common;
 
 use app::models::{AddOns, AuditEntry, ChainStatus, ItemWays, SaleAddOn, StockEntry, StockType};
+use f024_common::additions::*;
 use f024_common::f018::f014::Kit;
 use f024_common::f018::f014::f010::f003::ledger::run;
 use f024_common::f018::f014::f010::f003::{last_entry, last_sale};
 use f024_common::f018::f014::f010::stored;
 use f024_common::f018::{fulls, in_cash, line};
+use f024_common::f021::asking;
 use f024_common::*;
 use laravel::str::{Uuid, uuid7};
 use laravel::testing::prelude::*;
@@ -243,4 +245,37 @@ async fn f024_fr019_a_package_with_an_add_on_reads_well(app: Application) {
     stored(&app, &token, "sale", in_cash(&lines)).await;
     let history = json!(history(&app, &kit).await).to_string();
     assert!(history.contains(") with Rush Service"), "{history}");
+}
+
+/// What the change history says of `sale`.
+async fn told(app: &Application, kit: &Kit, sale: Uuid) -> String {
+    let entry = last_entry(sale).await;
+    let rows = history(app, kit).await;
+    let row = rows.iter().find(|row| row["id"] == json!(entry.id));
+    row.unwrap()["what"].as_str().unwrap().to_owned()
+}
+
+#[laravel::test]
+async fn f024_fr019_what_was_added_to_an_order_is_in_the_history(app: Application) {
+    let (kit, care, token) = Box::pin(selling(&app)).await;
+    offer(&kit, &care.premium, &[&care.rush]).await;
+    let one = asking(line(&care.premium, 1, 49_900, &[]), "no", "no", true);
+    let order = sold_later(&app, &token, &[pairs(&care), one]).await;
+    let sole = adds(&app, &token, &order, &[taken(1, &care.sole, 1, SOLE)]).await;
+    let said = told(&app, &kit, sole.id).await;
+    let number = order.number;
+    let words = format!("Added to order {number}: Sole Unyellowing with Deep Cleaning 1, ₱150.00");
+    assert!(said.contains(&words), "{said}");
+    assert!(!said.contains("order:"), "{said}");
+
+    let mut two = adding(&order, &[taken(2, &care.laces, 3, LACES)]);
+    let rush = to_line(2, taken(1, &care.rush, 1, RUSH));
+    two["add_ons"].as_array_mut().unwrap().push(rush);
+    stored(&app, &token, "sale", two).await;
+    let said = told(&app, &kit, last_sale().await.id).await;
+    let words = format!(
+        "Added to order {number}: 3 × Laces with Deep Cleaning 2 and Rush Service with Premium \
+         Cleaning, ₱340.00"
+    );
+    assert!(said.contains(&words), "{said}");
 }

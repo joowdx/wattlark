@@ -1,6 +1,8 @@
 //! The System page's change-history rows (005 AS5-3), in the owner's words: people by name, amounts
 //! as money, and none of the times, ids and codes an entry keeps for the server's own checks.
 
+mod added;
+
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
@@ -38,6 +40,7 @@ impl HistoryRow {
         names: &HashMap<Uuid, String>,
     ) -> laravel::Result<Vec<Self>> {
         let mut of_photos = photo_changes::in_words(&entries).await?;
+        let added = added::in_words(&entries).await?;
         let rows = entries.into_iter().map(|e| {
             let shop = shops
                 .iter()
@@ -54,16 +57,18 @@ impl HistoryRow {
                         .cloned()
                         .unwrap_or_else(|| format!("User #{}", short(id))),
                 },
-                what: of_photos
-                    .remove(&e.entity_id)
-                    .unwrap_or_else(|| what(&e, shop.map_or("PHP", |s| &s.currency))),
+                what: of_photos.remove(&e.entity_id).unwrap_or_else(|| {
+                    let added = added.get(&e.entity_id);
+                    what(&e, added, shop.map_or("PHP", |s| &s.currency))
+                }),
             }
         });
         Ok(rows.collect())
     }
 }
 
-fn what(e: &AuditEntry, currency: &str) -> String {
+/// `added` says what a sale added to an order.
+fn what(e: &AuditEntry, added: Option<&String>, currency: &str) -> String {
     let done = match (e.entity.as_str(), e.action.as_str()) {
         ("shop", "carry_over") => "Set-up carried over from the data before".to_owned(),
         (entity, action) => format!(
@@ -74,10 +79,15 @@ fn what(e: &AuditEntry, currency: &str) -> String {
         ),
     };
     match e.data_json() {
-        Value::Object(data) => match details(&data, currency) {
-            none if none.is_empty() => done,
-            some => format!("{done} — {some}"),
-        },
+        Value::Object(mut data) => {
+            let added = added.and_then(|words| added::told(words, &mut data, currency));
+            let others = Some(details(&data, currency)).filter(|said| !said.is_empty());
+            let said: Vec<String> = added.into_iter().chain(others).collect();
+            match said.as_slice() {
+                [] => done,
+                some => format!("{done} — {}", some.join("; ")),
+            }
+        }
         _ => done,
     }
 }
