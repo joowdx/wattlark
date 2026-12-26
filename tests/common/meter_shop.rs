@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use app::models::{Account, Machine, User};
 use app::services::Clock;
-use app::support::fake::{FAKE_DRIVER, MeterState};
+use app::support::fake::MeterState;
 use laravel::testing::prelude::*;
 use laravel::testing::{TestRequest, TestResponse};
 
@@ -29,17 +29,15 @@ impl MeterShop {
         self.k.lan.add(ip, MeterState::new(mac, USERNAME, PASSWORD));
     }
 
-    pub fn scan_form(&self, app: &Application, target: &str) -> TestRequest {
+    /// Looks on the whole network, or at `ip` when it is not blank.
+    pub fn scan_form(&self, app: &Application, ip: &str) -> TestRequest {
         app.post(format!("/shops/{}/scan", self.k.shop.id))
             .acting_as(&self.owner)
             .from(&self.meters)
-            .form([
-                ("account_id", self.account.id.to_string()),
-                ("target", target.to_owned()),
-            ])
+            .form([("ip", ip)])
     }
 
-    /// Posts the add-by-hand form; `machine` is blank for none.
+    /// Adds the meter at [`IP`] with the shop's account; `machine` is blank for none.
     pub fn register(&self, app: &Application, mac: &str, machine: &str) -> TestRequest {
         app.post(&self.meters)
             .acting_as(&self.owner)
@@ -47,7 +45,6 @@ impl MeterShop {
             .form([
                 ("mac", mac.to_owned()),
                 ("ip", IP.to_owned()),
-                ("driver", FAKE_DRIVER.to_owned()),
                 ("account_id", self.account.id.to_string()),
                 ("machine_id", machine.to_owned()),
             ])
@@ -58,8 +55,8 @@ impl MeterShop {
     }
 
     /// The Meters page as it comes back from a scan, with the meters found in its flash.
-    pub async fn scanned(&self, app: &Application, target: &str) -> TestResponse {
-        let scanned = self.scan_form(app, target).await;
+    pub async fn scanned(&self, app: &Application, ip: &str) -> TestResponse {
+        let scanned = self.scan_form(app, ip).await;
         scanned.assert_redirect_to(&self.meters);
         self.after(app, &scanned).await
     }

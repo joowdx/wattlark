@@ -24,13 +24,13 @@ async fn f009_as2_1_an_unreachable_meter_says_since_when_and_to_scan_for_it(app:
             "code": "offline",
             "since_ms": f.now - 5 * MIN,
             "cause": "meter_unreachable",
-            "next": { "href": format!("/shops/{}/meters#scan", f.shop.id) },
+            "next": { "href": format!("/shops/{}/meters#add", f.shop.id) },
         })
     );
 }
 
 #[laravel::test]
-async fn f009_as2_2_a_refused_password_points_to_its_account(app: Application) {
+async fn f009_as2_2_a_refused_password_points_to_the_field_for_a_new_one(app: Application) {
     let f = fixture(&app).await;
     publish(&app, f.meter.id, gap(&f, GapCause::AuthFailed)).await;
 
@@ -39,11 +39,7 @@ async fn f009_as2_2_a_refused_password_points_to_its_account(app: Application) {
     assert_eq!(s["cause"], "auth_failed");
     assert_eq!(
         s["next"]["href"],
-        format!(
-            "/shops/{}/meters#account-{}",
-            f.shop.id,
-            f.meter.account_id.unwrap()
-        )
+        format!("/shops/{}/meters#password-{}", f.shop.id, f.meter.id)
     );
 }
 

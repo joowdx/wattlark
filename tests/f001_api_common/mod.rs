@@ -13,9 +13,7 @@ use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::storage::{FreeSpace, StorageMonitor};
 use app::services::{Clock, Drivers, LiveFeed, NetDiag, QueueNews, Secret, SecretBox};
-use app::support::fake::{
-    FAKE_DRIVER, FakeFreeSpace, FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState,
-};
+use app::support::fake::{FakeFreeSpace, FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
 use laravel::db;
 use laravel::testing::TestResponse;
 use laravel::testing::prelude::*;
@@ -32,9 +30,24 @@ pub const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
 pub const REMOTE: [u8; 4] = [192, 168, 1, 20];
 pub const FREE_BYTES: u64 = 1_000_000_000_000;
 
+/// Where [`Api::create_account`] puts the first meter of its account.
+const FIRST_MAC: &str = "AA:BB:CC:DD:EE:F1";
+const FIRST_IP: &str = "192.168.1.40";
+
 #[rustfmt::skip]
-pub const DEVICE: [&str; 10] = [
-    "account_id", "channel_id", "driver", "enabled", "id", "last_ip", "mac", "machine_id", "model", "shop_id",
+pub const METER: [&str; 18] = [
+    "account_id", "app", "channels", "enabled", "has_switch", "id", "ip", "kind", "mac", "maker", "model", "name",
+    "open", "password_needed", "password_set_ms", "sign_in", "state", "word",
+];
+pub const CHANNEL: [&str; 5] = ["id", "last_reading", "machine_id", "number", "reversed"];
+/// `PUT /accounts/{account}/password` adds `tried` to them.
+pub const ACCOUNT: [&str; 6] = [
+    "id",
+    "password_set_ms",
+    "shop_id",
+    "status",
+    "username",
+    "vendor",
 ];
 pub const READING: [&str; 5] = ["current_a", "power_w", "relay_on", "ts_ms", "voltage_v"];
 
@@ -82,8 +95,6 @@ impl Api {
         let diag = Arc::new(FakeNetDiag::default()) as Arc<dyn NetDiag>;
         let free = Arc::new(FakeFreeSpace::new(FREE_BYTES));
         let drivers = Drivers::new()
-            .with_driver(Arc::new(lan.driver()))
-            .with_scanner(Arc::new(lan.scanner()))
             .with_meters(Arc::new(lan.driver()))
             .with_finder(Arc::new(lan.finder()));
         let live = LiveFeed::new(Arc::new(clock.clone()), QueueNews::new(0));
@@ -218,10 +229,14 @@ impl Api {
         self.created("/api/shops", body).await
     }
 
+    /// An account, made with its first meter, which is on no machine.
     pub async fn create_account(&self, shop: Uuid, username: &str, password: &str) -> Uuid {
-        let body = json!({ "vendor": "simulated", "username": username, "password": password });
-        self.created(&format!("/api/shops/{shop}/accounts"), body)
-            .await
+        let first = MeterState::new(FIRST_MAC, username, password);
+        self.lan.add(FIRST_IP, first);
+        let sign_in = json!({ "username": username, "password": password });
+        let r = self.add(shop, FIRST_MAC, FIRST_IP, sign_in).await;
+        r.assert_status(201);
+        account_of(&r)
     }
 
     pub async fn create_machine(&self, shop: Uuid, name: &str) -> Uuid {
@@ -236,42 +251,37 @@ impl Api {
             .add(ip, MeterState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    /// Registers a meter after a scan, optionally on a machine.
-    pub async fn register(
-        &self,
-        shop: Uuid,
-        acct: Uuid,
-        mac: &str,
-        m: Option<Uuid>,
-    ) -> TestResponse {
-        let body =
-            json!({ "mac": mac, "driver": FAKE_DRIVER, "account_id": acct, "machine_id": m });
+    /// Adds the meter at `ip`; `more` is how it signs in and its machine.
+    pub async fn add(&self, shop: Uuid, mac: &str, ip: &str, more: Value) -> TestResponse {
+        let mut body = more;
+        body["mac"] = json!(mac);
+        body["ip"] = json!(ip);
         self.post(&format!("/api/shops/{shop}/meters"), body).await
     }
 
-    pub async fn scan(&self, shop: Uuid, account: Uuid) -> TestResponse {
-        let body = json!({ "account_id": account });
-        self.post(&format!("/api/shops/{shop}/scan"), body).await
+    /// Looks for meters on the whole network.
+    pub async fn scan(&self, shop: Uuid) -> TestResponse {
+        self.post(&format!("/api/shops/{shop}/scan"), json!({}))
+            .await
     }
 
-    /// Shop "Main", an account, machine "Washer 1", and one meter found by a scan and registered
-    /// to it.
+    /// Shop "Main", machine "Washer 1", and one meter found by a scan and added to it with a new
+    /// account.
     pub async fn register_meter(&self) -> Fixture {
         let shop = self.create_shop("Main").await;
-        let account = self
-            .create_account(shop, TAPO_USERNAME, TAPO_PASSWORD)
-            .await;
         let machine = self.create_machine(shop, "Washer 1").await;
         let meter = self.add_meter(METER_IP, METER_MAC);
-        self.scan(shop, account).await.assert_ok();
-        let r = self.register(shop, account, METER_MAC, Some(machine)).await;
+        self.scan(shop).await.assert_ok();
+        let more = json!({
+            "username": TAPO_USERNAME, "password": TAPO_PASSWORD, "machine_id": machine,
+        });
+        let r = self.add(shop, METER_MAC, METER_IP, more).await;
         r.assert_status(201);
-        let device = id(&r);
         Fixture {
             shop,
-            account,
+            account: account_of(&r),
             machine,
-            device,
+            device: id(&r),
             meter,
         }
     }
@@ -302,9 +312,14 @@ pub async fn exec(sql: &str) {
 
 /// Runs a write and checks it added exactly one audit entry (or none when it failed).
 pub async fn audited(r: impl Future<Output = TestResponse>) -> TestResponse {
+    audited_as(1, r).await
+}
+
+/// Runs a write and checks it added exactly `entries` audit entries (or none when it failed).
+pub async fn audited_as(entries: i64, r: impl Future<Output = TestResponse>) -> TestResponse {
     let before = count("audit_log").await;
     let r = r.await;
-    let want = i64::from(r.status().is_success());
+    let want = if r.status().is_success() { entries } else { 0 };
     let added = count("audit_log").await - before;
     assert_eq!(added, want, "audit entries for {} {}", r.status(), r.text());
     r
@@ -312,4 +327,9 @@ pub async fn audited(r: impl Future<Output = TestResponse>) -> TestResponse {
 
 pub fn id(r: &TestResponse) -> Uuid {
     r.json()["id"].as_str().unwrap().parse().unwrap()
+}
+
+/// The account of a meter that was answered.
+fn account_of(r: &TestResponse) -> Uuid {
+    r.json()["account_id"].as_str().unwrap().parse().unwrap()
 }

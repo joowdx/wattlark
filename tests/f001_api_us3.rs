@@ -5,7 +5,6 @@ use laravel::str::Uuid;
 mod f001_api_common;
 
 use app::http::resources::LiveEvent;
-use app::support::fake::channel_of;
 use f001_api_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -146,7 +145,7 @@ async fn enable_disable_routes(app: Application) {
     let (a0, e0) = (count("audit_log").await, count("events").await);
     let r = t.post(&disable, json!({})).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()), DEVICE);
+    assert_eq!(keys(&r.json()), METER);
     assert_eq!(r.json()["enabled"], false);
     assert_eq!(count("audit_log").await, a0 + 1);
     assert_eq!(count("events").await, e0 + 1);
@@ -160,7 +159,7 @@ async fn enable_disable_routes(app: Application) {
 
     let r = t.post(&enable, json!({})).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()), DEVICE);
+    assert_eq!(keys(&r.json()), METER);
     assert_eq!(r.json()["enabled"], true);
     assert_eq!(count("audit_log").await, a0 + 2);
     assert_eq!(count("events").await, e0 + 2);
@@ -218,7 +217,9 @@ async fn disabling_a_device_sends_disabled(app: Application) {
 
     let at = t.now();
     let disable = format!("/api/meters/{}/disable", f.device);
-    t.post(&disable, json!({})).await.assert_ok();
+    let r = t.post(&disable, json!({})).await;
+    r.assert_ok();
+    let channel = r.json()["channels"][0]["id"].clone();
     t.step().await;
     let states: Vec<Value> = drain(&mut feed, f.shop)
         .into_iter()
@@ -228,7 +229,7 @@ async fn disabling_a_device_sends_disabled(app: Application) {
     assert_eq!(
         states,
         [json!({
-            "channel_id": channel_of(f.device, 1), "gap_cause": null, "machine_id": f.machine,
+            "channel_id": channel, "gap_cause": null, "machine_id": f.machine,
             "meter_id": f.device,
             "since_ms": at, "state": "disabled",
             "status": { "code": "disabled", "since_ms": at },

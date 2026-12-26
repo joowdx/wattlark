@@ -10,14 +10,8 @@ use leaks::{Logs, assert_nowhere, kept, shown};
 use serde_json::json;
 
 const WRONG: &str = "wrong-Secret-11c0de";
-const ACCOUNT: [&str; 6] = [
-    "id",
-    "password_set_ms",
-    "shop_id",
-    "status",
-    "username",
-    "vendor",
-];
+const SECOND_IP: &str = "192.168.1.51";
+const SECOND_MAC: &str = "AA:BB:CC:DD:EE:02";
 
 /// The whole database, which must hold the vendor username (so the dump is not empty).
 async fn sql_dump_hex() -> String {
@@ -45,24 +39,29 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     assert!(r.json()[0]["password_set_ms"].is_i64());
     seen += &shown(&r);
 
-    // The meter refuses the wrong password, and the refusals get logged.
+    // The meter refuses the wrong password when it is tried.
     let password = format!("/api/accounts/{}/password", f.account);
     let r = t.put(&password, json!({ "password": WRONG })).await;
+    r.assert_status(422);
+    seen += &shown(&r);
+    // Saved while no meter answered, it is refused later, and the refusals get logged.
+    t.lan.set_reachable(false);
+    let r = t.put(&password, json!({ "password": WRONG })).await;
+    r.assert_ok();
+    assert_eq!(r.json()["tried"], false);
+    seen += &shown(&r);
+    t.lan.set_reachable(true);
+    t.run_secs(15).await;
+    let r = t.put(&password, json!({ "password": TAPO_PASSWORD })).await;
     r.assert_ok();
     seen += &shown(&r);
-    t.run_secs(15).await;
-    seen += &shown(&t.put(&password, json!({ "password": TAPO_PASSWORD })).await);
     t.run_secs(2).await;
     for list in ["accounts", "meters", "machines"] {
         seen += &shown(&t.get(&format!("/api/shops/{}/{list}", f.shop)).await);
     }
     seen += &shown(&t.get("/api/shops").await);
-    seen += &shown(&t.scan(f.shop, f.account).await);
-    // A duplicate account is refused without echoing the body.
-    let again =
-        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
-    let accounts = format!("/api/shops/{}/accounts", f.shop);
-    seen += &shown(&t.post(&accounts, again).await);
+    seen += &shown(&t.scan(f.shop).await);
+    seen += &added_again(&t, &f).await;
 
     let logs = logs.text();
     assert!(
@@ -72,6 +71,16 @@ async fn us1_as5_accounts_never_show_password(app: Application) {
     seen += &logs;
     assert_nowhere(&[TAPO_PASSWORD, WRONG], &seen, &sql_dump_hex().await);
     t.recorder.stop_all().await;
+}
+
+/// A second meter with the login that the shop has is refused without echoing the body.
+async fn added_again(t: &Api, f: &Fixture) -> String {
+    t.add_meter(SECOND_IP, SECOND_MAC);
+    let again = json!({ "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
+    let r = t.add(f.shop, SECOND_MAC, SECOND_IP, again).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["error"], "username_taken");
+    shown(&r)
 }
 
 #[laravel::test]
@@ -87,30 +96,45 @@ async fn sc005_api_responses_logs_and_database_never_show_password(app: Applicat
     let r = t.get(&accounts).await;
     assert_eq!(keys(&r.json()[0]), ACCOUNT);
     seen += &shown(&r);
-    let r = t.put(&password, json!({ "password": WRONG })).await;
-    r.assert_ok();
-    seen += &shown(&r);
     // The meters refuse the wrong password: the 422 does not echo it.
-    let r = t.scan(f.shop, f.account).await;
+    let r = t.put(&password, json!({ "password": WRONG })).await;
     r.assert_status(422);
     seen += &shown(&r);
-    seen += &shown(&t.put(&password, json!({ "password": TAPO_PASSWORD })).await);
+    t.add_meter(SECOND_IP, SECOND_MAC);
+    let wrong = json!({ "username": "other@example.com", "password": WRONG });
+    let r = t.add(f.shop, SECOND_MAC, SECOND_IP, wrong).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["error"], "password_refused");
+    seen += &shown(&r);
+    let r = t.put(&password, json!({ "password": TAPO_PASSWORD })).await;
+    r.assert_ok();
+    seen += &shown(&r);
     for list in ["accounts", "meters", "machines"] {
         seen += &shown(&t.get(&format!("/api/shops/{}/{list}", f.shop)).await);
     }
     seen += &shown(&t.get("/api/shops").await);
     seen += &shown(&t.get("/api/audit").await);
-    seen += &shown(&t.scan(f.shop, f.account).await);
-    let again =
-        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
-    seen += &shown(&t.post(&accounts, again).await);
-    let malformed = json!({ "vendor": "nope", "username": "x", "password": WRONG });
-    seen += &shown(&t.post(&accounts, malformed).await);
+    seen += &shown(&t.scan(f.shop).await);
+    seen += &added_again(&t, &f).await;
+    let malformed = json!({ "username": "x", "password": WRONG });
+    let r = t.add(f.shop, "nope", SECOND_IP, malformed).await;
+    r.assert_status(400);
+    seen += &shown(&r);
 
     seen += &logs.text();
     let secrets = [TAPO_PASSWORD, WRONG, OWNER_PASSWORD];
     assert_nowhere(&secrets, &seen, &sql_dump_hex().await);
     t.recorder.stop_all().await;
+}
+
+/// The form Add meter with a new login.
+fn add_meter<'a>(login: &'a str, password: &'a str) -> [(&'a str, &'a str); 4] {
+    [
+        ("mac", METER_MAC),
+        ("ip", METER_IP),
+        ("username", login),
+        ("password", password),
+    ]
 }
 
 #[laravel::test]
@@ -124,22 +148,25 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         "typed-on-a-screen-3",
     ];
     let list = format!("/shops/{shop}/meters");
-    let add = format!("/shops/{shop}/accounts");
+    let meter = t.add_meter(METER_IP, METER_MAC);
+    meter.set(|m| m.password = typed[1].into());
     let mut seen = String::new();
     let post = async |login: &str, password: &str| {
-        let form = [
-            ("vendor", "simulated"),
-            ("username", login),
-            ("password", password),
-        ];
-        let r = app.post(&add).acting_as(owner).from(&list).form(form).await;
+        let form = add_meter(login, password);
+        let r = app
+            .post(&list)
+            .acting_as(owner)
+            .from(&list)
+            .form(form)
+            .await;
         r.assert_redirect_to(&list);
         let next = app.get(&list).acting_as(owner).with_cookies_from(&r).await;
         kept(&r) + &kept(&next)
     };
 
-    // Refused (no login), then accepted.
+    // Refused (no login, then by the meter), then accepted.
     seen += &post("", typed[0]).await;
+    seen += &post(TAPO_USERNAME, typed[0]).await;
     seen += &post(TAPO_USERNAME, typed[1]).await;
     let account = app::models::Account::query()
         .first()
@@ -147,9 +174,10 @@ async fn sc005_ui_forms_never_show_password(app: Application) {
         .unwrap()
         .expect("the account")
         .id;
-    // Entered again, then refused (empty).
+    // Entered again: refused by the meter, then accepted, then refused (empty).
     let path = format!("/accounts/{account}/password");
-    for password in [typed[2], ""] {
+    for (password, taken) in [(typed[2], typed[1]), (typed[2], typed[2]), ("", typed[2])] {
+        meter.set(|m| m.password = taken.into());
         let form = [("password", password)];
         let r = app.put(&path).acting_as(owner).from(&list).form(form).await;
         r.assert_redirect_to(&list);
@@ -192,14 +220,15 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
     let owner = t.owner();
     let shop = t.create_shop("Main").await;
     let list = format!("/shops/{shop}/meters");
-    let add = format!("/shops/{shop}/accounts");
+    t.add_meter(METER_IP, METER_MAC);
     let post = async |login: &str| {
-        let form = [
-            ("vendor", "simulated"),
-            ("username", login),
-            ("password", TAPO_PASSWORD),
-        ];
-        let r = app.post(&add).acting_as(owner).from(&list).form(form).await;
+        let form = add_meter(login, TAPO_PASSWORD);
+        let r = app
+            .post(&list)
+            .acting_as(owner)
+            .from(&list)
+            .form(form)
+            .await;
         r.assert_redirect_to(&list)
             .assert_session_missing_input("password");
         assert!(!r.header("location").unwrap().contains(TAPO_PASSWORD));
@@ -211,9 +240,12 @@ async fn f005_no_password_in_props_flash_old_input_or_url(app: Application) {
 
     // A refused form keeps the login, never the password.
     post("").await.assert_inertia().has("errors.username");
+    t.lan.set_reachable(false);
+    post(TAPO_USERNAME).await.assert_inertia().has("errors.ip");
+    t.lan.set_reachable(true);
     post(TAPO_USERNAME)
         .await
         .assert_inertia()
-        .flash("success", format!("Account {TAPO_USERNAME} added."));
+        .flash("success", "Meter added.");
     t.recorder.stop_all().await;
 }

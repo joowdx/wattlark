@@ -89,11 +89,11 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
     let (machines, meters) = (s.machines(), s.meters());
     let add_machine = machines.clone();
     let edit_machine = format!("/machines/{}", m.id);
-    let add_account = s.accounts();
+    s.put_meter(IP, MAC, PASSWORD);
     let password = format!("/accounts/{}/password", account.id);
     // (page, method, path, form, the field refused)
     type Case<'a> = (&'a str, &'a str, &'a str, Vec<(&'a str, &'a str)>, &'a str);
-    let cases: [Case; 8] = [
+    let cases: [Case; 9] = [
         (
             &machines,
             "post",
@@ -118,9 +118,10 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
         (
             &meters,
             "post",
-            &add_account,
+            &meters,
             vec![
-                ("vendor", "simulated"),
+                ("mac", MAC),
+                ("ip", IP),
                 ("username", ""),
                 ("password", "pw"),
             ],
@@ -129,9 +130,10 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
         (
             &meters,
             "post",
-            &add_account,
+            &meters,
             vec![
-                ("vendor", "simulated"),
+                ("mac", MAC),
+                ("ip", IP),
                 ("username", &too_long_login),
                 ("password", "pw"),
             ],
@@ -140,13 +142,21 @@ async fn f005_blank_and_long_fields_refused_by_the_server(app: Application) {
         (
             &meters,
             "post",
-            &add_account,
+            &meters,
             vec![
-                ("vendor", "simulated"),
+                ("mac", MAC),
+                ("ip", IP),
                 ("username", "other@example.test"),
                 ("password", ""),
             ],
             "password",
+        ),
+        (
+            &meters,
+            "post",
+            &meters,
+            vec![("mac", MAC), ("ip", "")],
+            "ip",
         ),
         (
             &meters,

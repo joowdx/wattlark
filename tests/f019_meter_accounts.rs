@@ -1,5 +1,5 @@
-//! 019 User Story 2 on the server: the accounts are sent to the Meters page, adding one comes back
-//! there, both links about a refused password lead there, and the Accounts page is gone.
+//! 019 User Story 2 on the server: the accounts are sent to the Meters page, one made with its first
+//! meter (022 FR-009) comes back there, both links about a refused password lead there, and the Accounts page is gone.
 
 mod common;
 
@@ -11,13 +11,17 @@ use app::actions::accounts;
 use app::actions::machine_statuses::next_step;
 use app::models::{AccountStatus, AuditEntry, GapCause, Meter, User};
 use app::services::Clock;
+use app::support::fake::MeterState;
+use common::meter_shop::{IP, MAC};
 use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::testing::prelude::*;
+use serde_json::json;
 
 /// An owner, a shop, and the app on the kit's fake LAN, key and clock.
 async fn scene(app: &Application) -> (Kit, User, String) {
     let k = kit().await;
     let owner = User::find(k.owner).await.unwrap().unwrap();
+    app.swap(k.drivers.clone());
     app.swap(k.recorder.clone());
     app.swap(k.secrets.clone());
     app.swap_as(k.clock.clone() as Arc<dyn Clock>);
@@ -35,30 +39,29 @@ async fn f019_as2_3_the_meters_page_is_sent_the_accounts(app: Application) {
         .await
         .assert_inertia()
         .component("Meters")
-        .equals("vendors", ["simulated"])
-        .first("accounts", |a| {
-            a.equals("id", account.id)
-                .equals("username", USERNAME)
-                .equals("status", "ok")
-                .etc()
-        });
+        .equals(
+            "accounts",
+            json!([{ "id": account.id, "maker": "Simulated", "username": USERNAME }]),
+        );
 }
 
 #[laravel::test]
 async fn f019_as2_4_adding_an_account_comes_back_to_meters(app: Application) {
     let (k, owner, meters) = scene(&app).await;
+    k.lan.add(IP, MeterState::new(MAC, USERNAME, PASSWORD));
     let form = [
-        ("vendor", "simulated"),
+        ("mac", MAC),
+        ("ip", IP),
         ("username", USERNAME),
         ("password", PASSWORD),
     ];
-    let add = format!("/shops/{}/accounts", k.shop.id);
     let added = app
-        .post(&add)
+        .post(&meters)
         .acting_as(&owner)
         .from(&meters)
         .form(form)
         .await;
+    k.recorder.stop_all().await;
     added.assert_redirect_to(&meters);
 
     let page = app
@@ -69,12 +72,15 @@ async fn f019_as2_4_adding_an_account_comes_back_to_meters(app: Application) {
     assert!(!page.text().contains(PASSWORD), "the password is shown");
     page.assert_inertia()
         .component("Meters")
-        .flash("success", format!("Account {USERNAME} added."));
-    let last = AuditEntry::page(1, None).await.unwrap().remove(0);
-    assert_eq!(
-        (last.entity.to_string(), last.action.to_string()),
-        ("account".into(), "create".into())
-    );
+        .flash("success", "Meter added.")
+        .equals("accounts.0.username", USERNAME);
+    let made: Vec<String> = AuditEntry::page(2, None)
+        .await
+        .unwrap()
+        .iter()
+        .map(|e| format!("{}/{}", e.entity, e.action))
+        .collect();
+    assert_eq!(made, ["meter/create", "account/create"]);
 }
 
 #[laravel::test]

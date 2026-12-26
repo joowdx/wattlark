@@ -161,7 +161,7 @@ async fn f019_as4_7_a_meter_fitted_elsewhere_meanwhile_is_refused_by_that_name(a
         .with_cookies_from(&refused)
         .await
         .assert_inertia();
-    page.equals("errors._code", "meter_assigned_elsewhere")
+    page.equals("errors._code", "channel_taken")
         .satisfies("errors.channel_id", |m: String| m.contains("Washer 7"))
         .missing_flash("success");
     assert_eq!(machine_of(&page, washer.id)["meter"]["id"], json!(meter.id));
@@ -205,7 +205,7 @@ async fn a_next_step_is_an_address_without_a_text(app: Application) {
     };
     feed.update(channel_of(meter.id, 1), || offline, |_| {});
 
-    let next = json!({ "href": s.page("meters#scan") });
+    let next = json!({ "href": s.page("meters#add") });
     let live = feed.get(channel_of(meter.id, 1)).unwrap().status.unwrap();
     assert_eq!(serde_json::to_value(live).unwrap()["next"], next);
     let page = s.status(&app).await;

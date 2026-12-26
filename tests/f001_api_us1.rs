@@ -10,6 +10,8 @@ use f001_api_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
+const OTHER_MAC: &str = "AA:BB:CC:DD:EE:02";
+const OTHER_IP: &str = "192.168.1.51";
 const SHOP: [&str; 4] = ["gap_threshold_s", "id", "name", "time_zone"];
 const MACHINE: [&str; 7] = [
     "active",
@@ -20,15 +22,6 @@ const MACHINE: [&str; 7] = [
     "profile_id",
     "shop_id",
 ];
-const ACCOUNT: [&str; 6] = [
-    "id",
-    "password_set_ms",
-    "shop_id",
-    "status",
-    "username",
-    "vendor",
-];
-
 #[laravel::test]
 async fn shops_routes(app: Application) {
     let t = Api::with_owner(&app).await;
@@ -120,7 +113,7 @@ async fn machine_device_assignment(app: Application) {
     // Already on Washer 1.
     let r = audited(fit(other, Some(dev))).await;
     r.assert_status(409);
-    assert_eq!(r.json()["error"], "meter_assigned_elsewhere");
+    assert_eq!(r.json()["error"], "channel_taken");
 
     // Unassign, then assign to Washer 2.
     let r = audited(fit(f.machine, None)).await;
@@ -138,36 +131,50 @@ async fn machine_device_assignment(app: Application) {
     fit(Uuid::nil(), Some(dev)).await.assert_status(404);
 }
 
+/// An account is made with its first meter (022 FR-009), and nothing else makes one.
 #[laravel::test]
 async fn accounts_routes(app: Application) {
     let t = Api::with_owner(&app).await;
     let shop = t.create_shop("Main").await;
     let path = format!("/api/shops/{shop}/accounts");
-    let body =
-        json!({ "vendor": "simulated", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
-    let r = audited(t.post(&path, body.clone())).await;
-    r.assert_status(201);
-    assert_eq!(keys(&r.json()), ACCOUNT);
-    assert_eq!(r.json()["status"], "ok");
-    let id = id(&r);
-    let set_ms = r.json()["password_set_ms"].as_i64().unwrap();
+    t.post(&path, json!({})).await.assert_status(405);
 
-    let r = audited(t.post(&path, body)).await;
-    r.assert_status(409);
-    assert_eq!(r.json()["error"], "username_taken");
-    let acme = json!({ "vendor": "acme", "username": "a", "password": "b" });
-    audited(t.post(&path, acme)).await.assert_status(400);
+    let meter = t.add_meter(METER_IP, METER_MAC);
+    // The vendor is the one the meter's driver names, whatever is sent.
+    let new = json!({ "vendor": "acme", "username": TAPO_USERNAME, "password": TAPO_PASSWORD });
+    let r = audited_as(2, t.add(shop, METER_MAC, METER_IP, new.clone())).await;
+    r.assert_status(201);
 
     let r = t.get(&path).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()[0]), ACCOUNT);
+    let accounts = r.json();
+    assert_eq!(accounts.as_array().map(Vec::len), Some(1));
+    assert_eq!(keys(&accounts[0]), ACCOUNT);
+    assert_eq!(accounts[0]["status"], "ok");
+    assert_eq!(accounts[0]["vendor"], "simulated");
+    let id = accounts[0]["id"].as_str().unwrap();
+    let set_ms = accounts[0]["password_set_ms"].as_i64().unwrap();
+
+    t.add_meter(OTHER_IP, OTHER_MAC);
+    let r = audited(t.add(shop, OTHER_MAC, OTHER_IP, new)).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["error"], "username_taken");
 
     t.clock.advance(5000);
+    t.settle().await;
+    let path = format!("/api/accounts/{id}/password");
     let new = json!({ "password": "new-one" });
-    let r = audited(t.put(&format!("/api/accounts/{id}/password"), new)).await;
+    let r = audited(t.put(&path, new.clone())).await;
+    r.assert_status(422);
+    assert_eq!(r.json()["error"], "password_refused");
+    meter.set(|m| m.password = "new-one".into());
+    let r = audited(t.put(&path, new)).await;
     r.assert_ok();
-    assert_eq!(keys(&r.json()), ACCOUNT);
-    assert!(r.json()["password_set_ms"].as_i64().unwrap() > set_ms);
+    let mut body = r.json();
+    assert_eq!(body["tried"], true);
+    assert!(body["password_set_ms"].as_i64().unwrap() > set_ms);
+    body.as_object_mut().unwrap().remove("tried");
+    assert_eq!(keys(&body), ACCOUNT);
     t.put("/api/accounts/9999/password", json!({ "password": "x" }))
         .await
         .assert_status(404);
