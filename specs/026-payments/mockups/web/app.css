@@ -1,0 +1,13 @@
+@import '../../../../resources/css/app.css';
+@source '../../../../resources/js';
+@source './';
+
+/* The tables of all days have the same columns. */
+@media (min-width: 821px) {
+    [data-days] table { table-layout: fixed; }
+    [data-days] th:nth-child(1) { width: 6rem; }
+    [data-days] th:nth-child(3) { width: 6rem; }
+    [data-days] th:nth-child(4) { width: 7.5rem; }
+    [data-days] th:nth-child(5) { width: 11rem; }
+    [data-days] th:nth-child(7) { width: 6.5rem; }
+}
