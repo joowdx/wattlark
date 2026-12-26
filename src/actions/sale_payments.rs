@@ -52,7 +52,7 @@ pub struct NewPhoto {
     pub sha256: String,
     pub amount_minor: Option<i64>,
     /// What else was read from it.
-    pub receipt: Option<NewReceipt>,
+    pub receipt: Option<Box<NewReceipt>>,
 }
 
 /// A payment that passed the checks, as the sale stores it.
@@ -108,7 +108,7 @@ pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Resul
         refuse_used_reference(shop, number, made.arrived_ms).await?;
     }
     let receipt = match photo.as_ref().and_then(|p| p.receipt.clone()) {
-        Some(receipt) => receipt_details::check(receipt, shop, &version, made).await?,
+        Some(receipt) => receipt_details::check(*receipt, shop, &version, made).await?,
         None => None,
     };
     Ok(Paid {

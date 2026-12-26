@@ -72,7 +72,7 @@ impl Desk<'_> {
             *photo = Some(NewPhoto {
                 sha256: sha256_hex(&no.to_be_bytes()),
                 amount_minor: amount,
-                receipt: Some(receipt),
+                receipt: Some(Box::new(receipt)),
             });
         }
         let place = Place::Shown {
@@ -292,7 +292,7 @@ async fn f026_as6_5_the_other_is_undone(app: Application) {
         *photo = Some(NewPhoto {
             sha256: sha256_hex(b"2"),
             amount_minor: None,
-            receipt: Some(instapay("305917", None)),
+            receipt: Some(Box::new(instapay("305917", None))),
         });
     }
     let later = floor.takes(&floor.p.ana, &shift, &order, paid).await;

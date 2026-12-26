@@ -183,7 +183,7 @@ pub(super) fn paid_by(
         photo: photo.map(|p| NewPhoto {
             sha256: p.sha256,
             amount_minor: p.amount_minor,
-            receipt: p.receipt.as_ref().map(receipt),
+            receipt: p.receipt.as_ref().map(receipt).map(Box::new),
         }),
     }
 }
