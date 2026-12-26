@@ -127,3 +127,15 @@ On 2026-12-26 on the finished 022, with 021 and 023 in it.
   corrected; the last two then passed 100 and 60 times in a row. Clippy and the format: nothing to say.
 - Browser: 169 tests, all pass. Site: types, lint, format, unit tests and both checks of the bundle pass.
 - App: build, lint and unit tests pass.
+
+## At the shop
+
+On 2026-12-26, with the owner's yes, after two rehearsals on a copy of the shop's data.
+
+- `wattlark:rebuild --yes` on the shop's data; the server was away for about 6 seconds. The same before and after: the
+  six meters with their addresses, models and machines, the six machines, the four accounts, the stock and the tablet.
+  All six meters are `ok` and gave readings within seconds. Left out, and kept in the copies: 3 sales, 3 orders, the
+  open shift, the readings and the history.
+- The meters there are simulated ones. A real plug and a real Shelly were not part of this.
+- Version 9 of the app is installed on the tablet over version 7. It was not opened then, since the tablet was in use.
+- Copies from before: `before-022-20261226` beside the shop's data and beside its program.

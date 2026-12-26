@@ -390,7 +390,7 @@ counted for its own machine.
   contracts, once. Needs all before but T047
 - [X] T056 Do "By hand" of `specs/022-meters/quickstart.md` that needs no owner, on a check server with simulated
   meters, and write the results into that file. Needs T055
-- [ ] T057 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare meters,
+- [X] T057 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare meters,
   machines and accounts; then stop the server, run `wattlark:rebuild` and start the new one. Install app version 9 over
   the old one. Write what was compared into `specs/022-meters/quickstart.md`. Needs T047, T056
 - [ ] T058 With the owner: SC-002 with a clock and SC-009 with a person who has not seen the page; write the results
