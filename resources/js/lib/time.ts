@@ -156,6 +156,42 @@ export function longDayText(ms: number, tz: string): string {
     }).format(ms);
 }
 
+/** `Sunday, December 27` in the zone. */
+export function weekdayText(ms: number, tz: string): string {
+    return new Intl.DateTimeFormat('en-US', {
+        weekday: 'long',
+        month: 'long',
+        day: 'numeric',
+        timeZone: tz,
+    }).format(ms);
+}
+
+/** The heading of a day in a list: `Today, Sunday, December 27`. */
+export function dayHeading(ms: number, tz: string, nowMs: number): string {
+    const day = localDate(ms, tz);
+    const today = localDate(nowMs, tz);
+    const yesterday = localDate(localMidnightMs(today ?? '', tz) - 1, tz);
+    const near =
+        day === today ? 'Today, ' : day === yesterday ? 'Yesterday, ' : '';
+    const year = day?.slice(0, 4);
+
+    return `${near}${weekdayText(ms, tz)}${year === today?.slice(0, 4) ? '' : `, ${year}`}`;
+}
+
+/** `3:05 PM` in the zone, with its day when that is not the day of `besideMs`. */
+export function timeBeside(ms: number, besideMs: number, tz: string): string {
+    const day =
+        localDate(ms, tz) === localDate(besideMs, tz)
+            ? ''
+            : `${dayText(ms, tz)}, `;
+
+    return `${day}${timeOfDay(ms, tz, false)}`;
+}
+
+/** A record arrived late when it took longer than a minute (013 data-model.md "Late"). */
+export const isLate = (ms: number, arrivedMs: number) =>
+    arrivedMs - ms > MINUTE;
+
 /** `25 Dec 2026` in the zone. */
 export function shortDateText(ms: number, tz: string): string {
     return new Intl.DateTimeFormat('en-GB', {

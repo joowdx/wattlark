@@ -1,10 +1,8 @@
 import DataTable from '@/components/DataTable';
 import OrderLink from '@/components/OrderLink';
-import SaleMarks from '@/components/SaleMarks';
+import PaymentLine from '@/components/PaymentLine';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
-import { paidBy, withDevice } from '@/lib/labels';
-import { paymentPhotos } from '@/lib/routes';
 import type { EarlierPayment, Sale } from '@/types';
 
 /** The shift's orders nobody had paid when it closed; none of it is in its money (014 FR-033). */
@@ -99,40 +97,11 @@ export function EarlierOrders({
                             ),
                         },
                         {
-                            key: 'paid',
-                            label: 'Paid',
-                            cell: ({ payment }) => (
-                                <DayTime ms={payment.ts_ms} tz={tz} />
-                            ),
-                        },
-                        {
-                            key: 'by',
-                            label: 'Taken by',
-                            cell: ({ payment }) => (
-                                <span className="wrap-anywhere">
-                                    {withDevice(payment.by, payment.device)}
-                                </span>
-                            ),
-                        },
-                        {
                             key: 'how',
                             label: 'How',
                             long: true,
                             cell: ({ payment }) => (
-                                <span className="flex flex-wrap items-center gap-2 wrap-anywhere">
-                                    {[
-                                        paidBy(payment.method?.name),
-                                        payment.reference,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(', ')}
-                                    <SaleMarks
-                                        brief
-                                        sale={payment}
-                                        id={payment.id}
-                                        photos={paymentPhotos}
-                                    />
-                                </span>
+                                <PaymentLine payment={payment} tz={tz} />
                             ),
                         },
                         {

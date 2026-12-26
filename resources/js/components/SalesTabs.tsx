@@ -4,6 +4,7 @@ import {
     counters,
     heldRecords as heldRoutes,
     itemSales,
+    paymentsTaken,
     reconciliations,
     shifts,
     stock,
@@ -18,8 +19,13 @@ import type { SharedProps } from '@/types';
  * records has a tab only once there was one (013 AS6-4).
  */
 export default function SalesTabs({ current }: { current: SalesPage }) {
-    const { currentShop, pendingVoids, stockAlerts, heldRecords } =
-        usePage<SharedProps>().props;
+    const {
+        currentShop,
+        paymentsToCheck,
+        pendingVoids,
+        stockAlerts,
+        heldRecords,
+    } = usePage<SharedProps>().props;
 
     if (!currentShop) {
         return null;
@@ -38,6 +44,13 @@ export default function SalesTabs({ current }: { current: SalesPage }) {
             page: 'shifts',
             label: SALES.shifts.name,
             href: shifts.index.url(shop),
+        },
+        {
+            page: 'payments',
+            label: SALES.payments.name,
+            href: paymentsTaken.index.url(shop),
+            count: paymentsToCheck ?? 0,
+            countLabel: `${paymentsToCheck} ${paymentsToCheck === 1 ? 'needs' : 'need'} a look`,
         },
         {
             page: 'voids',

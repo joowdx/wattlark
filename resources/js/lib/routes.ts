@@ -203,8 +203,12 @@ export const codeTrials = {
     store: route('post', '/methods/{payment_method}/trial'),
 };
 
-export const methodSales = {
-    index: route('get', '/methods/{payment_method}/sales'),
+export const paymentsTaken = {
+    index: route('get', '/shops/{shop}/payments-taken'),
+};
+
+export const receivedPayments = {
+    update: route('put', '/payments-taken/{payment}/received'),
 };
 
 export const counters = {

@@ -15,6 +15,7 @@ import type {
     Sale,
     ShiftSummary,
 } from '@/types';
+import { taken } from './takenPayments';
 
 // The owner's shift list and item totals (003 T079): the totals row, the open shift's flags, and
 // filters that go into the address with the empty ones left out.
@@ -32,6 +33,7 @@ vi.mock('@inertiajs/react', () => ({
         <a href={href}>{children}</a>
     ),
     useForm: () => ({}),
+    useRemember: (initial: object) => [initial, vi.fn()],
     router: {
         get: (url: string, data: Record<string, string>) =>
             state.visits.push({ url, data }),
@@ -194,7 +196,7 @@ describe('Shifts/Index', () => {
             '/shops/shop-1/counter/2026-12-03?owner=u-jude',
             '/shifts/shift-2',
             '/shops/shop-1/counter/2026-12-01?owner=u-jude',
-            '/methods/m-gcash/sales',
+            '/shops/shop-1/payments-taken?method=cash&of=shifts',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
             (c) => (c.lastChild as ChildNode).textContent,
@@ -214,7 +216,7 @@ describe('Shifts/Index', () => {
         );
     });
 
-    it('f015 AS4-5 opens the sales behind a figure', () => {
+    it('f015 AS4-5, f026 AS1-6 opens the payments behind a figure', () => {
         const noShift: NoShiftRow = {
             date: '2026-12-01',
             owner_id: 'u-jude',
@@ -234,7 +236,7 @@ describe('Shifts/Index', () => {
                 no_shift={[noShift]}
                 totals={{
                     float: peso(50_000),
-                    cash: peso(6_000),
+                    cash: peso(6_100),
                     methods: [gcash(3_500)],
                     voided: peso(5_000),
                     expected: peso(56_000),
@@ -246,10 +248,15 @@ describe('Shifts/Index', () => {
 
         const opens = (figure: string) =>
             screen.getByRole('link', { name: figure }).getAttribute('href');
-        const sales = '/methods/m-gcash/sales';
-        expect(opens('₱20.00')).toBe(`${sales}?shift=shift-2`);
-        expect(opens('₱15.00')).toBe(`${sales}?day=2026-12-01&owner=u-jude`);
-        expect(opens('₱35.00')).toBe(`${sales}?from=2026-12-01`);
+        const page = '/shops/shop-1/payments-taken';
+        const gcashs = `${page}?method=m-gcash`;
+        const cash = `${page}?method=cash`;
+        expect(opens('₱20.00')).toBe(`${gcashs}&shift=shift-2`);
+        expect(opens('₱15.00')).toBe(`${gcashs}&day=2026-12-01&owner=u-jude`);
+        expect(opens('₱35.00')).toBe(`${gcashs}&of=shifts&from=2026-12-01`);
+        expect(opens('₱60.00')).toBe(`${cash}&shift=shift-2`);
+        expect(opens('₱0.00')).toBe(`${cash}&day=2026-12-01&owner=u-jude`);
+        expect(opens('₱61.00')).toBe(`${cash}&of=shifts&from=2026-12-01`);
     });
 
     it('f015 has one column for each method used, and a dash where a shift has none', () => {
@@ -359,7 +366,9 @@ describe('Shifts/NoShift', () => {
         expect(screen.getByText('₱95.00')).toBeTruthy();
         expect(
             screen.getByRole('link', { name: '₱20.00' }).getAttribute('href'),
-        ).toBe('/methods/m-gcash/sales?day=2026-12-03&owner=u-jude');
+        ).toBe(
+            '/shops/shop-1/payments-taken?method=m-gcash&day=2026-12-03&owner=u-jude',
+        );
         expect(screen.getByText('₱40.00')).toBeTruthy();
     });
 });
@@ -437,21 +446,18 @@ describe('Orders paid later', () => {
             ts_ms: open.opened_ms,
             total: peso(14_000),
         } as Sale;
-        const paid = {
+        const paid: EarlierPayment = {
             order: { id: 'o12', number: 12 },
             name: 'Ana',
             sold_ms: open.opened_ms - 86_400_000,
-            payment: {
-                id: 'p1',
+            payment: taken({
                 ts_ms: open.opened_ms,
                 by: 'ben',
-                device: null,
+                taken_by_other: true,
                 amount: peso(9_000),
-                method: { id: 'm-gcash', name: 'GCash' },
                 reference: '1234567890123',
-                photo: 'none',
-            },
-        } as unknown as EarlierPayment;
+            }),
+        };
         render(
             <>
                 <NotPaidOrders
@@ -471,7 +477,7 @@ describe('Orders paid later', () => {
         );
         const earlier = list('Paid for earlier orders');
         expect(earlier.textContent).toContain('ben');
-        expect(earlier.textContent).toContain('GCash, 1234567890123');
+        expect(earlier.textContent).toMatch(/GCash.*1234567890123/);
         expect(earlier.textContent).toContain('₱90.00');
         expect(earlier.querySelector('a')?.getAttribute('href')).toBe(
             '/orders/o12',
@@ -506,15 +512,6 @@ describe('A shift with owner sales', () => {
             by_owner: recorded_by === 'jude',
             place: { shift_id: open.id, attendant: 'ben' },
             device: 'Counter phone',
-            payment: 'cash',
-            method: null,
-            reference: null,
-            ref_source: null,
-            ref_read: null,
-            photo: 'none',
-            receipt_amount: null,
-            old_details: false,
-            deleted_method: false,
             total: peso(1_500),
             lines: [],
             state: 'recorded',

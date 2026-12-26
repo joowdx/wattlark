@@ -17,16 +17,13 @@ import {
     vi,
 } from 'vitest';
 import SaleForm from '@/components/SaleForm';
-import SaleList from '@/components/SaleList';
 import { startingAsks } from '@/lib/asks';
 import Queue from '@/pages/Queue/Index';
 import Unpaid from '@/pages/Queue/Unpaid';
 import type {
     CounterMethod,
     OrderRow,
-    PaymentInfo,
     RunRow,
-    Sale,
     Stage,
     Till,
     UnpaidRow,
@@ -470,118 +467,5 @@ describe('Queue/Unpaid', () => {
     it('says when nothing is owed', () => {
         show([]);
         expect(screen.getByText('Every order is paid.')).toBeTruthy();
-    });
-});
-
-describe('a sale that was to be paid later', () => {
-    const payment: PaymentInfo = {
-        id: 'p1',
-        ts_ms: NOW - HOUR,
-        arrived_ms: NOW - HOUR,
-        time_certain: true,
-        by: 'ana',
-        by_owner: false,
-        device: 'Tablet 1',
-        amount: money(14_000),
-        payment: 'cash',
-        method: null,
-        reference: null,
-        ref_source: null,
-        ref_read: null,
-        photo: 'none',
-        receipt_amount: null,
-        old_details: false,
-        deleted_method: false,
-        state: 'counts',
-        undos: [],
-        can_undo: true,
-    };
-    const sale = (more: Partial<Sale>) =>
-        ({
-            id: 'sale1',
-            order: null,
-            ts_ms: NOW - 3 * HOUR,
-            arrived_ms: NOW - 3 * HOUR,
-            time_certain: true,
-            recorded_by: 'jun',
-            by_owner: false,
-            place: null,
-            device: null,
-            payment: 'later',
-            method: null,
-            photo: 'none',
-            total: money(14_000),
-            lines: [],
-            state: 'recorded',
-            voids: [],
-            can_request_void: false,
-            owed: true,
-            payments: [],
-            photo_changes: [],
-            ...more,
-        }) as unknown as Sale;
-    const show = (more: Partial<Sale>) =>
-        render(<SaleList sales={[sale(more)]} tz="Asia/Manila" />);
-
-    it('f014 AS8-7 says that it is not paid, or when, by whom and how it was', () => {
-        show({});
-        expect(screen.getByText('Not paid')).toBeTruthy();
-        cleanup();
-
-        show({ owed: false, payments: [payment] });
-        expect(screen.getByText('Paid later')).toBeTruthy();
-        const paid = screen.getByRole('list', { name: 'Payments' });
-        expect(paid.textContent).toMatch(/Paid ₱140\.00, Cash, .*1:05/);
-        expect(paid.textContent).toContain('ana');
-    });
-
-    it('f014 AS8-11 takes a payment back with a reason, and keeps it in sight', () => {
-        show({ owed: false, payments: [payment] });
-        fireEvent.click(screen.getByRole('button', { name: 'Undo payment' }));
-        fireEvent.change(within(sheet()).getByLabelText('Reason'), {
-            target: { value: 'Wrong order' },
-        });
-        submit();
-        expect(page.sent.at(-1)).toEqual({
-            url: '/payments/p1/undo',
-            body: { reason: 'Wrong order' },
-        });
-        cleanup();
-
-        show({
-            payments: [
-                {
-                    ...payment,
-                    state: 'undone',
-                    can_undo: false,
-                    undos: [
-                        {
-                            id: 'u1',
-                            reason: 'Wrong order',
-                            requested_by: 'ana',
-                            device: null,
-                            requested_ms: NOW,
-                            arrived_ms: NOW,
-                            time_certain: true,
-                            decision: {
-                                outcome: 'approve',
-                                note: null,
-                                by: 'jude',
-                                ts_ms: NOW,
-                            },
-                            after_close: false,
-                        },
-                    ],
-                },
-            ],
-        });
-        const list = screen.getByRole('list', { name: 'Payments' });
-        expect(list.textContent).toContain('Undone');
-        expect(list.textContent).toContain(
-            'ana asked to undo the payment: “Wrong order”',
-        );
-        expect(
-            screen.queryByRole('button', { name: 'Undo payment' }),
-        ).toBeNull();
     });
 });

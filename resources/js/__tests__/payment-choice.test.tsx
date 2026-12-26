@@ -65,14 +65,15 @@ function Choice({
     totalMinor: number;
 }) {
     const [payBy, setPayBy] = useState('cash');
+    const [reference, setReference] = useState('');
 
     return (
         <PaymentChoice
             methods={methods}
             payBy={payBy}
             onPayBy={setPayBy}
-            reference=""
-            onReference={() => {}}
+            reference={reference}
+            onReference={setReference}
             totalMinor={totalMinor}
             errors={{}}
         />
@@ -181,6 +182,15 @@ describe('PaymentChoice', () => {
         expect(screen.queryByText(/The customer types/)).toBeNull();
         expect(screen.queryByRole('img')).toBeNull();
         expect(screen.queryByLabelText(/reference number/)).toBeNull();
+    });
+
+    it('f026 AS6-7 takes a number as it stands on the receipt', () => {
+        show();
+        payBy('BPI');
+        const field = screen.getByLabelText<HTMLInputElement>(/reference/i);
+        fireEvent.change(field, { target: { value: '7AD1 40EC-B92F' } });
+        expect(field.value).toBe('7AD1 40EC-B92F');
+        expect(field.checkValidity()).toBe(true);
     });
 
     it('f015 AS2-9 says when a code cannot be shown', () => {
