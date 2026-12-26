@@ -1,3 +1,4 @@
+import { strictest } from '@/lib/asks';
 import { queues } from '@/lib/routes';
 import { counted, statusText } from '@/lib/labels';
 import { spokenMoney } from '@/lib/money';
@@ -149,6 +150,7 @@ export type Single = {
     line: number;
     part: number | null;
     piece: number;
+    /** As the strictest of its own and of what was taken with it (024). */
     asks: Asks;
     /** Whether its photos can still be changed. */
     open: boolean;
@@ -214,20 +216,27 @@ function added(items: SoldItem[]): SoldThing[] {
     return [...things.values()];
 }
 
+/** What was taken with the item itself: that of its package only comes with the first item in it. */
+const ownAddOns = ({ package: within, add_ons }: SoldItem) =>
+    within ? [] : add_ons;
+
 const singlesOf = (item: SoldItem): Single[] =>
     Array.from({ length: item.quantity }, (_, i) => {
         const { line, part } = item;
         const piece = i + 1;
+        const taken = ownAddOns(item).filter((a) => a.piece === piece);
+        const asks = strictest([item, ...taken].map((s) => s.asks_photo));
 
         return {
             key: `${line}-${part ?? 0}-${piece}`,
             line,
             part,
             piece,
-            asks: item.asks_photo,
-            open: item.photos_open,
+            asks,
+            open: item.photos_open && asks !== 'no',
             photos: item.photos.filter((photo) => photo.piece === piece),
-            no_photo: item.no_photo,
+            no_photo:
+                [item, ...taken].find((s) => s.no_photo)?.no_photo ?? null,
         };
     });
 
@@ -272,7 +281,9 @@ export function photosUntil({
     const isLaundry = ({ kind }: SoldItem) =>
         kind === 'washer' || kind === 'dryer';
     const asking = items.filter(
-        (i) => i.asks_photo !== 'no' && (i.tracked || isLaundry(i)),
+        (i) =>
+            [i, ...ownAddOns(i)].some((s) => s.asks_photo !== 'no') &&
+            (isFollowed(i) || isLaundry(i)),
     );
 
     if (asking.length === 0 || released || voided) {
@@ -293,13 +304,29 @@ export function photosUntil({
           );
 }
 
-/** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
-export function servicesText({ items }: Pick<OrderRow, 'items'>): string {
-    const tracked = items.filter((item) => item.tracked);
+/** Whether it is a service that the queue follows, for itself or for what was taken with it (024). */
+const isFollowed = (item: SoldItem) =>
+    [item, ...ownAddOns(item)].some(({ tracked }) => tracked);
 
-    return [...new Set(tracked.map(({ name }) => name))]
+/** What the queue follows of an order as services: items, and packages for an add-on of their own. */
+export const followedOf = ({ items }: Pick<OrderRow, 'items'>) =>
+    items.flatMap((item) => {
+        const { package: within, add_ons } = item;
+        const ofPackage =
+            within && add_ons.some(({ tracked }) => tracked)
+                ? [{ ...within, kind: 'package' as const }]
+                : [];
+
+        return [...ofPackage, ...(isFollowed(item) ? [item] : [])];
+    });
+
+/** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
+export function servicesText(order: Pick<OrderRow, 'items'>): string {
+    const followed = followedOf(order);
+
+    return [...new Set(followed.map(({ name }) => name))]
         .map((name) => {
-            const n = tracked
+            const n = followed
                 .filter((item) => item.name === name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
@@ -309,9 +336,8 @@ export function servicesText({ items }: Pick<OrderRow, 'items'>): string {
 }
 
 /** The photos of an order's services that can be seen. */
-export const servicePhotosOf = ({ items }: OrderRow): ServicePhoto[] =>
-    items
-        .filter((item) => item.tracked)
+export const servicePhotosOf = (order: OrderRow): ServicePhoto[] =>
+    followedOf(order)
         .flatMap((item) => item.photos)
         .filter(({ state }) => state === 'here' || state === 'changed');
 
