@@ -15,6 +15,14 @@ pub struct AccountResource {
     pub password_set_ms: i64,
 }
 
+/// What a new password was saved for, and whether a meter could try it first.
+#[derive(Debug, Serialize)]
+pub struct SavedPassword<T> {
+    #[serde(flatten)]
+    pub of: T,
+    pub tried: bool,
+}
+
 impl From<Account> for AccountResource {
     fn from(account: Account) -> Self {
         Self {

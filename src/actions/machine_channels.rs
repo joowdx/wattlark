@@ -1,5 +1,8 @@
-//! Which channel of a meter measures a machine (001 FR-004, 022 FR-026). An assignment is a dated row: changing it closes
-//! the open row and opens a new one, so past readings keep the machine they were taken for.
+//! Which channel of a meter measures a machine (001 FR-004, 022 FR-026). An assignment is a
+//! dated row: changing it closes the open row and opens a new one, so past readings keep the
+//! machine they were taken for.
+
+use std::borrow::Cow;
 
 use laravel::model::{create, update};
 use laravel::str::Uuid;
@@ -7,8 +10,9 @@ use serde_json::{Map, Value, json};
 
 use super::Refusal;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, Fitting, Machine, MeterChannel, NewAuditEntry,
+    AuditAction, AuditEntity, AuditEntry, Fitting, Machine, Meter, MeterChannel, NewAuditEntry,
 };
+use crate::services::Drivers;
 use crate::services::recorder::Recorder;
 use crate::support::transaction;
 
@@ -86,7 +90,7 @@ pub async fn assign(
 ) -> laravel::Result<Vec<Uuid>> {
     let found = MeterChannel::find(channel).await?;
     let Some(found) = found else {
-        return Err(Refusal::invalid("channel_id", "no such device"));
+        return Err(Refusal::invalid("channel_id", "no such meter"));
     };
     if found.shop_id != machine.shop_id {
         return Err(Refusal::invalid(
@@ -100,7 +104,7 @@ pub async fn assign(
         }
         let holder = Machine::find(open.machine_id).await?.map(|m| m.name);
         return Err(Refusal::conflict(
-            "meter_assigned_elsewhere",
+            "channel_taken",
             "channel_id",
             format!(
                 "This meter is on {}. Take it off there first, or choose it again and confirm the move.",
@@ -117,6 +121,7 @@ pub async fn assign(
     }
     data.insert("machine_id".into(), json!(machine.id));
     data.insert("channel_id".into(), json!(channel));
+    data.extend(number_among_several(&found).await?);
     audit(
         actor,
         machine,
@@ -130,7 +135,7 @@ pub async fn assign(
 
 /// Opens the machine's assignment to `channel`, closing the one it replaces; returns the new row
 /// and the replaced channel. The caller checks the channel and writes the audit entry.
-pub(super) async fn fit(
+async fn fit(
     machine: &Machine,
     channel: Uuid,
     now_ms: i64,
@@ -152,14 +157,63 @@ pub(super) async fn fit(
     Ok((row.id, replaced))
 }
 
-async fn unassign(actor: Uuid, machine: &Machine, now_ms: i64) -> laravel::Result<Vec<Uuid>> {
+pub(super) async fn unassign(
+    actor: Uuid,
+    machine: &Machine,
+    now_ms: i64,
+) -> laravel::Result<Vec<Uuid>> {
     let Some(open) = Fitting::open_for_machine(machine.id).await? else {
         return Ok(vec![]);
     };
     close(open.id, now_ms).await?;
-    let data = json!({ "machine_id": machine.id, "channel_id": open.channel_id });
+    let mut data = Map::new();
+    data.insert("machine_id".into(), json!(machine.id));
+    data.insert("channel_id".into(), json!(open.channel_id));
+    let channel = MeterChannel::find_or_fail(open.channel_id).await?;
+    data.extend(number_among_several(&channel).await?);
+    let data = Value::Object(data);
     audit(actor, machine, open.id, AuditAction::Unassign, data).await?;
     Ok(vec![open.channel_id])
+}
+
+/// The channel's number for the history, when its meter has more than one.
+async fn number_among_several(channel: &MeterChannel) -> laravel::Result<Option<(String, Value)>> {
+    let several = MeterChannel::of(channel.meter_id).await?.len() > 1;
+    Ok(several.then(|| ("channel".to_owned(), json!(channel.number))))
+}
+
+/// An active machine of the shop, or a refusal on `field`.
+pub(super) async fn machine_of(
+    shop: Uuid,
+    id: Uuid,
+    field: impl Into<Cow<'static, str>>,
+) -> laravel::Result<Machine> {
+    Machine::find(id)
+        .await?
+        .filter(|m| m.shop_id == shop && m.active)
+        .ok_or_else(|| Refusal::lacking("invalid", field, "Choose an active machine of this shop."))
+}
+
+/// `409 machine_taken` on `field`, naming the meter that measures the machine now.
+pub(super) async fn machine_taken(
+    machine: &Machine,
+    channel: Uuid,
+    drivers: &Drivers,
+    field: impl Into<Cow<'static, str>>,
+) -> laravel::Result<laravel::Error> {
+    let channel = MeterChannel::find_or_fail(channel).await?;
+    let meter = Meter::find_or_fail(channel.meter_id).await?;
+    let called = drivers.called(&meter.driver, &meter.model);
+    let several = MeterChannel::of(meter.id).await?.len() > 1;
+    let on = match several {
+        true => format!("channel {} of {called}", channel.number),
+        false => called,
+    };
+    let message = format!(
+        "{} is on {on} ({}) now. Confirm the move to take it off there.",
+        machine.name, meter.mac
+    );
+    Ok(Refusal::conflict("machine_taken", field, message))
 }
 
 async fn close(row: Uuid, now_ms: i64) -> laravel::Result<()> {

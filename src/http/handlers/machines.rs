@@ -5,18 +5,33 @@ use laravel::prelude::*;
 
 use crate::actions::machines::{self, NewMachine};
 use crate::http::handlers::api::machines::{StoreMachine, UpdateMachine};
-use crate::http::resources::{MachineResource, MeterResource, ProfileOption};
+use crate::http::resources::{MachineChannel, MachineResource, MeterSources, ProfileOption};
 use crate::models::{ApplianceProfile, Fitting, Machine, MachineKind, Shop, User};
 use crate::services::recorder::Recorder;
+use crate::services::{Clock, Drivers};
 
-pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
+pub async fn index(
+    _: Authenticated<User>,
+    shop: Shop,
+    drivers: Inject<Drivers>,
+    recorder: Inject<Recorder>,
+    clock: Inject<dyn Clock>,
+) -> laravel::Result<Page> {
     let open = Fitting::open_in_shop(shop.id).await?;
     let machines: Vec<_> = Machine::listed(shop.id)
         .await?
         .into_iter()
         .map(|m| MachineResource::new(m, &open))
         .collect();
-    let meters = MeterResource::listed(shop.id, &open).await?;
+    let meters = MachineChannel::listed(
+        &shop,
+        MeterSources {
+            drivers: &drivers,
+            live: &recorder.live().snapshot(),
+            now_ms: clock.wall_ms(),
+        },
+    )
+    .await?;
     let profiles: Vec<ProfileOption> = ApplianceProfile::listed()
         .await?
         .into_iter()

@@ -1,17 +1,15 @@
-//! The Meters page (005 AS1-6 to AS1-9): the shop's meters, the accounts they answer to, the scan form
-//! and adding a meter by hand.
+//! The Meters page (005 AS1-6 to AS1-9, 022 US1 and US2): the shop's meters, and adding one.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
-use laravel::str::Uuid;
 
 use crate::actions::meter_registrations::{self, Registry};
-use crate::actions::meter_states;
 use crate::http::requests::meters::StoreMeter;
-use crate::http::resources::{AccountResource, MachineResource, MeterRow};
-use crate::models::{Account, Fitting, Machine, Shop, User};
+use crate::http::resources::shown_meters::SupportedMeter;
+use crate::http::resources::{AccountOption, MachineResource, MeterRow, MeterSources};
+use crate::models::{Fitting, Machine, Shop, User};
 use crate::services::recorder::Recorder;
-use crate::services::{Clock, Drivers, Scans};
+use crate::services::{Clock, Drivers, SecretBox};
 
 pub async fn index(
     _: Authenticated<User>,
@@ -20,20 +18,30 @@ pub async fn index(
     recorder: Inject<Recorder>,
     clock: Inject<dyn Clock>,
 ) -> laravel::Result<Page> {
-    let live = recorder.live().snapshot();
-    let meters = meter_states::of_meters(&shop, &live, clock.wall_ms()).await?;
-    let vendors: Vec<&str> = drivers.vendors().collect();
-    let drivers: Vec<&str> = drivers.all().map(|d| d.name()).collect();
-    let (accounts, machines) = choices(shop.id).await?;
-    let meters = MeterRow::all(meters, &machines);
+    let now_ms = clock.wall_ms();
+    let from = MeterSources {
+        drivers: &drivers,
+        live: &recorder.live().snapshot(),
+        now_ms,
+    };
+    let open = Fitting::open_in_shop(shop.id).await?;
+    let machines: Vec<MachineResource> = Machine::listed(shop.id)
+        .await?
+        .into_iter()
+        .map(|m| MachineResource::new(m, &open))
+        .collect();
+    let meters = MeterRow::all(&shop, &machines, from).await?;
+    let accounts = AccountOption::listed(shop.id, &drivers).await?;
+    let supported = SupportedMeter::all(&drivers);
     Ok(inertia::render(
         "Meters",
         props! {
             meters,
-            drivers,
             accounts,
-            vendors,
             machines,
+            supported,
+            server_now_ms => now_ms,
+            threshold_ms => shop.gap_threshold_s * 1000,
         },
     ))
 }
@@ -42,14 +50,14 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     shop: Shop,
     drivers: Inject<Drivers>,
-    scans: Inject<Scans>,
+    secrets: Inject<SecretBox>,
     recorder: Inject<Recorder>,
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreMeter>,
 ) -> laravel::Result<Redirect> {
     let with = Registry {
         drivers: &drivers,
-        scans: &scans,
+        secrets: &secrets,
         recorder: &recorder,
     };
     let new = input.try_into()?;
@@ -61,22 +69,4 @@ pub async fn store(
     };
     inertia::flash("success", added)?;
     Ok(redirect!(index, &shop))
-}
-
-/// The shop's accounts and machines, for the scan and registration forms.
-async fn choices(shop: Uuid) -> laravel::Result<(Vec<AccountResource>, Vec<MachineResource>)> {
-    let accounts = Account::query()
-        .filter(Account::shop_id.eq(shop))
-        .order_by(Account::username)
-        .get()
-        .await?;
-    let machines = Machine::listed(shop).await?;
-    let open = Fitting::open_in_shop(shop).await?;
-    Ok((
-        accounts.into_iter().map(Into::into).collect(),
-        machines
-            .into_iter()
-            .map(|m| MachineResource::new(m, &open))
-            .collect(),
-    ))
 }

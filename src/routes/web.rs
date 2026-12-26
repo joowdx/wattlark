@@ -3,14 +3,14 @@ use laravel::http::middleware::PreventRequestForgery;
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    account_passwords, accounts, attendant_passwords, attendants, audit_verifications,
-    catalogue_items, code_trials, counters, held_decisions, held_records, home, item_sales,
-    later_payments, machine_channels, machine_readings, machine_reconciliations, machines,
-    meter_enablements, meter_scans, meters, method_sales, no_shift_sales, order_names, order_steps,
-    orders, payment_code_readings, payment_method_codes, payment_methods, payment_photos,
-    payment_undo_decisions, payment_undo_requests, phone_enrolments, phones, queues,
-    receipt_photos, reconciliations, released_orders, sales, service_photos, sessions, setup,
-    shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
+    account_passwords, attendant_passwords, attendants, audit_verifications, catalogue_items,
+    code_trials, counters, held_decisions, held_records, home, item_sales, later_payments,
+    machine_channels, machine_readings, machine_reconciliations, machines, meter_channels,
+    meter_enablements, meter_passwords, meter_scans, meters, method_sales, no_shift_sales,
+    order_names, order_steps, orders, payment_code_readings, payment_method_codes, payment_methods,
+    payment_photos, payment_undo_decisions, payment_undo_requests, phone_enrolments, phones,
+    queues, receipt_photos, reconciliations, released_orders, sales, service_photos, sessions,
+    setup, shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
     shop_statuses, shops, small_photos, smaller_photos, stock, stock_entries,
     stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
 };
@@ -120,9 +120,10 @@ pub fn routes(route: &mut Router) {
                     route.post("/shops/{shop}/machines", machines::store);
                     route.patch("/machines/{machine}", machines::update);
                     route.put("/machines/{machine}/channel", machine_channels::update);
-                    route.post("/shops/{shop}/accounts", accounts::store);
                     route.put("/accounts/{account}/password", account_passwords::update);
                     route.post("/shops/{shop}/meters", meters::store);
+                    route.put("/meters/{meter}/password", meter_passwords::update);
+                    route.put("/meters/{meter}/channels", meter_channels::update);
                     route.post("/shops/{shop}/attendants", attendants::store);
                     route.patch("/users/{user}", attendants::update);
                     route.put("/users/{user}/password", attendant_passwords::update);

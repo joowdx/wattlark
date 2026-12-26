@@ -3,7 +3,6 @@
 pub mod api;
 
 pub mod account_passwords;
-pub mod accounts;
 pub mod attendant_passwords;
 pub mod attendants;
 pub mod audit_verifications;
@@ -19,7 +18,9 @@ pub mod machine_channels;
 pub mod machine_readings;
 pub mod machine_reconciliations;
 pub mod machines;
+pub mod meter_channels;
 pub mod meter_enablements;
+pub mod meter_passwords;
 pub mod meter_scans;
 pub mod meters;
 pub mod method_sales;

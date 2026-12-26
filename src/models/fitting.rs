@@ -68,6 +68,15 @@ impl Fitting {
             .await
     }
 
+    /// Open and closed ones, the oldest first.
+    pub async fn all_in_shop(shop: Uuid) -> laravel::Result<Vec<Self>> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .order_by(Self::from_ms)
+            .get()
+            .await
+    }
+
     /// When the machine's last channel came off, if it ever had one.
     pub async fn last_closed_for_machine(machine: Uuid) -> laravel::Result<Option<i64>> {
         Ok(Self::query()

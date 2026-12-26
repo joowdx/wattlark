@@ -198,7 +198,7 @@ pub fn cause(c: GapCause) -> &'static str {
         GapCause::RouterUnreachable => "Server cannot reach the router",
         GapCause::MeterUnreachable => "Meter not answering on the network",
         GapCause::MeterError => "Meter answered with an error",
-        GapCause::AuthFailed => "Meter refused the account password",
+        GapCause::AuthFailed => "Meter refused the password",
         GapCause::MeterRestarted => "Meter restarted",
     }
 }
@@ -236,13 +236,6 @@ pub fn machine_kind(k: &str) -> &'static str {
     }
 }
 
-pub fn vendor(v: &str) -> &'static str {
-    match v {
-        "tplink" => "TP-Link (Tapo)",
-        _ => "Other vendor",
-    }
-}
-
 /// The plain-word sentence for a refusal of a whole form or an error page.
 pub fn error(code: &str) -> &'static str {
     match code {
@@ -251,11 +244,12 @@ pub fn error(code: &str) -> &'static str {
             "Changes are refused: the change history failed verification. See the system page."
         }
         "bad_credentials" => "Sign-in failed. Check the username and password.",
-        "meter_assigned_elsewhere" => "This meter is assigned to another machine.",
+        "channel_taken" => "Another machine is on this meter.",
         "internal" => "Something went wrong on the server.",
         "invalid" => "Some values are not valid. See the marked fields.",
         "username_taken" => "An account with this username already exists in this shop.",
-        "mac_taken" => "A meter with this MAC address is already registered.",
+        "mac_taken" => "This meter is already in this shop.",
+        "machine_taken" => "This machine is on another meter.",
         "method_not_allowed" => "That action is not allowed.",
         "already_paid" => "Already paid.",
         "already_released" => "This order was already released.",
@@ -263,15 +257,15 @@ pub fn error(code: &str) -> &'static str {
         "not_found" => "That item does not exist.",
         "not_paid" => "This order is not paid.",
         "not_local" => "Setup must be done on the server machine.",
+        "other_meter" => "Another meter answers there now. Look again.",
+        "other_shop" => "This meter is already in another shop.",
         "order_changed" => "This order was just changed.",
-        "password_refused" => "The meters refused this account's password.",
+        "password_refused" => "The meter refused this password.",
         "rate_limited" => "Too many attempts — wait a minute and try again.",
         "runs_open" => "Say which machine each wash and dry was in, or that it was not done.",
-        "scan_failed" => "The scan failed.",
         "scan_running" => "A scan is already running for this shop. Wait for it to finish.",
         "step_not_possible" => "This step does not fit the order any more.",
         "unauthenticated" => "Sign in first.",
-        "unsupported_driver" => "That meter type is not supported.",
         "use_the_app" => "Use the Wattlark app on the shop's device.",
         "voided" => "The sale of this order was voided.",
         _ => "The server refused the action.",

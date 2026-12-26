@@ -67,7 +67,6 @@ async fn set(
             let disabled = ChannelLive {
                 meter: meter.id,
                 shop: meter.shop_id,
-                account: meter.account_id,
                 machine: on.map(|on| on.machine_id),
                 state: PollState::Disabled,
                 gap_cause: None,

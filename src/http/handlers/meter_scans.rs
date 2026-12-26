@@ -1,47 +1,31 @@
-//! Scanning the shop network from the Meters page (005 AS1-6, AS1-7). What was found comes back to it
-//! once (019 US3).
+//! Looking for meters from the Meters page. What was found comes back to it once (019 US3).
 
 use laravel::inertia;
 use laravel::prelude::*;
-use laravel::str::Uuid;
+use serde_json::json;
 
-use crate::actions::meter_scans::{self, BROADCAST, ScanRequest, Scanning};
+use crate::actions::meter_scans::{self, Scanning};
 use crate::http::handlers::meters;
-use crate::http::resources::ScanResult;
+use crate::http::requests::meters::StoreMeterScan;
 use crate::models::{Shop, User};
-use crate::services::{Clock, Drivers, Scans, SecretBox};
-
-/// `target` is one meter's address on another subnet; none scans the whole network.
-#[laravel::input]
-#[validate(authenticated)]
-pub struct StoreMeterScan {
-    pub account_id: Uuid,
-    #[validate(ipv4)]
-    pub target: Option<String>,
-}
+use crate::services::recorder::Recorder;
+use crate::services::{Clock, Drivers, Scans};
 
 pub async fn store(
     _: Authenticated<User>,
     shop: Shop,
     drivers: Inject<Drivers>,
     scans: Inject<Scans>,
-    secrets: Inject<SecretBox>,
+    recorder: Inject<Recorder>,
     clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreMeterScan>,
 ) -> laravel::Result<Redirect> {
-    let request = ScanRequest::new(input.account_id, input.target.clone(), None);
     let with = Scanning {
         drivers: &drivers,
         scans: &scans,
-        secrets: &secrets,
+        recorder: &recorder,
     };
-    let found = meter_scans::scan(shop.id, request, with).await?;
-    let result = ScanResult {
-        at_ms: clock.wall_ms(),
-        account_id: input.account_id,
-        target: input.target.filter(|ip| ip != BROADCAST),
-        found: found.into_iter().map(Into::into).collect(),
-    };
-    inertia::flash("scan", result)?;
+    let found = meter_scans::scan(shop.id, input.ip.as_deref(), with, clock.wall_ms()).await?;
+    inertia::flash("scan", json!({ "found": found }))?;
     Ok(redirect!(meters::index, &shop))
 }

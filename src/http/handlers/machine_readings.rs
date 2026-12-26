@@ -11,8 +11,8 @@ use crate::http::resources::{Asked, CycleHistory, MachineReadingsPage, MachineSt
 use crate::http::resources::{LATE_MS, MAX_MS, MIN_MS};
 use crate::models::{Machine, Shop};
 use crate::rules::{Alone, LocalDate, LocalDateTime, LocalSpan, NotAfterNow, Paired, WholeBetween};
-use crate::services::Clock;
 use crate::services::recorder::Recorder;
+use crate::services::{Clock, Drivers};
 use crate::support::shop_time;
 
 /// The window (`?from&to` or `?last=`, 008 R1) and `?before=YYYY-MM-DD`, which pages the history
@@ -72,6 +72,7 @@ pub async fn index(
     shop: Shop,
     machine: Machine,
     clock: Inject<dyn Clock>,
+    drivers: Inject<Drivers>,
     recorder: Inject<Recorder>,
     Query(query): Query<ReadingsQuery>,
 ) -> laravel::Result<Page> {
@@ -103,7 +104,7 @@ pub async fn index(
         false => Asked::Default,
     };
     let live = recorder.live().snapshot();
-    let page = MachineReadingsPage::load(&shop, &machine, &live, window, now_ms).await?;
+    let page = MachineReadingsPage::load(&shop, &machine, &live, &drivers, window, now_ms).await?;
     let status = if fields.is_empty() { 200 } else { 400 };
     let id = machine.id;
     let of_shop = shop.clone();

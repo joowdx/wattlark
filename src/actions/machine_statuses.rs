@@ -79,9 +79,9 @@ impl MachineStatus {
     }
 
     /// Adds what the owner can do about an Offline meter (contract `next` by cause).
-    pub fn with_next(mut self, shop: Uuid, account: Option<Uuid>) -> Self {
+    pub fn with_next(mut self, shop: Uuid, meter: Uuid) -> Self {
         if let (StatusCode::Offline, Some(cause)) = (self.code, self.cause) {
-            self.next = next_step(cause, shop, account);
+            self.next = next_step(cause, shop, meter);
         }
         self
     }
@@ -122,24 +122,28 @@ impl StoredCycles {
         })
     }
 
-    /// The machine's status, with what the owner can do about it.
+    /// The machine's status as `on` tells it, with what the owner can do about its meter.
     pub fn status(
         &self,
         machine: &Machine,
-        account: Option<Uuid>,
-        meter: &MeterState,
+        meter: Option<Uuid>,
+        on: &MeterState,
         now_ms: i64,
     ) -> MachineStatus {
         let inputs = StatusInputs {
-            state: meter.state,
-            gap_cause: meter.gap_cause,
-            since_ms: meter.since_ms,
-            last_reading_ms: meter.last_reading.as_ref().map(|r| r.ts_ms),
+            state: on.state,
+            gap_cause: on.gap_cause,
+            since_ms: on.since_ms,
+            last_reading_ms: on.last_reading.as_ref().map(|r| r.ts_ms),
             run_start_ms: self.run_start_ms,
             open_cycle: self.open.get(&machine.id).copied(),
             last_ended: self.last_ended.get(&machine.id).copied(),
         };
-        derive(&inputs, now_ms).with_next(machine.shop_id, account)
+        let status = derive(&inputs, now_ms);
+        match meter {
+            Some(meter) => status.with_next(machine.shop_id, meter),
+            None => status,
+        }
     }
 }
 
@@ -215,10 +219,10 @@ pub fn derive(i: &StatusInputs, now_ms: i64) -> MachineStatus {
 }
 
 /// Where the owner puts an Offline meter right (contract `next` by cause); the page has the words.
-pub fn next_step(cause: GapCause, shop: Uuid, account: Option<Uuid>) -> Option<NextStep> {
+pub fn next_step(cause: GapCause, shop: Uuid, meter: Uuid) -> Option<NextStep> {
     let anchor = match cause {
-        GapCause::MeterUnreachable | GapCause::MeterRestarted => "scan".to_owned(),
-        GapCause::AuthFailed => format!("account-{}", account?),
+        GapCause::MeterUnreachable | GapCause::MeterRestarted => "add".to_owned(),
+        GapCause::AuthFailed => format!("password-{meter}"),
         _ => return None,
     };
     Some(NextStep {

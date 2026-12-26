@@ -11,9 +11,9 @@ use serde_json::json;
 
 use crate::actions::shop_events::{self, PAGE, ShopEventFilter};
 use crate::http::requests::days::{Refused, local_days};
-use crate::http::resources::EventRow;
+use crate::http::resources::{EventPlaces, EventRow};
 use crate::models::{Machine, Meter, Shop};
-use crate::services::Clock;
+use crate::services::{Clock, Drivers};
 
 /// The filters as typed, kept so the form shows what the address says. Every field is lenient,
 /// so a refused date is checked by [`local_days`] instead of dropped.
@@ -57,6 +57,7 @@ fn code<T: DeserializeOwned>(text: &str) -> Option<T> {
 
 pub async fn index(
     shop: Shop,
+    drivers: Inject<Drivers>,
     clock: Inject<dyn Clock>,
     Query(filters): Query<EventFilters>,
 ) -> laravel::Result<Page> {
@@ -68,7 +69,8 @@ pub async fn index(
                 .get()
                 .await?;
             let events = shop_events::page(&shop, filter).await?;
-            (EventRow::list(events, &machines, &meters), Refused::new())
+            let places = EventPlaces::load(shop.id, &machines, &meters, &drivers).await?;
+            (EventRow::list(events, &places), Refused::new())
         }
         Err(refused) => (Vec::new(), refused),
     };

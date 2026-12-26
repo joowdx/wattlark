@@ -9,11 +9,12 @@ use serde::Serialize;
 use super::cycles::{CycleView, cycles_today};
 use super::machine_orders::MachineLoad;
 use super::shop_statuses::MeterStatus;
+use super::shown_meters::ShownMeter;
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
-use crate::actions::meter_states::{self, MachineState};
-use crate::models::{Account, Cycle, MachineKind, Meter, MeterChannel, Reading, Shop};
-use crate::services::ChannelLive;
+use crate::actions::meter_states::{self, MachineState, Metered};
+use crate::models::{Account, Cycle, MachineKind, MeterChannel, Reading, Shop};
 use crate::services::queue_view::QueueView;
+use crate::services::{ChannelLive, Drivers};
 
 /// How far back the card's strip reaches, one bar a second.
 const STRIP_SECONDS: i64 = 60;
@@ -23,6 +24,29 @@ const STRIP_SECONDS: i64 = 60;
 pub struct MeterAccount {
     pub id: Uuid,
     pub login: String,
+}
+
+/// What the rows of one page are made from, read once.
+pub struct Shown<'a> {
+    drivers: &'a Drivers,
+    logins: HashMap<Uuid, String>,
+    channels: HashMap<Uuid, Vec<MeterChannel>>,
+    cycles: StoredCycles,
+    queue: QueueView,
+    now_ms: i64,
+}
+
+impl<'a> Shown<'a> {
+    pub async fn of(shop: Uuid, drivers: &'a Drivers, now_ms: i64) -> laravel::Result<Self> {
+        Ok(Self {
+            drivers,
+            logins: logins(shop).await?,
+            channels: MeterChannel::by_meter(shop).await?,
+            cycles: StoredCycles::of(shop).await?,
+            queue: QueueView::of(shop).await?,
+            now_ms,
+        })
+    }
 }
 
 /// The logins of a shop's accounts, by account.
@@ -37,10 +61,14 @@ async fn logins(shop: Uuid) -> laravel::Result<HashMap<Uuid, String>> {
 #[derive(Debug, Serialize)]
 pub struct StatusMeter {
     pub id: Uuid,
-    /// The machine's channel; the first one of a meter on no machine.
-    pub channel_id: Option<Uuid>,
+    pub channel_id: Uuid,
+    /// Its number on the meter, from 1, and how many the meter has.
+    pub channel: i64,
+    pub channels: usize,
     pub mac: String,
-    pub model: String,
+    #[serde(flatten)]
+    pub shown: ShownMeter,
+    pub name: Option<String>,
     pub enabled: bool,
     /// None for a meter that signs in without one.
     pub account: Option<MeterAccount>,
@@ -51,31 +79,28 @@ pub struct StatusMeter {
 }
 
 impl StatusMeter {
-    async fn new(
-        meter: &Meter,
-        channel: Option<MeterChannel>,
-        status: MeterStatus,
-        logins: &HashMap<Uuid, String>,
-        now_ms: i64,
-    ) -> laravel::Result<Self> {
+    async fn new(on: Metered, shown: &Shown<'_>) -> laravel::Result<Self> {
+        let Metered {
+            meter,
+            channel,
+            state,
+        } = on;
         let account = meter.account_id.map(|id| MeterAccount {
             id,
-            login: logins.get(&id).cloned().unwrap_or_default(),
+            login: shown.logins.get(&id).cloned().unwrap_or_default(),
         });
-        let channel_id = channel.map(|c| c.id);
-        let strip = match channel_id {
-            Some(id) => strip(id, now_ms).await?,
-            None => vec![None; STRIP_SECONDS as usize],
-        };
         Ok(Self {
             id: meter.id,
-            channel_id,
-            mac: meter.mac.clone(),
-            model: meter.model.clone(),
+            channel_id: channel.id,
+            channel: channel.number,
+            channels: shown.channels.get(&meter.id).map_or(1, Vec::len),
+            shown: ShownMeter::of(&meter, shown.drivers),
+            strip: strip(channel.id, shown.now_ms).await?,
+            mac: meter.mac,
+            name: meter.name,
             enabled: meter.enabled,
             account,
-            status,
-            strip,
+            status: state.into(),
         })
     }
 }
@@ -109,20 +134,21 @@ pub struct StatusMachine {
 impl StatusMachine {
     pub async fn new(
         shop: &Shop,
-        shown: MachineState,
-        cycles: &StoredCycles,
-        queue: &QueueView,
-        logins: &HashMap<Uuid, String>,
-        now_ms: i64,
+        machine: MachineState,
+        shown: &Shown<'_>,
     ) -> laravel::Result<Self> {
-        let MachineState { machine, on, state } = shown;
+        let MachineState { machine, on, state } = machine;
         let id = machine.id;
-        let account = on.as_ref().and_then(|(meter, _)| meter.account_id);
-        let status = cycles.status(&machine, account, &state, now_ms);
+        let meter = on.as_ref().map(|(meter, _)| meter.id);
+        let status = shown.cycles.status(&machine, meter, &state, shown.now_ms);
         let meter = match on {
             Some((meter, channel)) => {
-                let status = state.into();
-                Some(StatusMeter::new(&meter, Some(channel), status, logins, now_ms).await?)
+                let on = Metered {
+                    meter,
+                    channel,
+                    state,
+                };
+                Some(StatusMeter::new(on, shown).await?)
             }
             None => None,
         };
@@ -136,9 +162,9 @@ impl StatusMachine {
             kind: machine.kind,
             meter,
             cycle,
-            cycles_today: cycles_today(shop, id, now_ms).await?,
+            cycles_today: cycles_today(shop, id, shown.now_ms).await?,
             status,
-            load: MachineLoad::of(queue, id).await?,
+            load: MachineLoad::of(&shown.queue, id).await?,
         })
     }
 }
@@ -155,22 +181,18 @@ impl StatusPage {
     pub async fn load(
         shop: &Shop,
         live: &HashMap<Uuid, ChannelLive>,
+        drivers: &Drivers,
         now_ms: i64,
     ) -> laravel::Result<Self> {
         let state = meter_states::of_shop(shop, live, now_ms).await?;
-        let cycles = StoredCycles::of(shop.id).await?;
-        let queue = QueueView::of(shop.id).await?;
-        let logins = logins(shop.id).await?;
+        let shown = Shown::of(shop.id, drivers, now_ms).await?;
         let mut machines = Vec::with_capacity(state.machines.len());
         for machine in state.machines {
-            machines
-                .push(StatusMachine::new(shop, machine, &cycles, &queue, &logins, now_ms).await?);
+            machines.push(StatusMachine::new(shop, machine, &shown).await?);
         }
         let mut unassigned = Vec::with_capacity(state.unassigned.len());
-        for (meter, state) in state.unassigned {
-            let first = MeterChannel::of(meter.id).await?.into_iter().next();
-            let status = state.into();
-            unassigned.push(StatusMeter::new(&meter, first, status, &logins, now_ms).await?);
+        for on in state.unassigned {
+            unassigned.push(StatusMeter::new(on, &shown).await?);
         }
         Ok(Self {
             machines,

@@ -6,6 +6,7 @@ pub mod channels;
 mod conf;
 mod connection;
 mod cycles;
+mod first_reading;
 pub mod heartbeat;
 mod load;
 pub mod minutes;
@@ -21,6 +22,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
 
+pub use channels::SIGN_FROM_W;
 pub use conf::{ChannelConf, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS};
 pub use heartbeat::Beat;
 

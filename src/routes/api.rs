@@ -10,8 +10,8 @@ use crate::http::middleware::{
 
 use crate::http::handlers::api::{
     account_passwords, accounts, audit_entries, audit_verifications, events, health,
-    machine_channels, machines, meter_enablements, meter_scans, meters, readings, sessions, setup,
-    shop_statuses, shops,
+    machine_channels, machines, meter_channels, meter_enablements, meter_passwords, meter_scans,
+    meters, readings, sessions, setup, shop_statuses, shops,
 };
 
 pub fn routes(route: &mut Router) {
@@ -96,9 +96,10 @@ pub fn routes(route: &mut Router) {
             route.post("/shops/{shop}/machines", machines::store);
             route.patch("/machines/{machine}", machines::update);
             route.put("/machines/{machine}/channel", machine_channels::update);
-            route.post("/shops/{shop}/accounts", accounts::store);
             route.put("/accounts/{account}/password", account_passwords::update);
             route.post("/shops/{shop}/meters", meters::store);
+            route.put("/meters/{meter}/password", meter_passwords::update);
+            route.put("/meters/{meter}/channels", meter_channels::update);
         });
 
         route.get("/shops/{shop}/status", shop_statuses::show);

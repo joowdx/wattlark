@@ -30,8 +30,6 @@ pub enum PollState {
 pub struct ChannelLive {
     pub meter: Uuid,
     pub shop: Uuid,
-    /// The meter's account, for an Offline machine's next step.
-    pub account: Option<Uuid>,
     pub machine: Option<Uuid>,
     pub state: PollState,
     pub gap_cause: Option<GapCause>,
@@ -255,7 +253,7 @@ impl LiveFeed {
             last_ended: cycles.last_ended,
         };
         let status = machine_statuses::derive(&inputs, self.clock.wall_ms());
-        Some(status.with_next(live.shop, live.account))
+        Some(status.with_next(live.shop, live.meter))
     }
 
     fn lock_cycles(&self) -> MutexGuard<'_, HashMap<Uuid, MachineCycles>> {

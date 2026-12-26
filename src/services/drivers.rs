@@ -4,9 +4,14 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Duration;
+
+use futures::StreamExt;
+use futures::future::join_all;
+use futures::stream::FuturesUnordered;
 
 use crate::services::meter_driver::{MeterDriver, MeterModel};
-use crate::services::meter_finder::MeterFinder;
+use crate::services::meter_finder::{Found, Identified, MeterFinder};
 use crate::services::network_scanner::NetworkScanner;
 use crate::services::plug_driver::PlugDriver;
 
@@ -16,6 +21,20 @@ pub struct Drivers {
     scanners: BTreeMap<&'static str, Arc<dyn NetworkScanner>>,
     meters: BTreeMap<&'static str, Arc<dyn MeterDriver>>,
     finders: BTreeMap<&'static str, Arc<dyn MeterFinder>>,
+}
+
+/// A meter one of the finders found, with the driver that reads it.
+#[derive(Clone)]
+pub struct FoundMeter {
+    pub driver: Arc<dyn MeterDriver>,
+    pub found: Found,
+}
+
+/// What is at one address, as far as all makers together can tell.
+pub enum AtAddress {
+    Meter(FoundMeter),
+    SomethingElse,
+    Nothing,
 }
 
 impl Drivers {
@@ -101,6 +120,56 @@ impl Drivers {
         self.meters
             .values()
             .flat_map(|d| d.models().iter().map(move |m| (d, m)))
+    }
+
+    /// What the owner calls a meter of this model, as "Tapo P110M"; the code when the model is no
+    /// longer known.
+    pub fn called(&self, driver: &str, code: &str) -> String {
+        let name = self.model(driver, code).map_or(code, |model| model.name);
+        match self.meters.get(driver) {
+            Some(driver) => format!("{} {name}", driver.maker()),
+            None => name.to_owned(),
+        }
+    }
+
+    /// Every meter on the network that answers within `time`, whoever made it, once each.
+    pub async fn find_all(&self, time: Duration) -> Vec<FoundMeter> {
+        let asked = self.finders().map(|finder| async move {
+            let found = finder.scan(time).await;
+            (finder.driver(), found)
+        });
+        let mut all: Vec<FoundMeter> = Vec::new();
+        for (driver, found) in join_all(asked).await {
+            let Some(driver) = self.meters(driver) else {
+                continue;
+            };
+            for found in found {
+                if !all.iter().any(|one| one.found.mac == found.mac) {
+                    let driver = driver.clone();
+                    all.push(FoundMeter { driver, found });
+                }
+            }
+        }
+        all
+    }
+
+    /// What is at `ip`: all makers are asked at once, and the first that knows its meter wins.
+    pub async fn identify(&self, ip: &str, time: Duration) -> AtAddress {
+        let mut answers: FuturesUnordered<_> = self
+            .finders()
+            .map(|finder| async move { (finder.driver(), finder.identify(ip, time).await) })
+            .collect();
+        let mut at = AtAddress::Nothing;
+        while let Some((driver, answer)) = answers.next().await {
+            match (answer, self.meters(driver)) {
+                (Identified::Found(found), Some(driver)) => {
+                    return AtAddress::Meter(FoundMeter { driver, found });
+                }
+                (Identified::Nothing, _) => {}
+                _ => at = AtAddress::SomethingElse,
+            }
+        }
+        at
     }
 }
 

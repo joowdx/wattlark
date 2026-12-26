@@ -6,15 +6,16 @@ use laravel::prelude::*;
 
 use crate::http::resources::StatusPage;
 use crate::models::Shop;
-use crate::services::Clock;
 use crate::services::recorder::Recorder;
+use crate::services::{Clock, Drivers};
 
 pub async fn show(
     shop: Shop,
+    drivers: Inject<Drivers>,
     clock: Inject<dyn Clock>,
     recorder: Inject<Recorder>,
 ) -> laravel::Result<Page> {
     let live = recorder.live().snapshot();
-    let page = StatusPage::load(&shop, &live, clock.wall_ms()).await?;
+    let page = StatusPage::load(&shop, &live, &drivers, clock.wall_ms()).await?;
     Ok(inertia::render("Status", page))
 }

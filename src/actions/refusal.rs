@@ -16,10 +16,10 @@ impl Refusal {
     /// `409 code`, shown under `field` on a form.
     pub fn conflict(
         code: &'static str,
-        field: &'static str,
+        field: impl Into<Cow<'static, str>>,
         message: impl Into<String>,
     ) -> laravel::Error {
-        Self::error(StatusCode::CONFLICT, code, Some(field), message)
+        Self::at(StatusCode::CONFLICT, code, Some(field.into()), message)
     }
 
     /// `400 invalid` for a field whose value the rules accept but the store does not.

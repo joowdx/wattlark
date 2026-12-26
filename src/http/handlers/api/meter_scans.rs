@@ -1,37 +1,25 @@
-use laravel::str::Uuid;
-use std::time::Duration;
-
 use laravel::prelude::*;
 
-use crate::actions::meter_scans::{self, ScanRequest, ScannedMeter, Scanning};
+use crate::actions::meter_scans::{self, ScannedMeter, Scanning};
+use crate::http::requests::meters::StoreMeterScan;
 use crate::models::{Shop, User};
-use crate::services::{Drivers, Scans, SecretBox};
-
-/// `target` is a broadcast address, or one meter's address on another subnet.
-#[laravel::input]
-#[validate(authenticated)]
-pub struct StoreMeterScan {
-    pub account_id: Uuid,
-    #[validate(min_value(1), max_value(60))]
-    pub timeout_s: Option<u64>,
-    #[validate(ipv4)]
-    pub target: Option<String>,
-}
+use crate::services::recorder::Recorder;
+use crate::services::{Clock, Drivers, Scans};
 
 pub async fn store(
     _: Authenticated<User>,
     shop: Shop,
     drivers: Inject<Drivers>,
     scans: Inject<Scans>,
-    secrets: Inject<SecretBox>,
+    recorder: Inject<Recorder>,
+    clock: Inject<dyn Clock>,
     Valid(input): Valid<StoreMeterScan>,
 ) -> laravel::Result<Json<Vec<ScannedMeter>>> {
-    let timeout = input.timeout_s.map(Duration::from_secs);
-    let request = ScanRequest::new(input.account_id, input.target, timeout);
     let with = Scanning {
         drivers: &drivers,
         scans: &scans,
-        secrets: &secrets,
+        recorder: &recorder,
     };
-    Ok(Json(meter_scans::scan(shop.id, request, with).await?))
+    let found = meter_scans::scan(shop.id, input.ip.as_deref(), with, clock.wall_ms()).await?;
+    Ok(Json(found))
 }

@@ -13,7 +13,7 @@ use crate::services::live_feed::{ChannelLive, PollState};
 use crate::services::meter_driver::Sample;
 
 /// Below this the sign of the power is noise (022 research R13).
-const SIGN_FROM_W: f64 = 5.0;
+pub const SIGN_FROM_W: f64 = 5.0;
 
 /// What the poller must record of one channel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,7 +139,6 @@ impl Channel {
         let init = || ChannelLive {
             meter: on.conf.at.meter,
             shop: on.conf.at.shop,
-            account: on.conf.account,
             machine: self.conf.machine,
             state: PollState::Recording,
             gap_cause: None,
@@ -151,7 +150,6 @@ impl Channel {
         };
         on.deps.live.update(self.conf.id, init, |l| {
             l.ip.clone_from(&on.conf.ip);
-            l.account = on.conf.account;
             l.machine = self.conf.machine;
             f(l);
         });

@@ -1,13 +1,15 @@
-//! The warnings shown above every owner screen: a broken audit chain, low storage, accounts whose
-//! password the meters refused, and a server that lost its network (009 R6).
+//! The warnings shown above every owner screen: a broken audit chain, low storage, passwords
+//! the meters refused, and a server that lost its network (009 R6).
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::ShopIconResource;
-use crate::models::{Account, AccountStatus, Event, EventKind, GapCause, Shop};
+use crate::models::{
+    Account, AccountStatus, Event, EventKind, GapCause, Meter, PasswordStatus, Shop,
+};
 use crate::services::storage::StorageMonitor;
-use crate::services::{AuditGate, Clock};
+use crate::services::{AuditGate, Clock, Drivers};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -48,24 +50,57 @@ impl Banner {
             });
         }
         if let Some(shop) = shop {
-            let refused = Account::query()
-                .filter(Account::shop_id.eq(shop))
-                .filter(Account::status.eq(AccountStatus::NeedsPassword))
-                .order_by(Account::username)
-                .get()
-                .await?;
-            banners.extend(refused.into_iter().map(|account| Banner {
-                kind: "needs_password",
-                text: format!(
-                    "The meters refused the password of account {}, so its meters are not recording.",
-                    account.username
-                ),
-                href: Some(format!("/shops/{shop}/meters#account-{}", account.id)),
-            }));
+            banners.extend(refused_passwords(shop).await?);
             banners.extend(server_network(shop, now).await?);
         }
         Ok(banners)
     }
+}
+
+/// One warning for each password the meters refused: an account's, however many meters use it, or
+/// a meter's own. Each leads to the field for a new one (022 AS2-7, AS2-8).
+async fn refused_passwords(shop: Uuid) -> laravel::Result<Vec<Banner>> {
+    let meters = Meter::query()
+        .filter(Meter::shop_id.eq(shop))
+        .order_by(Meter::created_ms)
+        .get()
+        .await?;
+    let accounts = Account::query()
+        .filter(Account::shop_id.eq(shop))
+        .filter(Account::status.eq(AccountStatus::NeedsPassword))
+        .order_by(Account::username)
+        .get()
+        .await?;
+    let field = |meter: &Meter| format!("/shops/{shop}/meters#password-{}", meter.id);
+    let mut banners = Vec::new();
+    for account in accounts {
+        let used_by = meters.iter().filter(|m| m.account_id == Some(account.id));
+        let Some(meter) = used_by.max_by_key(|m| m.enabled) else {
+            continue;
+        };
+        banners.push(Banner {
+            kind: "needs_password",
+            text: format!(
+                "The meters refused the password of account {}, so its meters are not recording.",
+                account.username
+            ),
+            href: Some(field(meter)),
+        });
+    }
+    let drivers = laravel::resolve::<Drivers>().await?;
+    let own = meters
+        .iter()
+        .filter(|m| m.enabled && m.password_status == PasswordStatus::NeedsPassword);
+    banners.extend(own.map(|meter| Banner {
+        kind: "needs_password",
+        text: format!(
+            "{} {} refused its password, so it is not recording.",
+            drivers.called(&meter.driver, &meter.model),
+            meter.mac
+        ),
+        href: Some(field(meter)),
+    }));
+    Ok(banners)
 }
 
 /// One notice for the shop while the server itself cannot read any meter, from the earliest open
