@@ -1,8 +1,13 @@
 package app.wattlark.attendant.sale
 
+import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.api.Family
 import app.wattlark.attendant.api.FamilyOption
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Sold
+import app.wattlark.attendant.api.SoldVariant
+import app.wattlark.attendant.api.VariantValue
 
 // What can be picked of an item with variants, option by option (025 R9). The owner's Counter decides the same,
 // and both are tested over tests/fixtures/variants.json.
@@ -73,3 +78,38 @@ private fun List<CatalogueItem>.inTheWay(others: List<PickedValue>): List<String
     val alone = others.filter { other -> none { it.goesWith(other) } }
     return alone.ifEmpty { others }.map { it.value.name }
 }
+
+/** The variants of [family] that are on sale on their own. */
+fun Catalogue.variantsOf(family: Family): List<CatalogueItem> = items.filter { it.family == family.id && it.sold == Sold.Alone }
+
+val List<CatalogueItem>.priceRange: LongRange get() = minOf { it.priceMinor }..maxOf { it.priceMinor }
+
+/** The name of the item that [item] is a variant of, and its values; null when it is none. */
+internal fun Catalogue.variantOf(item: CatalogueItem): SoldVariant? {
+    val family = families.firstOrNull { it.id == item.family } ?: return null
+    val values = family.options.mapIndexedNotNull { at, option ->
+        option.values.firstOrNull { it.id == item.values.getOrNull(at) }?.let { VariantValue(option.name, it.name) }
+    }
+    return SoldVariant(family.name, values)
+}
+
+/** The names of the values with these [ids] in the family of [item]. */
+internal fun Catalogue.valueNames(item: CatalogueItem, ids: List<String>): List<String> =
+    families.firstOrNull { it.id == item.family }?.options.orEmpty().flatMap { it.values }.filter { it.id in ids }.map { it.name }
+
+/** As in "Premium, White". */
+val SoldVariant.valueNames: String get() = values.joinToString(", ") { it.value }
+
+/** One card on Sell. That of a family has the name of the item, all its [prices] and no units. */
+data class SellCard(val item: CatalogueItem, val prices: LongRange, val familyId: String? = null)
+
+/** Each family once, at the place of its first variant in [items]. */
+fun Catalogue.sellCards(items: List<CatalogueItem>): List<SellCard> {
+    val byId = families.associateBy { it.id }
+    return items.groupBy { byId[it.family] ?: it.id }.map { (of, same) ->
+        val family = of as? Family
+        SellCard(same.first().let { if (family == null) it else it.standingFor(family) }, same.priceRange, family?.id)
+    }
+}
+
+private fun CatalogueItem.standingFor(family: Family) = copy(name = family.name, onHand = null, low = null, belowZero = null)

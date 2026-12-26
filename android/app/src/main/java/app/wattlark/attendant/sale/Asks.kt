@@ -92,7 +92,7 @@ val DraftLine.askingItems: List<AskingItem>
 val DraftLine.singleItems: List<SingleItem> get() = askingItems.flatMap { it.singleItems }
 
 /** Each single item of the line in a row of its own, when it asks for a photo or offers add-ons (024 FR-013). */
-val DraftLine.rows: List<SingleItem> get() = if (addOns.offered.isEmpty()) itself.singleItems else itself.all
+val DraftLine.rows: List<SingleItem> get() = if (addOns.isEmpty) itself.singleItems else itself.all
 
 internal fun DraftLine.asksPhotoOf(piece: Int): Asks = maxOf(item.asksPhoto, addOns.ofPiece(piece).asksPhoto)
 

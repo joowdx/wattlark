@@ -18,6 +18,7 @@ import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.SellCard
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.asksName
 import app.wattlark.attendant.sale.pricedBy
@@ -53,6 +54,9 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     /** What is taken on top. */
     val addOns = SaleAddOns(_state)
+
+    /** Which variant of an item is meant. */
+    val variants = SaleVariants(_state)
 
     private val pricesAreOld = MutableStateFlow(false)
 
@@ -124,14 +128,10 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     fun filter(filter: KindFilter) = _state.update { it.copy(filter = filter) }
 
     /** One tap adds one, and opens the camera for an item that asks for a photo. */
-    fun tap(item: CatalogueItem) = _state.update {
-        val one = it.oneOf(item)
-        when {
-            it.photographing != null || one == null -> it
-            it.canAdd(item) -> it.with(one)
-            else -> it.copy(banner = Status.NoNumbers)
-        }
-    }
+    fun tap(item: CatalogueItem) = _state.update { it.tapped(item) }
+
+    /** An item is added at once; of one with variants the attendant picks which. */
+    fun tap(card: SellCard) = card.familyId?.let(variants::open) ?: tap(card.item)
 
     /** One more of a line: the same as a tap on its item. */
     fun oneMore(line: DraftLine) = _state.update { if (it.busy || it.photographing != null || !it.hasOneMoreOf(line)) it else it.withOneMore(line) }
@@ -144,7 +144,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Another item of a choice, for every package of the line. */
     fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
-        val now = state.lines.firstOrNull { it.key == line.key }
+        val now = state.lines.firstOrNull { it.id == line.id }
         if (now == null || state.busy || !state.canPick(now, place, itemId)) state else state.changing(now) { picking(place, itemId) }
     }
 
@@ -261,12 +261,6 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun Entry.SaleMade.newOrder() = number?.let {
         NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }, laundry = soldItems.any { sold -> sold.kind.machine != null })
-    }
-
-    private fun SaleScreenState.with(line: DraftLine): SaleScreenState {
-        val one = line.copy(id = lines.maxOfOrNull { it.id }?.inc() ?: 0)
-        val sale = if (lines.isEmpty()) copy(payment = payment.forNextSale(), name = "") else this
-        return sale.withOneMore(one).copy(recorded = null)
     }
 
     private fun SaleScreenState.after(sale: RecordedSale) = copy(

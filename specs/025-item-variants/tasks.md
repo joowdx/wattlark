@@ -110,9 +110,9 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T020 [P] [US2] `$APP/api/Dto.kt`, `Records.kt`, `records/ShopCache.kt`: the new fields with defaults, and
   `add_ons` read in both forms; `$UNIT` test with a stored answer of 024. Needs T019
 - [X] T021 [P] [US2] `$APP/sale/Variants.kt`, pure, over `variants.json`. Needs T008
-- [ ] T022 [US2] `$APP/ui/sale/VariantTiles.kt` on 024's `PickTiles.kt`; `$DEVICE` `f025_as2_2_…` to `f025_as2_4_…`,
+- [X] T022 [US2] `$APP/ui/sale/VariantTiles.kt` on 024's `PickTiles.kt`; `$DEVICE` `f025_as2_2_…` to `f025_as2_4_…`,
   `f024_as7_2_…`. Needs T021
-- [ ] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
+- [X] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
   another variant on a line, add-ons that come off; tests `f025_as2_1_…`, `f025_as2_5_…`, `f025_as2_6_…`,
   `f025_as2_9_…`, `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`, `f024_as2_19_…`. Needs T020, T021
 - [ ] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and

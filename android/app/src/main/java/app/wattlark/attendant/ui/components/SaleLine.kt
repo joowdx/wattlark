@@ -1,6 +1,7 @@
 package app.wattlark.attendant.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -27,7 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -66,7 +70,7 @@ fun SwipeableLine(line: DraftLine, currency: String, canAdd: Boolean, photos: Li
                 inParts.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
                 else -> InPackageWithPhotos(line, inParts, photos, onChoice = { actions.onChoice(line, it) })
             }
-            val addOns = LineRowAddOns(currency, actions.onAddOns).takeIf { line.addOns.offered.isNotEmpty() }
+            val addOns = LineRowAddOns(currency, actions.onAddOns).takeIf { !line.addOns.isEmpty }
             if (line.rows.isNotEmpty()) ItemRows(line.rows, photos, Modifier.underLine(), addOns)
             if (line.changes.isNotEmpty()) Changes(line.changes, currency)
         }
@@ -105,7 +109,8 @@ private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions:
     ) {
         if (!largeFont()) Picture(item.picture, Modifier.size(52.dp).testTag(LINE_PICTURE_TAG))
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${item.name}, $total" }) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
+            Text(line.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
+            line.values?.let { VariantButton(it, line, onClick = { actions.onVariant(line) }) }
             Text(
                 total,
                 style = MaterialTheme.typography.bodySmall,
@@ -126,6 +131,30 @@ private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions:
                 modifier = Modifier.widthIn(min = 28.dp),
             )
         }
+    }
+}
+
+/** The [values] of the variant, or an ask for them; under the name, without an indent of its own. */
+@Composable
+private fun VariantButton(values: String, line: DraftLine, onClick: () -> Unit) {
+    val mustPick = values.isEmpty()
+    val color = if (mustPick) AppColors.Warning else AppColors.SecondaryOnColor
+    val spoken = if (mustPick) stringResource(R.string.variant_pick_spoken, line.name) else stringResource(R.string.variant_change, line.item.name)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = spoken }
+            .heightIn(min = 48.dp),
+    ) {
+        Text(
+            values.ifEmpty { stringResource(R.string.variant_pick) },
+            style = MaterialTheme.typography.bodyMedium,
+            color = color,
+            modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
+        )
+        Icon(painterResource(R.drawable.ic_down), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -186,5 +215,7 @@ fun changeText(change: PackageChange, currency: String): String = when (change) 
     is PackageChange.AddOnPrice -> stringResource(R.string.add_on_now_price, change.name, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
     is PackageChange.AddOnGone -> stringResource(R.string.add_on_gone, change.name)
     is PackageChange.AddOnOnlyOne -> stringResource(R.string.add_on_only_one, change.name)
+    PackageChange.NoLongerSold -> stringResource(R.string.item_no_longer_sold)
+    is PackageChange.NowInVariants -> stringResource(R.string.item_now_in_variants)
     is PackageChange.NowSoMany -> stringResource(R.string.package_now_so_many, change.quantity, change.name)
 }
