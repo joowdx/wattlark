@@ -120,7 +120,7 @@ private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenS
     wide(kind.name) { SectionTitle(title) }
     items(cards, key = { it.familyId ?: it.item.id }) { card ->
         val hasOne = card.familyId != null || state.oneOf(card.item) != null
-        ItemCard(card, currency, state.inSale(card), state.unitsAreOwn, enabled = hasOne, onClick = { viewModel.tap(card) })
+        ItemCard(state.shown(card), currency, state.inSale(card), state.unitsAreOwn, enabled = hasOne, onClick = { viewModel.tap(card) })
     }
 }
 

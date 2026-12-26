@@ -43,7 +43,7 @@ class VariantsWithOthersTest {
         assertEquals(listOf("Blue", "Pink"), choice.options.map(choice::nameOf))
         assertEquals("the price of the package stays", 18_000, line.totalMinor)
         assertEquals("the record has the full name", "Softener, Pink", line.sold(nowMs = 0).parts[1].item.name)
-        assertEquals("only its units go", mapOf("blue" to 5L, "pink" to 3L), sale.state.value.run { catalogue!!.unitsLeft(lines) }.filterKeys { it in setOf("blue", "pink") })
+        assertEquals("only its units go", mapOf("blue" to 5L, "pink" to 3L), sale.state.value.run { catalogue!!.leftToSell(lines) }.filterKeys { it in setOf("blue", "pink") })
     }
 
     @Test

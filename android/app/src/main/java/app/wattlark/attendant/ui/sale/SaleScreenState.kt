@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ServicePhoto
+import app.wattlark.attendant.records.having
 import app.wattlark.attendant.sale.AddOnRoom
 import app.wattlark.attendant.sale.AskingItem
 import app.wattlark.attendant.sale.DraftLine
@@ -16,6 +17,7 @@ import app.wattlark.attendant.sale.Lack
 import app.wattlark.attendant.sale.MOST_ADD_ONS
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.SellCard
+import app.wattlark.attendant.sale.ShortSupply
 import app.wattlark.attendant.sale.Shortage
 import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.sale.UnitsLeft
@@ -25,15 +27,17 @@ import app.wattlark.attendant.sale.has
 import app.wattlark.attendant.sale.haveOneOf
 import app.wattlark.attendant.sale.isStopped
 import app.wattlark.attendant.sale.lacking
+import app.wattlark.attendant.sale.leftAfterUses
+import app.wattlark.attendant.sale.leftToSell
 import app.wattlark.attendant.sale.lineFrom
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.missingPick
 import app.wattlark.attendant.sale.packagesChanged
 import app.wattlark.attendant.sale.pricedBy
 import app.wattlark.attendant.sale.sellCards
+import app.wattlark.attendant.sale.shortSupplies
 import app.wattlark.attendant.sale.shortage
 import app.wattlark.attendant.sale.singleItems
-import app.wattlark.attendant.sale.unitsLeft
 import app.wattlark.attendant.ui.components.Status
 
 /** The kind chips: All · Wash · Dry · Packages · Services · Products. */
@@ -136,6 +140,10 @@ data class SaleScreenState(
     /** What there is not enough of, then the first of what the items ask for and the sale does not have. */
     val lack: SaleProblem? get() = shortage?.let { SaleProblem.NotEnough(it) } ?: asked
     internal val shortage: Shortage? get() = catalogue?.shortage(lines)
+
+    /** What the sale uses more of than there is: a warning, and no reason to stop (027 FR-013). */
+    val shortSupplies: List<ShortSupply> get() = catalogue?.shortSupplies(lines).orEmpty()
+
     private val asked: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
             is Lack.Photo -> askingItems[first.at].all[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
@@ -160,18 +168,26 @@ data class SaleScreenState(
     /** An order needs its number before the sale is recorded. */
     fun canAdd(item: CatalogueItem): Boolean = nextNumber != null || catalogue?.lineOf(item)?.makesOrder != true
 
-    private val unitsLeft: UnitsLeft by lazy { catalogue?.unitsLeft(lines).orEmpty() }
+    private val leftToSell: UnitsLeft by lazy { catalogue?.leftToSell(lines).orEmpty() }
+    private val leftAfterUses: UnitsLeft by lazy { catalogue?.leftAfterUses(lines).orEmpty() }
+
+    /** With the units that this sale leaves. Too few is said by the sale, so the card stops at none, or at what was below zero before. */
+    fun shown(card: SellCard): SellCard {
+        val now = card.item.onHand ?: return card
+        val left = leftAfterUses[card.item.id] ?: return card
+        return card.copy(item = card.item.having(left.coerceAtLeast(minOf(now, 0))))
+    }
 
     /** One more of [item] as a tap adds it, or null when there is not enough on hand (010 FR-006). */
-    fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(unitsLeft, item)
+    fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(leftToSell, item)
 
     /** How many more of the add-on the sale can take. */
-    fun roomFor(addOn: CatalogueItem) = AddOnRoom(unitsLeft[addOn.id], MOST_ADD_ONS - lines.sumOf { it.addOns.rows })
+    fun roomFor(addOn: CatalogueItem) = AddOnRoom(leftToSell[addOn.id], MOST_ADD_ONS - lines.sumOf { it.addOns.rows })
 
-    fun hasOneMoreOf(line: DraftLine): Boolean = line.stop == null && unitsLeft.haveOneOf(line)
+    fun hasOneMoreOf(line: DraftLine): Boolean = line.stop == null && leftToSell.haveOneOf(line)
 
     /** Whether all of [line] can be [variant] instead. */
-    fun canBecome(line: DraftLine, variant: CatalogueItem): Boolean = variant.id == line.item.id || unitsLeft.has(variant.id, line.quantity)
+    fun canBecome(line: DraftLine, variant: CatalogueItem): Boolean = variant.id == line.item.id || leftToSell.has(variant.id, line.quantity)
 
     /** How many of a card's item, or of all its variants, are in the sale. */
     fun inSale(card: SellCard): Long =
@@ -180,7 +196,7 @@ data class SaleScreenState(
     /** Whether every package of [line] can have [itemId] in the choice at [place]. */
     fun canPick(line: DraftLine, place: Int, itemId: String): Boolean {
         val part = line.parts.getOrNull(place) ?: return false
-        return part.pickedId == itemId || unitsLeft.has(itemId, part.quantity * line.quantity)
+        return part.pickedId == itemId || leftToSell.has(itemId, part.quantity * line.quantity)
     }
 
     fun machinesFor(item: CatalogueItem): List<Machine> = catalogue?.machines.orEmpty().filter { it.kind == item.kind.machine }

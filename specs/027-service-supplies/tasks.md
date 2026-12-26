@@ -31,9 +31,9 @@ data and ports for check servers, no setting of a device changed, one commit for
   `specs/027-service-supplies/spec.md` Assumptions
 - [ ] T002 [P] Run every automated check of `specs/027-service-supplies/quickstart.md` on `master`, and write down what
   is red before this feature
-- [ ] T003 [P] Add `("027", "027")` to `SPECS` and SC-001, SC-003 and SC-004 to `OWNER_GATES` in
+- [X] T003 [P] Add `("027", "027")` to `SPECS` and SC-001, SC-003 and SC-004 to `OWNER_GATES` in
   `src/support/parity/lists.rs`; `parity_every_027_…` in `tests/parity.rs`
-- [ ] T004 [P] Make `tests/f027_common/mod.rs` on 025's, with what can be made today: Ariel by sachet, Shoe Cleaner by
+- [X] T004 [P] Make `tests/f027_common/mod.rs` on 025's, with what can be made today: Ariel by sachet, Shoe Cleaner by
   ml, a wash, Shoe Cleaning by type, the package Full with a wash, a dry and a choice of detergent. T011 and T021 add
   who uses what, and Not sold
 
@@ -102,7 +102,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `stock_entries.puts_back_id`. Needs T015
 - [ ] T017 [US2] `src/services/stock_ledger.rs`: `used_by_id`, `used_by_name` and `puts_back_id` in `stock_data`,
   always; a test changes each column by hand and the check finds it. Needs T016
-- [ ] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
+- [X] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
   with left to sell, which `shortage`, `haveOneOf` and `lineFrom` ask, and left after uses for the cards. Needs T008,
   T013
 - [ ] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests

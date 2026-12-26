@@ -1,6 +1,7 @@
 package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.Catalogue
+import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.MethodTotal
@@ -62,6 +63,9 @@ data class ShownShift(val shift: Shift, val waiting: Set<String> = emptySet(), v
 /** Null when the product has no low-stock level. */
 private fun Long?.reachedBy(left: Long): Boolean? = this?.let { left <= it }
 
+/** With so many units on hand. */
+internal fun CatalogueItem.having(units: Long) = copy(onHand = units, low = lowStock.reachedBy(units) ?: low, belowZero = units < 0)
+
 /** Null is cash. */
 private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
 
@@ -72,11 +76,7 @@ private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
 class ShownFigures(private val cache: ShopCache, private val store: RecordStore, private val clock: MadeClock) {
     val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, entries, _ ->
         catalogue.copy(
-            items = catalogue.items.map { item ->
-                item.onHand?.after(item.id, entries)?.let { left ->
-                    item.copy(onHand = left, low = item.lowStock.reachedBy(left) ?: item.low, belowZero = left < 0)
-                } ?: item
-            },
+            items = catalogue.items.map { item -> item.onHand?.after(item.id, entries)?.let(item::having) ?: item },
         )
     }
 

@@ -6,6 +6,7 @@ import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.Family
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.SoldVariant
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.photos.NumberedPhotos
@@ -127,7 +128,7 @@ data class DraftLine(
 
     /** As [catalogue] has it now, with the same picks, asking for what it did when it was added. An item that is gone stays as it was, and says so. */
     internal fun of(catalogue: Catalogue): DraftLine {
-        val now = catalogue.items.firstOrNull { it.id == item.id }
+        val now = catalogue.items.firstOrNull { it.id == item.id && it.sold != Sold.NotSold }
         val family = catalogue.familySince(this, now)
         if (family != null) return copy(item = now?.askingAs(item) ?: item, variant = SoldVariant(family.name, emptyList()), stop = PackageChange.NowInVariants(family.id))
         if (now == null) return copy(stop = PackageChange.NoLongerSold)
