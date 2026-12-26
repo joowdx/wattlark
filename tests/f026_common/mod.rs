@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 pub mod old_shop;
+pub mod page;
 pub mod receipts;
 
 #[path = "../f014_common/mod.rs"]

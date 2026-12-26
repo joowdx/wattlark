@@ -511,7 +511,10 @@ impl Past<'_> {
             ("no shift", p.path("/counter/2026-11-10")),
             (
                 "gcash",
-                format!("/methods/{}/sales?{days}", p.gcash.method_id),
+                p.path(&format!(
+                    "/payments-taken?{days}&method={}",
+                    p.gcash.method_id
+                )),
             ),
             ("shift", format!("/shifts/{shift}")),
             (

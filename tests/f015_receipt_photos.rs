@@ -39,7 +39,9 @@ async fn state_for_owner(app: &Application, kit: &Kit, sale: &Sale) -> Value {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia();
-    page.prop("sales.0.photo").cloned().unwrap_or_default()
+    page.prop("sales.0.payments.0.photo")
+        .cloned()
+        .unwrap_or_default()
 }
 
 async fn stored_photo() -> ReceiptPhoto {
@@ -245,13 +247,13 @@ async fn f015_as8_8_the_owner_sees_the_photo_and_which_sales_have_one(app: Appli
     shown.assert_header("cache-control", "no-store");
     assert_eq!(shown.text(), String::from_utf8_lossy(&photo(1)));
 
-    let list = format!("/methods/{}/sales", kit.pos.gcash.method_id);
-    app.get(format!("{list}?shift={}", sale.shift_id.unwrap()))
+    let list = format!("/payments-taken?shift={}", sale.shift_id.unwrap());
+    app.get(kit.pos.path(&list))
         .acting_as(owner)
         .await
         .assert_inertia()
-        .equals("sales.0.photo", "here")
-        .equals("sales.0.ref_source", "read");
+        .equals("payments.data.0.photo", "here")
+        .equals("payments.data.0.ref_source", "read");
     app.get(address(&sale)).await.assert_redirect();
 }
 

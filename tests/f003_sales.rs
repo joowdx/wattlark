@@ -79,7 +79,7 @@ async fn f003_as1_2_a_cash_sale_with_two_lines(app: Application) {
     page.flash("success", "Recorded ₱90.00 in ana's shift.")
         .first("sales", |s| {
             s.equals("total", json!({ "minor": 9_000, "text": "₱90.00" }))
-                .equals("payment", "cash")
+                .equals("payments.0.method", json!(null))
                 .equals("recorded_by", "owner")
                 .equals("state", "recorded")
                 .missing("lines.0.machine")
@@ -189,7 +189,7 @@ async fn f003_as1_3_gcash_needs_a_reference_and_is_not_cash(app: Application) {
         .satisfies("shift.methods", |m: Value| taken_by(&m, "GCash") == 30_000)
         .equals("shift.cash.minor", 0)
         .equals("shift.expected.minor", 50_000)
-        .equals("sales.0.reference", "GC20261206");
+        .equals("sales.0.payments.0.reference", "GC20261206");
 }
 
 #[laravel::test]
