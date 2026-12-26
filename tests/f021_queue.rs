@@ -412,7 +412,7 @@ fn f021_as4_15_photos_can_change_until_the_work_of_their_part_starts() {
         for at in &example.at {
             let mut by_then = steps(&example.entries);
             by_then.retain(|step| step.ts_ms <= at.ms);
-            let now = replay(sold, &by_then);
+            let now = replay(sold, &[], &by_then);
             let open = [OrderPart::Laundry, OrderPart::Services].map(|part| now.photos_open(part));
             assert_eq!(
                 open,

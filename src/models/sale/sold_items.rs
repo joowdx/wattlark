@@ -12,6 +12,8 @@ use crate::models::{Asks, ItemKind, MachineKind, NoPhoto, SaleAddOn};
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SoldItem {
+    /// The one that has its money.
+    pub sale_id: Uuid,
     pub item_id: Uuid,
     pub name: String,
     pub kind: ItemKind,
@@ -195,6 +197,7 @@ impl SoldItem {
     /// The line itself, a package too.
     pub(super) fn alone(line: SaleLine) -> Self {
         Self {
+            sale_id: line.sale_id,
             item_id: line.item_id,
             name: line.item_name,
             kind: line.item_kind,
@@ -214,6 +217,7 @@ impl SoldItem {
 
     fn in_package(line: &SaleLine, part: SaleLinePart, amount_minor: i64) -> Self {
         Self {
+            sale_id: line.sale_id,
             item_id: part.item_id,
             name: part.item_name,
             kind: part.item_kind,
@@ -237,6 +241,7 @@ impl SoldItem {
 
     fn add_on(line: &SaleLine, add_on: SaleAddOn) -> Self {
         Self {
+            sale_id: add_on.sale_id,
             amount_minor: add_on.total_minor(),
             item_id: add_on.item_id,
             name: add_on.item_name,

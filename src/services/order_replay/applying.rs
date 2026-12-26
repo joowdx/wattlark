@@ -3,7 +3,8 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{
-    Entry, NoEffect, Outcome, PartNow, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
+    Addition, Entry, NoEffect, Outcome, PartNow, PutIn, Run, RunNow, RunState, Said, Sold, Stage,
+    Stay, Step,
 };
 use crate::models::{MachineKind, Others, Running};
 
@@ -22,7 +23,7 @@ pub(super) struct Replay {
 }
 
 impl Replay {
-    pub(super) fn of(sold: Sold, standing: &[&Entry]) -> Self {
+    pub(super) fn of(sold: Sold, added: &[Addition], standing: &[&Entry]) -> Self {
         let waiting = |kind, count| {
             (1..=count).map(move |no| RunNow {
                 run: Run { kind, no },
@@ -50,13 +51,11 @@ impl Replay {
         if let Some(laundry) = &mut replay.laundry {
             laundry.stage = first;
         }
-        for entry in standing {
-            replay.take(entry);
-        }
+        replay.take_all(standing, added);
         replay
     }
 
-    fn take(&mut self, entry: &Entry) {
+    pub(super) fn take(&mut self, entry: &Entry) {
         let before = self.stage();
         self.said.extend(self.said_by(entry));
         let outcome = match self.apply(entry) {

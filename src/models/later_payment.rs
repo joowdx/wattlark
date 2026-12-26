@@ -35,6 +35,12 @@ pub struct LaterPayment {
 }
 
 impl LaterPayment {
+    /// The payment that is asked to be undone when this one is: it is taken back with those it was
+    /// made with (024 research R9).
+    pub fn undone_by(&self) -> Uuid {
+        self.with_id.unwrap_or(self.id)
+    }
+
     /// The payment that a tablet recorded under `key`.
     pub async fn recorded_on(phone: Uuid, key: &str) -> laravel::Result<Option<Self>> {
         Self::query()
@@ -69,10 +75,11 @@ impl Payments {
             .order_by(LaterPayment::id.asc())
             .get()
             .await?;
-        let mut undos = UndoHistory::of(payments.iter().map(|p| p.id)).await?;
+        let undos = UndoHistory::of(payments.iter().map(LaterPayment::undone_by)).await?;
         let mut by_sale: HashMap<Uuid, Self> = HashMap::new();
         for payment in payments {
-            let undo = undos.remove(&payment.id).unwrap_or_default();
+            let undo = undos.get(&payment.undone_by()).cloned();
+            let undo = undo.unwrap_or_default();
             let payments = by_sale.entry(payment.sale_id).or_default();
             payments.0.push((payment, undo));
         }

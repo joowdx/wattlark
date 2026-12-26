@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use laravel::model::model;
 use laravel::prelude::*;
 use laravel::str::Uuid;
@@ -23,4 +25,20 @@ pub struct OrderAddition {
     pub shop_id: Uuid,
     pub order_id: Uuid,
     pub reason: Option<AdditionReason>,
+}
+
+impl OrderAddition {
+    /// Those of `orders`.
+    pub async fn of_orders(orders: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
+        let orders: HashSet<Uuid> = orders.into_iter().collect();
+        Self::query()
+            .filter(Self::order_id.is_in(orders))
+            .get()
+            .await
+    }
+
+    /// Those of `sales` that added to an order.
+    pub async fn of_sales(sales: impl IntoIterator<Item = Uuid>) -> laravel::Result<Vec<Self>> {
+        Self::query().filter(Self::sale_id.is_in(sales)).get().await
+    }
 }
