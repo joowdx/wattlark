@@ -198,12 +198,17 @@ pub struct Had<'a> {
 impl Had<'_> {
     /// Stores it with `machine` on its one channel, and records it.
     pub async fn on(self, t: &Rig, shop: Uuid, machine: Uuid) -> Uuid {
+        self.on_each(t, shop, &[machine]).await
+    }
+
+    /// Stores it with a channel for each of `machines`, and records it.
+    pub async fn on_each(self, t: &Rig, shop: Uuid, machines: &[Uuid]) -> Uuid {
         let id = laravel::str::uuid7();
         let own = self.password.map(|p| Secret::new(p.into()));
         let own = own.map(|p| t.secrets.seal(id, &p));
         let nonce = own.as_ref().map(|s| s.nonce.to_vec());
         Meter::factory()
-            .with_channels(1)
+            .with_channels(machines.len() as i64)
             .create()
             .id(id)
             .shop_id(shop)
@@ -217,14 +222,16 @@ impl Had<'_> {
             .last_ip(self.ip)
             .await
             .unwrap();
-        create!(Fitting {
-            shop_id: shop,
-            machine_id: machine,
-            channel_id: channel_of(id, 1),
-            from_ms: t.now(),
-        })
-        .await
-        .unwrap();
+        for (number, machine) in (1..).zip(machines) {
+            create!(Fitting {
+                shop_id: shop,
+                machine_id: *machine,
+                channel_id: channel_of(id, number),
+                from_ms: t.now(),
+            })
+            .await
+            .unwrap();
+        }
         t.recorder.reload(id).await.unwrap();
         id
     }

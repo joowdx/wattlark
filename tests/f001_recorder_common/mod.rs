@@ -16,7 +16,7 @@ use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
 use app::support::fake::{FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
-use app::support::transaction;
+use app::support::{Mac, transaction};
 
 mod queries;
 #[allow(unused_imports)]
@@ -205,9 +205,11 @@ impl Rig {
         machine: Option<Uuid>,
     ) -> laravel::Result<Meter> {
         let found = self.scan(shop).await?;
+        let mac: Mac = mac.parse().unwrap();
+        let at = found.into_iter().find(|m| m.mac == mac.to_string());
         let new = NewMeter {
-            mac: mac.parse().unwrap(),
-            ip: found.into_iter().find(|m| m.mac == mac).unwrap().ip,
+            mac,
+            ip: at.expect("the scan finds it").ip,
             sign_in: TypedSignIn {
                 account_id: Some(account),
                 ..TypedSignIn::default()

@@ -474,7 +474,7 @@ async fn f022_as4_4_a_meter_that_does_not_answer_is_one_row_that_names_all(app: 
     let other = p.dryer().await;
     for (machine, has) in [(s.machines[0], 1), (s.machines[2], 1), (other, 0)] {
         let shop = p.shop.id;
-        let path = format!("/api/shops/{shop}/events?machine_id={machine}&kind=gap");
+        let path = format!("/api/events?shop_id={shop}&machine_id={machine}&kind=gap");
         let events = p.app.get(path).acting_as(&p.t.owner).await;
         assert_eq!(events.json().as_array().unwrap().len(), has);
         let history = CycleHistory::load(&p.shop, machine, None, p.t.now()).await;

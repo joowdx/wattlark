@@ -97,3 +97,22 @@ stands on 021's branch, and `master` is merged into it later.
 Repeated on 2026-12-26 on the finished 021 (`6fcee0d`), again without any code of 022: the figures of T003 and the
 tables of `tests/f017_common/before_022.sql` are those of that commit. The figures differ from the first ones only by
 what 021 added to photos.
+
+## Checked by hand
+
+On 2026-12-26 on `wattlark-simulated` (port 8770), signed in as an owner made for it, in the desktop size and at 360 px.
+
+- **US1**: the list and the details show the machine, the maker's model, the state, the power, the addresses and since
+  when the password is set. No account is listed and the word plug stands only in the kind "Smart plug". A new password
+  that the meter refuses is said at the field, which is emptied; the right one brings the details back. Disable asks
+  first and says which machine is not counted; Enable reads again within three seconds. With the keyboard alone the
+  details open, Escape closes them and the meter in the list has the focus again.
+- **US2**: an empty Status leads to Add meter, which scans at once. Checked: a model that is not supported, an address
+  where nothing is, one that is something else, a meter by its address, a wrong password, an account and "Another
+  account", a meter without sign-in and one with three channels. The form stays after each refusal.
+- **US4**: two channels of one meter on two machines, each with its own power on Status. A machine that is on another
+  meter is named in the list with its place, and moving it asks first.
+- **360 px**: nothing scrolls sideways, and every button of the forms is at least 44 px high.
+- **An older shop**: the made-up shop of the tests as it was before 022, brought over by `wattlark:rebuild --yes`. The
+  five meters, the two that are disabled, their account and the three machines on them are the same before and after, and
+  the Meters page shows them. That a real password still opens its meter is checked by the tests (`f017_rebuild_*`).

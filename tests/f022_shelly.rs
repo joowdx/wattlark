@@ -11,7 +11,7 @@ mod shelly_meter;
 use std::sync::Arc;
 
 use app::models::{
-    ApplianceProfile, Cycle, CycleStatus, Event, EventKind, GapCause, Machine, Meter,
+    ApplianceProfile, Cycle, CycleStatus, Event, EventKind, GapCause, Machine, Meter, MeterChannel,
     PasswordStatus, Reading,
 };
 use app::services::Diagnosis;
@@ -174,14 +174,17 @@ async fn f022_as3_1_a_shelly_is_found_by_the_scan_and_added(app: Application) {
     assert_eq!(stored.account_id, None);
     let from = l.p.t.now() + 1;
     l.p.t.run_secs(3).await;
-    let read = Reading::between(channel_of(id, 1), from, i64::MAX).await;
+    // Stopping writes the last seconds down.
+    l.p.t.stop().await;
+    let channel = MeterChannel::query().filter(MeterChannel::meter_id.eq(id));
+    let channel = channel.first().await.unwrap().unwrap();
+    let read = Reading::between(channel.id, from, i64::MAX).await;
     let read = read.unwrap();
     assert_eq!(read.len(), 3);
     assert!(
         read.iter()
             .all(|r| r.power_w == 951.2 && r.machine_id == Some(machine))
     );
-    l.p.t.stop().await;
 }
 
 #[laravel::test]
@@ -621,11 +624,10 @@ async fn f022_as3_1_a_shelly_without_a_password_is_read_and_warned_of(app: Appli
 
     // A password for it is kept, but nothing says whether it is right.
     let to = of_meter(s.id);
-    l.p.save(&to, PASSWORD)
-        .await
-        .assert_redirect_to(l.p.path("meters"));
-    let page = l.p.get(&l.p.path("meters")).await.assert_inertia();
-    page.flash(
+    let saved = l.p.save(&to, PASSWORD).await;
+    saved.assert_redirect_to(l.p.path("meters"));
+    let page = l.p.after(&saved).await;
+    page.assert_inertia().flash(
         "success",
         "Password saved. This meter has no password set, so it could not be tried.",
     );

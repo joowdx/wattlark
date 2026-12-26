@@ -87,7 +87,7 @@ async fn us1_as4_duplicate_mac_rejected(_app: Application) {
     let other_format = METER_MAC.to_lowercase().replace(':', "-");
     assert_eq!(
         refused(t.register(shop2.id, acc2, &other_format, None).await),
-        (409, "mac_taken")
+        (409, "other_shop")
     );
     assert_eq!(count("meters").await, 1);
     t.stop().await;

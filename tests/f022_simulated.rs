@@ -6,7 +6,7 @@ mod f001_recorder_common;
 use std::time::Duration;
 
 use app::models::{ApplianceProfile, Cycle};
-use app::services::meter_driver::{Credentials, MeterAddress, MeterRead, Password};
+use app::services::meter_driver::{ChannelRead, Credentials, MeterAddress, MeterRead, Password};
 use app::services::meter_finder::{Identified, What};
 use app::services::{DriverError, Drivers};
 use app::support::fake::check_meters::{self, OWN_PASSWORD, PERIOD_MS};
@@ -92,7 +92,7 @@ async fn f022_fr029_every_simulated_meter_is_read_with_its_login(app: Applicatio
 async fn f022_fr029_the_simulated_loads_move_on_their_own(app: Application) {
     let drivers = app.resolve::<Drivers>().await;
     let driver = drivers.meters(FAKE_DRIVER).unwrap();
-    let meter = driver.connect(MeterAddress {
+    let mut meter = driver.connect(MeterAddress {
         ip: check_meters::THREE_CHANNELS.into(),
         mac: None,
         credentials: Credentials::Password(Password::new(OWN_PASSWORD.into())),
@@ -100,7 +100,8 @@ async fn f022_fr029_the_simulated_loads_move_on_their_own(app: Application) {
     });
     // The third channel measures nothing: standby once the loads are followed.
     for _ in 0..30 {
-        if meter.read().await.unwrap().channels[2].power_w == 1.8 {
+        let read = meter.read().await.unwrap();
+        if matches!(&read.channels[2], ChannelRead::Sample(s) if s.power_w == 1.8) {
             return;
         }
         tokio::time::sleep(Duration::from_millis(100)).await;
