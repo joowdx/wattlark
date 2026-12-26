@@ -131,7 +131,8 @@ with none of the reference code in it.
   including installation from a prepared package.
 - **FR-006**: The new server MUST keep the security constraints of the constitution: no stored
   secret in any response, log or error; vendor passwords encrypted with a key kept outside the
-  store; localhost-only until an owner exists; individual logins.
+  store; until an owner exists, nothing for other machines but setup, which needs the one-time setup
+  code from the server's own output (023); individual logins.
 - **FR-011**: The new server MUST refuse to poll when another server (old or new) already polls
   the same data.
 - **FR-012**: A parity report MUST list every acceptance ID of specs 001 and 005 with its test

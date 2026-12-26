@@ -31,13 +31,16 @@ The image is `joowdx/wattlark` on Docker Hub and `ghcr.io/joowdx/wattlark` on Gi
 
 ```bash
 docker compose up -d
+docker compose logs wattlark
 ```
 
-The container uses host networking, because plug discovery broadcasts on the LAN and setup answers
-only the server machine. Everything it keeps (database, master key, app key in `app.key`) lives in
-the `wattlark-data` volume. It migrates on start; other commands run as
-`docker compose run --rm wattlark <command>`. Settings come from the image's defaults, overridden by
-an optional `.env` next to `compose.yaml`.
+While there is no owner, the output shows the setup code that [the first step](#using-the-screens)
+asks for.
+
+The container uses host networking, because plug discovery broadcasts on the LAN. Everything
+it keeps (database, master key, app key in `app.key`) lives in the `wattlark-data` volume. It
+migrates on start; other commands run as `docker compose run --rm wattlark <command>`. Settings come
+from the image's defaults, overridden by an optional `.env` next to `compose.yaml`.
 
 To release: bump `version` in `Cargo.toml`, commit, then tag `v<version>` and push the tag. Pushes
 to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major>.<minor>` and
@@ -45,8 +48,12 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 
 ## Using the screens
 
-1. On the server machine, open `http://127.0.0.1:8720/` and create the owner. Setup works only
-   from the server machine and only once.
+1. Create the owner. The server needs no display: start it over SSH and read the setup code in its
+   output, which is the terminal with `serve`, `docker compose logs wattlark` with Docker,
+   `journalctl -u wattlark` with systemd, or `/usr/local/var/log/wattlark/serve.log` with launchd.
+   Then open `http://<server-ip>:8720/` in a browser on any machine on the LAN and enter the code.
+   Use the IP address: a name such as `minipc.local` is refused unless it is the one in `APP_URL`.
+   Each start makes a new code and only the newest works; once there is an owner, setup is closed.
 2. Add a shop, then its machines (washer or dryer) under Setup → Machines. Setup → Shop takes the
    shop's own icon: an SVG, or a PNG, JPEG, WebP or AVIF, which the server makes small. It stands beside
    the shop's name on every page, on the sign-in page, on the payment card and in the app.
@@ -73,8 +80,8 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 10. The round button at the top right signs you out and sets the highlight: green, amber or sky. Each
     browser keeps its own choice.
 
-From other devices on the LAN (a phone at the shop works), open `http://<server-ip>:8720/` after
-setup.
+Every device on the LAN opens the screens at the same address, `http://<server-ip>:8720/`; a phone at
+the shop works.
 
 ## Commands
 

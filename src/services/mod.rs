@@ -31,6 +31,7 @@ pub mod scans;
 pub mod secret_box;
 pub mod service_photos;
 pub mod settled;
+pub mod setup_code;
 pub mod shift_places;
 pub mod shift_totals;
 pub mod stock_figures;
@@ -53,4 +54,5 @@ pub use plug_driver::{
 pub use queue_news::QueueNews;
 pub use scans::Scans;
 pub use secret_box::{Secret, SecretBox};
+pub use setup_code::SetupCode;
 pub use transport::{Handshake, Transport};

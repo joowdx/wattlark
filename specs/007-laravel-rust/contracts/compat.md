@@ -125,7 +125,12 @@ this file is their reference.
   - Without that header, a present `Origin` must equal `Host`, ignoring the scheme.
   - With neither header, the POST is allowed.
   - A refusal is a 403 HTML page.
-- Setup order: `403 not_local` → `503 audit_broken` → `400` validation → `409 already_set_up`.
+- Setup is open to every machine while there is no owner, and needs the setup code that `serve` prints
+  ([023 setup](../../023-remote-setup/contracts/setup.md)).
+  - Order: `503 audit_broken` → `400` validation → `409 already_set_up` → `429 rate_limited` →
+    `403 bad_setup_code` → `409 already_set_up` again, inside the transaction. On the page the first
+    `409` comes before the `400`.
+  - Limit: 5 wrong codes per IP within a minute, page and API together, checked before the code.
 - In UI tests with no peer address, the peer is treated as `192.0.2.1`.
 
 ## 6. Instance lock and listeners
@@ -134,9 +139,8 @@ this file is their reference.
   - Taken with an exclusive non-blocking flock. The file is never truncated or deleted.
   - Taken before the key and the database are opened.
   - The message and exit code are in [cli.md](cli.md).
-- With no owner, the server listens only on `127.0.0.1:<port>`. Once an owner exists:
-  - A wildcard bind replaces the loopback listener.
-  - Any other bind is added next to the loopback listener.
+- The web server has one listener, on `SERVER_HOST:SERVER_PORT` (default `0.0.0.0:8720`), from the
+  start. It is the same with and without an owner; the setup code guards setup (§5).
 
 ## 7. Recorder rules
 

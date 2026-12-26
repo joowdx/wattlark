@@ -26,14 +26,15 @@ Prompts for login and password. Expected: discovery lists the plug with its MAC;
 cargo run -p wattlark-server
 ```
 
-First start creates `data/master.key` (0600) and binds only `127.0.0.1:8720`. From the same
-machine:
+First start creates `data/master.key` (0600), listens on `SERVER_HOST:SERVER_PORT`
+(`0.0.0.0:8720`) and prints `SETUP CODE: XXXX-XXXX` to standard error. From any machine on the
+network, with the server's IP address and that code:
 
 ```bash
-curl -c jar -X POST localhost:8720/api/setup -H 'content-type: application/json' -d '{"login":"owner","password":"<choose one>"}'
+curl -c jar -X POST 'http://<server-ip>:8720/api/setup' -H 'content-type: application/json' -d '{"setup_code":"<the code>","username":"owner","password":"<choose one>"}'
 ```
 
-The server now also listens on `WATTLARK_BIND` (default `0.0.0.0:8720`).
+Setup is now closed to every machine, and the next start prints no code.
 
 ## 2. US1 — register and record
 

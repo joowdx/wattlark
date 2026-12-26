@@ -49,8 +49,9 @@ It runs entirely on the shop LAN with no internet and no cloud account.
 - Owner on a phone or a desktop in the back; attendants on the shop's enrolled Android phone,
   which reaches the server over the LAN through a pinned TLS front.
 - One owner, several shops possible, at most 20 machines per shop.
-- First run: setup only from the server machine, once. Then shop, machines, TP-Link account,
-  plug scan and assignment.
+- First run: setup once, from a browser on any machine on the shop LAN, with the one-time setup code
+  that the server shows in its own output. Then shop, machines, TP-Link account, plug scan and
+  assignment.
 - Plugs: TP-Link Tapo P110M, one reading per second per plug.
 
 ## Capabilities and Constraints

@@ -8,6 +8,7 @@ use laravel::validation::InvalidInput;
 
 use crate::actions::Refusal;
 use crate::http::api_errors;
+use crate::http::handlers::sessions;
 use crate::http::resources::labels;
 
 pub fn refused(refusal: &Refusal, request: &Request, _: StatusCode) -> Option<Response> {
@@ -20,10 +21,10 @@ pub fn refused(refusal: &Refusal, request: &Request, _: StatusCode) -> Option<Re
         None => errors.add("_form", labels::error(refusal.code)),
     };
     errors.add("_code", refusal.code);
-    Some(
-        Redirect::back()
-            .with_errors(errors)
-            .with_input(request)
-            .into_response(),
-    )
+    // There is no setup form to go back to any more (023 AS3-3).
+    let to = match refusal.code {
+        "already_set_up" => Redirect::route(sessions::create, ()),
+        _ => Redirect::back(),
+    };
+    Some(to.with_errors(errors).with_input(request).into_response())
 }

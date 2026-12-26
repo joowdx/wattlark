@@ -1,5 +1,5 @@
 //! Ported from `auth.rs` (T012): setup and sessions (001 contracts/http-api.md "Setup and
-//! sessions"). Setup is sent from the server machine itself (compat.md §5–6).
+//! sessions"). Setup carries the code the server printed (compat.md §5–6).
 
 mod f001_api_common;
 
@@ -26,11 +26,14 @@ async fn with_owner(app: &Application) -> (Api, TestResponse) {
 }
 
 #[laravel::test]
-async fn setup_only_from_loopback(app: Application) {
-    let body = json!({ "username": OWNER_USERNAME, "password": OWNER_PASSWORD });
-    let r = app.post("/api/setup").with_ip(REMOTE).json(body).await;
-    r.assert_status(403);
-    assert_eq!(r.json()["error"], "not_local", "{}", r.text());
+async fn setup_from_any_machine_needs_the_code(app: Application) {
+    Api::new(&app).await;
+    for ip in [REMOTE, LOOPBACK] {
+        let body = json!({ "username": OWNER_USERNAME, "password": OWNER_PASSWORD });
+        let r = app.post("/api/setup").with_ip(ip).json(body).await;
+        r.assert_status(403);
+        assert_eq!(r.json()["error"], "bad_setup_code", "{}", r.text());
+    }
     assert_eq!(count("users").await, 0);
 }
 

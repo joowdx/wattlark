@@ -1,20 +1,21 @@
-//! The guards around the 001 API: setup from the server machine only, login throttling, the
+//! The guards around the 001 API: setup only with the setup code, login throttling, the
 //! audit gate on configuration writes, and the response headers (compat.md §5–6).
 
 mod common;
 
 use app::actions::setup;
 use app::models::User;
-use app::services::{AuditGate, Secret};
+use app::services::{AuditGate, Secret, SetupCode};
 use common::{PASSWORD, USERNAME};
 use laravel::testing::prelude::*;
 use serde_json::json;
 
+const SETUP_CODE: &str = "7K3M-Q2XD";
 const LOOPBACK: [u8; 4] = [127, 0, 0, 1];
 const SHOP_LAN: [u8; 4] = [192, 168, 1, 20];
 
 fn owner_form() -> serde_json::Value {
-    json!({ "username": USERNAME, "password": PASSWORD })
+    json!({ "setup_code": SETUP_CODE, "username": USERNAME, "password": PASSWORD })
 }
 
 async fn owner() -> User {
@@ -24,18 +25,20 @@ async fn owner() -> User {
 }
 
 #[laravel::test]
-async fn setup_is_refused_from_another_machine(app: Application) {
+async fn setup_is_refused_without_the_setup_code(app: Application) {
+    app.swap(SetupCode::known(SETUP_CODE));
     let r = app
         .post("/api/setup")
         .with_ip(SHOP_LAN)
-        .json(owner_form())
+        .json(json!({ "username": USERNAME, "password": PASSWORD }))
         .await;
     r.assert_status(403);
-    assert_eq!(r.json()["error"], "not_local");
+    assert_eq!(r.json()["error"], "bad_setup_code");
 }
 
 #[laravel::test]
 async fn setup_from_the_server_machine_answers_the_user(app: Application) {
+    app.swap(SetupCode::known(SETUP_CODE));
     let r = app
         .post("/api/setup")
         .with_ip(LOOPBACK)

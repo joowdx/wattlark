@@ -19,12 +19,14 @@ Base: `http://<server>:8720/api`. JSON bodies, UTF-8. Times are epoch millisecon
 
 | Method | Path | Body | Success | Errors |
 |---|---|---|---|---|
-| POST | `/setup` | `{username, password}` | `201 {user}` + session cookie | `403 not_local` (non-loopback), `409 already_set_up` |
+| POST | `/setup` | `{setup_code, username, password}` | `201 {user}` + session cookie, from any machine | `403 bad_setup_code` (rate-limited: 5 wrong codes/min per IP → `429 rate_limited`), `409 already_set_up`, `503 audit_broken` |
 | POST | `/login` | `{username, password}` | `200 {user}` + cookie | `401 bad_credentials` (rate-limited: 5/min per IP) |
 | POST | `/logout` | — | `204` | |
 | GET | `/me` | — | `200 {user}` | |
 
-`user = {id, username, role}`. Password minimum 10 characters.
+`user = {id, username, role}`. Password minimum 10 characters. `setup_code` is the one-time code that
+`serve` prints to standard error while there is no owner; the order of the refusals is in
+[023 setup](../../023-remote-setup/contracts/setup.md).
 
 ## Shops and machines
 

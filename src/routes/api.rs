@@ -4,9 +4,7 @@ use laravel::prelude::*;
 use crate::http::guards::{AttendantTokens, WatchingTokens};
 use crate::http::handlers::api::attendant;
 use crate::http::handlers::{payment_photos, shop_live_feeds};
-use crate::http::middleware::{
-    audit_ok, last_record, loopback_only, owner_only, server_time, supported_app,
-};
+use crate::http::middleware::{audit_ok, last_record, owner_only, server_time, supported_app};
 
 use crate::http::handlers::api::{
     account_passwords, accounts, audit_entries, audit_verifications, events, health, machine_plugs,
@@ -73,7 +71,7 @@ pub fn routes(route: &mut Router) {
 
     // The rest of the API is the owner's (003 research R12).
     route.middleware(owner_only).group(|route| {
-        route.middleware((loopback_only, audit_ok)).group(|route| {
+        route.middleware(audit_ok).group(|route| {
             route.post("/setup", setup::store);
         });
         route.post("/login", sessions::store);
