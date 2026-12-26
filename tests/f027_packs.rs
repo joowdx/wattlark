@@ -1,6 +1,4 @@
 //! 027 US6: what a product comes in. Packs are only typed and shown; units are what is stored.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 

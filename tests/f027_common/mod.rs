@@ -1,19 +1,18 @@
 //! The 027 fixture (T004): the tablet's shop with supplies, a wash, a service and the package Full.
-//! Everything goes through HTTP and SQL, so that it does not hang on types that 024, 025 and 027
-//! still change.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
+//! Built on that of 025.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f018_common/mod.rs"]
-pub mod f018;
+#[path = "../f025_common/mod.rs"]
+pub mod f025;
+
+use f018::f014::f010::f003::ledger::{audit_catalogue, audit_stock};
+pub use f025::f018;
+pub use f025::f024::assert_checked as assert_history_agrees;
 
 use app::models::{CatalogueItem, StockEntry, VoidRequest};
 pub use f018::f014::f010::f003::{count, line_error};
 pub use f018::f014::f010::{api_get, refused, stored};
-pub use f018::f014::{
-    Kit, MINUTE, Signed, assert_history_agrees, hour, key, opening, outcomes, owner_page, void_of,
-};
+pub use f018::f014::{Kit, MINUTE, Signed, hour, key, opening, outcomes, owner_page};
 pub use f018::{choice, holds, in_cash, line, package, part};
 use laravel::db;
 use laravel::inertia::AssertablePage;
@@ -41,6 +40,9 @@ pub async fn store(app: &Application) -> Store {
     let (kit, ana, from) = hour(app).await;
     let open = ana.record(1, "shift_open", from, opening());
     assert_eq!(outcomes(app, &[open]).await, ["stored"]);
+    // What the factories made has no entry in the history yet.
+    audit_catalogue(&kit.pos.owner, &kit.pos.shop).await;
+    audit_stock(&kit.pos.owner, &kit.pos.shop).await;
     Store {
         ariel: product(app, &kit, "Ariel", "sachet", 24, "15").await,
         surf: product(app, &kit, "Surf", "sachet", 42, "10").await,
@@ -91,8 +93,11 @@ pub async fn add(app: &Application, kit: &Kit, body: &Value) -> AssertablePage {
     answer.follow_redirects().await.assert_inertia()
 }
 
+/// The item called `name` that is on the price list.
 pub async fn named(name: &str) -> CatalogueItem {
-    let item = CatalogueItem::query().filter(CatalogueItem::name.eq(name));
+    let item = CatalogueItem::query()
+        .filter(CatalogueItem::name.eq(name))
+        .filter(CatalogueItem::dropped_ms.is_null());
     item.first_or_fail().await.unwrap()
 }
 
@@ -265,33 +270,40 @@ impl Store {
         }
     }
 
-    /// Shoe Cleaning comes as Basic, Deep and Premium, at 200, 300 and 400. The body is that of
-    /// 025's contract; gives the three in that order.
+    /// Shoe Cleaning comes as Basic, Deep and Premium, at 200, 300 and 400; gives them in that
+    /// order. Basic is what it has been until now.
     pub async fn with_types(&self, app: &Application) -> [CatalogueItem; 3] {
-        let value = |name: &str| json!({ "id": null, "name": name });
-        let variant =
-            |place: i64, price: i64| json!({ "values": [place], "on": true, "price_minor": price });
-        let body = json!({
-            "name": "Shoe Cleaning",
-            "variants": {
-                "options": [{
-                    "id": null, "name": "Type",
-                    "values": [value("Basic"), value("Deep"), value("Premium")],
-                }],
-                "variants": [variant(1, 20_000), variant(2, 30_000), variant(3, 40_000)],
-                "present": [1],
-            },
-        });
-        let path = format!("/items/{}/variants", self.shoes.id);
-        let answer = app.put(&path).acting_as(&self.kit.pos.owner);
-        let answer = answer.json(&body).header("accept", "text/html");
-        answer.follow_redirects().await.assert_inertia();
+        let types = [f025::option("Type", &["Basic", "Deep", "Premium"])];
+        let rows = [
+            f025::on(&[1], 20_000),
+            f025::on(&[2], 30_000),
+            f025::on(&[3], 40_000),
+        ];
+        let body = f025::variants(&types, &rows, &[Some(1)]);
+        f025::assert_saved(&f025::put(app, &self.kit, &self.shoes, body).await);
         [
             named("Shoe Cleaning, Basic").await,
             named("Shoe Cleaning, Deep").await,
             named("Shoe Cleaning, Premium").await,
         ]
     }
+
+    /// Prices after the owner saves `uses` in the form of the item with the variant `item`.
+    pub async fn put_uses(
+        &self,
+        app: &Application,
+        item: &CatalogueItem,
+        uses: Value,
+    ) -> AssertablePage {
+        let mut body = f025::as_now(&self.kit, item).await;
+        body["uses"] = uses;
+        f025::put(app, &self.kit, item, body).await
+    }
+}
+
+/// Of `product`, its own amount for each variant, in the order of the form.
+pub fn amounts(product: &CatalogueItem, amounts: impl Into<Value>) -> Value {
+    json!({ "item_id": product.id, "amounts": amounts.into() })
 }
 
 pub async fn on_hand(product: &CatalogueItem) -> i64 {

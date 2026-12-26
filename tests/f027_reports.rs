@@ -1,6 +1,4 @@
 //! 027 US5: what was used, apart from what was sold and written off.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 

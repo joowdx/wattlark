@@ -1,6 +1,4 @@
 //! 027 US1: the owner says what a service uses.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 
@@ -72,26 +70,28 @@ async fn f027_as1_2_products_and_packages_use_nothing(app: Application) {
 async fn f027_as1_3_each_variant_has_its_own_amount(app: Application) {
     let s = store(&app).await;
     let [basic, deep, premium] = s.with_types(&app).await;
-    let path = format!("/items/{}/variants", basic.id);
-    let put = async |amounts: Value| {
-        let body = json!({ "uses": [{ "item_id": s.cleaner.id, "amounts": amounts }] });
-        let answer = app.put(&path).acting_as(&s.kit.pos.owner);
-        let answer = answer.json(&body).header("accept", "text/html");
-        answer.follow_redirects().await.assert_inertia()
-    };
-    let by = |one: i64, two: i64, three: i64| json!({ (basic.id.to_string()): one, (deep.id.to_string()): two, (premium.id.to_string()): three });
-
-    let page = put(by(0, 0, 0)).await;
+    let of_each = |ml: [i64; 3]| json!([amounts(&s.cleaner, ml.to_vec())]);
+    let page = s.put_uses(&app, &basic, of_each([0, 0, 0])).await;
     let said = line_error(&page, "uses.0.amounts").unwrap();
     assert_eq!(said, "At least one variant must use it. Remove it instead.");
 
-    put(by(0, 30, 40)).await;
-    let mut amounts = Vec::new();
+    let page = s.put_uses(&app, &basic, of_each([0, 30, 40])).await;
+    f025::assert_saved(&page);
+    let mut each = Vec::new();
     for variant in [&basic, &deep, &premium] {
-        amounts.push(s.in_catalogue(&app, variant).await["uses"].clone());
+        each.push(s.in_catalogue(&app, variant).await["uses"].clone());
     }
     let cleaner = |ml| json!([uses(&s.cleaner, ml)]);
-    assert_eq!(amounts, [json!([]), cleaner(30), cleaner(40)]);
+    assert_eq!(each, [json!([]), cleaner(30), cleaner(40)]);
+
+    // One amount for all.
+    let page = s.put_uses(&app, &deep, cleaner(25)).await;
+    f025::assert_saved(&page);
+    for variant in [&basic, &deep, &premium] {
+        let uses = s.in_catalogue(&app, variant).await["uses"].clone();
+        assert_eq!(uses, cleaner(25));
+    }
+    assert_history_agrees().await;
 }
 
 #[laravel::test]

@@ -1,6 +1,4 @@
 //! 027 US3: products that are Not sold.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 
@@ -88,7 +86,13 @@ async fn f027_as3_3_the_message_names_what_to_change_first(app: Application) {
         vec![part(s.wash(), 1), detergents()],
     )
     .await;
-    package(&s.kit, "Standard", 13_000, vec![part(&s.ariel, 1)]).await;
+    package(
+        &s.kit,
+        "Standard",
+        13_000,
+        vec![part(s.wash(), 1), part(&s.ariel, 1)],
+    )
+    .await;
     let off = json!({ "sold": "not_sold" });
     let said = s.said(&app, &s.ariel, off.clone(), "sold").await;
     assert_eq!(said, "Take it out of Full and Standard first.");
@@ -106,8 +110,8 @@ async fn f027_as3_4_it_needs_a_price_to_be_sold(app: Application) {
         "name": "Linen Spray", "kind": "product", "unit": "ml", "opening": 500, "sold": "not_sold",
     });
     let linen = added(&app, &s.kit, linen).await;
-    let sold = json!({ "sold": "alone" });
-    let said = s.said(&app, &linen, sold, "price").await;
+    let alone = json!({ "sold": "alone" });
+    let said = s.said(&app, &linen, alone, "price").await;
     assert_eq!(said, "Type a price.");
     s.saved(&app, &linen, json!({ "sold": "alone", "price": "2" }))
         .await;

@@ -1,6 +1,4 @@
 //! 027 US7: what a sale made without a connection used.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 
@@ -57,4 +55,19 @@ async fn f027_as7_3_a_waited_sale_that_uses_more_than_there_is_is_stored(app: Ap
         (&ariel["on_hand"], &ariel["below_zero"]),
         (&json!(-6), &json!(true))
     );
+}
+
+/// An older app does not know Not sold, whose products have no price (T039).
+#[laravel::test]
+async fn f027_an_app_from_before_not_sold_must_update(app: Application) {
+    let s = store(&app).await;
+    let asked = |version: &str| {
+        app.get("/api/attendant/v1/catalogue")
+            .header("x-wattlark-app", version)
+            .token(&s.ana.token)
+    };
+    let old = asked("10").await;
+    old.assert_status(426);
+    old.assert_json_path("code", json!("app_outdated"));
+    asked("11").await.assert_ok();
 }

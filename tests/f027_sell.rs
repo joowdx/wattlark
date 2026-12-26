@@ -1,6 +1,4 @@
 //! 027 US2: selling a service takes what it uses.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 
@@ -31,11 +29,9 @@ async fn f027_as2_1_two_lines_of_one_item_are_one_entry(app: Application) {
 #[laravel::test]
 async fn f027_as2_2_the_amount_of_the_variant_sold_leaves_the_stock(app: Application) {
     let s = store(&app).await;
-    let [basic, deep, premium] = s.with_types(&app).await;
-    for (variant, ml) in [(&basic, 20), (&deep, 30), (&premium, 40)] {
-        let uses = json!({ "uses": [uses(&s.cleaner, ml)] });
-        s.saved(&app, variant, uses).await;
-    }
+    let [basic, _, premium] = s.with_types(&app).await;
+    let uses = json!([amounts(&s.cleaner, vec![20, 30, 40])]);
+    f025::assert_saved(&s.put_uses(&app, &basic, uses).await);
     s.sells(&app, &[line(&premium, 2, 40_000, &[])]).await;
     let by = [used(80, "Shoe Cleaning, Premium")];
     assert_eq!(moved(&s.cleaner).await, by);

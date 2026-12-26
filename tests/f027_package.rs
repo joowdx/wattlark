@@ -1,6 +1,4 @@
 //! 027 US4: what the parts of a package use, and what a package leaves out.
-//!
-//! Not run yet: written before 024 and 025 were in this branch.
 
 mod f027_common;
 
