@@ -185,21 +185,25 @@ function Enablement({
     meter: MeterRow;
     machines: Machine[];
 }) {
-    const [busy, setBusy] = useState(false);
+    // Which of the two: the other one takes its place before the request is over.
+    const [busy, setBusy] = useState<'enable' | 'disable' | null>(null);
     const [refused, setRefused] = useState<FormErrors>({});
     const names = namesOn([meter], machines);
-    const send = (to: string) =>
+    const send = (what: 'enable' | 'disable') =>
         router.post(
-            to,
+            (what === 'enable'
+                ? meterEnablements.store
+                : meterEnablements.destroy
+            ).url(meter.id),
             {},
             {
                 preserveScroll: true,
                 onStart: () => {
-                    setBusy(true);
+                    setBusy(what);
                     setRefused({});
                 },
                 onError: setRefused,
-                onFinish: () => setBusy(false),
+                onFinish: () => setBusy(null),
             },
         );
 
@@ -215,10 +219,8 @@ function Enablement({
                     }
                     confirmLabel="Disable"
                     busyLabel="Disabling…"
-                    processing={busy}
-                    onConfirm={() =>
-                        send(meterEnablements.destroy.url(meter.id))
-                    }
+                    processing={busy === 'disable'}
+                    onConfirm={() => send('disable')}
                     variant="outline"
                 >
                     Disable
@@ -226,11 +228,11 @@ function Enablement({
             ) : (
                 <Button
                     variant="outline"
-                    disabled={busy}
-                    aria-busy={busy || undefined}
-                    onClick={() => send(meterEnablements.store.url(meter.id))}
+                    disabled={busy === 'enable'}
+                    aria-busy={busy === 'enable' || undefined}
+                    onClick={() => send('enable')}
                 >
-                    {busy ? 'Enabling…' : 'Enable'}
+                    {busy === 'enable' ? 'Enabling…' : 'Enable'}
                 </Button>
             )}
             <FormError errors={refused} />

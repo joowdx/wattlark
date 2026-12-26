@@ -29,6 +29,7 @@ export function useMeterScan(shopId: string): MeterScan {
     >({ errors: {}, unreadable: false });
     const [looking, setLooking] = useState<MeterScan['looking']>('network');
     const started = useRef(false);
+    const cancel = useRef<() => void>(undefined);
 
     const told = (more: Partial<typeof state>) =>
         setState({ errors: {}, unreadable: false, ...more });
@@ -46,6 +47,9 @@ export function useMeterScan(shopId: string): MeterScan {
             {
                 preserveScroll: true,
                 preserveState: true,
+                onCancelToken: (token) => {
+                    cancel.current = token.cancel;
+                },
                 onStart: () => {
                     setLooking(ip === undefined ? 'network' : 'address');
                     told({});
@@ -80,7 +84,10 @@ export function useMeterScan(shopId: string): MeterScan {
                 onNetworkError: unreached,
                 onHttpException: ({ status }) =>
                     status >= 500 ? unreached() : undefined,
-                onFinish: () => setLooking(null),
+                onFinish: () => {
+                    cancel.current = undefined;
+                    setLooking(null);
+                },
             },
         );
 
@@ -89,6 +96,12 @@ export function useMeterScan(shopId: string): MeterScan {
             started.current = true;
             look();
         }
+
+        return () => {
+            // The server looks for one form at a time: this one is closed.
+            started.current = false;
+            cancel.current?.();
+        };
         // Only when it opens.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
