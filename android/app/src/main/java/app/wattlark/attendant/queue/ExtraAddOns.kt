@@ -124,7 +124,7 @@ private fun Order.placesOf(of: Extended): List<OrderPlace> {
 /** For a package its first item, which has the add-ons of it. */
 private fun Order.sold(of: Extended): List<SoldItem> =
     if (of.kind == ItemKind.Package) {
-        items.filter { it.inPackage == of.name && it.packageLine != null && (it.part ?: 1) == 1 }.distinctBy { it.packageLine?.lineNo }
+        items.firstsOf(of.name)
     } else {
         items.filter { it.inPackage == null && it.kind == of.kind && it.name == of.name }
     }

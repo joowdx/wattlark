@@ -209,7 +209,7 @@ with a screen reader.
 - [ ] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
   `SoldParts.tsx`, `SaleList.tsx`, `Bought.tsx`, `OrderRow.tsx`, `HeldRecordCard.tsx`, `pages/ItemSales.tsx`. Needs
   T001, T040, T041
-- [ ] T043 [P] [US5] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt`; tests `f024_as5_1_…` to
+- [X] T043 [P] [US5] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt`; tests `f024_as5_1_…` to
   `f024_as5_3_…`. Needs T001, T040
 
 **Checkpoint**: quickstart, the scenarios of US5.

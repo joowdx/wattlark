@@ -168,5 +168,5 @@ private fun NewOnes(draft: ExtraDraft, currency: String) = Column {
 
 /** A single item, or one package, of which no photo is spoken here. */
 @Composable
-internal fun PlainRow(name: String, number: Int?, addOns: RowAddOns) =
+private fun PlainRow(name: String, number: Int?, addOns: RowAddOns) =
     ItemPhotos(ItemRow(listOfNotNull(name, number).joinToString(" "), number, photos = 0, lacksPhoto = false, why = null), onOpen = {}, onTake = null, onRemove = null, addOns = addOns) { _, _ -> }

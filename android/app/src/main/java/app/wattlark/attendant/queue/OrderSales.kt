@@ -26,6 +26,13 @@ val Order.salesToPay: List<Which>
         return if (owed == everySale.take(1)) emptyList() else owed.map { it.which }
     }
 
+/** Whether [minor] for [sales] is still all that is owed; no sales are the first one alone. */
+internal fun Order.owes(minor: Long, sales: List<Which>): Boolean =
+    owedMinor == minor && everySale.paidWith(sales) == everySale.filter { it.isOwed }
+
+private fun List<OrderSale>.paidWith(sales: List<Which>): List<OrderSale> =
+    if (sales.isEmpty()) take(1) else filter { sale -> sales.any { it.isOf(sale.id, sale.key) } }
+
 /** Whether its first sale is paid, whatever was added to it later. */
 val Order.isFirstPaid: Boolean get() = everySale.first().paid
 
@@ -42,10 +49,8 @@ private val List<OrderSale>.owedMinor: Long? get() = filter { it.isOwed }.ifEmpt
 /** After a payment of [paid]; empty for the first sale alone. */
 internal fun Order.with(paid: Entry.OrderPaid): Order {
     if (sales.isEmpty()) return copy(owedMinor = null)
-    val now = sales.mapIndexed { at, sale ->
-        val isPaid = if (paid.sales.isEmpty()) at == 0 else paid.sales.any { it.isOf(sale.id, sale.key) }
-        if (isPaid) sale.copy(paid = true) else sale
-    }
+    val paying = sales.paidWith(paid.sales)
+    val now = sales.map { if (it in paying) it.copy(paid = true) else it }
     return copy(sales = now, owedMinor = now.owedMinor)
 }
 

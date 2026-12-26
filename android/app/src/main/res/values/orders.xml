@@ -16,6 +16,7 @@
     <string name="queue_offline">Changes from other tablets may be missing.</string>
     <string name="queue_waiting">Waiting %1$s</string>
     <string name="queue_more">+%1$d more</string>
+    <string name="queue_add_ons_more">%1$s and %2$d more</string>
     <string name="queue_in">%1$s in %2$s</string>
     <string name="queue_running">running</string>
     <string name="queue_finished">finished %1$s ago</string>

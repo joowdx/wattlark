@@ -310,7 +310,9 @@ data class SaleAddOn(
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
-)
+) {
+    val totalMinor: Long get() = quantity * unitPriceMinor
+}
 
 @Serializable
 data class SalePart(
@@ -390,7 +392,9 @@ data class ExtraAddOn(
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
-)
+) {
+    val sold: SaleAddOn get() = SaleAddOn(piece, itemId, itemName, itemKind, quantity, unitPriceMinor)
+}
 
 @Serializable
 data class VoidRequestBody(val reason: String)
