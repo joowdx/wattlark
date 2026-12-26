@@ -1,9 +1,11 @@
 package app.wattlark.attendant.ui.stock
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -29,6 +32,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,10 +44,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.records.amountText
+import app.wattlark.attendant.records.packsText
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.PillButton
@@ -53,7 +61,6 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.Skeleton
 import app.wattlark.attendant.ui.components.StatusBanner
 import app.wattlark.attendant.ui.components.formatShopTime
-import app.wattlark.attendant.ui.components.formatUnits
 import app.wattlark.attendant.ui.components.headerFade
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.spokenStock
@@ -117,13 +124,21 @@ private fun Head(state: StockScreenState, viewModel: StockViewModel, account: Ac
     }
 }
 
-/** One control: picture, name, the flag and the last count, and the units on hand as stored. */
+/** One control: picture, name, the flag and the last count, and the units on hand, in packs too. */
 @Composable
 private fun StockRow(item: StockItem, state: StockScreenState, timeZone: String, onOpen: () -> Unit) {
     val ownUnits = state.unitsAreOwn
     val counted = item.lastCountMs?.let { stringResource(R.string.stock_last_count, formatShopTime(it, timeZone, withDate = true)) }
         ?: stringResource(R.string.stock_never_counted)
-    val spoken = listOf(item.name, spokenStock(item.onHand, item.unit, item.low, item.belowZero, ownUnits), counted).joinToString(", ")
+    val packs = packsText(item.onHand, item.unit, item.pack)
+    val notSold = stringResource(R.string.stock_not_sold).takeIf { item.sold == Sold.NotSold }
+    val spoken = listOfNotNull(
+        item.name,
+        notSold,
+        spokenStock(item.onHand, item.unit, item.low, item.belowZero, ownUnits),
+        packs,
+        if (item.belowZero) stringResource(R.string.stock_below_zero) else counted,
+    ).joinToString(", ")
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -136,20 +151,40 @@ private fun StockRow(item: StockItem, state: StockScreenState, timeZone: String,
     ) {
         if (!largeFont()) StockPicture(item, state.pictures, Modifier.size(52.dp))
         Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(item.name, style = MaterialTheme.typography.titleSmall)
+                notSold?.let { Mark(it) }
+            }
             Text(facts(item, counted), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
         }
         Column(horizontalAlignment = Alignment.End, modifier = Modifier.clearAndSetSemantics {}) {
-            Text(formatUnits(item.onHand), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                amountText(item.onHand, null),
+                style = MaterialTheme.typography.headlineSmall,
+                color = if (item.belowZero) AppColors.Problem else Color.Unspecified,
+            )
             Text(unitsOf(item.unit, ownUnits), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
+            packs?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
         }
         Icon(painterResource(R.drawable.ic_dots), contentDescription = null, tint = AppColors.SecondaryText)
     }
 }
 
-/** "Low · Not counted yet", the flag in its colour. */
+@Composable
+private fun Mark(text: String) = Text(
+    text,
+    fontSize = 13.sp,
+    fontWeight = FontWeight.SemiBold,
+    modifier = Modifier.background(AppColors.Control, CircleShape).padding(horizontal = 9.dp, vertical = 1.dp),
+)
+
+/** "Low · Not counted yet", the flag in its colour, or what to do about units below zero. */
 @Composable
 private fun facts(item: StockItem, counted: String) = buildAnnotatedString {
+    if (item.belowZero) {
+        withStyle(SpanStyle(color = AppColors.Problem, fontWeight = FontWeight.SemiBold)) { append(stringResource(R.string.stock_below_zero)) }
+        return@buildAnnotatedString
+    }
     stockFlag(item.low, item.belowZero)?.let { flag ->
         withStyle(SpanStyle(color = flag.color, fontWeight = FontWeight.SemiBold)) { append(stringResource(flag.label)) }
         append(" · ")

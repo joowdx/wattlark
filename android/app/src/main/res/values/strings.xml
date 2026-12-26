@@ -337,6 +337,11 @@
     <string name="stock_title">Stock</string>
     <string name="stock_empty">No products yet. Ask the owner to add them.</string>
     <string name="stock_on_hand">%1$s on hand · %2$s</string>
+    <string name="stock_on_hand_packs">%1$s on hand, %2$s</string>
+    <string name="stock_not_sold">Not sold</string>
+    <string name="stock_below_zero">Below zero. Count it or type in a delivery.</string>
+    <string name="stock_pack_holds">1 %1$s is %2$s</string>
+    <string name="stock_together">Together %1$s</string>
     <string name="stock_last_count">Last counted %1$s</string>
     <string name="stock_never_counted">Not counted yet</string>
     <string name="stock_quantity">Units (%1$s)</string>

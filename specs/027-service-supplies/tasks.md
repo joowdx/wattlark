@@ -127,7 +127,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   a package that has one, in `package_parts.rs`, and `offers.rs` without it, both with a test. Needs T013, T021
 - [ ] T023 [P] [US3] Vitest `f027 AS3-1`, `f027 AS3-3` to `f027 AS3-5`; then `SoldField.tsx`, `ItemForm.tsx`, and the
   group Not sold in `ItemTable.tsx`. Needs T001, T022
-- [ ] T024 [P] [US3] `price_minor` may be empty in `$APP/api/Dto.kt`; not on Sell nor in its search, with its mark in
+- [X] T024 [P] [US3] `price_minor` may be empty in `$APP/api/Dto.kt`; not on Sell nor in its search, with its mark in
   `$APP/ui/stock/StockScreen.kt`; tests `f027_as3_2_…`, `f027_as3_6_…`. Needs T001, T018, T022
 
 **Checkpoint**: quickstart, the scenarios of US3.
@@ -161,7 +161,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   (research R10); no value for what is Not sold; `used` in the resource of a sale for the owner. Needs T027
 - [ ] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
   `components/uses/SaleUsed.tsx` in `SaleList.tsx`. Needs T001, T028
-- [ ] T030 [P] [US5] Below zero in `$APP/ui/stock/StockScreen.kt`; test `f027_as2_8_…`. Needs T001, T024
+- [X] T030 [P] [US5] Below zero in `$APP/ui/stock/StockScreen.kt`; test `f027_as2_8_…`. Needs T001, T024
 
 **Checkpoint**: quickstart, the scenarios of US5.
 
@@ -180,7 +180,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
   in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
 - [X] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
-- [ ] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
+- [X] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
   `f027_as6_2_…`, `f027_as6_3_…`. Needs T001, T018, T031, T034
 
 **Checkpoint**: quickstart, the scenarios of US6.

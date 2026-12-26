@@ -28,6 +28,8 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.records.amountText
+import app.wattlark.attendant.records.packsText
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.Picture
@@ -37,11 +39,10 @@ import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SheetHead
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.fitting
-import app.wattlark.attendant.ui.components.formatUnits
 import app.wattlark.attendant.ui.components.unitsOf
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
-/** The shared shape of Stock in and Write off: the product, a stepper, [fields], the problem, one button. */
+/** The shared shape of Stock in and Write off: the product, the amount, [fields], the problem, one button. */
 @Composable
 internal fun StockSheetFrame(
     item: StockItem,
@@ -55,22 +56,11 @@ internal fun StockSheetFrame(
         Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
             StockHead(item, state)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = ScreenMargin)) {
-                QuantityStepper(
-                    name = item.name,
-                    onLess = { viewModel.step(-1) },
-                    onMore = { viewModel.step(1) },
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-                    drawn = 56.dp,
-                    gap = 28.dp,
-                    enabled = !state.busy,
-                    canLessen = (draft.units ?: 0) > 1,
-                ) {
-                    UnitsField(draft.quantity, viewModel::quantityChanged, stringResource(R.string.stock_quantity, item.unit), enabled = !state.busy)
-                }
+                AmountFields(item, draft, viewModel, enabled = !state.busy)
                 fields()
                 state.problem?.let { ProblemText(stockProblemText(it)) }
                 WideButton(
-                    stringResource(submitLabel, draft.units?.toString().orEmpty()).trim(),
+                    stringResource(submitLabel, draft.units?.let { if (item.pack == null) it.toString() else amountText(it, item.unit) }.orEmpty()).trim(),
                     viewModel::submit,
                     enabled = draft.ready,
                     busy = state.busy,
@@ -80,14 +70,41 @@ internal fun StockSheetFrame(
     }
 }
 
+/** A stepper, or two fields for what comes in packs. */
+@Composable
+private fun AmountFields(item: StockItem, draft: StockDraft, viewModel: StockViewModel, enabled: Boolean) {
+    if (item.pack != null) {
+        return PackAmount(draft.amount, item.pack, item.unit, enabled, PackAmountActions(viewModel::packsChanged, viewModel::quantityChanged))
+    }
+    QuantityStepper(
+        name = item.name,
+        onLess = { viewModel.step(-1) },
+        onMore = { viewModel.step(1) },
+        modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+        drawn = 56.dp,
+        gap = 28.dp,
+        enabled = enabled,
+        canLessen = (draft.units ?: 0) > 1,
+    ) {
+        UnitsField(draft.amount.units, viewModel::quantityChanged, stringResource(R.string.stock_quantity, item.unit), enabled = enabled)
+    }
+}
+
 @Composable
 private fun StockHead(item: StockItem, state: StockScreenState) =
     SheetHead(item.name, onHandText(item, state.unitsAreOwn)) { StockPicture(item, state.pictures, it) }
 
-/** "22 on hand · sachet", and whose count it is while the server is away. */
+/** "22 on hand · sachet" or "5,500 ml on hand, 1 jug and 1,500 ml", and whose count it is while the server is away. */
 @Composable
-internal fun onHandText(item: StockItem, ownUnits: Boolean) =
-    unitsOf(stringResource(R.string.stock_on_hand, formatUnits(item.onHand), item.unit), ownUnits)
+internal fun onHandText(item: StockItem, ownUnits: Boolean): String {
+    val packs = packsText(item.onHand, item.unit, item.pack)
+    val text = if (packs == null) {
+        stringResource(R.string.stock_on_hand, amountText(item.onHand, null), item.unit)
+    } else {
+        stringResource(R.string.stock_on_hand_packs, amountText(item.onHand, item.unit), packs)
+    }
+    return unitsOf(text, ownUnits)
+}
 
 @Composable
 internal fun StockPicture(item: StockItem, pictures: PriceListPictures, modifier: Modifier) =

@@ -9,6 +9,7 @@ import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.Pack
 import app.wattlark.attendant.records.Recorded
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.theme.PriceListPictures
@@ -28,11 +29,14 @@ enum class WriteOffReason(val wire: String) { Damaged("damaged"), Expired("expir
 sealed interface StockSheet {
     val type: StockEntryType
 
-    data class StockIn(val item: StockItem) : StockSheet {
+    /** Null for a count. */
+    val item: StockItem? get() = null
+
+    data class StockIn(override val item: StockItem) : StockSheet {
         override val type get() = StockEntryType.StockIn
     }
 
-    data class WriteOff(val item: StockItem) : StockSheet {
+    data class WriteOff(override val item: StockItem) : StockSheet {
         override val type get() = StockEntryType.WriteOff
     }
 
@@ -41,21 +45,29 @@ sealed interface StockSheet {
     }
 }
 
+/** Units as typed, with [packs] for a product that comes in them. */
+data class TypedAmount(val units: String = "", val packs: String = "") {
+    val isBlank: Boolean get() = units.isBlank() && packs.isBlank()
+
+    /** Null when it is no whole number. */
+    fun of(pack: Pack?): Long? = if (pack == null) units.trim().toLongOrNull() else pack.together(packs, units)
+}
+
 /** What has been typed into the open sheet; kept on failure so nothing is typed twice. */
 data class StockDraft(
     val sheet: StockSheet,
-    val quantity: String = "",
+    val amount: TypedAmount = TypedAmount(),
     val note: String = "",
     val reason: WriteOffReason? = null,
-    val counts: Map<String, String> = emptyMap(),
+    val counts: Map<String, TypedAmount> = emptyMap(),
 ) {
-    val units: Long? get() = quantity.trim().toLongOrNull()
+    val units: Long? get() = amount.of(sheet.item?.pack)
 
     val ready: Boolean
         get() = when (sheet) {
-            is StockSheet.StockIn -> quantity.isNotBlank()
-            is StockSheet.WriteOff -> quantity.isNotBlank() && reason != null && (reason != WriteOffReason.Other || note.isNotBlank())
-            is StockSheet.Count -> counts.values.any { it.isNotBlank() }
+            is StockSheet.StockIn -> !amount.isBlank
+            is StockSheet.WriteOff -> !amount.isBlank && reason != null && (reason != WriteOffReason.Other || note.isNotBlank())
+            is StockSheet.Count -> counts.values.any { !it.isBlank }
         }
 }
 
@@ -131,22 +143,26 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Reopening the same sheet brings back what was typed. */
     fun open(sheet: StockSheet) {
-        val kept = _state.value.draft?.takeIf { it.sheet.type == sheet.type && it.sheet.target == sheet.target }
-        _state.update { it.copy(draft = kept ?: StockDraft(sheet, quantity = if (sheet is StockSheet.Count) "" else "1"), open = true, problem = null, saved = null) }
+        val kept = _state.value.draft?.takeIf { it.sheet.type == sheet.type && it.sheet.item?.id == sheet.item?.id }
+        _state.update { it.copy(draft = kept ?: StockDraft(sheet, sheet.firstAmount), open = true, problem = null, saved = null) }
     }
 
     fun close() = _state.update { it.copy(open = false, problem = null) }
 
-    fun quantityChanged(text: String) = edit { copy(quantity = text) }
+    fun quantityChanged(text: String) = edit { copy(amount = amount.copy(units = text)) }
+
+    fun packsChanged(text: String) = edit { copy(amount = amount.copy(packs = text)) }
 
     /** One unit more or less than what is typed, never under 1. */
-    fun step(by: Long) = edit { copy(quantity = ((units ?: 0) + by).coerceAtLeast(1).toString()) }
+    fun step(by: Long) = edit { copy(amount = TypedAmount(((units ?: 0) + by).coerceAtLeast(1).toString())) }
 
     fun noteChanged(text: String) = edit { copy(note = text) }
 
     fun reasonChosen(reason: WriteOffReason) = edit { copy(reason = reason) }
 
-    fun countChanged(itemId: String, text: String) = edit { copy(counts = counts + (itemId to text)) }
+    fun countChanged(itemId: String, text: String) = editCount(itemId) { copy(units = text) }
+
+    fun packsCounted(itemId: String, text: String) = editCount(itemId) { copy(packs = text) }
 
     fun dismissSaved() = _state.update { it.copy(saved = null) }
 
@@ -154,7 +170,7 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         val state = _state.value
         val draft = state.draft ?: return
         if (state.busy || !draft.ready) return
-        val entries = draft.entries() ?: return _state.update { it.copy(problem = StockProblem.NotWhole) }
+        val entries = draft.entries(state.items.orEmpty()) ?: return _state.update { it.copy(problem = StockProblem.NotWhole) }
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
             when (val result = container.record(Entry.StockMoved(draft.sheet.type, entries))) {
@@ -173,13 +189,13 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun StockScreenState.after(saved: SavedStock) = copy(draft = null, open = false, busy = false, saved = saved)
 
-    private fun StockDraft.entries(): List<StockEntryLine>? = when (sheet) {
+    private fun StockDraft.entries(items: List<StockItem>): List<StockEntryLine>? = when (sheet) {
         is StockSheet.StockIn -> units?.let { listOf(StockEntryLine(sheet.item.id, quantity = it, note = note.trim().ifBlank { null })) }
         is StockSheet.WriteOff -> units?.let {
             listOf(StockEntryLine(sheet.item.id, quantity = it, reason = reason?.wire, note = note.trim().ifBlank { null }))
         }
-        is StockSheet.Count -> counts.filterValues { it.isNotBlank() }.map { (id, text) ->
-            StockEntryLine(id, counted = whole(text) ?: return null)
+        is StockSheet.Count -> counts.filterValues { !it.isBlank }.map { (id, counted) ->
+            StockEntryLine(id, counted = counted.of(items.find { it.id == id }?.pack) ?: return null)
         }
     }
 
@@ -187,12 +203,9 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
         state.copy(draft = state.draft?.change(), problem = null)
     }
 
-    private fun whole(text: String): Long? = text.trim().toLongOrNull()
+    private fun editCount(itemId: String, change: TypedAmount.() -> TypedAmount) =
+        edit { copy(counts = counts + (itemId to (counts[itemId] ?: TypedAmount()).change())) }
 
-    private val StockSheet.target: String?
-        get() = when (this) {
-            is StockSheet.StockIn -> item.id
-            is StockSheet.WriteOff -> item.id
-            is StockSheet.Count -> null
-        }
+    /** One of what is counted by the piece; packs and units are always typed. */
+    private val StockSheet.firstAmount: TypedAmount get() = if (item == null || item?.pack != null) TypedAmount() else TypedAmount("1")
 }

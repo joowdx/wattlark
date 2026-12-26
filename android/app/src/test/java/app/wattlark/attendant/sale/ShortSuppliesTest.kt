@@ -78,6 +78,17 @@ class ShortSuppliesTest {
     }
 
     @Test
+    fun f027_as2_8_a_product_below_zero_is_shown_so_and_cannot_be_sold_on_its_own() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(UsesShop.CATALOGUE.replace("\"on_hand\":1,\"low\":false,\"below_zero\":false", "\"on_hand\":-3,\"low\":true,\"below_zero\":true"))
+        sale.tap("wash")
+
+        assertEquals("below zero as it was", -3L, sale.state.value.shownUnits("ariel"))
+        assertNull(sale.state.value.run { oneOf(item("ariel")) })
+        assertEquals(listOf("Ariel" to null), sale.state.value.warnings)
+        assertTrue(sale.state.value.canConfirm)
+    }
+
+    @Test
     fun f027_as2_9_the_last_one_can_still_be_sold_beside_a_wash_that_uses_it() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(UsesShop.CATALOGUE)
         sale.tap("wash")

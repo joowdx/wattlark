@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.records.Pack
 import app.wattlark.attendant.ui.components.BackBar
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.ProblemText
@@ -33,6 +34,7 @@ import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.topInset
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
+import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
@@ -52,7 +54,13 @@ fun CountScreen(state: StockScreenState, viewModel: StockViewModel) {
         ) {
             Text(stringResource(R.string.count_hint), style = MaterialTheme.typography.bodyLarge)
             state.items.orEmpty().sortedByDescending { it.id == focus }.forEach { item ->
-                CountRow(item, state.pictures, draft.counts[item.id].orEmpty(), enabled = !state.busy) { viewModel.countChanged(item.id, it) }
+                val counted = draft.counts[item.id] ?: TypedAmount()
+                val actions = PackAmountActions(onPacks = { viewModel.packsCounted(item.id, it) }, onUnits = { viewModel.countChanged(item.id, it) })
+                if (item.pack == null) {
+                    CountRow(item, state.pictures, counted.units, enabled = !state.busy, actions.onUnits)
+                } else {
+                    PackCountRow(item, item.pack, state.pictures, counted, enabled = !state.busy, actions)
+                }
             }
         }
         Column(
@@ -89,6 +97,32 @@ private fun CountRow(item: StockItem, pictures: PriceListPictures, counted: Stri
             StockPicture(item, pictures, Modifier.size(52.dp))
             NameAndUnit(item, Modifier.weight(1f))
             Box(modifier = Modifier.width(112.dp)) { field() }
+        }
+    }
+}
+
+/** Two fields need more room: they go beside the name only on a wide screen. */
+@Composable
+private fun PackCountRow(item: StockItem, pack: Pack, pictures: PriceListPictures, counted: TypedAmount, enabled: Boolean, actions: PackAmountActions) {
+    val large = largeFont()
+    val name = @Composable { modifier: Modifier ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+            if (!large) StockPicture(item, pictures, Modifier.size(52.dp))
+            NameAndUnit(item)
+        }
+    }
+    val fields = @Composable { modifier: Modifier ->
+        PackAmount(counted, pack, item.unit, enabled, actions, modifier) { stringResource(R.string.count_counted, item.name, it) }
+    }
+    if (LocalTablet.current && !large) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            name(Modifier.weight(1f))
+            fields(Modifier.width(340.dp))
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            name(Modifier)
+            fields(Modifier.padding(start = if (large) 0.dp else 64.dp))
         }
     }
 }
