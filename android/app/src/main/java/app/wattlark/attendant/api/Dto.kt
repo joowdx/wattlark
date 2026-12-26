@@ -224,6 +224,20 @@ data class SaleLineRequest(
     val tracked: Boolean = false,
     val photos: List<SoldPhoto> = emptyList(),
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("add_ons") val addOns: List<SaleAddOnRequest> = emptyList(),
+)
+
+/** So many of an add-on with the single item [piece] of its line, from 1 (024). */
+@Serializable
+data class SaleAddOnRequest(
+    val piece: Int,
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    @SerialName("shown_minor") val shownMinor: Long,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    val tracked: Boolean = false,
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** What is in one package, in the order of its parts. */
@@ -262,6 +276,7 @@ data class SaleLine(
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
+    /** Without its add-ons. */
     @SerialName("line_total_minor") val lineTotalMinor: Long,
     /** Of a package only: what is in one. */
     val parts: List<SalePart> = emptyList(),
@@ -270,6 +285,18 @@ data class SaleLine(
     /** Why a required one is missing. */
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("add_ons") val addOns: List<SaleAddOn> = emptyList(),
+)
+
+/** As it was sold with the single item [piece] of its line (024). */
+@Serializable
+data class SaleAddOn(
+    val piece: Int,
+    @SerialName("item_id") val itemId: String,
+    @SerialName("item_name") val itemName: String,
+    @SerialName("item_kind") val itemKind: ItemKind,
+    val quantity: Long,
+    @SerialName("unit_price_minor") val unitPriceMinor: Long,
 )
 
 @Serializable

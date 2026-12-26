@@ -181,7 +181,7 @@ with a screen reader.
   `$UNIT` `f024_as2_1_…`, `f024_as2_3_…`, `f024_as2_6_…`, `f024_as2_9_…`, `f024_as2_12_…`. Needs T021, T026
 - [X] T034 [US2] `$APP/ui/sale/AddOnTiles.kt` and `AddOnsTaken.kt` in `SaleLines.kt`; `$DEVICE` `f024_as2_2_…`,
   `f024_as2_4_…`, `f024_as7_7_…`, `f024_as7_8_…`. Needs T022, T023, T033
-- [ ] T035 [P] [US2] `$APP/api/Records.kt` and `records/Entry.kt`: a sale with add-ons and all fields of the contract;
+- [X] T035 [P] [US2] `$APP/api/Records.kt` and `records/Entry.kt`: a sale with add-ons and all fields of the contract;
   `$UNIT` test that a record of the older app can be read. Needs T028
 - [X] T036 [P] [US2] `resources/js/lib/addOns.ts` with a vitest over `add_ons.json`, `hooks/useSaleLines.ts` and
   `lib/unitsLeft.ts`: `f024 AS2-13` to `f024 AS2-17`. Needs T011, T016

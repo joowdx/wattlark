@@ -1,5 +1,6 @@
 package app.wattlark.attendant.sale
 
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
@@ -204,8 +205,27 @@ fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(
     asksPhoto = item.asksPhoto,
     asksName = item.asksName,
     photos = photos.sold(nowMs),
-    noPhoto = photos.noPhoto,
+    noPhoto = photos.noPhoto.takeIf { item.asksPhoto == Asks.Required },
+    addOns = (1..quantity.toInt()).flatMap(::soldWith),
 )
+
+/** The reason for a missing photo is on the line when that needs one itself, and else on each add-on that does. */
+private fun DraftLine.soldWith(piece: Int): List<Entry.SaleMade.AddOn> {
+    val reason = photos.noPhoto.takeIf { item.asksPhoto != Asks.Required && photos[piece].taken.isEmpty() }
+    return addOns.ofPiece(piece).map { (addOn, quantity) ->
+        Entry.SaleMade.AddOn(
+            piece = piece,
+            item = Ref(addOn.id, addOn.name),
+            kind = addOn.kind,
+            quantity = quantity,
+            priceMinor = addOn.priceMinor,
+            tracked = addOn.tracked,
+            asksPhoto = addOn.asksPhoto,
+            asksName = addOn.asksName,
+            noPhoto = reason.takeIf { addOn.asksPhoto == Asks.Required },
+        )
+    }
+}
 
 private fun DraftPart.sold(nowMs: Long) = item?.let {
     Entry.SaleMade.Part(
