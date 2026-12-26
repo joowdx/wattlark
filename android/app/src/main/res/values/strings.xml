@@ -185,10 +185,16 @@
     <string name="add_ons_for_which">For which one</string>
     <string name="add_ons_for_all">Add-ons for all %1$d</string>
     <string name="add_ons_done">Done</string>
+    <string name="add_ons_new">New add-ons</string>
+    <string name="add_ons_go_on">Go on</string>
+    <string name="add_ons_had">Has it already</string>
     <string name="add_ons_limit">%1$d add-ons is the most</string>
     <string name="show_more">Show more</string>
-    <string name="price_range">%1$s – %2$s</string>
-    <string name="price_range_spoken">%1$s to %2$s</string>
+    <string name="price_range">%1$s to %2$s</string>
+    <string name="search">Search</string>
+    <string name="search_items">Search items</string>
+    <string name="search_clear">Clear the search</string>
+    <string name="search_nothing">Nothing found for “%1$s”.</string>
     <string name="price_from">from %1$s</string>
     <string name="not_with">Not with %1$s</string>
     <string name="variant_not_sold">Not sold now</string>
@@ -228,6 +234,9 @@
     <string name="sold_quantity_lower">%1$d × %2$s, %3$s on its own</string>
     <string name="times">× %1$d</string>
     <string name="sold_by_owner">Sold by %1$s (owner)</string>
+    <string name="sold_added_to">Added to order %1$d</string>
+    <string name="sold_added_later">Added later</string>
+    <string name="sold_show_order">Show order</string>
     <string name="sold_needs_connection">This needs the connection. The sale was made in an earlier shift.</string>
 
     <string name="pay_with">Pay with %1$s</string>
@@ -252,7 +261,18 @@
     <string name="pay_check_number">Check the number</string>
     <string name="pay_compare">Compare it with the customer\'s phone.</string>
     <string name="pay_no_number">No number found.</string>
-    <string name="pay_other_amount">The receipt says %1$s. This sale is %2$s.</string>
+    <string name="pay_other_amount">The receipt says %1$s. The payment is %2$s.</string>
+    <string name="pay_receipt_failed">The receipt says that the payment failed.</string>
+    <string name="pay_receipt_processing">The receipt says that the payment is still processing.</string>
+    <string name="pay_other_account">The receipt was paid to an account that ends in %1$s. %2$s of the shop is %3$s.</string>
+    <string name="pay_other_account_full">The receipt was paid to %1$s. %2$s of the shop is %3$s.</string>
+    <string name="pay_same_instapay">This InstaPay number is already on a payment of %1$s.</string>
+    <string name="pay_other_date">The receipt is from %1$s.</string>
+    <string name="pay_read_amount">Amount</string>
+    <string name="pay_read_date">Date</string>
+    <string name="pay_read_instapay" translatable="false">InstaPay</string>
+    <string name="pay_read_paid_to">Paid to</string>
+    <string name="pay_ends_in">ends in %1$s</string>
     <string name="pay_use_number">Use this number</string>
 
     <string name="sale_photo">Photo</string>
@@ -292,6 +312,7 @@
 
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
+    <string name="void_also_later">This also voids what was added later: %1$s.</string>
     <string name="void_message">The sale of %1$s still counts until the owner approves.</string>
     <string name="void_reason">Reason</string>
     <string name="void_confirm">Send request</string>

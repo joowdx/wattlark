@@ -1,15 +1,19 @@
 import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import Choice from '@/components/Choice';
 import DataTable from '@/components/DataTable';
+import type { RowGroup } from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
+import PackAmount from '@/components/PackAmount';
 import Picture from '@/components/Picture';
 import SalesPicture from '@/components/SalesPicture';
 import StockRangeForm from '@/components/StockRangeForm';
+import StockUnits from '@/components/StockUnits';
 import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
@@ -18,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
 import { stock, stockEntries } from '@/lib/routes';
 import { PANEL } from '@/lib/look';
+import { NOTHING_TYPED, amountText, typedUnits } from '@/lib/packs';
 import { salesLayout } from '@/lib/sales';
 import { newKey } from '@/lib/submitKey';
 import { cn } from '@/lib/utils';
@@ -109,14 +114,38 @@ const pictureOf = ({ item }: StockRow) => ({
     colour: item.colour,
 });
 
+/** A product, a variant, or the name above the variants of one, which has no stock of its own. */
+type Shown = { row: StockRow; group?: RowGroup };
+
+/** The rows with the name of each item above its variants, which are together (025 AS3-1). */
+const underNames = (rows: StockRow[]): Shown[] =>
+    rows.flatMap((row, i): Shown[] => {
+        const id = row.item.family?.id;
+
+        if (!id) {
+            return [{ row }];
+        }
+
+        const first = rows[i - 1]?.item.family?.id !== id;
+        const last = rows[i + 1]?.item.family?.id !== id;
+
+        return [
+            ...(first ? [{ row, group: 'head' as const }] : []),
+            { row, group: last ? 'last' : 'in' },
+        ];
+    });
+
 /** `3 products · 1 low · 1 below zero · 1 retired`. */
 function summary(rows: StockRow[]): string {
     const below = rows.filter((r) => r.item.below_zero).length;
     const low = rows.filter((r) => r.item.low && !r.item.below_zero).length;
-    const retired = rows.filter((r) => r.retired).length;
+    const products = (of: StockRow[]) =>
+        new Set(of.map(({ item }) => item.family?.id ?? item.id)).size;
+    const onSale = products(rows.filter((r) => !r.retired));
+    const retired = products(rows) - onSale;
 
     return [
-        counted(rows.length - retired, 'product'),
+        counted(onSale, 'product'),
         low > 0 && `${low} low`,
         below > 0 && `${below} below zero`,
         retired > 0 && `${retired} retired`,
@@ -126,87 +155,117 @@ function summary(rows: StockRow[]): string {
 }
 
 function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
+    /** A figure of a product or a variant; the name above variants has none. */
+    const only =
+        (cell: (row: StockRow) => ReactNode) =>
+        ({ row, group }: Shown) =>
+            group === 'head' ? '' : cell(row);
+
     return (
         <DataTable
             label="Stock"
-            rows={rows}
-            rowKey={(r) => r.item.id}
+            rows={underNames(rows)}
+            rowKey={({ row, group }) =>
+                group === 'head' ? row.item.family!.id : row.item.id
+            }
+            group={({ group }) => group}
             columns={[
                 {
                     key: 'product',
                     label: 'Product',
-                    cell: (r) => (
-                        <Named
-                            picture={<Picture {...pictureOf(r)} size={42} />}
-                        >
-                            <Link
-                                href={stock.show.url(r.item.id)}
-                                className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
-                            >
-                                {r.item.name}
-                            </Link>
-                            {r.retired && (
-                                <Badge variant="secondary">Retired</Badge>
-                            )}
-                        </Named>
-                    ),
+                    cell: (shown) => <Product {...shown} />,
                 },
                 {
                     key: 'on_hand',
                     label: 'On hand',
                     align: 'end',
-                    cell: ({ item }) => (
-                        <>
-                            <span className="text-xl font-bold">
-                                {item.on_hand}
-                            </span>
-                            {item.unit && (
-                                <span className="text-sm text-muted-foreground">
-                                    {' '}
-                                    {item.unit}
-                                </span>
-                            )}
-                        </>
-                    ),
+                    cell: only(({ item }) => (
+                        <StockUnits
+                            units={item.on_hand}
+                            unit={item.unit}
+                            pack={item.pack ?? null}
+                        />
+                    )),
                 },
                 {
                     key: 'last_count',
                     label: 'Last count',
-                    cell: ({ item }) =>
+                    cell: only(({ item }) =>
                         item.last_count_ms === null ? (
                             'Never'
                         ) : (
                             <DayTime ms={item.last_count_ms} tz={tz} />
                         ),
+                    ),
                 },
                 {
                     key: 'missing',
                     label: 'Missing',
                     align: 'end',
-                    cell: (r) => unitsWorth(r.missing, r.missing_value),
+                    cell: only((r) => unitsWorth(r.missing, r.missing_value)),
                 },
                 {
                     key: 'surplus',
                     label: 'Surplus',
                     align: 'end',
-                    cell: (r) => unitsWorth(r.surplus, r.surplus_value),
+                    cell: only((r) => unitsWorth(r.surplus, r.surplus_value)),
                 },
                 {
                     key: 'level',
                     label: 'Level',
-                    cell: ({ item }) => level(item),
+                    cell: only(({ item }) => level(item)),
                 },
             ]}
         />
     );
 }
 
-function unitsWorth(count: number, value: Money) {
+/** What a row is of; the name of a variant stands above it, so it says only its values. */
+function Product({ row, group }: Shown) {
+    const { id, name, family, values } = row.item;
+    const link = (says: string) => (
+        <Link
+            href={stock.show.url(id)}
+            aria-label={says === name ? undefined : name}
+            className="inline-flex min-h-11 items-center wrap-anywhere underline-offset-4 hover:underline"
+        >
+            {says}
+        </Link>
+    );
+    const retired = row.retired && <Badge variant="secondary">Retired</Badge>;
+
+    if (family && group !== 'head') {
+        return (
+            <div className="flex items-center gap-2 pl-13.5 font-semibold phone:pl-0">
+                {link(values?.join(', ') ?? name)}
+                {retired}
+            </div>
+        );
+    }
+
+    return (
+        <Named
+            picture={<Picture {...pictureOf(row)} size={42} />}
+            notes={family?.options.join(', ')}
+        >
+            <span className="flex flex-wrap items-center gap-x-2">
+                {family ? family.name : link(name)}
+                {!family && retired}
+                {row.item.sold === 'not_sold' && (
+                    <Badge variant="secondary">Not sold</Badge>
+                )}
+            </span>
+        </Named>
+    );
+}
+
+/** What is Not sold has no price, so its units have no value. */
+function unitsWorth(count: number, value: Money | null) {
     return (
         <>
-            {count}
+            {amountText(count, null)}
             <span className="block text-sm whitespace-nowrap text-muted-foreground">
-                {value.text}
+                {value?.text ?? '–'}
             </span>
         </>
     );
@@ -224,9 +283,6 @@ function level(item: StockRow['item']) {
     ) : null;
 }
 
-/** A count left empty is sent as nothing rather than 0, so it is refused instead of zeroing the shelf. */
-const units = (text: string) => (text.trim() === '' ? null : Number(text));
-
 function RecordStock({
     shopId,
     rows,
@@ -240,13 +296,15 @@ function RecordStock({
     const form = useForm({
         type: 'stock_in' as Submission,
         item_id: rows[0]?.item.id ?? '',
-        units: '',
+        units: NOTHING_TYPED,
         reason: (reasons[0] ?? 'damaged') as WriteOffReason,
         note: '',
     });
     const { data, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const writeOff = data.type === 'write_off';
+    const product = rows.find(({ item }) => item.id === data.item_id)?.item;
+    const pack = product?.pack ?? null;
 
     form.transform((d) => ({
         submit_key: submitKey,
@@ -255,8 +313,8 @@ function RecordStock({
             {
                 item_id: d.item_id,
                 ...(d.type === 'count'
-                    ? { counted: units(d.units) }
-                    : { quantity: units(d.units) }),
+                    ? { counted: typedUnits(pack, d.units) }
+                    : { quantity: typedUnits(pack, d.units) }),
                 ...(d.type === 'write_off'
                     ? { reason: d.reason, note: d.note.trim() || null }
                     : {}),
@@ -325,7 +383,14 @@ function RecordStock({
                         <Choice
                             id="stock-item"
                             value={data.item_id}
-                            onValueChange={(id) => form.setData('item_id', id)}
+                            onValueChange={(item_id) =>
+                                form.setData({
+                                    ...data,
+                                    item_id,
+                                    units: NOTHING_TYPED,
+                                })
+                            }
+                            searchable
                             aria-invalid={
                                 errors['entries.0.item_id'] ? true : undefined
                             }
@@ -342,13 +407,13 @@ function RecordStock({
                             }))}
                         />
                     </Field>
-                    <Field
+                    <PackAmount
                         id="stock-units"
                         label={UNITS_LABEL[data.type]}
-                        inputMode="numeric"
-                        autoComplete="off"
+                        unit={product?.unit ?? null}
+                        pack={pack}
                         value={data.units}
-                        onChange={(e) => form.setData('units', e.target.value)}
+                        onChange={(typed) => form.setData('units', typed)}
                         error={
                             data.type === 'count'
                                 ? errors['entries.0.counted']

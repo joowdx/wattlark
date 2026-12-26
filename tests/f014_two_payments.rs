@@ -52,7 +52,7 @@ async fn the_first_made_pays(f: &Floor<'_>, two: &Two) {
     let page = f.owner_opens(&format!("/orders/{}", two.order.id)).await;
     page.equals("sale.owed", false)
         .equals("sale.payments.0.id", serde_json::json!(two.first.id))
-        .equals("sale.payments.0.state", "counts")
+        .equals("sale.payments.0.state", "counted")
         .equals("sale.payments.1.id", serde_json::json!(two.second.id))
         .equals("sale.payments.1.state", "double")
         .equals("sale.payments.1.can_undo", true);
@@ -85,7 +85,7 @@ async fn f014_as8_12_undoing_the_first_makes_the_other_count(app: Application) {
     assert_eq!(expected(&f, &two.bens).await, 56_000);
     let page = f.owner_opens(&format!("/orders/{}", two.order.id)).await;
     page.equals("sale.owed", false)
-        .equals("sale.payments.1.state", "counts");
+        .equals("sale.payments.1.state", "counted");
 }
 
 #[laravel::test]

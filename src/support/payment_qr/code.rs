@@ -126,10 +126,15 @@ impl PaymentCode {
     }
 }
 
-/// The end of an account as [`PaymentCode::account`] gives it: of part 04, or of 03 without one.
-pub fn account_end(account: &str) -> &str {
+/// The number of an account as [`PaymentCode::account`] gives it: part 04, or 03 without one.
+pub fn account_number(account: &str) -> &str {
     let account = account.trim_end_matches('/');
-    let number = account.rsplit('/').next().unwrap_or(account);
+    account.rsplit('/').next().unwrap_or(account)
+}
+
+/// The end of [`account_number`].
+pub fn account_end(account: &str) -> &str {
+    let number = account_number(account);
     let start = number.char_indices().nth_back(3).map_or(0, |(at, _)| at);
     &number[start..]
 }

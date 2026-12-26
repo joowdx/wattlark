@@ -59,8 +59,8 @@ class ItemRow(
     val why: String?,
 )
 
-/** The add-ons of one single item: those [taken], and the way to more. */
-class RowAddOns(val onOpen: () -> Unit, val taken: @Composable () -> Unit)
+/** The add-ons of one single item: those [taken], and the way to more unless [onOpen] is null. */
+class RowAddOns(val onOpen: (() -> Unit)?, val taken: @Composable () -> Unit)
 
 /** What does not fit on the one line of photos is counted on the last. [photo] draws one, by its place; without [onTake] there are all. */
 @Composable

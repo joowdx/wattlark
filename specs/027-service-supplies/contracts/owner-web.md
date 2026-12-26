@@ -67,6 +67,6 @@ An item is one row for each variant, as in 025. A price that is not there is `nu
 | Sent, an item with variants | `uses: [{ item_id, amount }]` for the same amount, or `[{ item_id, amounts: [20, 30, 0] }]`: one for each entry of `variants.variants`, in that order; null or 0 is nothing. `pack` is the same for all |
 | Errors | `uses.0.item_id`, `uses.0.amount`, `uses.0.amounts`, `uses.0.amounts.2`, `pack`, `sold`, `price` |
 | Stock list, item | `sold`, `pack` |
-| Stock of one product | prop `item` with `sold`, `pack`; `report.by_type.used` (below 0 or 0, as `sold`); prop `used: [{ item_id, name, kind, icon, colour, units, put_back }]`, units above 0; entries with `used_by_id`, `used_by_name`, `sale_id` |
+| Stock of one product | prop `item` with `sold`, `pack`; `report.by_type.used` (below 0 or 0, as `sold`); prop `used: [{ item_id, name, kind, icon, colour, units, put_back }]`, units above 0; entries with `used_by_id`, `used_by_name`, `sale_id`, and `sale_url`, the page that has the sale, as on Payments (026) |
 | Count differences | `missing_value` is null for a product that is Not sold |
 | Sale of the owner | `used: [{ product_id, name, icon, colour, unit, units, by }]`, `by` the name of the item as sold; empty when nothing was used |

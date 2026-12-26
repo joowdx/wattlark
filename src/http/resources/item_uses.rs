@@ -6,8 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::families::FamilyName;
-use crate::models::{CatalogueItem, Families, Uses};
+use crate::models::{CatalogueItem, Families, Family, Uses};
 
 /// One product that an item uses.
 #[derive(Clone, Debug, Serialize)]
@@ -49,7 +48,22 @@ pub struct UserOfProduct {
     pub name: String,
     pub amount: i64,
     /// The item that it is a variant of.
-    pub family: Option<FamilyName>,
+    pub family: Option<VariantOf>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct VariantOf {
+    pub id: Uuid,
+    pub name: String,
+}
+
+impl From<&Family> for VariantOf {
+    fn from(family: &Family) -> Self {
+        Self {
+            id: family.item.id,
+            name: family.item.name.clone(),
+        }
+    }
 }
 
 /// Both ways through what the items of a shop use now.
@@ -81,7 +95,7 @@ impl ItemUses {
                         item_id: item.id,
                         name: item.name.clone(),
                         amount: used.amount,
-                        family: families.family(item).map(FamilyName::of),
+                        family: families.family(item).map(Into::into),
                     };
                     both.used_by.entry(product.id).or_default().push(user);
                 }

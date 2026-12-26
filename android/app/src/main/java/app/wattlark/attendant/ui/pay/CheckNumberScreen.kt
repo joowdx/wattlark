@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.pay.FoundNumber
@@ -64,8 +66,11 @@ fun ReadingScreen(picture: Bitmap, onRead: (TakenReceipt) -> Unit, onBack: () ->
     }
 }
 
-private suspend fun receiptOf(picture: Bitmap) =
-    TakenReceipt(ReceiptPhoto(smallerPicture(picture)), ReceiptReader.read(textLines(picture)))
+private suspend fun receiptOf(picture: Bitmap): TakenReceipt {
+    val lines = textLines(picture)
+    val text = lines.joinToString("\n") { it.text }
+    return TakenReceipt(ReceiptPhoto(smallerPicture(picture), text.ifEmpty { null }), ReceiptReader.read(lines))
+}
 
 /** The attendant holds the number against the customer's screen before it is used (015 FR-031). */
 @Composable
@@ -92,15 +97,23 @@ fun CheckNumberScreen(receipt: TakenReceipt, model: PayModel, actions: PayAction
 private fun NumberToCompare(receipt: TakenReceipt, model: PayModel, actions: PayActions, onTakeAgain: () -> Unit) {
     val numbers = receipt.read.numbers
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(vertical = 12.dp)) {
-        OtherAmount(model)
+        Doubts(model)
         Text(
             stringResource(if (numbers.isEmpty()) R.string.pay_no_number else R.string.pay_compare),
             style = MaterialTheme.typography.titleMedium,
         )
         if (numbers.size > 1) NumberChoice(numbers, receipt.picked, actions.onPick)
         ReferenceField(model, actions, MaterialTheme.typography.headlineMedium)
+        model.facts.forEach { Fact(it) }
         OutlinedPill(stringResource(R.string.pay_take_again), onTakeAgain, Modifier.align(Alignment.CenterHorizontally))
     }
+}
+
+/** Read as one. */
+@Composable
+private fun Fact(fact: ReceiptFact) = Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.semantics(mergeDescendants = true) {}) {
+    Text(fact.label, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText, modifier = Modifier.weight(1f))
+    Text(fact.value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(2f))
 }
 
 @Composable

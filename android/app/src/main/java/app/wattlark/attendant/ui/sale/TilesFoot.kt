@@ -14,17 +14,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.PillShape
 
-/** The [amount] of what is picked, and Done. It stays while the tiles scroll. */
+/** It stays while the tiles scroll: what [label] names costs [amount], and the way on. */
 @Composable
-internal fun TilesFoot(label: String, amount: String, onDone: () -> Unit, enabled: Boolean = true) {
+internal fun TilesFoot(label: String, amount: String, button: String, onClick: () -> Unit, enabled: Boolean = true) {
     HorizontalDivider(color = AppColors.Divider)
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -35,8 +33,8 @@ internal fun TilesFoot(label: String, amount: String, onDone: () -> Unit, enable
             Text(label, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
             Text(amount, style = MaterialTheme.typography.titleLarge)
         }
-        Button(onClick = onDone, enabled = enabled, shape = PillShape, modifier = Modifier.widthIn(min = 148.dp).heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.add_ons_done), style = MaterialTheme.typography.titleSmall)
+        Button(onClick = onClick, enabled = enabled, shape = PillShape, modifier = Modifier.widthIn(min = 148.dp).heightIn(min = 48.dp)) {
+            Text(button, style = MaterialTheme.typography.titleSmall)
         }
     }
 }

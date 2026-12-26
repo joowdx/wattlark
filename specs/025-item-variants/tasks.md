@@ -26,7 +26,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw in `specs/025-item-variants/mockups/`: the form with Variants (one option, two options,
+- [X] T001 **Gate**: draw in `specs/025-item-variants/mockups/`: the form with Variants (one option, two options,
   turning on for an item sold before, a wrong name), Prices with an opened item, the stock on the web and in the app,
   Item totals, and the search on Sell and the Counter. At 360 px and wide. The owner accepts them; write the date in
   `specs/025-item-variants/spec.md` Assumptions
@@ -82,12 +82,12 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T013 [US1] `src/http/requests/item_variants.rs`, `src/http/handlers/item_variants.rs`, `PUT
   /items/{catalogue_item}/variants`, `variants` in `POST /shops/{shop}/prices`, `families[]` in the answer, and the
   words in `history.rs`. Needs T010, T012
-- [ ] T014 [P] [US1] Vitest `f025 AS1-1` to `f025 AS1-7` in `resources/js/__tests__/variant-fields.test.tsx`; then
+- [X] T014 [P] [US1] Vitest `f025 AS1-1` to `f025 AS1-7` in `resources/js/__tests__/variant-fields.test.tsx`; then
   `resources/js/components/variants/VariantFields.tsx`, `OptionFields.tsx`, `VariantTable.tsx` and the switch in
   `ItemForm.tsx`. Needs T001
-- [ ] T015 [US1] Vitest `f025 AS1-8`; then one row for each family in `ItemTable.tsx`, `ItemRows.tsx` and
+- [X] T015 [US1] Vitest `f025 AS1-8`; then one row for each family in `ItemTable.tsx`, `ItemRows.tsx` and
   `pages/Catalogue.tsx`. Needs T001, T013
-- [ ] T016 [US1] Not offered for a value: tests `f024_as1_9_…` and `f025_as5_4_…` in `tests/f025_not_for.rs`; then
+- [X] T016 [US1] Not offered for a value: tests `f024_as1_9_…` and `f025_as5_4_…` in `tests/f025_not_for.rs`; then
   `src/actions/add_on_sets.rs`, `src/services/offers.rs`, the requests and resources; and `NotForValues.tsx` in
   `AddOnsField.tsx` (research R4). Needs T013
 
@@ -115,10 +115,10 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
   another variant on a line, add-ons that come off; tests `f025_as2_1_…`, `f025_as2_5_…`, `f025_as2_6_…`,
   `f025_as2_9_…`, `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`, `f024_as2_19_…`. Needs T020, T021
-- [ ] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
+- [X] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
   one over 1,000 items. Needs T001, T008, T020
-- [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
-- [ ] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
+- [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/itemSearch.ts` with vitests over both fixtures. Needs T008
+- [X] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
   `resources/js/components/pick/VariantPick.tsx`, `ItemSearch.tsx`, `ItemCards.tsx`, `SaleLineFields.tsx`,
   `hooks/useSaleLines.ts`. Needs T001, T013, T019, T025
 
@@ -132,9 +132,9 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 - [X] T027 [US3] Tests in `tests/f025_stock.rs`: `f025_as3_1_…` to `f025_as3_4_…`; then `family` in the resources of the
   stock, on the web and for the app, and in the low-stock notice. Needs T010, T012
-- [ ] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
+- [X] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
   `Show.tsx`. Needs T001, T027
-- [ ] T029 [P] [US3] `$APP/ui/stock/StockScreen.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt`; tests
+- [X] T029 [P] [US3] `$APP/ui/stock/StockScreen.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt`; tests
   `f025_as3_1_…`, `f025_as3_3_…`. Needs T001, T020, T027
 
 **Checkpoint**: quickstart, the scenarios of US3.
@@ -154,7 +154,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   with its item, turned off again (research R5, R6). Retiring and putting back an item with variants in
   `src/actions/item_variants/retire.rs`, new, called by `src/actions/catalogue_items.rs`, which is at its limit of
   lines. Needs T030
-- [ ] T032 [P] [US4] Vitest `f025 AS4-1` to `f025 AS4-8`; then `VariantFields.tsx` for an item in use, `RetireItem.tsx`,
+- [X] T032 [P] [US4] Vitest `f025 AS4-1` to `f025 AS4-8`; then `VariantFields.tsx` for an item in use, `RetireItem.tsx`,
   the rows of variants in `ItemRows.tsx`. Needs T014, T015, T031
 
 **Checkpoint**: quickstart, the scenarios of US4.
@@ -168,7 +168,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
   then `variant` in the resources of sales, orders, held records and the stock entries, and
   `src/http/resources/item_totals.rs` by family, with `Without a variant`. Needs T018
-- [ ] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
+- [X] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,
   `HeldRecordCard.tsx`. Needs T001, T033
 - [X] T035 [P] [US6] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt` with long names on two
   lines; tests `f025_as6_1_…`, `f025_as6_2_…`. Needs T020, T033
@@ -184,7 +184,7 @@ add-on.
 
 - [X] T036 [US5] Tests in `tests/f025_parts.rs`: `f025_as5_1_…` to `f025_as5_3_…`, `f025_as5_5_…`; then what they need
   in `src/actions/package_parts.rs` and `add_on_sets.rs`. Needs T018
-- [ ] T037 [P] [US5] Vitest `f025 AS5-1`, `f025 AS5-2`; then picking variants in `PackageFields.tsx` and
+- [X] T037 [P] [US5] Vitest `f025 AS5-1`, `f025 AS5-2`; then picking variants in `PackageFields.tsx` and
   `AddOnsField.tsx`, and names of picks in `ChoicePick.tsx`. Needs T026
 - [X] T038 [P] [US5] `$APP/ui/sale/ChoiceTiles.kt`: picks of one item named by their variant; test `f025_as5_2_…`,
   `f025_as5_5_…`. Needs T023

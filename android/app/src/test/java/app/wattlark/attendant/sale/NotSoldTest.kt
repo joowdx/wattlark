@@ -44,9 +44,10 @@ class NotSoldTest {
 
         assertEquals(Sold.NotSold, sale.state.value.item("cleaner").sold)
         assertEquals(listOf("wash", "clean", "full", "ariel"), sale.state.value.items.map { it.id })
-        assertTrue(sale.state.value.items.named("shoe cleaner").orEmpty().isEmpty())
         sale.filter(KindFilter.Products)
         assertEquals(listOf("ariel"), sale.state.value.sellCards.map { it.item.id })
+        sale.search("shoe")
+        assertEquals("only the service", listOf("clean"), sale.state.value.found?.map { it.id })
     }
 
     @Test

@@ -42,6 +42,7 @@ export default function PackFields({
                 <Field
                     id={`${id}-pack-name`}
                     label="Name"
+                    aria-label="Name of the pack"
                     placeholder="Like jug"
                     autoComplete="off"
                     value={pack.name}

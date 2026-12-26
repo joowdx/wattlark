@@ -1,5 +1,4 @@
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import Picture from '@/components/Picture';
@@ -19,6 +18,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { useFocusOnceDrawn } from '@/hooks/useFocusOnceDrawn';
 import { moneyText } from '@/lib/money';
 import {
     difference,
@@ -89,7 +89,10 @@ export default function PackageFields({
     const taken = items.filter((item) =>
         parts.some((p) => !isChoice(p) && has(p, item)),
     );
-    const free = items.filter((item) => item.active && !taken.includes(item));
+    const free = items.filter(
+        (item) =>
+            item.active && item.sold !== 'not_sold' && !taken.includes(item),
+    );
     const pickable = items.filter(canBePicked);
     const next: CatalogueItem | undefined =
         free.find((item) => !taken.some((t) => t.kind === item.kind)) ??
@@ -211,27 +214,12 @@ export default function PackageFields({
 
 /** Whether a new choice offers it: a product or a service that is not only an add-on (024 AS4-1). */
 const canBePicked = ({ active, kind, sold }: CatalogueItem) =>
-    active && (kind === 'product' || kind === 'service') && sold !== 'add_on';
+    active &&
+    (kind === 'product' || kind === 'service') &&
+    sold !== 'add_on' &&
+    sold !== 'not_sold';
 
 const has = (part: DraftPart, item: CatalogueItem) => part.usual === item.id;
-
-/** Moves the focus to the first element that takes it, of those the next drawing brings or keeps. */
-function useFocusOnceDrawn() {
-    const wanted = useRef<string[]>([]);
-
-    useEffect(() => {
-        wanted.current.some((id) => {
-            document.getElementById(id)?.focus();
-
-            return document.activeElement?.id === id;
-        });
-        wanted.current = [];
-    });
-
-    return (...ids: string[]) => {
-        wanted.current = ids;
-    };
-}
 
 type PartProps = {
     id: string;
@@ -285,7 +273,7 @@ function FixedPart({
                             }
                             options={items.map((i) => ({
                                 value: i.id,
-                                label: `${i.name} · ${i.price.text}`,
+                                label: `${i.name} · ${i.price?.text}`,
                             }))}
                             aria-invalid={errors.item ? true : undefined}
                             aria-describedby={
@@ -475,7 +463,7 @@ function ItemTicks({
                                 {p.name}
                             </span>{' '}
                             <span className="ml-auto text-muted-foreground tabular-nums">
-                                {p.price.text}
+                                {p.price?.text}
                             </span>
                         </FieldLabel>
                     </FieldRow>

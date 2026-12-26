@@ -16,7 +16,11 @@ const ABSENT: Partial<Record<PhotoState, string>> = {
     erased: 'Photo erased after 90 days',
 };
 
-/** The photo of a sale's receipt, opened over the page, or why it cannot be (015 AS8-8). */
+export function ReceiptPicture(img: { src: string; className: string }) {
+    return <img {...img} alt="The customer's receipt" />;
+}
+
+/** The photo of a held sale's receipt, opened over the page, or why it cannot be (015 AS8-8). */
 export default function ReceiptPhoto({
     state,
     src,
@@ -47,11 +51,7 @@ export default function ReceiptPhoto({
                         The photo taken when it was paid.
                     </SheetDescription>
                 </SheetHeader>
-                <img
-                    src={src}
-                    alt="The customer's receipt"
-                    className="w-full px-4 pb-4"
-                />
+                <ReceiptPicture src={src} className="w-full px-4 pb-4" />
             </SheetContent>
         </Sheet>
     );

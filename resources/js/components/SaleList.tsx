@@ -1,13 +1,13 @@
 import { Link, usePage } from '@inertiajs/react';
 import Empty from '@/components/Empty';
-import LaterPayments from '@/components/LaterPayments';
 import LateTimes from '@/components/LateTimes';
 import Mosaic from '@/components/Mosaic';
 import OwnerMark from '@/components/OwnerMark';
+import { PaymentLines } from '@/components/PaymentLine';
 import Picture from '@/components/Picture';
 import Row from '@/components/Row';
 import PhotoChanges from '@/components/PhotoChanges';
-import SaleMarks, { LineMarks } from '@/components/SaleMarks';
+import { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import SoldParts from '@/components/SoldParts';
 import SoldRows from '@/components/SoldRows';
@@ -102,9 +102,12 @@ export default function SaleList({
                         />
                     }
                     below={
-                        sale.can_request_void && (
-                            <RequestVoid sale={sale} owner={owner} />
-                        )
+                        <>
+                            <PaymentLines payments={sale.payments} tz={tz} />
+                            {sale.can_request_void && (
+                                <RequestVoid sale={sale} owner={owner} />
+                            )}
+                        </>
                     }
                 >
                     <ul className="text-foreground">
@@ -140,9 +143,6 @@ export default function SaleList({
                             </p>
                         )
                     )}
-                    {sale.reference && <p>Reference {sale.reference}</p>}
-                    <SaleMarks sale={sale} id={sale.id} />
-                    <LaterPayments payments={sale.payments} tz={tz} />
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />
@@ -161,9 +161,11 @@ export default function SaleList({
 }
 
 /** How it was paid; the payments of a sale paid later have their own lines. */
-export function payText({ payment, owed, method, state }: Sale): string {
-    if (payment !== 'later') {
-        return paidBy(method?.name);
+export function payText({ owed, payments, state }: Sale): string {
+    const atOnce = payments.find((payment) => !payment.later);
+
+    if (atOnce) {
+        return paidBy(atOnce.method?.name);
     }
 
     if (owed) {

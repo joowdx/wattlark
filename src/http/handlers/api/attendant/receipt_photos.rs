@@ -11,7 +11,8 @@ pub use crate::http::handlers::receipt_photos::show;
 pub async fn store(input: ValidRequest<StoreReceiptPhoto>) -> laravel::Result<StatusCode> {
     let phone = PhoneTokens::phone_or_revoked(input.request()).await?;
     let photo = input.photo.bytes().await?.into();
-    let delivery = receipt_photos::store(&phone, &input.key, photo, now_ms()).await?;
+    let delivery =
+        receipt_photos::store(&phone, &input.key, photo, input.text.as_deref(), now_ms()).await?;
     Ok(match delivery {
         Delivery::Stored => StatusCode::CREATED,
         Delivery::Known => StatusCode::OK,

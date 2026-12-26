@@ -1,6 +1,8 @@
 use laravel::str::Uuid;
+use serde_json::Value;
 
 use super::NamedInput;
+use super::receipts::receipt;
 use crate::actions::order_additions::{AddedOn, NewAddition};
 use crate::actions::phone_records::Work;
 use crate::actions::sale_add_ons::NewAddOn;
@@ -147,6 +149,8 @@ pub(super) struct PhotoInput {
     /// The amount read from the receipt.
     #[validate(min_value(0))]
     amount_minor: Option<i64>,
+    /// What else was read from it; never a reason to refuse the record.
+    receipt: Option<Value>,
 }
 
 impl SaleData {
@@ -269,14 +273,11 @@ pub(super) fn paid_by(
     };
     NewPayment::Method {
         version,
-        reference: reference.map(|r| NewReference {
-            number: r.number,
-            source: r.source,
-            read: r.read,
-        }),
+        reference: reference.map(|r| NewReference::new(r.number, r.source, r.read)),
         photo: photo.map(|p| NewPhoto {
             sha256: p.sha256,
             amount_minor: p.amount_minor,
+            receipt: p.receipt.as_ref().map(receipt).map(Box::new),
         }),
     }
 }

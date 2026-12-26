@@ -145,6 +145,8 @@ export type SharedProps = {
     labels: Labels;
     /** The owner's count of void requests waiting in this shop; null without one. */
     pendingVoids: number | null;
+    /** The owner's count of payments that need a look, of any day (026 AS6-9); null without a shop. */
+    paymentsToCheck: number | null;
     /** The orders nobody paid yet (014 AS8-9). */
     unpaidOrders: number | null;
     /** The owner's count of active products low or below zero in this shop; null without one. */
@@ -281,6 +283,11 @@ export type CatalogueItem = Asked &
         icon: string | null;
         colour: number | null;
         active: boolean;
+        /** A variant that comes back when its item is put back (025). */
+        retired_with_item?: boolean;
+        /** Whether it was ever sold; and whether it was, or something offers it or has it in it. */
+        was_sold?: boolean;
+        in_use?: boolean;
         /** Null for a product that is not sold. */
         price: Money | null;
         price_from_ms: number;
@@ -297,6 +304,14 @@ export type CatalogueItem = Asked &
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
         left_out?: LeftOut[];
+        /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
+        offered_by?: string[];
+        picked_in?: string[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
+        /** By the id of an add-on, the values that it is not for. */
+        not_for?: Record<string, string[]>;
     };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */
@@ -482,9 +497,18 @@ export type CounterCode = {
 /** What one method took, under the name of its newest sale. */
 export type MethodTotal = { id: string; name: string; total: Money };
 
-/** Which of a method's sales: a shift's, a day's with no shift (an owner's), or a period's. */
-export type MethodSalesFilters = Record<
-    'shift' | 'day' | 'owner' | 'from' | 'to' | 'attendant',
+/** What narrows the list of payments (026 contracts/owner-web.md "The page's address"). */
+export type PaymentFilters = Record<
+    | 'from'
+    | 'to'
+    | 'method'
+    | 'show'
+    | 'number'
+    | 'shift'
+    | 'day'
+    | 'owner'
+    | 'of'
+    | 'attendant',
     string | null
 >;
 
@@ -585,7 +609,7 @@ export type VoidInfo = {
 /** Where the photo of a sale's receipt is; `waiting` is still on the tablet. */
 export type PhotoState = 'none' | 'waiting' | 'here' | 'missing' | 'erased';
 
-/** How a sale was paid and what its receipt says (015), the same for a held one. */
+/** How a held sale or payment was paid and what its receipt says (015). */
 export type SalePayment = {
     payment: Payment;
     /** Under the name it had then; null for cash. */
@@ -603,7 +627,7 @@ export type SalePayment = {
     deleted_method: boolean;
 };
 
-export type Sale = SalePayment & {
+export type Sale = {
     id: string;
     /** Its order, when it sold a wash, a dry or a tracked service (014, 021). */
     order: OrderMade | null;
@@ -625,8 +649,8 @@ export type Sale = SalePayment & {
     can_request_void: boolean;
     /** Nobody paid it yet (014 US8). */
     owed: boolean;
-    /** Of a sale to be paid later, the first made first. */
-    payments: PaymentInfo[];
+    /** The first made first. */
+    payments: TakenPayment[];
     /** The changes of its photos, the last one first (021). */
     photo_changes: SalePhotoChange[];
     /** What it used beside what it sold; for the owner only (027). */
@@ -665,21 +689,72 @@ export type SalePhotoChange = {
     after_start: boolean;
 };
 
-/** A payment of a sale that was to be paid later (014 US8). */
-export type PaymentInfo = SalePayment & {
+/** A payment, the same wherever it is shown (026 contracts/owner-web.md "A payment"). */
+export type TakenPayment = {
+    /** Of the later payment, or of the sale when it was paid at once. */
     id: string;
+    sale_id: string;
+    /** The page that has the whole sale. */
+    sale_url?: string | null;
+    later: boolean;
     ts_ms: number;
     arrived_ms: number;
     time_certain: boolean;
-    by: string;
-    by_owner: boolean;
-    device: string | null;
+    /** Its order and customer, or what was sold. */
+    name: string;
+    sold: string;
+    /** Under the name it had then; null for cash. */
+    method: { id: string; name: string } | null;
+    /** What the customer was shown to pay to. */
+    account: { bank: string; end: string } | { number: string } | null;
     amount: Money;
+    reference: string | null;
+    ref_source: 'typed' | 'read' | 'corrected' | null;
+    /** What the photo said, when the number was corrected. */
+    ref_read: string | null;
+    photo: PhotoState;
+    photo_url: string | null;
+    receipt: Receipt | null;
+    /** What does not fit, the most important first. */
+    doubts: PaymentDoubt[];
     /** `double`: another one was made first, so it pays nothing. */
-    state: 'counts' | 'double' | 'undone';
+    state: 'counted' | 'undone' | 'voided' | 'double';
+    /** The method was changed before it was paid. */
+    old_details: boolean;
+    /** The method was deleted before it arrived. */
+    deleted_method: boolean;
+    by: string;
+    device: string | null;
+    by_owner: boolean;
+    /** By someone else than who sold it. */
+    taken_by_other: boolean;
     /** The requests to take it back, the newest first. */
     undos: VoidInfo[];
     can_undo: boolean;
+    /** The owner saw it in the account; null for cash too. */
+    received: Received | null;
+};
+
+export type Received = { by: string; ts_ms: number };
+
+/** What was read from the photo of a receipt; it stays when the photo is erased. */
+export type Receipt = {
+    amount: Money | null;
+    /** `YYYY-MM-DD` and `HH:MM`, as printed. */
+    day: string | null;
+    time: string | null;
+    reference: string | null;
+    instapay: string | null;
+    account: string | null;
+    account_name: string | null;
+};
+
+export type PaymentDoubt = {
+    short: string;
+    text: string;
+    /** The other payment, when both have the same number. */
+    id?: string;
+    name?: string;
 };
 
 /** Money taken for an order that was sold in another shift, or on another day without one. */
@@ -687,21 +762,14 @@ export type EarlierPayment = {
     order: OrderRef;
     name: string | null;
     sold_ms: number;
-    payment: PaymentInfo;
-};
-
-/** A sale in the list behind a method's total, with the account its customer was shown. */
-export type MethodSale = Sale & {
-    account: { bank: string; end: string } | { number: string } | null;
-    /** The payment that took the money, when it was paid later. */
-    taken: PaymentInfo | null;
+    payment: TakenPayment;
 };
 
 /** A void request on the owner's list, with its sale. */
 export type VoidRequestRow = VoidInfo & {
     sale: Sale;
     /** The payment to undo; null when the sale itself is to be voided. */
-    payment: PaymentInfo | null;
+    payment: TakenPayment | null;
     shift_id: string | null;
 };
 
@@ -802,8 +870,7 @@ export type CounterItem = Asked &
         id: string;
         name: string;
         kind: ItemKind;
-        /** Null for a product that is not sold: it is here only for what a sale uses of it (027). */
-        price: Money | null;
+        price: Money;
         /** Services and products only. */
         icon: string | null;
         colour: number | null;
@@ -815,10 +882,13 @@ export type CounterItem = Asked &
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
         left_out?: LeftOut[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
     };
 
-/** An item that the Counter offers. */
-export type ForSale = CounterItem & { price: Money };
+/** What the Counter is sent: also the products that are not sold, for what a sale uses of them (027). */
+export type CounterRow = Omit<CounterItem, 'price'> & { price: Money | null };
 
 export type * from './reconciliation';
 export type * from './held';
@@ -851,6 +921,9 @@ export type StockRow = {
         last_count_ms: number | null;
         sold?: SoldAs;
         pack?: Pack | null;
+        /** A variant only (025): its item, and its value of each option. */
+        family?: { id: string; name: string; options: string[] };
+        values?: string[];
     };
     /** Off the price list, with units left. */
     retired: boolean;

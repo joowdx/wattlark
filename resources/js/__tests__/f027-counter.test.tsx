@@ -9,7 +9,8 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import { startingAsks } from '@/lib/asks';
-import type { CounterItem } from '@/types';
+import type { Family } from '@/lib/variants';
+import type { CounterRow } from '@/types';
 
 // What a sale at the owner's Counter uses (027 US2), and products that are not sold (US3).
 
@@ -47,9 +48,9 @@ afterEach(cleanup);
 
 const item = (
     id: string,
-    kind: CounterItem['kind'],
-    more: Partial<CounterItem> = {},
-): CounterItem => ({
+    kind: CounterRow['kind'],
+    more: Partial<CounterRow> = {},
+): CounterRow => ({
     id,
     kind,
     name: id,
@@ -82,7 +83,7 @@ const CLEANER = item('Cleaner', 'product', {
 });
 const ariel = (on_hand: number) =>
     item('Ariel', 'product', { unit: 'sachet', on_hand, low: false });
-const box = (left_out: CounterItem['left_out'] = []) =>
+const box = (left_out: CounterRow['left_out'] = []) =>
     item('Full', 'package', {
         parts: [
             { name: null, quantity: 1, items: ['Wash'], usual: 'Wash' },
@@ -96,12 +97,14 @@ const box = (left_out: CounterItem['left_out'] = []) =>
         left_out,
     });
 
-const counter = (...items: CounterItem[]) =>
+const counter = (...items: CounterRow[]) => sell(items);
+const sell = (items: CounterRow[], families: Family[] = []) =>
     render(
         <SaleForm
             shopId="shop-1"
             shiftId={null}
             items={items}
+            families={families}
             currency="PHP"
             methods={[]}
             names={[]}
@@ -148,6 +151,93 @@ describe('f027 AS2-6 what is used asks for nothing', () => {
         add('Wash', 2);
         add('Ariel');
         expect(card('Ariel').textContent).toContain('21 on hand');
+    });
+});
+
+describe('f027 AS2-9 the units of variants go down with what the sale uses', () => {
+    const SPRAY: Family = {
+        id: 'spray',
+        name: 'Linen Spray',
+        options: [
+            {
+                id: 'size',
+                name: 'Size',
+                values: [
+                    { id: 's100', name: '100 ml' },
+                    { id: 's200', name: '200 ml' },
+                ],
+            },
+        ],
+    };
+    const spray = (value: string, name: string, on_hand: number) =>
+        item(value, 'product', {
+            name: `Linen Spray, ${name}`,
+            family: 'spray',
+            values: [value],
+            on_hand,
+            low: false,
+        });
+    const IRON = item('Ironing', 'service', uses('s200', 1));
+    const tiles = () =>
+        within(screen.getByRole('dialog'))
+            .getAllByRole<HTMLButtonElement>('radio')
+            .map((tile) => [tile.textContent, tile.disabled]);
+    const search = (words: string) =>
+        fireEvent.change(
+            screen.getByRole('textbox', { name: 'Search items' }),
+            { target: { value: words } },
+        );
+    const found = () =>
+        within(screen.getByRole('list', { name: 'Found' }))
+            .getAllByRole<HTMLButtonElement>('button')
+            .map((row) => [row.textContent, row.disabled]);
+
+    it('f027 AS2-9 on the tiles and in what the search finds', () => {
+        sell(
+            [IRON, spray('s100', '100 ml', 10), spray('s200', '200 ml', 2)],
+            [SPRAY],
+        );
+        add('Ironing');
+        fireEvent.click(card('Linen Spray'));
+        expect(tiles()).toEqual([
+            ['100 ml₱10.0010 on hand', false],
+            ['200 ml₱10.001 on hand', false],
+        ]);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+        search('spray');
+        expect(found()).toEqual([
+            ['Linen Spray, 100 ml10 on hand₱10.00', false],
+            ['Linen Spray, 200 ml1 on hand₱10.00', false],
+        ]);
+    });
+
+    it('f027 AS2-9 stops at 0, and what is used stops nothing', () => {
+        sell(
+            [IRON, spray('s100', '100 ml', 0), spray('s200', '200 ml', 2)],
+            [SPRAY],
+        );
+        add('Ironing', 3);
+        fireEvent.click(card('Linen Spray'));
+        expect(tiles()).toEqual([
+            ['100 ml₱10.00None on hand', true],
+            ['200 ml₱10.000 on hand', false],
+        ]);
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+
+        search('200');
+        expect(found()).toEqual([
+            ['Linen Spray, 200 mlNone on hand₱10.00', false],
+        ]);
+        fireEvent.click(
+            within(screen.getByRole('list', { name: 'Found' })).getByRole(
+                'button',
+            ),
+        );
+        expect(record().disabled).toBe(false);
+        expect(warnings()).toEqual([
+            'Linen Spray, 200 ml: only 1 left in stock',
+        ]);
     });
 });
 

@@ -1,4 +1,5 @@
 import { isChoice } from '@/lib/packages';
+import { storedKey } from '@/lib/variantDraft';
 import type { CatalogueItem, LeftOut, PackagePart, Use } from '@/types';
 
 // What an item uses while the owner types it (027 US1), and what a package leaves out (US4).
@@ -6,7 +7,14 @@ import type { CatalogueItem, LeftOut, PackagePart, Use } from '@/types';
 const MOST = 100_000;
 
 /** A variant in the form of an item; without variants there is one, the item itself. */
-export type VariantRow = { key: string; name: string };
+export type VariantRow = {
+    key: string;
+    name: string;
+    /** The key of the stored one that it was made from, when it is new. */
+    like?: string;
+    /** Not on sale: it keeps its amount, and is not shown. */
+    off?: boolean;
+};
 
 /** One product that the item uses, as typed. */
 export type DraftUse = {
@@ -31,8 +39,15 @@ export const newUse = (item_id: string): DraftUse => ({
     each: {},
 });
 
-export const amountOf = ({ each, amount }: DraftUse, variant: string) =>
-    each[variant] ?? amount;
+export const amountOf = (
+    { each, amount }: DraftUse,
+    { key, like = key }: Pick<VariantRow, 'key' | 'like'>,
+) => each[key] ?? each[like] ?? amount;
+
+const usesNothing = (use: DraftUse, item: CatalogueItem) =>
+    !use.same && isNothing(amountOf(use, { key: storedKey(item) }));
+
+export const isNothing = (amount: string) => /^\s*0*\s*$/.test(amount);
 
 /** What is stored, from the uses of each variant, or of the item itself as the only row. */
 export function draftUses(rows: { key: string; uses?: Use[] }[]): DraftUse[] {
@@ -74,8 +89,8 @@ export const sentUses = (
             ? { item_id: use.item_id, amount: sentAmount(use.amount) }
             : {
                   item_id: use.item_id,
-                  amounts: variants.map(({ key }) => {
-                      const text = amountOf(use, key);
+                  amounts: variants.map((variant) => {
+                      const text = amountOf(use, variant);
 
                       return text.trim() === '' ? null : sentAmount(text);
                   }),
@@ -103,14 +118,15 @@ export function askedPackages(
         const inside = rows.filter(({ id }) =>
             parts.some((p) => p.items.includes(id)),
         );
-        const isNew = (product: string) =>
+        const isNew = (use: DraftUse) =>
             inside.some(
-                ({ id, uses: stored = [] }) =>
-                    !stored.some((u) => u.item_id === product) &&
-                    !isLeftOut(left_out, id, product),
+                (item) =>
+                    !item.uses?.some((u) => u.item_id === use.item_id) &&
+                    !usesNothing(use, item) &&
+                    !isLeftOut(left_out, item.id, use.item_id),
             );
-        const products = uses.flatMap(({ item_id }) =>
-            isNew(item_id) ? (byId.get(item_id) ?? []) : [],
+        const products = uses.flatMap((use) =>
+            isNew(use) ? (byId.get(use.item_id) ?? []) : [],
         );
         const holding = (does: (product: CatalogueItem) => boolean) =>
             parts.find((p) =>

@@ -432,5 +432,6 @@ as if it had been online.
   and Sold need it; all else works without it.
 - The mock-ups of picking a variant are drawn with those of 024, for the owner to accept. Those of the form, the stock,
   Item totals and the search are drawn first when it is built, and accepted before those screens are made.
+  The owner accepted these drawings on 2026-12-27.
 - The system is deployed: what a shop has recorded is carried over by the update (FR-024).
 - Builds on 003, 010, 013, 014, 016, 018, 021 and 024.

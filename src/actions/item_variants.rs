@@ -10,7 +10,6 @@ mod saving;
 mod sharing;
 mod steps;
 mod told;
-mod usage;
 mod uses;
 pub mod wanted;
 
@@ -25,6 +24,7 @@ use super::item_asks::AskedChanges;
 use super::item_uses::WantedUse;
 use super::item_ways::WayChanges;
 use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice};
+use crate::services::item_usage::ItemUsage;
 use crate::support::{Money, on_heap, transaction};
 
 /// What every variant of an item has alike (research R3); `None` keeps the stored value.
@@ -125,7 +125,7 @@ pub async fn update(
     .await
 }
 
-/// `Prices` sends every item here; one that never had variants is changed as before them.
+/// An item without variants that gets none is changed as before them.
 async fn change_plain(
     actor: Uuid,
     item: &CatalogueItem,
@@ -171,20 +171,19 @@ async fn present(rows: &[Row], families: &Families) -> laravel::Result<Vec<Prese
     let Some((first, _)) = rows.first() else {
         return Ok(Vec::new());
     };
-    let places = usage::Places::of(first.shop_id, families).await?;
-    let mut present = Vec::new();
-    for (item, _) in rows {
+    let usage = ItemUsage::of(first.shop_id).await?;
+    let present = rows.iter().map(|(item, _)| {
         let label = families.variant(item).map(|variant| variant.label());
-        present.push(Present {
+        Present {
             item: item.id,
             label: label.unwrap_or_else(|| item.name.clone()),
             values: families.values(item.id).to_vec(),
-            was_sold: usage::was_sold(item.id).await?,
-            has_places: places.items.contains(&item.id),
-            used: places.users(item),
-        });
-    }
-    Ok(present)
+            was_sold: usage.was_sold(item.id),
+            has_places: usage.has_places(item.id),
+            used: usage.users(item),
+        }
+    });
+    Ok(present.collect())
 }
 
 fn refuse_kind(kind: ItemKind) -> laravel::Result<()> {

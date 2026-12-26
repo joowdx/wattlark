@@ -5,6 +5,9 @@ export type OptionValue = { id: string; name: string };
 
 export type FamilyOption = { id: string; name: string; values: OptionValue[] };
 
+/** An item with variants: what can be picked of it, in the owner's order. */
+export type Family = { id: string; name: string; options: FamilyOption[] };
+
 /** A variant on sale; `values` has the id of one value of each option, in their order. */
 export type Variant = {
     id: string;
@@ -32,6 +35,14 @@ export type ValueTile = {
     /** The names of the picked values that it is not sold with. */
     not_with: string[];
 };
+
+/** One value of each option in every way, in the owner's order. */
+export const combinations = <T>(options: T[][]): T[][] =>
+    options.reduce<T[][]>(
+        (before, values) =>
+            before.flatMap((of) => values.map((value) => [...of, value])),
+        [[]],
+    );
 
 /** The variant that has all the picked values; none while one is missing. */
 export const pickedVariant = <T extends Variant>(

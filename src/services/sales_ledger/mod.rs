@@ -11,6 +11,8 @@ mod data;
 mod entries;
 mod offers;
 mod photo_changes;
+mod receipts;
+mod received;
 mod sales;
 mod uses;
 
@@ -23,5 +25,7 @@ pub use data::{
 };
 pub use offers::{add_on_set_data, way_data};
 pub use photo_changes::photo_change_data;
+pub use receipts::receipt_data;
+pub use received::received_data;
 pub use sales::sale_data;
 pub use uses::{left_out_set_data, use_set_data};

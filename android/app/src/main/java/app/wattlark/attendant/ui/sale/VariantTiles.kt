@@ -78,7 +78,7 @@ fun VariantTiles(sheet: VariantSheet, currency: String, ownUnits: Boolean, actio
     }
     if (sheet.waitsForDone) {
         val price = sheet.pickedVariant?.priceMinor
-        TilesFoot(stringResource(R.string.variant_price), price?.let { formatMoney(it, currency) }.orEmpty(), actions.onDone, enabled = price != null)
+        TilesFoot(stringResource(R.string.variant_price), price?.let { formatMoney(it, currency) }.orEmpty(), stringResource(R.string.add_ons_done), actions.onDone, enabled = price != null)
     }
 }
 
@@ -117,7 +117,7 @@ private fun ValueTile(tile: VariantTile, currency: String, ownUnits: Boolean, ha
     val value = tile.of
     val reason = reasonText(tile)
     val price = value.priceMinor?.let { formatMoney(it, currency) }?.let { if (value.exact) it else stringResource(R.string.price_from, it) }
-    val onHand = value.onHand?.let { stringResource(R.string.tile_on_hand, it) }
+    val onHand = tile.onHand?.let { stringResource(R.string.tile_on_hand, it) }
     val spokenOwn = stringResource(R.string.units_this_tablet_spoken).takeIf { ownUnits && onHand != null }
     val spoken = (if (reason == null) listOfNotNull(value.value.name, price, onHand, spokenOwn) else listOf(value.value.name, reason)).joinToString(", ")
     val picked = stringResource(R.string.tile_picked)

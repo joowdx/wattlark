@@ -2,7 +2,7 @@ import { isChoice, partsSold } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
 import { leftAfterUses, shortOf, usedBy } from '@/lib/uses';
 import type { UsingLine } from '@/lib/uses';
-import type { CounterItem } from '@/types';
+import type { CounterItem, CounterRow } from '@/types';
 
 // Nothing is sold that is not on hand (010 FR-006). What a sale uses is only shown, and warns when
 // there is too little of it (027 research R6).
@@ -13,7 +13,7 @@ import type { CounterItem } from '@/types';
  */
 export type UnitsLeft = Map<string, number>;
 
-export const unitsLeft = (items: CounterItem[], taken: PartSold[]) =>
+export const unitsLeft = (items: CounterRow[], taken: PartSold[]) =>
     without(
         new Map(
             items.flatMap(({ id, on_hand }) =>
@@ -39,7 +39,7 @@ function without(left: UnitsLeft, taken: PartSold[]): UnitsLeft {
 
 /** What the cards show: `left` less what the lines use. */
 export const unitsAfterUses = (
-    items: CounterItem[],
+    items: CounterRow[],
     left: UnitsLeft,
     lines: UsingLine[],
 ): UnitsLeft => leftAfterUses(left, usedBy(items, lines));
@@ -53,7 +53,7 @@ export type ShortSupply = {
 };
 
 export const shortSupplies = (
-    items: CounterItem[],
+    items: CounterRow[],
     left: UnitsLeft,
     lines: UsingLine[],
 ): ShortSupply[] =>
@@ -113,7 +113,7 @@ export function picksFrom(left: UnitsLeft, item: CounterItem): string[] | null {
 
 /** "Only 2 Ariel left", for the first product of `taken` that there is not enough of; null for none. */
 export function shortage(
-    items: CounterItem[],
+    items: CounterRow[],
     taken: PartSold[],
 ): string | null {
     const left = unitsLeft(items, taken);

@@ -64,6 +64,8 @@ afterEach(() => {
 function form(kinds: ItemKind[], saved?: Partial<CatalogueItem>) {
     render(
         <ItemForm
+            onOpen={() => {}}
+            families={[]}
             shopId="s1"
             kinds={kinds}
             pictures={pictures}
@@ -233,6 +235,7 @@ describe('what an item asks for, in the price list', () => {
         vi.stubGlobal('matchMedia', matchMedia);
         render(
             <Catalogue
+                families={[]}
                 items={items}
                 kinds={['washer']}
                 pictures={pictures}

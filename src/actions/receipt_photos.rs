@@ -16,11 +16,15 @@ pub enum Delivery {
     Known,
 }
 
-/// Stores `photo` of the sale or the payment that `phone` recorded under `key`.
+const LONGEST_TEXT: usize = 20 * 1024;
+
+/// Stores `photo` of the sale or the payment that `phone` recorded under `key`, with the start of the
+/// `text` read from it.
 pub async fn store(
     phone: &Phone,
     key: &str,
     photo: Bytes,
+    text: Option<&str>,
     now_ms: i64,
 ) -> laravel::Result<Delivery> {
     let sale = Sale::recorded_on(phone.id, key).await?;
@@ -40,7 +44,8 @@ pub async fn store(
         let message = "This is not the photo the sale was recorded with.";
         return Err(Refusal::conflict("photo_differs", "photo", message));
     }
-    let new = receipt_photos::keep(&receipt, photo, now_ms).await?;
+    let text = text.map(|text| &text[..text.floor_char_boundary(LONGEST_TEXT)]);
+    let new = receipt_photos::keep(&receipt, photo, text, now_ms).await?;
     Ok(if new {
         Delivery::Stored
     } else {

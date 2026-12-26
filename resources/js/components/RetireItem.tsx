@@ -10,7 +10,9 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import RetireText from '@/components/uses/RetireText';
 import { useOpener } from '@/hooks/useOpener';
+import type { CatalogueItem } from '@/types';
 
 export type RetireAnswers = {
     onSuccess: () => void;
@@ -24,10 +26,13 @@ export type RetireAnswers = {
  */
 export default function RetireItem({
     name,
+    item,
     onRetire,
     onClose,
 }: {
     name: string;
+    /** What is known of it: a variant that was never on has nothing. */
+    item?: Pick<CatalogueItem, 'used_by' | 'offered_by' | 'sold'>;
     /** Sends it, and calls back with the answer. */
     onRetire: (answers: RetireAnswers) => void;
     onClose: () => void;
@@ -59,8 +64,7 @@ export default function RetireItem({
                             : `Retire ${name}?`}
                     </AlertDialogTitle>
                     <AlertDialogDescription role={refused && 'alert'}>
-                        {refused ??
-                            'The counter stops offering it. Past sales keep it, and you can put it back on the list later.'}
+                        {refused ?? <RetireText item={item ?? {}} />}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

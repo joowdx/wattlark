@@ -7,6 +7,7 @@ import type {
     NoPhoto,
     SaleState,
     ServicePhotoState,
+    TakenPayment,
     WriteOffReason,
 } from '@/types';
 
@@ -120,6 +121,13 @@ export const SALE_STATES: Record<SaleState, string> = {
     void_pending: 'Void requested',
     voided: 'Voided',
     void_rejected: 'Void rejected',
+};
+
+/** Why a payment does not count; nothing for one that does. */
+export const PAYMENT_OFF: Partial<Record<TakenPayment['state'], string>> = {
+    undone: 'Undone',
+    voided: 'Sale voided',
+    double: 'Second payment, not counted',
 };
 
 export const WRITE_OFF_REASONS: Record<WriteOffReason, string> = {

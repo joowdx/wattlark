@@ -4,13 +4,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.records.laterMinor
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.formatMoney
 
-/** The confirmations, over any tab: the account sheet on Sell and Stock signs out too. */
+/** The confirmations, over any tab: the account sheet on Sell and Stock signs out too. [onOrder] shows the order of a sale. */
 @Composable
-fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) {
+fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel, onOrder: (Which) -> Unit) {
     val problem = state.problem?.let { shiftProblemText(it) }
     when (val sheet = state.sheet) {
         null -> Unit
@@ -34,7 +37,7 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
             onDismiss = viewModel::dismissSheet,
         )
         is ShiftSheet.Void -> VoidRequestSheet(
-            message = stringResource(R.string.void_message, formatMoney(sheet.sale.totalMinor, shop.currency)),
+            message = voidMessage(sheet.sale, state, shop.currency),
             busy = state.busy,
             problem = problem,
             onSend = { reason -> viewModel.requestVoid(sheet.sale, reason) },
@@ -50,10 +53,21 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
             onConfirm = { reason -> reason?.let { viewModel.undoPayment(sheet.payment, it) } },
             onDismiss = viewModel::dismissSheet,
         )
-        is ShiftSheet.Sold -> SoldSheet(sheet, shop, state.pictures, viewModel.photos, onDismiss = viewModel::dismissSheet)
+        is ShiftSheet.Sold -> SoldSheet(sheet, shop, state.pictures, viewModel.photos, onOrder, onDismiss = viewModel::dismissSheet)
         is ShiftSheet.Photo -> ReceiptPhotoSheet(sheet, shop, onDismiss = viewModel::dismissSheet)
     }
 }
+
+@Composable
+private fun voidMessage(sale: Sale, state: ShiftScreenState, currency: String): String {
+    val later = (state.view as? ShiftView.Open)?.shown?.shift?.laterMinor(sale) ?: 0
+    return listOfNotNull(stringResource(R.string.void_message, formatMoney(sale.totalMinor, currency)), voidsLaterText(later, currency)).joinToString(" ")
+}
+
+/** That a void of an order's first sale takes along what was added [later]; null when nothing was. */
+@Composable
+internal fun voidsLaterText(later: Long, currency: String): String? =
+    if (later > 0) stringResource(R.string.void_also_later, formatMoney(later, currency)) else null
 
 @Composable
 fun shiftProblemText(problem: ShiftProblem): String = when (problem) {

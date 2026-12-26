@@ -9,6 +9,7 @@ import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.data
 import app.wattlark.attendant.records.entry
+import app.wattlark.attendant.sale.pricesAre
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.stock.SavedStock
 import app.wattlark.attendant.ui.stock.StockProblem
@@ -74,6 +75,14 @@ class StockViewModelTest {
         assertEquals(SavedStock(StockEntryType.Count, kept = false), state.saved)
         assertFalse(state.open)
         assertNull(state.draft)
+    }
+
+    @Test
+    fun f025_as3_1_the_options_of_an_item_are_known_from_the_price_list() = runTest(timeout = 20.seconds) {
+        val stock = loaded()
+        shop.pricesAre(FAMILY)
+
+        assertEquals("Colour, Length", stock.state.first { it.options.isNotEmpty() }.options["wire"])
     }
 
     @Test
@@ -233,5 +242,8 @@ class StockViewModelTest {
             {"id":"cleaner","name":"Shoe Cleaner","unit":"ml","on_hand":5500,"low":false,"below_zero":false,"sold":"not_sold","pack":{"name":"jug","units":4000}},
             {"id":"spray","name":"Repellent Spray","unit":"ml","on_hand":-30,"low":true,"below_zero":true,"sold":"not_sold","pack":{"name":"can","units":500}}
         ]}"""
+
+        const val FAMILY = """{"items":[],"machines":[],"families":[{"id":"wire","name":"Wire","options":[
+            {"id":"colour","name":"Colour","values":[]},{"id":"length","name":"Length","values":[]}]}]}"""
     }
 }

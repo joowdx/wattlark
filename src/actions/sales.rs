@@ -17,10 +17,10 @@ use super::sale_payments::{self, NewPayment, Paid};
 use super::sale_photos::{self, Taken};
 use super::sale_pricing::price_lines;
 use super::sale_stock;
-use super::{Made, Refusal, order_names, orders};
+use super::{Made, Refusal, order_names, orders, receipt_details};
 use crate::models::{
-    AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop,
-    SoldItem, SoldVariant, User,
+    AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, ReceiptDetail, Sale,
+    SaleLine, Shop, SoldItem, SoldVariant, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -105,7 +105,7 @@ async fn store(
         phone,
         made,
     };
-    let sale = insert(shop.id, shift.map(|s| s.id), paid, total, &by).await?;
+    let (sale, receipt) = insert(shop.id, shift.map(|s| s.id), paid, total, &by).await?;
     let mut lines = Vec::with_capacity(priced.len());
     let (mut parts, mut photos, mut add_ons) = (Vec::new(), Vec::new(), Vec::new());
     for (no, sold) in (1..).zip(&priced) {
@@ -141,7 +141,7 @@ async fn store(
     let stock = sale_stock::leaves(&sale, &sold, made).await?;
     data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
-    tell(&sale, data, made).await?;
+    tell(&sale, data, receipt, made).await?;
     if let Some(name) = &name {
         order_names::keep(shop.id, sale.id, name, sale.ts_ms).await?;
     }
@@ -160,14 +160,15 @@ pub(super) fn total(
         .ok_or_else(|| Refusal::invalid(field, "This sale is too large to record."))
 }
 
+/// Stores the sale, and what was read from its receipt.
 pub(super) async fn insert(
     shop: Uuid,
     shift: Option<Uuid>,
     paid: Paid,
     total: Money,
     by: &Submission<'_>,
-) -> laravel::Result<Sale> {
-    create!(Sale {
+) -> laravel::Result<(Sale, Option<ReceiptDetail>)> {
+    let sale = create!(Sale {
         shop_id: shop,
         shift_id: shift,
         recorded_by: by.user,
@@ -185,11 +186,26 @@ pub(super) async fn insert(
         submit_key: by.key.to_owned(),
         phone_id: by.phone,
     })
-    .await
+    .await?;
+    let kept = receipt_details::Paid {
+        shop,
+        sale: sale.id,
+        later: None,
+    };
+    let receipt = receipt_details::keep(kept, paid.receipt).await?;
+    Ok((sale, receipt))
 }
 
 /// Writes the entry of `sale` in the history.
-pub(super) async fn tell(sale: &Sale, mut data: Value, made: &Made) -> laravel::Result<()> {
+pub(super) async fn tell(
+    sale: &Sale,
+    mut data: Value,
+    receipt: Option<ReceiptDetail>,
+    made: &Made,
+) -> laravel::Result<()> {
+    if let Some(receipt) = &receipt {
+        data["receipt"] = sales_ledger::receipt_data(receipt);
+    }
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(made.actor(sale.recorded_by)),

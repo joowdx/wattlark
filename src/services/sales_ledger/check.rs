@@ -12,6 +12,8 @@ use super::data::{
 use super::entries::{Slot, slot};
 use super::offers;
 use super::photo_changes::photo_change_data;
+use super::receipts::Receipts;
+use super::received;
 use super::sales;
 use super::uses;
 use crate::models::{
@@ -53,6 +55,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     }
     if found.is_ok() {
         found = photo_changes(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = received::check(&mut ledger).await?;
     }
     Ok(match found {
         Err(status) => Some(status),
@@ -159,6 +164,7 @@ async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {
 
 /// The payments for sales paid later, and what was asked and answered about taking them back.
 async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
+    let mut receipts = Receipts::of_later_payments().await?;
     let payments = LaterPayment::query().order_by(LaterPayment::ts_ms);
     for p in payments.get().await? {
         let (slot, data) = (Slot::Payment(p.id), payment_data(&p));
@@ -166,7 +172,9 @@ async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
         if entry.data["with"] != data["with"] {
             return Ok(Err(broken(entry.id)));
         }
+        found!(receipts.take(p.sale_id, Some(p.id), &entry));
     }
+    found!(receipts.left());
     let requests = PaymentUndoRequest::query().order_by(PaymentUndoRequest::ts_ms);
     for r in requests.get().await? {
         let (slot, data) = (

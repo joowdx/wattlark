@@ -21,5 +21,5 @@ fun shopDay(ms: Long, timeZone: String): LocalDate = shopTime(ms, timeZone).toLo
 
 fun formatShopDay(day: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).format(day)
 
-private fun shopTime(ms: Long, timeZone: String) =
+internal fun shopTime(ms: Long, timeZone: String) =
     Instant.ofEpochMilli(ms).atZone(runCatching { ZoneId.of(timeZone) }.getOrDefault(ZoneId.systemDefault()))

@@ -2,6 +2,8 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.PaymentReference
+import app.wattlark.attendant.api.PhotoNote
+import app.wattlark.attendant.api.ReceiptDetails
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.device.ServerAddress
@@ -54,7 +56,38 @@ class WaitingSalesTest {
         assertEquals(41_900L, waiting.withReference("REF111")?.totalMinor)
     }
 
-    private fun by(reference: String) = Paid.By(Ref("maya", "Maya"), "v1", PaymentReference(reference, ReferenceSource.Typed))
+    @Test
+    fun f026_as6_7_a_reference_that_waits_is_found_in_another_spelling() = runTest {
+        clock.heard(1_000_000)
+        made(Entry.OrderPaid(Which(id = "o1"), 27, SHIFT, by("7AD1 40EC B92F"), 14_000))
+
+        assertEquals(14_000L, waiting.withReference("7ad1-40ecb92f")?.totalMinor)
+        assertNull(waiting.withReference("7AD1 40EC B92E"))
+    }
+
+    @Test
+    fun f026_as6_5_an_instapay_number_that_waits_is_found_unless_it_is_of_another_day() = runTest {
+        clock.heard(1_000_000)
+        val payment = made(Entry.OrderPaid(Which(id = "o1"), 27, SHIFT, by("REF111", ReceiptDetails(instapay = "0004051305917", day = "2026-12-27")), 14_000))
+        made(Entry.OrderPaid(Which(id = "o2"), 28, SHIFT, by("REF222", ReceiptDetails(instapay = "777123")), 9_000))
+
+        assertEquals(WaitingSale(14_000, 1_000_000), waiting.withInstaPayOf(ReceiptDetails(instapay = "305917", day = "2026-12-27")))
+        assertEquals("without a date", 14_000L, waiting.withInstaPayOf(ReceiptDetails(instapay = "305917"))?.totalMinor)
+        assertEquals(9_000L, waiting.withInstaPayOf(ReceiptDetails(instapay = "777123", day = "2026-12-20"))?.totalMinor)
+        assertNull(waiting.withInstaPayOf(ReceiptDetails(instapay = "305917", day = "2026-12-26")))
+        assertNull(waiting.withInstaPayOf(ReceiptDetails(instapay = "305918", day = "2026-12-27")))
+        assertNull(waiting.withInstaPayOf(ReceiptDetails(day = "2026-12-27")))
+
+        made(Entry.UndoAsked(Which(key = payment), "Wrong order"))
+        assertNull(waiting.withInstaPayOf(ReceiptDetails(instapay = "305917")))
+    }
+
+    private fun by(reference: String, receipt: ReceiptDetails? = null) = Paid.By(
+        Ref("maya", "Maya"),
+        "v1",
+        PaymentReference(reference, ReferenceSource.Typed),
+        receipt?.let { PhotoNote("hash", receipt = it) },
+    )
 
     private suspend fun made(entry: Entry): String {
         val enrolment = store.enrolments().lastOrNull() ?: store.enrol("p1", "phone-token", Ref("s1", "Main St"), ServerAddress("192.168.1.20", 8731, "pin"))

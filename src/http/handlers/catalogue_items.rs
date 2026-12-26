@@ -11,6 +11,7 @@ use crate::http::resources::{
 };
 use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
 use crate::services::Clock;
+use crate::services::item_usage::ItemUsage;
 use crate::services::offers::Offers;
 
 pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
@@ -21,6 +22,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         .get()
         .await?;
     let offers = Offers::of(shop.id).await?;
+    let usage = ItemUsage::of(shop.id).await?;
     sort_by_item(&mut stored, &offers.families, |item| item);
     let uses = ItemUses::of(&stored, &offers.families).await?;
     let mut parts = PartResource::of_packages(stored.iter()).await?;
@@ -33,7 +35,7 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
                 price,
                 units,
                 parts,
-                (&offers, &uses),
+                (&offers, &usage, &uses),
                 &shop.currency,
             ));
         }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Machine
@@ -13,19 +14,25 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.photos.RecordedWithPhoto
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.canChangeAnyPhotos
+import app.wattlark.attendant.queue.salesToPay
 import app.wattlark.attendant.queue.unmarked
+import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.Others
 import app.wattlark.attendant.records.Recorded
+import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.isOnRecord
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.SalePayment
+import app.wattlark.attendant.ui.sale.TakenReceipt
+import app.wattlark.attendant.ui.sale.backgroundOf
 import app.wattlark.attendant.ui.sale.machineStates
 import app.wattlark.attendant.ui.sale.usedReference
 import app.wattlark.attendant.ui.theme.PriceListPictures
@@ -52,6 +59,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(QueueScreenState())
     val state: StateFlow<QueueScreenState> = _state.asStateFlow()
     val photos = OrderPhotos(container, viewModelScope)
+    val adding = AddingToOrder(_state)
     val machineStates: Flow<MachineStates> = container.machineStates()
 
     /** How long things take is said in minutes, so a look at the clock every few seconds is enough. */
@@ -65,12 +73,9 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     init {
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.showing(orders) } } }
         viewModelScope.launch {
-            container.figures.prices.collect { prices ->
-                val (items, machines) = prices?.value?.let { it.items to it.machines } ?: (emptyList<CatalogueItem>() to emptyList())
-                _state.update { it.copy(machines = machines, tracksServices = items.any(CatalogueItem::tracked), pictures = PriceListPictures(prices?.value)) }
-            }
+            container.figures.prices.collect { prices -> _state.update { it.pricedBy(prices).withAddOnsOfNow() } }
         }
-        viewModelScope.launch { container.figures.openShift(attendantId).collect { shift -> _state.update { it.copy(shift = shift) } } }
+        viewModelScope.launch { container.figures.openShift(attendantId).collect { shift -> _state.update { it.copy(shift = shift).withAddOnsOfNow() } } }
         viewModelScope.launch { container.paymentMethods.methods.collect { methods -> _state.update { it.offering(methods) } } }
         viewModelScope.launch { container.serverIsAway.collect { away -> _state.update { it.copy(offline = away) } } }
     }
@@ -173,13 +178,31 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     private fun askPayment(order: ShownOrder, release: Mark?) {
         val owed = order.order.owedMinor ?: return
-        show(QueueSheet.Payment(order.which, owed, release, SalePayment(_state.value.methods)))
+        show(QueueSheet.Payment(order.which, owed, release, SalePayment(_state.value.methods), order.order.salesToPay))
+        viewModelScope.launch { container.paymentMethods.refresh() }
+    }
+
+    /** From the new add-ons to how they are paid. */
+    fun payAddOns() {
+        adding.goOn()
         viewModelScope.launch { container.paymentMethods.refresh() }
     }
 
     fun pay(change: SalePayment.() -> SalePayment) = _state.update { state ->
-        val sheet = state.sheet as? QueueSheet.Payment
-        if (sheet == null || state.busy) state else state.copy(sheet = sheet.copy(payment = sheet.payment.change()), problem = null)
+        val sheet = state.sheet as? QueueSheet.Paying
+        if (sheet == null || state.busy) state else state.copy(sheet = sheet.with(sheet.payment.change()), problem = null).withAddOnsOfNow()
+    }
+
+    /** Replaces an earlier photo. */
+    fun photographed(receipt: TakenReceipt) {
+        pay { with(receipt) }
+        viewModelScope.launch {
+            val background = container.backgroundOf(receipt)
+            _state.update { state ->
+                val sheet = state.sheet as? QueueSheet.Paying
+                if (sheet == null) state else state.copy(sheet = sheet.with(sheet.payment.knowing(receipt.photo, background)))
+            }
+        }
     }
 
     /** Records the money first: it is in the drawer, whatever becomes of the release behind it (014 research R14). */
@@ -188,10 +211,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         val shift = _state.value.shift ?: return@ofOpen
         val paid = sheet.payment.paid ?: return@ofOpen
         recording {
-            val used = container.usedReference(sheet.payment)
-            if (used != null) return@recording _state.update { it.copy(busy = false, problem = QueueProblem.ReferenceUsed(used)) }
-            val money = Entry.OrderPaid(order.which, order.order.number, shift.which, paid, sheet.owedMinor)
-            val (result, photoLost) = container.record(money, sheet.payment.receipt?.photo)
+            val money = Entry.OrderPaid(order.which, order.order.number, shift.which, paid, sheet.owedMinor, sheet.sales)
+            val (result, photoLost) = recordPaid(money, sheet.payment) ?: return@recording
             if (result.isOnRecord && sheet.release != null) {
                 val marks = listOf(sheet.release)
                 val step = order.marked(marks)
@@ -200,6 +221,25 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
                 settle(order, money, result) { copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.PhotoLost.takeIf { photoLost }) }
             }
         }
+    }
+
+    /** Sells the new add-ons, and the order is shown again with them. */
+    fun add() = ofOpen { order ->
+        val sheet = _state.value.sheet as? QueueSheet.PayAddOns ?: return@ofOpen
+        val shift = _state.value.shift ?: return@ofOpen
+        val paid = sheet.payment.paid ?: return@ofOpen
+        recording {
+            val added = Entry.AddedToOrder(shift.which, paid, order.which, order.order.number, sheet.from.draft.toLines())
+            val (result, photoLost) = recordPaid(added, sheet.payment) ?: return@recording
+            settle(order, added, result) { copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.PhotoLost.takeIf { photoLost }) }
+        }
+    }
+
+    /** With the photo of its receipt; null when its reference was used before, which is said. */
+    private suspend fun recordPaid(entry: Entry, payment: SalePayment): RecordedWithPhoto? {
+        val used = container.usedReference(payment) ?: return container.record(entry, payment.receipt?.photo)
+        _state.update { it.copy(busy = false, problem = QueueProblem.ReferenceUsed(used)) }
+        return null
     }
 
     fun requestVoid(reason: String) = ofOpen { order -> record(order, Entry.VoidAsked(order.whichSale, reason, order.which), done = null) }
@@ -263,9 +303,11 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     ) {
         // Its answer has only the order that was put in, not those that were taken out for it.
         if (result is Recorded.Stored && entry is Entry.OrderMarked && entry.steps.any { it.others == Others.TakenOut }) container.refreshInQueue()
+        if (entry is Entry.AddedToOrder && result.isAboutPrices) (container.call { catalogue() } as? ApiResult.Ok)?.let { container.cache.keep(Answer.Prices, it) }
         val orders = container.queue.orders.first()
+        val prices = container.figures.prices.first()
         _state.update { state ->
-            val now = state.copy(orders = orders.queue, released = orders.released, busy = false)
+            val now = state.pricedBy(prices).copy(orders = orders.queue, released = orders.released, busy = false)
             val settled = when (result) {
                 is Recorded.Stored, Recorded.Kept -> now.onRecord()
                 Recorded.Full -> now.copy(sheet = now.sheetAfter(entry, order.which), problem = QueueProblem.TabletFull)
@@ -284,7 +326,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Another tablet may have taken the money while the payment is on screen here, or the owner voided the order. */
     private fun QueueScreenState.showing(orders: ShownOrders): QueueScreenState {
-        val now = copy(orders = orders.queue, released = orders.released)
+        val now = copy(orders = orders.queue, released = orders.released).withAddOnsOfNow()
         val paying = now.open.takeIf { sheet is QueueSheet.Payment && !busy } ?: return now
         if (paying.order.owedMinor != null) return now
         val problem = if (paying.order.void == OrderVoid.Voided) QueueProblem.OrderChanged else QueueProblem.AlreadyPaid
@@ -292,13 +334,21 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun QueueScreenState.offering(methods: List<PaymentMethod>?): QueueScreenState {
-        val paying = sheet as? QueueSheet.Payment
-        return copy(methods = methods, sheet = if (paying == null || methods == null) sheet else paying.copy(payment = paying.payment.offering(methods)))
+        val paying = sheet as? QueueSheet.Paying
+        return copy(methods = methods, sheet = if (paying == null || methods == null) sheet else paying.with(paying.payment.offering(methods)))
     }
 
     /** What was typed stays, but not the payment once its money is recorded. */
     private fun QueueScreenState.sheetAfter(entry: Entry, of: Which): QueueSheet =
         sheet?.takeUnless { it is QueueSheet.Payment && entry !is Entry.OrderPaid } ?: QueueSheet.Steps(of)
+
+    private fun QueueScreenState.pricedBy(prices: Shown<Catalogue>?) = copy(
+        catalogue = prices?.value,
+        ownUnits = prices?.own == true,
+        machines = prices?.value?.machines.orEmpty(),
+        tracksServices = prices?.value?.items.orEmpty().any(CatalogueItem::tracked),
+        pictures = PriceListPictures(prices?.value),
+    )
 
     private fun QueueScreenState.refused(why: ApiResult.Refused, of: Which, entry: Entry): QueueScreenState {
         val picking = sheet as? QueueSheet.PickMachine
@@ -315,13 +365,17 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
                 copy(sheet = picking.copy(taken = Taken(picked, others, runs = true)))
             why.code == ErrorCode.AlreadyReleased && released != null -> copy(sheet = QueueSheet.Steps(of), problem = released.already())
             why.code == ErrorCode.AlreadyPaid -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.AlreadyPaid)
-            else -> copy(
-                sheet = sheetAfter(entry, of),
-                problem = QueueProblem.Refused(why.errors.values.flatten().firstOrNull() ?: why.message),
-            )
+            entry is Entry.AddedToOrder && why.code == ErrorCode.Released -> copy(sheet = QueueSheet.Steps(of), problem = open?.whyNotAdded ?: why.said)
+            entry is Entry.AddedToOrder && why.code == ErrorCode.Voided -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.Voided)
+            entry is Entry.AddedToOrder -> withAddOnsOfNow(refused = true).run { copy(problem = problem ?: why.said) }
+            else -> copy(sheet = sheetAfter(entry, of), problem = why.said)
         }
     }
 }
+
+private val Recorded.isAboutPrices get() = (this as? Recorded.Refused)?.why?.code.let { it == ErrorCode.PriceChanged || it == ErrorCode.OutOfStock }
+
+private val ApiResult.Refused.said get() = QueueProblem.Refused(errors.values.flatten().firstOrNull() ?: message)
 
 private val Machine.ref get() = Ref(id, name)
 

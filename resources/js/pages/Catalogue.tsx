@@ -1,3 +1,4 @@
+import type { VisitOptions } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Empty from '@/components/Empty';
@@ -7,13 +8,16 @@ import ItemForm from '@/components/ItemForm';
 import ItemRows from '@/components/ItemRows';
 import ItemTable from '@/components/ItemTable';
 import RetireItem from '@/components/RetireItem';
-import type { RetireAnswers } from '@/components/RetireItem';
+import SectionHeading from '@/components/SectionHeading';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
 import { counted } from '@/lib/labels';
-import { catalogueItems as routes } from '@/lib/routes';
+import { priceRows } from '@/lib/priceList';
+import type { Priced } from '@/lib/priceList';
+import { catalogueItems, itemVariants } from '@/lib/routes';
 import { setupLayout } from '@/lib/setup';
+import type { Family } from '@/lib/variants';
 import type {
     CatalogueItem,
     ItemKind,
@@ -25,16 +29,30 @@ import type {
 type Open =
     | { form: 'add' }
     | { form: 'edit'; item: CatalogueItem }
-    | { form: 'retire'; item: CatalogueItem };
+    | { form: 'retire'; which: Priced };
+
+/** Retires an item or one of its variants, or puts it back. */
+function turn({ item, family }: Priced, on: boolean, visit: VisitOptions) {
+    const [send, { update }] = family
+        ? [router.put, itemVariants]
+        : [router.patch, catalogueItems];
+    send(
+        update.url(item!.id),
+        { active: on ? '1' : '0' },
+        { preserveScroll: true, ...visit },
+    );
+}
 
 /** What the counter sells and at what price (003 US2). A new price applies to new sales only. */
 export default function Catalogue({
     items,
+    families,
     kinds,
     pictures,
     suggested_colour,
 }: {
     items: CatalogueItem[];
+    families: Family[];
     kinds: ItemKind[];
     pictures: PictureChoices;
     suggested_colour: number;
@@ -42,38 +60,47 @@ export default function Catalogue({
     const shop = usePage<SharedProps>().props.currentShop!;
     const wide = useWide();
     const [open, setOpen] = useState<Open | null>(null);
+    const [shown, setShown] = useState<string[]>([]);
     const [busy, setBusy] = useState<string | null>(null);
     const [refused, setRefused] = useState<FormErrors>({});
     const add = () => setOpen({ form: 'add' });
+    const edit = (item: CatalogueItem) => setOpen({ form: 'edit', item });
     const close = () => setOpen(null);
-    const retire = (item: CatalogueItem, answers: RetireAnswers) =>
-        router.patch(
-            routes.update.url(item.id),
-            { active: '0' },
-            { preserveScroll: true, ...answers },
-        );
-    const putBack = (item: CatalogueItem) =>
-        router.patch(
-            routes.update.url(item.id),
-            { active: '1' },
-            {
-                preserveScroll: true,
-                onStart: () => {
-                    setBusy(item.id);
-                    setRefused({});
-                },
-                onError: setRefused,
-                onFinish: () => setBusy(null),
+    const putBack = (which: Priced) =>
+        turn(which, true, {
+            onStart: () => {
+                setBusy(which.id);
+                setRefused({});
             },
-        );
+            onError: setRefused,
+            onFinish: () => setBusy(null),
+        });
+    const rows = priceRows(items, families);
+    const [sold, notSold] = [true, false].map((isSold) =>
+        rows.filter(({ item }) => (item.sold !== 'not_sold') === isSold),
+    );
     const List = wide ? ItemTable : ItemRows;
+    const list = {
+        items,
+        currency: shop.currency,
+        tz: shop.time_zone,
+        busy,
+        open: shown,
+        onOpen: (id: string) =>
+            setShown((now) =>
+                now.includes(id) ? now.filter((o) => o !== id) : [...now, id],
+            ),
+        onEdit: edit,
+        onRetire: (which: Priced) => setOpen({ form: 'retire', which }),
+        onPutBack: putBack,
+    };
 
     return (
         <>
             <SetupHeader
                 page="items"
                 shopId={shop.id}
-                now={[counted(items.length, 'item'), `in ${shop.currency}`]}
+                now={[counted(rows.length, 'item'), `in ${shop.currency}`]}
             />
             {items.length === 0 ? (
                 <Empty action={{ label: 'Add item', onClick: add }}>
@@ -86,33 +113,45 @@ export default function Catalogue({
                         Add item
                     </Button>
                     <FormError errors={{ _form: refused.active, ...refused }} />
-                    <List
-                        items={items}
-                        currency={shop.currency}
-                        tz={shop.time_zone}
-                        busy={busy}
-                        onEdit={(item) => setOpen({ form: 'edit', item })}
-                        onRetire={(item) => setOpen({ form: 'retire', item })}
-                        onPutBack={putBack}
-                    />
+                    {sold.length > 0 && (
+                        <List {...list} label="Prices" rows={sold} />
+                    )}
+                    {notSold.length > 0 && (
+                        <section
+                            aria-labelledby="not-sold"
+                            className="flex flex-col gap-3"
+                        >
+                            <SectionHeading
+                                id="not-sold"
+                                note="Only for the shop. They have a stock and no price."
+                            >
+                                Not sold
+                            </SectionHeading>
+                            <List {...list} label="Not sold" rows={notSold} />
+                        </section>
+                    )}
                 </>
             )}
             {open?.form === 'retire' && (
                 <RetireItem
-                    name={open.item.name}
-                    onRetire={(answers) => retire(open.item, answers)}
+                    name={open.which.name}
+                    item={open.which.item}
+                    onRetire={(answers) => turn(open.which, false, answers)}
                     onClose={close}
                 />
             )}
             {(open?.form === 'add' || open?.form === 'edit') && (
                 <ItemForm
+                    key={open.form === 'edit' ? open.item.id : 'add'}
                     shopId={shop.id}
                     kinds={kinds}
                     pictures={pictures}
                     suggestedColour={suggested_colour}
                     items={items}
+                    families={families}
                     currency={shop.currency}
                     item={open.form === 'edit' ? open.item : undefined}
+                    onOpen={edit}
                     onClose={close}
                 />
             )}

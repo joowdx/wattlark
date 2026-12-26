@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import StockIndex from '@/pages/Stock/Index';
 import StockShow from '@/pages/Stock/Show';
@@ -19,10 +19,10 @@ vi.mock('@/layouts/AppLayout', () => ({
 vi.mock('@/components/SalesTabs', () => ({ default: () => null }));
 
 vi.mock('@inertiajs/react', () => ({
-    Link: ({ children }: { children: ReactNode }) => <a>{children}</a>,
+    Link: (props: ComponentProps<'a'>) => <a {...props} />,
     router: {},
-    useForm: () => ({
-        data: {},
+    useForm: (data: object) => ({
+        data,
         errors: {},
         processing: false,
         transform: () => {},
@@ -210,5 +210,75 @@ describe('the stock list', () => {
             'Retired',
         );
         expect(screen.getByText('1 product · 1 retired')).toBeTruthy();
+    });
+
+    const variant = (
+        value: string,
+        on_hand: number,
+        more: Partial<StockRow['item']> = {},
+        retired = false,
+    ): StockRow => {
+        const { item, ...of } = row(`Linen Spray, ${value}`, retired);
+        const family = { id: 'spray', name: 'Linen Spray', options: ['Size'] };
+
+        return {
+            ...of,
+            item: { ...item, on_hand, family, values: [value], ...more },
+        };
+    };
+    const list = (...rows: StockRow[]) => {
+        render(
+            <StockIndex
+                shop={{ id: 'shop-1', time_zone: 'Asia/Manila' } as ShopSummary}
+                filters={{ from: null, to: null }}
+                fields={{}}
+                rows={rows}
+                reasons={['damaged']}
+            />,
+        );
+
+        return within(screen.getByRole('table', { name: 'Stock' }))
+            .getAllByRole('row')
+            .slice(1)
+            .map((r) => {
+                r.querySelectorAll('[data-column]').forEach((c) => c.remove());
+                const cells = within(r).getAllByRole('cell');
+
+                return [0, 1, 5].map((at) => cells[at].textContent).join(' | ');
+            });
+    };
+
+    it('f025 AS3-1 has the variants under the name of their item, each with its units', () => {
+        const rows = list(
+            row('Bag', false),
+            variant('100 ml', 8),
+            variant('200 ml', 3),
+        );
+        expect(rows).toEqual([
+            'Bag | 7 sachet | ',
+            'Linen SpraySize |  | ',
+            '100 ml | 8 sachet | ',
+            '200 ml | 3 sachet | ',
+        ]);
+        expect(screen.getByLabelText('Linen Spray, 200 ml')).toBeTruthy();
+        expect(screen.getByText('2 products')).toBeTruthy();
+    });
+
+    it('f025 AS3-3 says which variant is low', () => {
+        const rows = list(
+            variant('100 ml', 8),
+            variant('200 ml', 3, { low: true }),
+        );
+        expect(rows.slice(1)).toEqual([
+            '100 ml | 8 sachet | ',
+            '200 ml | 3 sachet | Low',
+        ]);
+        expect(screen.getByText('1 product · 1 low')).toBeTruthy();
+    });
+
+    it('f025 AS3-4 keeps a retired variant that has units', () => {
+        const rows = list(variant('100 ml', 8), variant('200 ml', 3, {}, true));
+        expect(rows[2]).toBe('200 mlRetired | 3 sachet | ');
+        expect(screen.getByText('1 product')).toBeTruthy();
     });
 });

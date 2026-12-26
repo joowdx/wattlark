@@ -1,20 +1,26 @@
 import Picture from '@/components/Picture';
-import { productUsers, userAmountText } from '@/lib/usesText';
+import { productUsers, userAmountText, variantName } from '@/lib/usesText';
 import type { ProductUser } from '@/lib/usesText';
 import type { CatalogueItem } from '@/types';
 
 /** In the form of a product: which items use it, and how much (027 AS1-7). */
 export default function UsedBy({
     id,
-    product,
+    products,
+    family,
     items,
 }: {
     id: string;
-    product: CatalogueItem;
+    /** The product, or each of its variants. */
+    products: CatalogueItem[];
+    /** The name of the item that they are variants of. */
+    family?: string;
     /** The whole price list, for the pictures. */
     items: CatalogueItem[];
 }) {
-    const users = productUsers(product.used_by ?? []);
+    const users = products.flatMap((product) =>
+        productUsers(product.used_by ?? []).map((user) => ({ user, product })),
+    );
 
     return (
         <section
@@ -31,12 +37,12 @@ export default function UsedBy({
                 </p>
             ) : (
                 <ul className="flex flex-col gap-3">
-                    {users.map((user) => {
+                    {users.map(({ user, product }) => {
                         const { kind, icon, colour } = pictured(user, items);
 
                         return (
                             <li
-                                key={user.id}
+                                key={`${product.id}-${user.id}`}
                                 className="flex items-center gap-3"
                             >
                                 <Picture
@@ -50,6 +56,8 @@ export default function UsedBy({
                                         {user.name}
                                     </p>
                                     <p className="text-sm text-muted-foreground">
+                                        {family &&
+                                            `${variantName(product.name, family)}: `}
                                         {userAmountText(user, product.unit)}
                                     </p>
                                 </div>

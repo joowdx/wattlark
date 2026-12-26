@@ -56,6 +56,11 @@ pub fn day_start_ms(now_ms: i64, zone: &str) -> laravel::Result<i64> {
     local_midnight_ms(now.in_tz(zone)?.date(), zone)
 }
 
+/// The day `ms` falls on in `zone`.
+pub fn day_of(ms: i64, zone: &str) -> laravel::Result<Date> {
+    Ok(Timestamp::from_millisecond(ms)?.in_tz(zone)?.date())
+}
+
 /// `[from's first instant, the first instant after to)` in `zone`; a missing end is open.
 pub fn local_range_ms(
     from: Option<Date>,
@@ -94,6 +99,11 @@ pub fn local_text(ms: i64, zone: &str) -> laravel::Result<String> {
 pub fn add_days(ms: i64, days: i64, zone: &str) -> laravel::Result<i64> {
     let at = Timestamp::from_millisecond(ms)?.in_tz(zone)?;
     Ok(at.checked_add(days.days())?.timestamp().as_millisecond())
+}
+
+/// The shop's day at `ms`.
+pub fn today(ms: i64, zone: &str) -> laravel::Result<Date> {
+    Ok(Timestamp::from_millisecond(ms)?.in_tz(zone)?.date())
 }
 
 /// `ms` as the shop's clock time, `2:05 PM`, with the day before it when it is not `now_ms`'s

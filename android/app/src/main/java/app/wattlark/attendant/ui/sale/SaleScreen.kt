@@ -68,13 +68,14 @@ import app.wattlark.attendant.ui.theme.MOTION_MS
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 
-/** The Sell tab: chips, the washer and dryer cards, the packages, products and services, and the sale bar. */
+/** The Sell tab: the search and what it finds, or chips, the washer and dryer cards, the packages, products and services, and the sale bar. */
 @Composable
 fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val states by viewModel.machineStates.collectAsStateWithLifecycle(MachineStates.NotKnown)
     val motion = LocalMotionAllowed.current
     val currency = shop.currency
+    val found = state.found
 
     Column(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.weight(1f)) {
@@ -83,12 +84,16 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
                 state = grid,
                 contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, bottom = ScreenMargin),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(if (found == null) 16.dp else 4.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
                 wide("head") { Head(state, states, viewModel, shop, account) }
-                section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
-                section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
+                if (found == null) {
+                    section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
+                    section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
+                } else {
+                    found(found, state, viewModel, currency)
+                }
             }
             SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
         }
@@ -124,16 +129,25 @@ private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenS
     }
 }
 
+private fun LazyGridScope.found(items: List<CatalogueItem>, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
+    if (items.isEmpty()) wide("nothing found") { NothingFound(state.searched) }
+    items(items, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { item ->
+        FoundRow(state.shown(item), currency, state.inSale(item), state.unitsAreOwn, enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) })
+    }
+}
+
 @Composable
 private fun SectionTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 
 @Composable
 private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, shop: Shop, account: Account) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(state.filter.headerColor, bleed = ScreenMargin).topInset()) {
+    val searching = state.found != null
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(if (searching) HeaderColors.Sell else state.filter.headerColor, bleed = ScreenMargin).topInset()) {
         Column {
             ScreenHeader(stringResource(R.string.sale_title), account = account)
-            KindChips(state.filters, state.filter, viewModel::filter)
+            SearchField(state.searched, viewModel::search)
         }
+        if (!searching) KindChips(state.filters, state.filter, viewModel::filter)
         state.pricesFromMs?.let { PricesFrom(it, viewModel, shop.timeZone) }
         state.banner?.let { StatusBanner(it) }
         when {
@@ -143,7 +157,7 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
             }
             state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
-            else -> {
+            !searching -> {
                 ServiceCards(state, states, viewModel, shop.currency)
                 PackageCards(state, viewModel, shop.currency)
             }

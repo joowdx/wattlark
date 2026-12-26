@@ -2,6 +2,7 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.AddsTo
 import app.wattlark.attendant.api.ExtraAddOn
+import app.wattlark.attendant.api.ExtraSale
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaidWhen
@@ -16,6 +17,20 @@ import app.wattlark.attendant.queue.isOf
 
 /** The first sale of [order], when this shift made it. */
 internal fun Shift.firstSaleOf(order: OrderRef): Sale? = sales.firstOrNull { it.addsTo == null && it.order?.id == order.id }
+
+/** Those that added to what [first] sold, the earliest first; what this shift knows of its own is newer than what the first sale lists. */
+internal fun Shift.extrasOf(first: Sale): List<ExtraSale> {
+    val order = first.order ?: return emptyList()
+    val own = sales.filter { it.addsTo?.id == order.id }.map { ExtraSale(it.id, it.tsMs, it.totalMinor, voided = it.state == SaleState.Voided) }
+    return (own + first.orderAdditions).distinctBy { it.id }.sortedBy { it.tsMs }
+}
+
+/** What a void of [sale] takes along (research R10). */
+internal fun Shift.laterMinor(sale: Sale): Long = extrasOf(sale).filterNot { it.voided }.sumOf { it.totalMinor }
+
+/** The sale that an order's row under Not paid is about: the first one that is owed. */
+internal fun Shift.owedOf(order: OrderRef): Sale? =
+    sales.filter { it.ofOrder?.id == order.id && it.paid == PaidWhen.NotPaid }.minByOrNull { if (it.addsTo == null) 0 else 1 }
 
 /** Under the id that the order has in this shift, which the server may have given after a record named it by its key. */
 internal fun Shift.refOf(order: Which, number: Long): OrderRef =

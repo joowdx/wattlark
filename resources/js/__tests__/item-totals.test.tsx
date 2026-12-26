@@ -151,6 +151,44 @@ describe('packages in Items', () => {
         ).toBeNull();
     });
 
+    const SPRAY = {
+        ...row('Linen Spray', 'product', 10, 144_000),
+        variants: [
+            row('100 ml', 'product', 3, 36_000),
+            row('200 ml', 'product', 4, 80_000),
+            { ...row('Without a variant', 'product', 3, 28_000) },
+        ].map((v) => ({ ...v, item_id: v.item_id.replace(/^without.*/, '') })),
+    };
+    const spray = () =>
+        screen.getByRole('button', { name: 'Variants of Linen Spray' });
+
+    it('f025 AS6-3 f025 AS6-4 an item opens to its variants, and to what was sold without one', () => {
+        for (const view of ['sold', 'items'] as const) {
+            show({ view, rows: [SPRAY], total: peso(144_000) });
+            expect(rows()).toEqual([
+                'Linen SprayProduct | 10 | ₱1440.00',
+                'Total |  | ₱1440.00',
+            ]);
+            expect(spray().getAttribute('aria-expanded')).toBe('false');
+            fireEvent.click(spray());
+            expect(spray().getAttribute('aria-expanded')).toBe('true');
+            expect(rows()).toEqual([
+                'Linen SprayProduct | 10 | ₱1440.00',
+                '100 ml | 3 | ₱360.00',
+                '200 ml | 4 | ₱800.00',
+                'Without a variant | 3 | ₱280.00',
+                'Total |  | ₱1440.00',
+            ]);
+            cleanup();
+        }
+    });
+
+    it('f025 AS6-3 the money of a variant is no share', () => {
+        show({ rows: [SPRAY], total: peso(144_000) });
+        fireEvent.click(spray());
+        expect(screen.queryByText(/worked out/)).toBeNull();
+    });
+
     it('f018 AS5-3 By item has no packages and says that their money is shared', () => {
         byItem();
         expect(rows()).toEqual([
