@@ -48,6 +48,7 @@ export type SoldItem = {
     line: number;
     /** Its place in the package of that line. */
     part: number | null;
+    item_id: string;
     kind: ItemKind;
     /** As it was sold. */
     name: string;
@@ -72,6 +73,7 @@ export type SoldItem = {
 export type SoldAddOn = {
     /** The single item, from 1; for a package, which one of the packages. */
     piece: number;
+    item_id: string;
     item_name: string;
     item_kind: ItemKind;
     icon: string | null;
@@ -86,6 +88,7 @@ export type SoldAddOn = {
 /** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
 export type SoldPackage = {
     line_no: number;
+    item_id: string;
     name: string;
     icon: string | null;
     colour: number | null;

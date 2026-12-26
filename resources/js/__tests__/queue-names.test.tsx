@@ -93,6 +93,7 @@ const order = (runs: RunRow[], more: Partial<LaundryRow> = {}): OrderRow =>
     });
 const full = (line_no = 1, quantity = 1): SoldPackage => ({
     line_no,
+    item_id: 'full',
     name: 'Full',
     icon: null,
     colour: null,

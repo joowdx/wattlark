@@ -206,7 +206,7 @@ with a screen reader.
   `items[].add_ons` as in attendant-api. Needs T039
 - [X] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
   `src/http/resources/item_totals.rs` with the number taken as an add-on. Needs T039
-- [ ] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
+- [X] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
   `SoldParts.tsx`, `SaleList.tsx`, `Bought.tsx`, `OrderRow.tsx`, `HeldRecordCard.tsx`, `pages/ItemSales.tsx`. Needs
   T001, T040, T041
 - [X] T043 [P] [US5] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt`; tests `f024_as5_1_…` to

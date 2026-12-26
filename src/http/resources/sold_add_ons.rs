@@ -12,6 +12,7 @@ use crate::models::{Asks, ItemKind, NoPhoto, SoldItem};
 pub struct SoldAddOnResource {
     /// The single item, from 1.
     pub piece: i64,
+    pub item_id: Uuid,
     pub item_name: String,
     pub item_kind: ItemKind,
     pub icon: Option<String>,
@@ -49,6 +50,7 @@ impl SoldAddOnResource {
         let (icon, colour) = pictures.get(sold.item_id);
         Some(Self {
             piece,
+            item_id: sold.item_id,
             item_name: sold.name.clone(),
             item_kind: sold.kind,
             icon,

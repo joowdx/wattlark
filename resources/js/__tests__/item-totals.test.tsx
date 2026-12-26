@@ -58,6 +58,7 @@ const row = (
     icon: null,
     colour: null,
     quantity,
+    as_add_on: 0,
     amount: peso(minor),
     unpaid: peso(0),
     items,

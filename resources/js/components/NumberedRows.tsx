@@ -11,6 +11,7 @@ export default function NumberedRows({
     list,
     label,
     keys,
+    places = [...keys.keys()],
     tall = false,
     children,
 }: {
@@ -18,20 +19,22 @@ export default function NumberedRows({
     label: string;
     /** One for each single item. */
     keys: string[];
+    /** Those that have a row; all without it. */
+    places?: number[];
     /** A row can have several things under each other, and its number stays at the top. */
     tall?: boolean;
     /** The row of the single item at a place. */
     children: (at: number) => ReactNode;
 }) {
     const [most, setMost] = useState(ROWS);
-    const hidden = Math.min(keys.length - most, ROWS);
+    const hidden = Math.min(places.length - most, ROWS);
 
     return (
         <>
             <ul ref={list} aria-label={label} className="flex flex-col gap-1">
-                {keys.slice(0, most).map((key, at) => (
+                {places.slice(0, most).map((at) => (
                     <li
-                        key={key}
+                        key={keys[at]}
                         tabIndex={-1}
                         className={cn(
                             'flex gap-1 rounded-md',

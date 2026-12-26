@@ -32,6 +32,7 @@ const line = (more: Partial<Line> = {}): Line => ({
     photos: 0,
     no_photo: null,
     photo_missing: false,
+    add_ons: [],
     ...more,
 });
 const part = (more: Partial<Line['parts'][number]>) => ({
@@ -84,6 +85,8 @@ const show = (
                     deleted_method: false,
                     total: peso,
                     lines,
+                    adds_to: null,
+                    add_ons: [],
                     ...sale,
                 },
                 raw: null,

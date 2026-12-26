@@ -19,6 +19,7 @@ pub struct SoldItemResource {
     pub line: i64,
     /// Its place in the package of that line; None outside one.
     pub part: Option<i64>,
+    pub item_id: Uuid,
     pub kind: ItemKind,
     pub name: String,
     /// The item's picture as it is now; None for a washer or dryer item.
@@ -46,6 +47,7 @@ pub struct SoldItemResource {
 pub struct SoldPackageResource {
     /// Tells two lines of one package apart.
     pub line_no: i64,
+    pub item_id: Uuid,
     pub name: String,
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -144,6 +146,7 @@ impl SoldItemResource {
                 let (icon, colour) = pictures.get(package.item_id);
                 SoldPackageResource {
                     line_no: sold.line_no,
+                    item_id: package.item_id,
                     name: package.name.clone(),
                     icon,
                     colour,
@@ -161,6 +164,7 @@ impl SoldItemResource {
             Self {
                 line: sold.line_no,
                 part: sold.part_no,
+                item_id: sold.item_id,
                 kind: sold.kind,
                 name: sold.name.clone(),
                 icon,

@@ -3,6 +3,7 @@ import type {
     NoPhoto,
     OrderRow,
     OrderStep,
+    SaleAddOn,
     SalePart,
     SalePayment,
     WriteOffReason,
@@ -55,6 +56,11 @@ export type HeldPhotos = {
 /** The order a record is about, by what is on its bag. */
 export type HeldOrder = Pick<OrderRow, 'id' | 'number' | 'name'>;
 
+export type HeldAddOn = Pick<
+    SaleAddOn,
+    'piece' | 'item_id' | 'item_name' | 'quantity' | 'unit_price'
+>;
+
 export type HeldStep = Pick<OrderStep, 'step' | 'run' | 'machine' | 'reason'>;
 
 export type HeldContent =
@@ -77,6 +83,15 @@ export type HeldContent =
               /** What was in one package; empty for any other item. */
               parts: (HeldPhotos &
                   Pick<SalePart, 'item_id' | 'item_name' | 'quantity'>)[];
+              /** What was taken with its single items (024). */
+              add_ons: HeldAddOn[];
+          })[];
+          /** The order it added to; null while that one is held too, and for any other sale. */
+          adds_to: HeldOrder | null;
+          /** In place of lines when it added to an order. */
+          add_ons: (HeldAddOn & {
+              /** The item it was taken with; null while that is not known. */
+              with: string | null;
           })[];
       })
     /** `sale` is null while the sale itself is held. */
