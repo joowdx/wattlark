@@ -7,8 +7,10 @@ import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import SaleLineFields from '@/components/SaleLineFields';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useSaleLines } from '@/hooks/useSaleLines';
+import type { PictureLimit } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
 import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
@@ -28,6 +30,7 @@ export default function SaleForm({
     items,
     methods,
     names,
+    photoLimit,
     submitKey,
     stopped = false,
 }: {
@@ -39,6 +42,7 @@ export default function SaleForm({
     methods: CounterMethod[];
     /** The customers' names of the orders in the queue. */
     names: string[];
+    photoLimit: PictureLimit;
     submitKey: string;
     stopped?: boolean;
 }) {
@@ -55,11 +59,16 @@ export default function SaleForm({
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
     // Without an order there is nothing to find the money by later (014 AS8-2).
-    const payBy = data.pay_by === LATER && !sale.laundry ? CASH : data.pay_by;
+    const payBy =
+        data.pay_by === LATER && !sale.makesOrder ? CASH : data.pay_by;
     const method = methods.find((m) => m.id === payBy);
     const removeLine = (key: number) => {
         sale.remove(key);
         // The button that was pressed is gone, so the keyboard goes on from the total.
+        total.current?.focus();
+    };
+    const undo = () => {
+        sale.undo();
         total.current?.focus();
     };
 
@@ -69,14 +78,15 @@ export default function SaleForm({
         payment: method ? 'method' : payBy,
         version_id: method?.version_id ?? null,
         reference: method?.asks_reference ? d.reference : null,
-        name: (sale.laundry && d.name.trim()) || null,
-        lines: sale.sent(),
+        name: (sale.asksName !== 'no' && d.name.trim()) || null,
+        ...sale.sent(),
     }));
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         form.post(sales.store.url(shopId), {
             preserveScroll: true,
+            onError: sale.refusePhotos,
             onSuccess: (page) => {
                 setKey(page.props.submit_key as string);
                 form.reset();
@@ -133,14 +143,23 @@ export default function SaleForm({
                                 {sale.lines.map((line, i) => (
                                     <SaleLineFields
                                         key={line.key}
+                                        shopId={shopId}
                                         line={line}
                                         items={items}
                                         amount={moneyText(line.minor, currency)}
-                                        error={(field) =>
-                                            errors[`lines.${i}.${field}`]
+                                        error={(...field) =>
+                                            errors[
+                                                ['lines', i, ...field].join('.')
+                                            ]
                                         }
+                                        photoLimit={photoLimit}
+                                        onTake={sale.take}
                                         onQuantity={(quantity) =>
-                                            sale.change(line.key, { quantity })
+                                            sale.setQuantity(line, quantity)
+                                        }
+                                        onQuantityDone={() => sale.settle(line)}
+                                        onTakeOff={(at) =>
+                                            sale.takeOff(line, at)
                                         }
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
@@ -158,8 +177,9 @@ export default function SaleForm({
                                 {errors.lines}
                             </p>
                         )}
-                        {sale.laundry && (
+                        {sale.asksName !== 'no' && (
                             <NameField
+                                asks={sale.asksName}
                                 value={data.name}
                                 names={names}
                                 onChange={(name) => form.setData('name', name)}
@@ -168,7 +188,7 @@ export default function SaleForm({
                         )}
                         <PaymentChoice
                             methods={methods}
-                            later={sale.laundry}
+                            later={sale.makesOrder}
                             payBy={payBy}
                             onPayBy={(v) => form.setData('pay_by', v)}
                             reference={data.reference}
@@ -179,6 +199,37 @@ export default function SaleForm({
                         <FormError errors={errors} />
                     </div>
                     <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:flex-wrap phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
+                        {sale.removed && (
+                            <Alert
+                                role="status"
+                                className="py-1 pr-1 min-[821px]:mt-3 min-[821px]:bg-accent"
+                            >
+                                <AlertDescription className="flex items-center justify-between gap-3 text-foreground">
+                                    <span className="font-semibold wrap-anywhere">
+                                        {sale.removed}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-primary"
+                                        onClick={undo}
+                                    >
+                                        Undo
+                                    </Button>
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        <p
+                            aria-live="polite"
+                            className="w-full text-sm font-semibold wrap-anywhere empty:sr-only min-[821px]:mt-3"
+                        >
+                            {sale.missing && (
+                                <span className="text-warning">
+                                    {`${sale.missing} needs a photo`}
+                                </span>
+                            )}
+                        </p>
                         <p
                             ref={total}
                             tabIndex={-1}
@@ -200,6 +251,8 @@ export default function SaleForm({
                                 stopped ||
                                 sale.lines.length === 0 ||
                                 !sale.picked ||
+                                sale.missing !== null ||
+                                sale.adding ||
                                 !(method || payBy === CASH || payBy === LATER)
                             }
                             aria-busy={processing || undefined}

@@ -31,7 +31,7 @@ CREATE TABLE phone_records (
     record_key    TEXT    NOT NULL CHECK (length(record_key) BETWEEN 16 AND 64),
     seq           INTEGER NOT NULL CHECK (seq >= 1),
     kind          TEXT    CHECK (kind IN ('shift_open', 'shift_close', 'sale', 'void_request',
-                      'stock', 'queue', 'payment', 'payment_undo')),
+                      'stock', 'queue', 'payment', 'payment_undo', 'photos')),
     user_id       TEXT    REFERENCES users (id),
     sign_in_id    TEXT,
     made_ms       INTEGER NOT NULL,

@@ -13,9 +13,11 @@ pub mod records;
 mod refused_steps;
 pub mod released_orders;
 pub mod resumed_sessions;
+pub mod service_photos;
 pub mod sessions;
 pub mod shifts;
 pub mod shop_icons;
+pub mod small_photos;
 pub mod stock;
 
 use crate::http::resources::{AppSale, SaleResource};

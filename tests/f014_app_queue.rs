@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::models::{
-    CatalogueItem, IDLE_LIMIT_MS, ItemKind, Order, OrderName, OrderNumber, Payment, PhoneSession,
-    QueueEntry, QueueStep, Sale, SaleLine,
+    CatalogueItem, IDLE_LIMIT_MS, ItemKind, Order, OrderNumber, Payment, PhoneSession, QueueEntry,
+    QueueStep, Sale, SaleLine, SaleName,
 };
 use app::support::{now_ms, transaction};
 use f014_tablet::f010::api_get;
@@ -29,8 +29,14 @@ async fn queue(app: &Application, token: &str) -> Value {
 
 /// A wash and a dry, neither in a package.
 fn bought(kit: &Kit) -> Value {
-    let one = |item: &CatalogueItem| json!({ "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null });
-    json!([one(&kit.pos.wash), one(&kit.pos.dry)])
+    let one = |line: i64, item: &CatalogueItem| {
+        json!({
+            "line": line, "part": null, "asks_photo": "no",
+            "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": 1, "package": null,
+            "tracked": false, "photos": [], "no_photo": null, "change_waiting": false,
+        })
+    };
+    json!([one(1, &kit.pos.wash), one(2, &kit.pos.dry)])
 }
 
 async fn released(app: &Application, token: &str) -> Value {
@@ -219,8 +225,8 @@ async fn many_released(kit: &Kit, numbers: std::ops::Range<i64>, from_ms: i64) {
                 number,
             })
             .await?;
-            create!(OrderName {
-                order_id: order.id,
+            create!(SaleName {
+                sale_id: sale.id,
                 shop_id: order.shop_id,
                 name: "Mrs. Reyes",
                 ts_ms,

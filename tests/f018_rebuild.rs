@@ -7,6 +7,7 @@ mod calls;
 mod common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::actions::package_parts::NewPart;
 use app::models::{CatalogueItem, ChainStatus, ItemKind, User};
 use app::support::{Money, now_ms};
@@ -64,6 +65,7 @@ async fn with_a_package(shop: &Computer) -> (CatalogueItem, Vec<Value>) {
             low_stock: None,
             icon: None,
             colour: None,
+            asked: AskedChanges::default(),
             parts: Some(vec![part(&wash, 1), part(&sachet, 1)]),
         };
         let clean = catalogue_items::create(owner, wash.shop_id, new, now_ms()).await;

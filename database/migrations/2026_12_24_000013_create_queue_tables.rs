@@ -1,8 +1,8 @@
 use laravel::db::AnyTransaction;
 
-// A sold wash or dry from the sale to the release (014 data-model.md). An order's stage is worked
-// out from its entries and never stored. A customer's name lives in `order_names` and `held_names`
-// only, whose rows are deleted.
+// A sold wash, dry or tracked service from the sale to the release (014 and 021 data-model.md). An
+// order's stage is worked out from its entries and never stored. A customer's name lives in
+// `sale_names` and `held_names` only, whose rows are deleted.
 const SQL: &str = r#"
 CREATE TABLE order_numbers (
     id       TEXT    NOT NULL PRIMARY KEY,
@@ -35,7 +35,7 @@ CREATE TABLE queue_entries (
     shop_id      TEXT    NOT NULL,
     order_id     TEXT    NOT NULL,
     step         TEXT    NOT NULL CHECK (step IN ('put_in', 'move', 'take_out', 'still_in',
-                     'not_done', 'packed', 'released', 'named', 'undo')),
+                     'not_done', 'packed', 'started', 'finished', 'released', 'named', 'undo')),
     run_kind     TEXT    CHECK (run_kind IN ('washer', 'dryer')),
     run_no       INTEGER CHECK (run_no >= 1),
     machine_id   TEXT,
@@ -73,14 +73,14 @@ CREATE INDEX queue_entries_machine_ts ON queue_entries (machine_id, ts_ms);
 CREATE INDEX queue_entries_shop_step_ts ON queue_entries (shop_id, step, ts_ms);
 CREATE INDEX queue_entries_undoes ON queue_entries (undoes_id);
 
-CREATE TABLE order_names (
-    order_id TEXT    NOT NULL PRIMARY KEY,
-    shop_id  TEXT    NOT NULL,
-    name     TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 40 AND name = trim(name)),
-    ts_ms    INTEGER NOT NULL,
-    FOREIGN KEY (order_id, shop_id) REFERENCES orders (id, shop_id)
+CREATE TABLE sale_names (
+    sale_id TEXT    NOT NULL PRIMARY KEY,
+    shop_id TEXT    NOT NULL,
+    name    TEXT    NOT NULL CHECK (length(name) BETWEEN 1 AND 40 AND name = trim(name)),
+    ts_ms   INTEGER NOT NULL,
+    FOREIGN KEY (sale_id, shop_id) REFERENCES sales (id, shop_id)
 );
-CREATE INDEX order_names_shop ON order_names (shop_id);
+CREATE INDEX sale_names_shop ON sale_names (shop_id);
 
 CREATE TABLE held_names (
     record_id TEXT NOT NULL PRIMARY KEY,
@@ -167,12 +167,14 @@ BEGIN SELECT RAISE(ABORT, 'orders are append-only'); END;
 CREATE TRIGGER orders_no_delete BEFORE DELETE ON orders
 BEGIN SELECT RAISE(ABORT, 'orders are append-only'); END;
 
-CREATE TRIGGER orders_of_a_run BEFORE INSERT ON orders
+CREATE TRIGGER orders_of_something_to_do BEFORE INSERT ON orders
 WHEN NOT EXISTS (SELECT 1 FROM sale_lines l
-                 WHERE l.sale_id = NEW.sale_id AND l.item_kind IN ('washer', 'dryer'))
+                 WHERE l.sale_id = NEW.sale_id
+                   AND (l.item_kind IN ('washer', 'dryer') OR l.tracked = 1))
  AND NOT EXISTS (SELECT 1 FROM sale_line_parts p JOIN sale_lines l ON l.id = p.sale_line_id
-                 WHERE l.sale_id = NEW.sale_id AND p.item_kind IN ('washer', 'dryer'))
-BEGIN SELECT RAISE(ABORT, 'only a sale of a wash or a dry makes an order'); END;
+                 WHERE l.sale_id = NEW.sale_id
+                   AND (p.item_kind IN ('washer', 'dryer') OR p.tracked = 1))
+BEGIN SELECT RAISE(ABORT, 'only a sale of a wash, a dry or a tracked service makes an order'); END;
 
 CREATE TRIGGER orders_own_number BEFORE INSERT ON orders
 WHEN NOT EXISTS (SELECT 1 FROM order_numbers n JOIN sales s ON s.id = NEW.sale_id
@@ -190,15 +192,25 @@ WHEN NEW.machine_id IS NOT NULL
   AND NOT EXISTS (SELECT 1 FROM machines m WHERE m.id = NEW.machine_id AND m.kind = NEW.run_kind)
 BEGIN SELECT RAISE(ABORT, 'a wash goes in a washer and a dry in a dryer'); END;
 
+CREATE TRIGGER queue_entries_of_a_service BEFORE INSERT ON queue_entries
+WHEN NEW.step IN ('started', 'finished')
+ AND NOT EXISTS (SELECT 1 FROM orders o JOIN sale_lines l ON l.sale_id = o.sale_id
+                 WHERE o.id = NEW.order_id AND l.tracked = 1)
+ AND NOT EXISTS (SELECT 1 FROM orders o JOIN sale_lines l ON l.sale_id = o.sale_id
+                 JOIN sale_line_parts p ON p.sale_line_id = l.id
+                 WHERE o.id = NEW.order_id AND p.tracked = 1)
+BEGIN SELECT RAISE(ABORT, 'only an order with a tracked service is started and finished'); END;
+
 CREATE TRIGGER queue_entries_undoes_a_step BEFORE INSERT ON queue_entries
 WHEN NEW.undoes_id IS NOT NULL
   AND EXISTS (SELECT 1 FROM queue_entries e
               WHERE e.id = NEW.undoes_id AND e.step IN ('undo', 'named'))
 BEGIN SELECT RAISE(ABORT, 'an undo or a name is not undone'); END;
 
-CREATE TRIGGER order_names_of_one_order BEFORE UPDATE ON order_names
-WHEN NEW.order_id IS NOT OLD.order_id OR NEW.shop_id IS NOT OLD.shop_id
-BEGIN SELECT RAISE(ABORT, 'a name stays with its order'); END;
+CREATE TRIGGER sale_names_of_an_order BEFORE UPDATE ON sale_names
+WHEN NEW.sale_id IS NOT OLD.sale_id OR NEW.shop_id IS NOT OLD.shop_id
+  OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.sale_id = OLD.sale_id)
+BEGIN SELECT RAISE(ABORT, 'a name stays with its sale, and changes only with an order'); END;
 
 CREATE TRIGGER held_names_held BEFORE INSERT ON held_names
 WHEN NOT EXISTS (SELECT 1 FROM phone_records r WHERE r.id = NEW.record_id AND r.outcome = 'held')

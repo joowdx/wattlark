@@ -7,11 +7,14 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.LaterPayment
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaidWhen
 import app.wattlark.attendant.api.Payment
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleLine
@@ -26,6 +29,8 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.sale.SoldPlace
+import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.ui.shift.HowPaid
 import app.wattlark.attendant.ui.shift.ShiftSheet
 import app.wattlark.attendant.ui.shift.ShiftView
@@ -110,6 +115,14 @@ class SoldSheetTest {
         assertEquals(HowPaid.By(null, null) to "Rosa", owners.paid to owners.owner)
         assertNull(owners.order)
         assertEquals(false, owners.timeCertain)
+    }
+
+    @Test
+    fun f021_as4_6_the_name_is_said_of_a_sale_without_an_order_too() = runTest(timeout = 20.seconds) {
+        shop.hasInQueue(order("o28", 28, "Ana Cruz"))
+
+        assertEquals("Ben", soldOf(WASHED.copy(order = null, name = "Ben")).bagName)
+        assertEquals("as it is on the order now", "Ana Cruz", soldOf(WASHED.copy(name = "Ana")).bagName)
     }
 
     @Test
@@ -199,6 +212,33 @@ class SoldSheetTest {
 
         assertEquals(emptyList<UnpaidOrder>(), shown.shift.notPaid)
         assertEquals(owners.lines, shift.sold { showSold(shown.shift.earlier.single()) }.lines)
+    }
+
+    @Test
+    fun f021_as5_1_each_single_item_has_its_own_photos_with_its_number() = runTest(timeout = 20.seconds) {
+        val photos = listOf(ItemPhoto("p1", "first", PhotoState.Here, piece = 1), ItemPhoto("p2", "third", PhotoState.Here, piece = 3))
+        val helmets = SaleLine("helmet", "Helmet cleaning", ItemKind.Service, 3, 100, 300, tracked = true, photos = photos, noPhoto = NoPhoto.Skipped)
+        val inPackage = SalePart("shoes", "Shoe cleaning", ItemKind.Service, 1, photos = listOf(ItemPhoto("p3", "second", PhotoState.Here, piece = 2)))
+        val care = SaleLine("care", "Full care", ItemKind.Package, 2, 100, 200, parts = listOf(inPackage))
+
+        val (line, packages) = soldOf(WASHED.copy(lines = listOf(helmets, care))).lines!!
+
+        assertEquals(listOf("Helmet cleaning 1", "Helmet cleaning 2", "Helmet cleaning 3"), line.ones.map { it.label })
+        assertEquals(listOf(listOf("first"), emptyList(), listOf("third")), line.ones.map { one -> one.photos.map { it.sha256 } })
+        assertEquals(listOf(null, NoPhoto.Skipped, null), line.ones.map { it.noPhoto })
+        assertEquals("only those with something to see", listOf("Shoe cleaning 2"), packages.parts.single().ones(packages.quantity).map { it.label })
+        assertTrue("nothing changes here", line.ones.all { it.place == null })
+    }
+
+    @Test
+    fun f021_as5_1_the_photos_are_those_that_stand_after_a_change() = runTest(timeout = 20.seconds) {
+        val cleaning = SalePart("shoes", "Shoe cleaning", ItemKind.Service, 1, photos = listOf(ItemPhoto("p1", "old", PhotoState.Here)))
+        val shift = opened(SHIFT.copy(sales = listOf(WASHED.copy(lines = listOf(SaleLine("care", "Full care", ItemKind.Package, 1, 100, 100, parts = listOf(cleaning)))))))
+        container.record(Entry.PhotoChanged(Which(id = "o28"), SoldPlace(1, part = 1), "old", Entry.PhotoChanged.AddedPhoto("new", 0)))
+
+        val now = shift.shown { shown -> shown.shift.sales.single().lines.single().parts.single().photos.single().sha256 == "new" }
+
+        assertEquals(PhotoState.Waiting, now.shift.sales.single().lines.single().parts.single().photos.single().state)
     }
 
     private suspend fun soldOf(sale: Sale): SoldSale {

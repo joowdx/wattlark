@@ -107,6 +107,6 @@ async fn f020_the_icon_does_not_raise_the_lowest_app_version(app: Application) {
             .header("x-wattlark-app", version)
             .header("authorization", format!("Bearer {ana}"))
     };
-    sent("7").await.assert_ok();
-    sent("6").await.assert_status(426);
+    sent("8").await.assert_ok();
+    sent("7").await.assert_status(426);
 }

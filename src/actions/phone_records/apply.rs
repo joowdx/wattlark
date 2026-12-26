@@ -4,6 +4,7 @@ use super::{Reference, Work, orders, references};
 use crate::actions::places::Place;
 use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
 use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
+use crate::support::on_heap;
 
 pub(super) async fn apply(
     phone: &Phone,
@@ -15,41 +16,44 @@ pub(super) async fn apply(
     let from = Some(phone.id);
     match work {
         Work::ShiftOpen { float } => {
-            shifts::open(user, phone.shop_id, float, from, made).await?;
+            on_heap(|| shifts::open(user, phone.shop_id, float, from, made)).await?;
         }
         Work::ShiftClose { shift, counted } => {
             if made.waited() {
                 refuse_second_closing(phone, user, &shift).await?;
             }
             let shift = references::own_open_shift(phone, user, &shift).await?;
-            shift_closings::close(user, &shift, counted, from, made).await?;
+            on_heap(|| shift_closings::close(user, &shift, counted, from, made)).await?;
             end_sessions(phone, user, made, session).await?;
         }
         Work::Sale { shift, sale } => {
             references::unused_key(phone, &sale.submit_key).await?;
             let shift = references::shift_to_sell_in(phone, user, &shift, made).await?;
-            sales::record(user, Place::Shift(&shift), sale, from, made).await?;
+            on_heap(|| sales::record(user, Place::Shift(&shift), sale, from, made)).await?;
         }
         Work::VoidRequest { sale, reason } => {
             let sale = references::sale(phone, &sale).await?;
             if session.is_some() && !SalePolicy::request_void(user, &sale).await?.allowed() {
                 return Err(laravel::abort(404));
             }
-            void_requests::request(user, &sale, &reason, from, made).await?;
+            on_heap(|| void_requests::request(user, &sale, &reason, from, made)).await?;
         }
         Work::Stock(new) => {
             references::unused_key(phone, &new.submit_key).await?;
             let shop = Shop::find_or_fail(phone.shop_id).await?;
-            stock::record(user, &shop, new, from, made).await?;
+            on_heap(|| stock::record(user, &shop, new, from, made)).await?;
         }
-        Work::Queue(new) => orders::mark(phone, user, new, made).await?,
+        Work::Queue(new) => on_heap(|| orders::mark(phone, user, new, made)).await?,
         Work::Payment {
             order,
             shift,
             payment,
-        } => orders::pay(phone, user, &order, &shift, payment, made).await?,
+        } => on_heap(|| orders::pay(phone, user, &order, &shift, payment, made)).await?,
         Work::PaymentUndo { payment, reason } => {
-            orders::undo_payment(phone, user, &payment, &reason, made).await?;
+            on_heap(|| orders::undo_payment(phone, user, &payment, &reason, made)).await?;
+        }
+        Work::Photos { order, change } => {
+            on_heap(|| orders::change_photos(phone, user, &order, change, made)).await?;
         }
     }
     Ok(())

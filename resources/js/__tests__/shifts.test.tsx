@@ -433,6 +433,7 @@ describe('Orders paid later', () => {
         const sold = {
             id: 's1',
             order: { id: 'o27', number: 27, name: null },
+            name: null,
             ts_ms: open.opened_ms,
             total: peso(14_000),
         } as Sale;
@@ -496,6 +497,7 @@ describe('A shift with owner sales', () => {
     it('f011 AS1-6 marks the owner’s sales and names their part of the cash', () => {
         const sale = (id: string, recorded_by: string): Sale => ({
             order: null,
+            name: null,
             id,
             ts_ms: open.opened_ms,
             arrived_ms: open.opened_ms,
@@ -520,6 +522,7 @@ describe('A shift with owner sales', () => {
             can_request_void: false,
             owed: false,
             payments: [],
+            photo_changes: [],
         });
         render(
             <>

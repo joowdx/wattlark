@@ -1,21 +1,27 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
 import OrderSheet from '@/components/OrderSheet';
 import PageHeader from '@/components/PageHeader';
 import QueueChecks from '@/components/QueueChecks';
 import QueueGroups from '@/components/QueueGroups';
+import QueueParts from '@/components/QueueParts';
 import QueueTabs from '@/components/QueueTabs';
+import ReleasedGroup from '@/components/ReleasedGroup';
+import type { StartWith } from '@/components/ServiceButton';
 import StepDone from '@/components/StepDone';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
 import { isFound } from '@/lib/queue';
+import type { Part } from '@/lib/queue';
 import { refresh } from '@/lib/refresh';
-import type { Flash, QueuePage, SharedProps } from '@/types';
+import type { Flash, OrderRow, QueuePage, SharedProps } from '@/types';
 
 const SHOWN = [
     'orders',
+    'released_today',
+    'has_services',
     'machines',
     'to_check',
     'till',
@@ -23,54 +29,103 @@ const SHOWN = [
     'unpaidOrders',
 ];
 
-/** The shop's orders by stage, their steps, and the search (014 US2, US3). */
+type Open = { id: string; startWith?: StartWith };
+
+/** The shop's orders by stage, their steps, and the search (014 US2, US3; 021 US4). */
 export default function Queue({
     orders,
+    released_today,
+    has_services,
     machines,
     to_check,
     till,
     server_now_ms,
+    photo_limit,
     released,
 }: QueuePage) {
     const { props, url, flash } = usePage<SharedProps>();
     const now = useNow(server_now_ms);
-    const [open, setOpen] = useState(() =>
-        new URLSearchParams(url.split('?')[1]).get('order'),
+    const [address, asked = ''] = url.split('?');
+    const params = new URLSearchParams(asked);
+    const [open, setOpen] = useState<Open | null>(() => {
+        const id = params.get('order');
+
+        return id === null ? null : { id };
+    });
+    const [chosen, setChosen] = useState<Part>(() =>
+        params.get('part') === 'services' ? 'services' : 'laundry',
     );
+    const part = has_services ? chosen : 'laundry';
+    const [earlier, setEarlier] = useState(false);
     const [query, setQuery] = useState('');
     const searching = query.trim() !== '';
     const waiting = new Set(orders.map((o) => o.id));
     // One put back in the queue may still be among those read before.
-    const back = (released ?? []).filter((o) => !waiting.has(o.id));
+    const back = (released ?? released_today).filter((o) => !waiting.has(o.id));
     const all = [...orders, ...back];
-    const order = all.find((o) => o.id === open);
-    const found = searching ? all.filter((o) => isFound(o, query)) : orders;
+    const order = all.find((o) => o.id === open?.id);
+    const found = searching ? all.filter((o) => isFound(o, query)) : [];
+    const shown = orders.filter((o) => o[part] !== null);
     // Another device may have released the order that is open here.
-    const gone = open !== null && !waiting.has(open);
-    const looksBack = searching || gone;
+    const gone = open !== null && !waiting.has(open.id);
+    const looksBack = searching || gone || earlier;
     const missing = looksBack && released === undefined;
     const { step } = flash as Flash;
     const tz = props.currentShop?.time_zone ?? 'UTC';
     useQueueNews(looksBack ? [...SHOWN, 'released'] : SHOWN);
+    const askedFor = useRef(false);
     // What is typed stays in the browser: only the released orders are asked for.
+    // They are asked for once, and again when a step has taken them away.
     useEffect(() => {
-        if (looksBack) {
+        if (looksBack && (missing || !askedFor.current)) {
             refresh(['released']);
         }
-    }, [looksBack]);
+
+        askedFor.current = looksBack;
+    }, [looksBack, missing]);
+    const show = (address: string) =>
+        router.replace({
+            url: address,
+            preserveScroll: true,
+            preserveState: true,
+            preserveFlash: true,
+        });
+    const addressOf = (part: Part) =>
+        part === 'services' ? `${address}?part=services` : address;
     const close = () => {
         setOpen(null);
 
         // Opened from another page, it would open again with every reload.
-        if (url.includes('?')) {
-            router.replace({
-                url: url.split('?')[0],
-                preserveScroll: true,
-                preserveState: true,
-                preserveFlash: true,
-            });
+        if (params.has('order')) {
+            show(addressOf(part));
         }
     };
+    const choose = (part: Part) => {
+        setChosen(part);
+        show(addressOf(part));
+    };
+    const onOpen = ({ id }: OrderRow, startWith?: StartWith) =>
+        setOpen({ id, startWith });
+    const list = { machines, now, tz, onOpen };
+    const queue = (
+        <>
+            {shown.length === 0 ? (
+                <Empty>{emptyText(has_services, part)}</Empty>
+            ) : (
+                <QueueGroups orders={shown} part={part} {...list} />
+            )}
+            <ReleasedGroup
+                today={released_today}
+                earlier={earlier ? released : undefined}
+                loading={earlier}
+                part={part}
+                now={now}
+                tz={tz}
+                onEarlier={() => setEarlier(true)}
+                onOpen={onOpen}
+            />
+        </>
+    );
 
     return (
         <div className="flex flex-col gap-7">
@@ -90,19 +145,24 @@ export default function Queue({
                 {searching && !missing && `${found.length} found`}
             </p>
             {!searching && <QueueChecks checks={to_check} tz={tz} />}
-            {found.length === 0 ? (
-                <Empty>
-                    {searching ? nothingText(missing) : 'Nothing in the queue.'}
-                </Empty>
-            ) : (
-                <QueueGroups
-                    orders={found}
-                    machines={machines}
-                    now={now}
-                    tz={tz}
-                    onOpen={({ id }) => setOpen(id)}
-                />
-            )}
+            {searching &&
+                (found.length === 0 ? (
+                    <Empty>{nothingText(missing)}</Empty>
+                ) : (
+                    <QueueGroups
+                        orders={found}
+                        saysParts={has_services}
+                        {...list}
+                    />
+                ))}
+            {!searching &&
+                (has_services ? (
+                    <QueueParts part={part} orders={orders} onPart={choose}>
+                        {queue}
+                    </QueueParts>
+                ) : (
+                    queue
+                ))}
             {order && (
                 <OrderSheet
                     key={order.id}
@@ -110,14 +170,19 @@ export default function Queue({
                     orders={orders}
                     machines={machines}
                     till={till}
+                    photoLimit={photo_limit}
                     now={now}
                     tz={tz}
+                    startWith={open?.startWith}
                     onClose={close}
                 />
             )}
         </div>
     );
 }
+
+const emptyText = (choice: boolean, part: Part) =>
+    choice ? `No ${part} waiting.` : 'Nothing in the queue.';
 
 const nothingText = (missing: boolean) =>
     missing ? 'Looking in the released orders…' : 'No order found.';

@@ -11,7 +11,7 @@ import { DayTime } from '@/components/ShopTime';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
-import { WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
+import { NO_PHOTO, WRITE_OFF_REASONS, paidBy } from '@/lib/labels';
 import { orderText } from '@/lib/queue';
 import { plainStepText } from '@/lib/queueSteps';
 import {
@@ -24,7 +24,9 @@ import {
 import type {
     HeldContent,
     HeldOrder,
+    HeldPhotos,
     HeldRecordRow,
+    PhotoChange,
     RecordKind,
     SalePayment,
     SaleRef,
@@ -48,6 +50,7 @@ const KINDS: Record<RecordKind, string> = {
     queue: 'Queue step',
     payment: 'Payment',
     payment_undo: 'Undo of a payment',
+    photos: 'Photo',
 };
 
 /** The word for the record others belong to. */
@@ -65,7 +68,13 @@ function parent(kind: RecordKind | null) {
 }
 
 /** Problems the owner can see and still accept the record with. */
-const CAN_ACCEPT_ANYWAY = ['reference_used', 'unknown_price', 'unknown_parts'];
+const CAN_ACCEPT_ANYWAY = [
+    'reference_used',
+    'unknown_price',
+    'unknown_parts',
+    'photo_needed',
+    'name_needed',
+];
 
 function title({ kind, content }: HeldRecordRow): string {
     if (content?.type === 'sale') {
@@ -97,7 +106,13 @@ function SaleLink({ to, children }: { to: SaleRef; children: ReactNode }) {
 }
 
 /** Why it waits, in the words of contracts/owner-web.md. */
-function Reason({ record }: { record: HeldRecordRow }): ReactNode {
+function Reason({
+    record,
+    decided,
+}: {
+    record: HeldRecordRow;
+    decided: boolean;
+}): ReactNode {
     const who = record.attendant ?? 'Someone';
 
     switch (record.reason) {
@@ -153,11 +168,42 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
         }
 
         default:
-            return 'The server could not read or store it';
+            return (
+                (record.content?.type === 'photos' &&
+                    photoReason(record.content, decided)) ||
+                'The server could not read or store it'
+            );
     }
 }
 
-function Content({ content }: { content: HeldContent }) {
+/** Why a change of a photo waits (021). */
+const PHOTOS = {
+    photos_locked: 'The work had already started.',
+    photo_changed: 'This photo was already changed.',
+    photos_full: 'This item already had 5 photos.',
+    photo_needed: 'It was the only photo of an item that needs one.',
+    sale_voided: 'The sale was voided.',
+};
+
+function photoReason(
+    { why, undo_first }: Extract<HeldContent, { type: 'photos' }>,
+    decided: boolean,
+) {
+    const words = [
+        why && PHOTOS[why],
+        undo_first && !decided && 'Undo the start first, then accept.',
+    ];
+
+    return words.filter(Boolean).join(' ');
+}
+
+function Content({
+    content,
+    decided,
+}: {
+    content: HeldContent;
+    decided: boolean;
+}) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
 
     switch (content.type) {
@@ -192,6 +238,13 @@ function Content({ content }: { content: HeldContent }) {
                                 {l.quantity} × {l.name}, {l.unit_price.text}{' '}
                                 each
                                 <SoldContents parts={l.parts} />
+                                {[l, ...l.parts].map((sold, at) => (
+                                    <PhotosTaken
+                                        key={at}
+                                        sold={sold}
+                                        decided={decided}
+                                    />
+                                ))}
                             </li>
                         ))}
                     </ul>
@@ -200,6 +253,12 @@ function Content({ content }: { content: HeldContent }) {
                             Order {content.order_number}
                             {content.name && `, ${content.name}`}
                         </p>
+                    )}
+                    {content.order_number === null && content.name && (
+                        <p>Name on the bag: {content.name}</p>
+                    )}
+                    {content.name_missing && !decided && (
+                        <p>No name, though one was required</p>
                     )}
                     <p>{howPaid(content)}</p>
                     <SaleMarks sale={content} id={content.sale_id} />
@@ -244,6 +303,28 @@ function Content({ content }: { content: HeldContent }) {
                     </p>
                 </div>
             );
+        case 'photos':
+            return (
+                <div className="flex flex-col gap-2">
+                    {!content.order && <OrderLink order={null} />}
+                    <p>
+                        {CHANGED[content.change][0]}{' '}
+                        {content.item ?? 'an unknown item'}
+                        {content.order && (
+                            <>
+                                {' of '}
+                                <Link
+                                    href={orders.show.url(content.order.id)}
+                                    className={link}
+                                >
+                                    order {content.order.number}
+                                </Link>
+                            </>
+                        )}
+                        {CHANGED[content.change][1]}
+                    </p>
+                </div>
+            );
         case 'stock':
             return (
                 <ul>
@@ -263,6 +344,31 @@ function Content({ content }: { content: HeldContent }) {
                 </ul>
             );
     }
+}
+
+/** What a change of a photo did, before and after the item and its order. */
+const CHANGED: Record<PhotoChange, [string, string]> = {
+    added: ['Photo added to', ''],
+    replaced: ['Photo of', ' replaced'],
+    removed: ['Photo removed from', ''],
+};
+
+/** What a line or a part has of the photos it asked for. */
+function PhotosTaken({
+    sold: { photos, no_photo, photo_missing },
+    decided,
+}: {
+    sold: HeldPhotos;
+    decided: boolean;
+}) {
+    const words = [
+        photos > 0 &&
+            `${photos} ${photos === 1 ? 'photo' : 'photos'}${decided ? '' : ', not sent yet'}`,
+        no_photo && NO_PHOTO[no_photo],
+        photo_missing && 'No photo, though one was required',
+    ].find(Boolean);
+
+    return words && <span className="block pl-5">{words}</span>;
 }
 
 const howPaid = ({ payment, method, reference }: SalePayment) =>
@@ -323,9 +429,11 @@ export default function HeldRecordCard({ record }: { record: HeldRecordRow }) {
                 data-testid="held-reason"
                 className="mt-2 text-base font-semibold text-foreground"
             >
-                <Reason record={record} />
+                <Reason record={record} decided={decision !== null} />
             </p>
-            {record.content && <Content content={record.content} />}
+            {record.content && (
+                <Content content={record.content} decided={decision !== null} />
+            )}
             {record.raw && (
                 <pre className="mt-2 max-h-48 overflow-auto rounded-lg bg-muted p-3 font-mono text-sm break-all whitespace-pre-wrap">
                     {record.raw}

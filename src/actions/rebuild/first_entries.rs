@@ -10,6 +10,7 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::carried::{CARRIED, LEFT_OUT};
+use crate::actions::item_asks;
 use crate::models::{
     Account, Assignment, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Machine,
     NewAuditEntry, PartSet, PaymentCode, PaymentMethodVersion, Phone, Plug, Shop, StockEntry,
@@ -194,6 +195,7 @@ async fn item(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
     data["name"] = json!(item.name);
     data["kind"] = json!(item.kind);
     data["active"] = json!(item.active);
+    item_asks::tell(item, &mut data);
     if item.kind.stocked() {
         data["unit"] = json!(item.unit);
         data["low_stock"] = json!(item.low_stock);

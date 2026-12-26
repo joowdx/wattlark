@@ -4,10 +4,10 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::later_payments::{LaterSale, PaymentInfo};
-use super::{MoneyResource, SaleLineResource, SalePaymentResource};
+use super::{MoneyResource, PhotoChangeResource, SaleLineResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
-    Order, OrderName, Outcome, Phone, Sale, SaleState, Shift, ShiftPolicy, User, VoidHistory,
+    Order, Outcome, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, User, VoidHistory,
 };
 use crate::support::Money;
 
@@ -44,8 +44,10 @@ pub struct PlaceInfo {
 #[derive(Clone, Debug, Serialize)]
 pub struct SaleResource {
     pub id: Uuid,
-    /// Its order, when it sold a wash or a dry (014).
+    /// Its order, when it sold a wash, a dry or a tracked service (014, 021).
     pub order: Option<SaleOrder>,
+    /// The customer's name of a sale without an order, until it is erased (021 FR-011).
+    pub name: Option<String>,
     #[serde(skip)]
     pub key: String,
     pub ts_ms: i64,
@@ -67,6 +69,8 @@ pub struct SaleResource {
     pub payments: Vec<PaymentInfo>,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
+    /// The last one first (021 AS5-5).
+    pub photo_changes: Vec<PhotoChangeResource>,
     pub state: SaleState,
     pub voids: Vec<VoidInfo>,
     pub can_request_void: bool,
@@ -102,18 +106,6 @@ pub struct SaleOrder {
     pub name: Option<String>,
 }
 
-impl SaleOrder {
-    async fn of_sales(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, Self>> {
-        let orders = OrderRef::of_sales(sales).await?;
-        let mut names = OrderName::of(orders.values().map(|o| o.id)).await?;
-        let named = |(sale, order): (Uuid, OrderRef)| {
-            let name = names.remove(&order.id);
-            (sale, Self { order, name })
-        };
-        Ok(orders.into_iter().map(named).collect())
-    }
-}
-
 impl SaleResource {
     /// `sales` with their lines, voids, names and shifts, of which `shifts` are read already.
     /// `viewer` decides `can_request_void`: a sale with no pending or approved void, within the
@@ -126,10 +118,12 @@ impl SaleResource {
     ) -> laravel::Result<Vec<Self>> {
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
-        let mut lines = SaleLineResource::of_sales(&ids, currency).await?;
+        let mut lines = SaleLineResource::of_sales(&sales, currency).await?;
+        let mut photo_changes = PhotoChangeResource::of_sales(&sales).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
-        let mut orders = SaleOrder::of_sales(&ids).await?;
+        let mut orders = OrderRef::of_sales(&ids).await?;
+        let mut customers = SaleName::of(ids.iter().copied()).await?;
         let mut voids = VoidHistory::of(&ids).await?;
         let people = sales
             .iter()
@@ -165,9 +159,21 @@ impl SaleResource {
                     || viewer.is_owner()
                     || (sale.recorded_by == viewer.id
                         && shift.is_some_and(|s| ShiftPolicy::reach(viewer, s).allowed()));
+                let customer = customers.remove(&sale.id);
+                let (order, customer) = match orders.remove(&sale.id) {
+                    Some(order) => (
+                        Some(SaleOrder {
+                            order,
+                            name: customer,
+                        }),
+                        None,
+                    ),
+                    None => (None, customer),
+                };
                 Some(Self {
                     id: sale.id,
-                    order: orders.remove(&sale.id),
+                    order,
+                    name: customer,
                     key: sale.submit_key,
                     ts_ms: sale.ts_ms,
                     arrived_ms: sale.arrived_ms,
@@ -185,6 +191,7 @@ impl SaleResource {
                     payments: later.map(|l| l.payments).unwrap_or_default(),
                     total: money(sale.total_minor),
                     lines: lines.remove(&sale.id).unwrap_or_default(),
+                    photo_changes: photo_changes.remove(&sale.id).unwrap_or_default(),
                     can_request_void: reachable
                         && matches!(state, SaleState::Recorded | SaleState::VoidRejected),
                     state,

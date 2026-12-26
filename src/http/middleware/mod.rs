@@ -1,6 +1,7 @@
 mod app_version;
 mod audit;
 mod device_headers;
+mod guests;
 mod handle_inertia_requests;
 mod highlight;
 mod hosts;
@@ -11,6 +12,7 @@ mod setup;
 pub use app_version::{MIN_APP_VERSION, supported_app};
 pub use audit::audit_ok;
 pub use device_headers::{last_record, server_time};
+pub use guests::pages_for_guests;
 pub use handle_inertia_requests::HandleInertiaRequests;
 pub use highlight::{HIGHLIGHT_COOKIE, share_highlight};
 pub use hosts::shop_hosts;

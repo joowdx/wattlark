@@ -55,6 +55,10 @@ export function plainStepText(
             return `${run} not done`;
         case 'packed':
             return 'Packed';
+        case 'started':
+            return 'Services started';
+        case 'finished':
+            return 'Services done';
         case 'released':
             return 'Released';
         case 'named':
@@ -81,4 +85,8 @@ export const WHY: Record<NoEffect, string> = {
     released: 'the order was already released.',
     not_last: 'other steps were marked after that one.',
     no_such_run: 'the order has no such wash or dry.',
+    no_service: 'the order has no service to follow.',
+    already_started: 'the services were already started.',
+    not_started: 'the services were not started yet.',
+    already_finished: 'the services were already done.',
 };

@@ -8,39 +8,14 @@ use resvg::tiny_skia::{Pixmap, Transform};
 use resvg::usvg::roxmltree::{Document, Node, ParsingOptions};
 use resvg::usvg::{ImageHrefResolver, ImageKind, Options, Tree};
 
-use super::PictureRefusal::{self, HeavySvg, SvgSize, SvgText, Unreadable};
-use super::{Kind, raster, svg_limits};
+use super::{light, svg_limits};
+use crate::support::pictures::PictureRefusal::{self, HeavySvg, SvgSize, SvgText, Unreadable};
+use crate::support::pictures::{Kind, dimensions, pixels_of, within_limit};
 
 const MAX_BYTES: usize = 200 * 1024;
 /// A drawing in a drawing in a drawing.
 const MAX_DEPTH: usize = 3;
 const NAMESPACE: &str = "http://www.w3.org/2000/svg";
-const BYTE_ORDER_MARK: &[u8] = b"\xEF\xBB\xBF";
-
-/// XML whose root is `svg`, also when the rest of it is broken.
-pub(super) fn is_svg(file: &[u8]) -> bool {
-    let mut rest = file.strip_prefix(BYTE_ORDER_MARK).unwrap_or(file);
-    loop {
-        rest = rest.trim_ascii_start();
-        let end: &[u8] = match rest {
-            [b'<', b'?', ..] => b"?>",
-            [b'<', b'!', b'-', b'-', ..] => b"-->",
-            _ => break,
-        };
-        let Some(at) = rest.windows(end.len()).position(|part| part == end) else {
-            return false;
-        };
-        rest = &rest[at + end.len()..];
-    }
-    // XML has it that a document type is called what the root is called.
-    let root = match rest.strip_prefix(b"<!DOCTYPE") {
-        Some(name) => name.trim_ascii_start(),
-        None => rest.strip_prefix(b"<").unwrap_or_default(),
-    };
-    let ends = |byte: &u8| byte.is_ascii_whitespace() || matches!(byte, b'>' | b'/' | b'[');
-    let name = root.split(ends).next().unwrap_or_default();
-    name == b"svg" || name.ends_with(b":svg")
-}
 
 /// The WebP the attendant app shows of a drawing.
 pub(super) fn drawn(file: &[u8]) -> Result<Vec<u8>, PictureRefusal> {
@@ -49,7 +24,7 @@ pub(super) fn drawn(file: &[u8]) -> Result<Vec<u8>, PictureRefusal> {
     }
     let tree = Inside::default().read(file, 1)?;
     let size = tree.size();
-    let scale = raster::LONGEST_SIDE as f32 / size.width().max(size.height());
+    let scale = light::LONGEST_SIDE as f32 / size.width().max(size.height());
     let side = |length: f32| ((length * scale).round() as u32).max(1);
     let (width, height) = (side(size.width()), side(size.height()));
     let transform = Transform::from_scale(scale, scale);
@@ -57,7 +32,7 @@ pub(super) fn drawn(file: &[u8]) -> Result<Vec<u8>, PictureRefusal> {
     let mut canvas = Pixmap::new(width, height).ok_or(Unreadable)?;
     resvg::render(&tree, transform, &mut canvas.as_mut());
     let picture = image::RgbaImage::from_raw(width, height, canvas.take_demultiplied());
-    raster::encoded(picture.ok_or(Unreadable)?)
+    light::encoded(picture.ok_or(Unreadable)?)
 }
 
 /// By a box to draw in, or else by both sides. Without them a browser draws at a size of its own and
@@ -146,10 +121,11 @@ impl Inside {
             ImageFormat::WebP => ImageKind::WEBP,
             _ => return Err(Unreadable),
         };
-        let pixels = raster::pixels_in(&data, format)?;
+        let (width, height) = dimensions(&data, format)?;
+        let pixels = pixels_of(width, height);
         // Together, for each is unpacked again wherever it is shown.
         let before = self.pixels.fetch_add(pixels, Ordering::Relaxed);
-        raster::within_limit(before + pixels)?;
+        within_limit(before + pixels)?;
         Ok(kind(data))
     }
 }

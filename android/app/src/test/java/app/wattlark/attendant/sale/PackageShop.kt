@@ -20,8 +20,8 @@ object PackageShop {
         {"id":"full","name":"Full","kind":"package","price_minor":18000,"parts":[$WASH_AND_DRY,$CHOICES]},
         {"id":"standard","name":"Standard","kind":"package","price_minor":13000,"parts":[$WASH_AND_DRY]},"""
     const val CATALOGUE = """{"items":[$PACKAGES
-        {"id":"wash","name":"Wash","kind":"washer","price_minor":7000},
-        {"id":"dry","name":"Dry","kind":"dryer","price_minor":7000},
+        {"id":"wash","name":"Wash","kind":"washer","price_minor":7000,"asks_name":"optional"},
+        {"id":"dry","name":"Dry","kind":"dryer","price_minor":7000,"asks_name":"optional"},
         {"id":"fold","name":"Folding","kind":"service","price_minor":3000},
         {"id":"ariel","name":"Ariel","kind":"product","price_minor":1200,"unit":"sachet","on_hand":9,"low":false,"below_zero":false},
         {"id":"del","name":"Del","kind":"product","price_minor":1000,"unit":"sachet","on_hand":2,"low":false,"below_zero":false},
@@ -39,6 +39,9 @@ object PackageShop {
 
     /** Folding and a sachet in the packages, in place of the wash and the dry. */
     val WITHOUT_MACHINES = CATALOGUE.replace(WASH_AND_DRY, """{"quantity":1,"items":["fold"],"usual":"fold"},{"quantity":1,"items":["ariel"],"usual":"ariel"}""")
+
+    /** The package of [WITHOUT_MACHINES] with a folding that needs a photo and a name and is followed in the queue. */
+    val FOLDING_ASKS = WITHOUT_MACHINES.replace("\"service\",\"price_minor\":3000", "\"service\",\"price_minor\":3000,\"asks_photo\":\"required\",\"asks_name\":\"required\",\"tracked\":true")
 
     /** Full with two detergents, one of them Surf as usual. */
     val TWO_DETERGENTS = CATALOGUE.replace("\"Fabcon\",\"items\":[\"del\",\"downy\"],\"usual\":\"downy\"", "\"Detergent\",\"items\":[\"ariel\",\"surf\"],\"usual\":\"surf\"")

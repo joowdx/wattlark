@@ -26,7 +26,7 @@ pub async fn rebuild(
 ) -> laravel::Result<u8> {
     match carry_out(by.as_deref(), yes, console).await {
         Ok(Some((copy, done))) => {
-            if let Some(why) = done.photos_left {
+            for why in done.photos_left {
                 console.warn(why);
             }
             console.line(format!("The data from before is in {}.", copy.display()));
@@ -70,7 +70,7 @@ fn places() -> laravel::Result<Places> {
         database: data_file::of_the_server()?,
         key: Path::new(&wattlark.key_path).to_owned(),
         identity: wattlark.identity_dir(),
-        photos: wattlark.photos_dir(),
+        photos: vec![wattlark.photos_dir(), wattlark.service_photos_dir()],
         data: Path::new(&wattlark.data_dir).to_owned(),
         lock: Path::new(&wattlark.lock_path).to_owned(),
         program: std::env::current_exe()?,

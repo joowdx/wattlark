@@ -20,9 +20,11 @@ import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.photos.ReceiptPhoto
+import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
@@ -34,6 +36,7 @@ import app.wattlark.attendant.ui.shift.ShiftProblem
 import app.wattlark.attendant.ui.shift.ShiftSheet
 import app.wattlark.attendant.ui.shift.ShiftView
 import app.wattlark.attendant.ui.shift.ShiftViewModel
+import java.util.concurrent.TimeUnit.SECONDS
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
@@ -199,6 +202,20 @@ class ShiftViewModelTest {
         shift.showPhoto(sale)
 
         assertArrayEquals(RECEIPT.jpeg, (shift.picture() as ReceiptPicture.Here).jpeg)
+    }
+
+    @Test
+    fun f021_as2_7_the_shift_is_asked_again_once_a_photo_was_sent() = runTest(timeout = 20.seconds) {
+        val shift = openShiftOnServerWith()
+        shop.taken("/shifts/current")
+        val photo = ServicePhoto("shoe".toByteArray(), takenMs = 0)
+        val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 25_000, photos = listOf(SoldPhoto(1, photo.sha256, beforeMs = 0)))
+        shop.container.record(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(shoes)), null, listOf(photo))
+        shift.state.first { it.photosToSend == 1 }
+
+        shop.records.dropServicePhoto(shop.records.servicePhotos.first().single().photo)
+
+        assertTrue("else it says that it is on another tablet", generateSequence { server.takeRequest(5, SECONDS) }.any { it.url.encodedPath.endsWith("/shifts/current") })
     }
 
     @Test

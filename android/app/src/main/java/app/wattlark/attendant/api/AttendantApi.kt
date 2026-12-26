@@ -43,6 +43,13 @@ interface AttendantApi {
     @GET("shop-icon/{version}")
     suspend fun shopIcon(@Path("version") version: String): Response<ResponseBody>
 
+    /** Of what was sold (021); 404 when the server does not have it, or no longer. */
+    @GET("service-photos/{photo}")
+    suspend fun soldPhoto(@Path("photo") id: String): Response<ResponseBody>
+
+    @GET("service-photos/{photo}/small")
+    suspend fun smallSoldPhoto(@Path("photo") id: String): Response<ResponseBody>
+
     @GET("payment-methods")
     suspend fun paymentMethods(): Response<PaymentMethods>
 
@@ -97,6 +104,10 @@ interface AttendantApi {
     @POST("receipt-photos")
     suspend fun sendReceiptPhoto(@Header(PHONE_HEADER) phoneToken: String, @Body body: MultipartBody): Response<Unit>
 
+    /** A picture of what was sold, after its sale's record; see [servicePhoto]. */
+    @POST("service-photos")
+    suspend fun sendServicePhoto(@Header(PHONE_HEADER) phoneToken: String, @Body body: MultipartBody): Response<Unit>
+
     @POST("contact")
     suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
 
@@ -146,10 +157,15 @@ interface AttendantApi {
 }
 
 /** The body of `POST receipt-photos`: [key] is that of the sale's or payment's record. */
-fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = MultipartBody.Builder()
+fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = photoOf(key, "receipt.jpg", jpeg)
+
+/** The body of `POST service-photos`: [key] is that of the sale's record. */
+fun servicePhoto(key: String, jpeg: ByteArray): MultipartBody = photoOf(key, "service.jpg", jpeg)
+
+private fun photoOf(key: String, name: String, jpeg: ByteArray) = MultipartBody.Builder()
     .setType(MultipartBody.FORM)
     .addFormDataPart("key", key)
-    .addFormDataPart("photo", "receipt.jpg", jpeg.toRequestBody("image/jpeg".toMediaType()))
+    .addFormDataPart("photo", name, jpeg.toRequestBody("image/jpeg".toMediaType()))
     .build()
 
 val ApiJson = Json {

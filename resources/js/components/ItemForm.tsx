@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AsksFields from '@/components/AsksFields';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
@@ -10,12 +11,13 @@ import Picture from '@/components/Picture';
 import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
 import { FieldDescription } from '@/components/ui/field';
+import { startingAsks } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
 import { draft, sentParts, separately, typedMinor } from '@/lib/packages';
 import type { DraftPart } from '@/lib/packages';
 import { catalogueItems as routes } from '@/lib/routes';
 import { cn } from '@/lib/utils';
-import type { CatalogueItem, ItemKind, PictureChoices } from '@/types';
+import type { Asked, CatalogueItem, ItemKind, PictureChoices } from '@/types';
 
 /** Adds an item to the price list, or changes `item`, over the page. */
 export default function ItemForm({
@@ -51,6 +53,9 @@ export default function ItemForm({
             : PLAIN.service;
     };
     const [chosen, setChosen] = useState(() => starting(kind));
+    const [asked, setAsked] = useState<Asked>(
+        () => start ?? startingAsks(kind),
+    );
     const id = start ? `item-${start.id}` : 'item';
     const isPackage = kind === 'package';
     const [parts, setParts] = useState(() => (start?.parts ?? []).map(draft));
@@ -101,6 +106,7 @@ export default function ItemForm({
                                     onValueChange={(k) => {
                                         setKind(k as ItemKind);
                                         setChosen(starting(k as ItemKind));
+                                        setAsked(startingAsks(k as ItemKind));
                                     }}
                                     aria-invalid={
                                         errors.kind ? true : undefined
@@ -184,6 +190,14 @@ export default function ItemForm({
                         {kind === 'product' && (
                             <Stock id={id} item={start} errors={errors} />
                         )}
+                        <AsksFields
+                            id={id}
+                            kind={kind}
+                            asked={asked}
+                            wasTracked={start?.tracked ?? false}
+                            onChange={setAsked}
+                            errors={errors}
+                        />
                         {isPictured(kind) && (
                             <PicturePicker
                                 id={id}

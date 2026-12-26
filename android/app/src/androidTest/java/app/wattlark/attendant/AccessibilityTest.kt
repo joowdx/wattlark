@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -282,6 +283,39 @@ class AccessibilityTest : ScreenTest() {
     }
 
     @Test
+    fun f021_as4_3_the_two_lists_an_order_with_both_and_the_released_ones() {
+        val now = System.currentTimeMillis()
+        shop.answerPicture("GET service-photos/p1/small", receiptPicture())
+        shop.answerPicture("GET service-photos/p1", receiptPicture())
+        shop.hasReleased(ServiceQueueTest.released(now))
+        queue(ServiceQueueTest.shoes(now), ServiceQueueTest.washAndShoes(now))
+        see(spoken("Laundry, 2"))
+        check()
+        tap(spoken("Services, 2"))
+        find(hasContentDescription("Start, order 41"))
+        check()
+        find(button("Show earlier"))
+        tap(button("Show earlier"))
+        check()
+        find(spoken("Order 42"))
+        tap(spoken("Order 42"))
+        see("Services: to do")
+        check()
+        tap(sheetButton("Release now"))
+        see("Not finished yet: Shoe cleaning.")
+        check()
+        goBackFrom(field("Why is it released now?"))
+        goBackFrom(isDialog())
+        find(spoken("Order 41"))
+        tap(spoken("Order 41"))
+        see(hasContentDescription("Take one more photo of Shoe cleaning")).performScrollTo()
+        check()
+        tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
+        see(button("Take again"))
+        check()
+    }
+
+    @Test
     fun f014_sc009_an_order_its_machines_and_its_early_release() {
         queue()
         tap(spoken("Order 28"))
@@ -336,6 +370,72 @@ class AccessibilityTest : ScreenTest() {
         check()
         tap(button("Undo payment"))
         see("still counts until the request is approved")
+        check()
+    }
+
+    @Test
+    fun f021_as2_4_the_camera_of_a_photo_and_the_photos_on_the_line() {
+        shop.answer("GET catalogue", ServicePhotoTest.CATALOGUE)
+        large { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        find(spoken("Shoe cleaning"))
+        tap(spoken("Shoe cleaning"))
+        see(hasText("Shoe cleaning"))
+        check()
+        tap(button("The camera does not work"))
+        see("Record without a photo?")
+        check()
+        tap(sheetButton("Cancel"))
+        tap(hasContentDescription("Back to the sale"))
+        tap(button("Pay"))
+        find(hasContentDescription("Take a photo of Shoe cleaning"))
+        check()
+        tap(hasContentDescription("Take a photo of Shoe cleaning"))
+        repeat(2) { tap(button(ServicePhotoTest.TAKE)) }
+        see(hasContentDescription("Photo 2 of 2, Shoe cleaning"))
+        check()
+        tap(button("Done"))
+        find(hasContentDescription("Photo 1 of 2, Shoe cleaning"))
+        check()
+        tap(hasContentDescription("Photo 1 of 2, Shoe cleaning"))
+        see(button("Take again"))
+        check()
+    }
+
+    @Test
+    fun f021_as2_5_the_numbered_items_of_a_line_and_of_a_package() {
+        shop.answer("GET catalogue", ServicePhotoTest.CATALOGUE)
+        large { HomeScreen(shop.container, finder = ServicePhotoTest.inPlaceOfCamera()) }
+        find(spoken("Shoe cleaning"))
+        tap(spoken("Shoe cleaning"))
+        repeat(5) {
+            tap(button(ServicePhotoTest.TAKE))
+            see(hasContentDescription("Photo ${it + 1} of ${it + 1}, Shoe cleaning"))
+        }
+        see("There is no room for more photos of this item.")
+        check()
+        tap(button("Done"))
+        tap(button("Pay"))
+        find(hasContentDescription("One more Shoe cleaning"))
+        tap(hasContentDescription("One more Shoe cleaning"))
+        tap(hasContentDescription("Back to the sale"))
+        find(hasContentDescription("Remove Shoe cleaning 1"))
+        see(spoken("Photo 1 of 5, Shoe cleaning 1"))
+        check()
+        find(hasContentDescription("Take a photo of Shoe cleaning 2"))
+        see(hasContentDescription("Remove Shoe cleaning 2"))
+        check()
+        tap(hasContentDescription("Back to items"))
+
+        find(spoken("Rider set"))
+        tap(spoken("Rider set"))
+        tap(button(ServicePhotoTest.TAKE))
+        see(button("Next"))
+        check()
+        tap(button("Next"))
+        tap(hasContentDescription("Back to the sale"))
+        tap(button("Pay"))
+        find(hasContentDescription("Take a photo of Helmet cleaning 2, Rider set"))
+        see(hasContentDescription("Photo 1 of 1, Helmet cleaning 1, Rider set"))
         check()
     }
 

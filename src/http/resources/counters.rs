@@ -5,7 +5,9 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::{MoneyResource, PartResource};
-use crate::models::{CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry};
+use crate::models::{
+    Asks, CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry,
+};
 use crate::support::Money;
 use crate::support::payment_qr::CodeKind;
 
@@ -25,6 +27,9 @@ pub struct CounterItem {
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
+    pub asks_photo: Asks,
+    pub asks_name: Asks,
+    pub tracked: bool,
 }
 
 impl CounterItem {
@@ -41,6 +46,9 @@ impl CounterItem {
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 Self {
                     parts: parts.remove(&item.id),
+                    asks_photo: item.asks_photo,
+                    asks_name: item.asks_name,
+                    tracked: item.tracked,
                     low: left.map(|units| item.is_low(units)),
                     on_hand: left,
                     price: MoneyResource::new(Money(price.price_minor), &shop.currency),

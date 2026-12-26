@@ -16,6 +16,8 @@ import type {
     RunRow,
     StepSent,
 } from '@/types';
+import { bought, laundryOnly, PHOTO_LIMIT } from './queueRows';
+import type { LaundryRow } from './queueRows';
 
 // The owner's queue (014 US2, contracts/owner-web.md and app-ui.md "Queue").
 
@@ -95,39 +97,23 @@ const inside = (id: string, name: string, more: Partial<RunRow> = {}) => ({
     put_in_ms: NOW - 40 * MIN,
     ...more,
 });
-const order = (number: number, more: Partial<OrderRow> = {}): OrderRow => ({
-    id: `o${number}`,
-    number,
-    name: null,
-    stage: 'to_wash',
-    since_ms: NOW - 25 * MIN,
-    sold_ms: NOW - 60 * MIN,
-    last_entry: null,
-    undoes_next: null,
-    items: [
-        {
-            kind: 'washer',
-            name: 'Wash',
-            icon: null,
-            colour: null,
-            quantity: 1,
-            package: null,
-        },
-        {
-            kind: 'dryer',
-            name: 'Dry',
-            icon: null,
-            colour: null,
-            quantity: 1,
-            package: null,
-        },
-    ],
-    runs: [run('washer', 1), run('dryer', 1)],
-    void: null,
-    owed: null,
-    released: null,
-    ...more,
-});
+const order = (number: number, more: Partial<LaundryRow> = {}): OrderRow =>
+    laundryOnly({
+        id: `o${number}`,
+        number,
+        name: null,
+        stage: 'to_wash',
+        since_ms: NOW - 25 * MIN,
+        sold_ms: NOW - 60 * MIN,
+        last_entry: null,
+        undoes_next: null,
+        items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
+        runs: [run('washer', 1), run('dryer', 1)],
+        void: null,
+        owed: null,
+        released: null,
+        ...more,
+    });
 const machine = (
     id: string,
     name: string,
@@ -151,7 +137,10 @@ const MACHINES = [
 const show = (orders: OrderRow[], machines = MACHINES) =>
     render(
         <Queue
+            released_today={[]}
+            has_services={false}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             orders={orders}
             machines={machines}
             till={{ open_shift: null, methods: [] }}
@@ -194,6 +183,7 @@ describe('the queue', () => {
         expect(headings.map((h) => h.textContent)).toEqual([
             'To wash 2',
             'Ready 1',
+            'Released today 0',
         ]);
         expect(
             [...document.querySelectorAll('[data-order]')].map((r) =>
@@ -512,7 +502,10 @@ describe('an order in the queue', () => {
         });
         rerender(
             <Queue
+                released_today={[]}
+                has_services={false}
                 to_check={[]}
+                photo_limit={PHOTO_LIMIT}
                 orders={[changed]}
                 machines={MACHINES}
                 till={{ open_shift: null, methods: [] }}
@@ -733,7 +726,10 @@ describe('a machine that runs', () => {
 
     const shown = (machines: QueueMachine[]) => (
         <Queue
+            released_today={[]}
+            has_services={false}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             orders={[order(27)]}
             machines={machines}
             till={{ open_shift: null, methods: [] }}
@@ -828,7 +824,10 @@ describe('after a step', () => {
     it('f014 AS5-2 says why the step could not be taken back', () => {
         const queue = () => (
             <Queue
+                released_today={[]}
+                has_services={false}
                 to_check={[]}
+                photo_limit={PHOTO_LIMIT}
                 orders={[]}
                 machines={MACHINES}
                 till={{ open_shift: null, methods: [] }}

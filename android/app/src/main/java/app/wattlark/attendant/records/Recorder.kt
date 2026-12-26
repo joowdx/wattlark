@@ -53,20 +53,20 @@ class Recorder(
     suspend fun record(seller: Seller, entry: Entry, key: String = newRecordKey()): Recorded = scope.async {
         turn.withLock {
             try {
-                keepAndAsk(entry.madeBy(seller, tablet, key), entry.photo?.sha256)
+                keepAndAsk(entry.madeBy(seller, tablet, key), entry.photo?.sha256, entry.servicePhotos)
             } catch (_: NotSaved) {
                 Recorded.Full
             }
         }
     }.await()
 
-    private suspend fun keepAndAsk(made: NewRecord, photo: String?): Recorded {
+    private suspend fun keepAndAsk(made: NewRecord, photo: String?, servicePhotos: SoldPhotos?): Recorded {
         val enrolment = store.enrolments().last()
         if (serverIsAway() || store.records.first().any { it.enrolmentId == enrolment.id }) {
-            store.add(enrolment, made, RecordState.Waiting, photo)
+            store.add(enrolment, made, RecordState.Waiting, photo, servicePhotos)
             return Recorded.Kept
         }
-        val record = store.add(enrolment, made, RecordState.Asking, photo)
+        val record = store.add(enrolment, made, RecordState.Asking, photo, servicePhotos)
         val result = answerFor(record)
         return when (result?.result) {
             RecordOutcome.Stored -> {

@@ -118,6 +118,8 @@ impl Floor<'_> {
             quantity,
             shown_minor,
             parts: Vec::new(),
+            asked: None,
+            taken: Default::default(),
         };
         let lines = [
             line(self.p.wash.id, washes, 6_000),
@@ -197,7 +199,7 @@ impl Floor<'_> {
 
     /// The last step of `order` taken back.
     pub async fn undone(&self, order: &Order, reason: Option<&str>) -> AssertablePage {
-        let undoes = self.state(order).await.now.undoes_next;
+        let undoes = self.state(order).await.now.laundry.unwrap().undoes_next;
         self.mark(
             order,
             &[json!({ "step": "undo", "undoes": undoes, "reason": reason })],

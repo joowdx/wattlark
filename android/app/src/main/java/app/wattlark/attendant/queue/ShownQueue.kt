@@ -32,6 +32,9 @@ data class ShownOrder(val order: Order, val now: OrderNow, val machines: List<Lo
     /** What the machine that it is in does; null when nobody knows. */
     fun loadOf(run: RunNow): Load? = machines.find { it.run == run.run }
 
+    /** The step that released it; its reason is there when it was early or offline. */
+    val release: OrderEntry? get() = (now.laundry ?: now.services)?.undoesNext?.takeIf { it.step == QueueStep.Released }
+
     fun which(entry: OrderEntry) = if (entry.key in unsent) Which(key = entry.key) else Which(id = entry.id)
 
     /** By how its number starts, or by any part of its name, as on the web. */
@@ -91,6 +94,7 @@ private fun List<Edited>.after(record: KeptRecord, time: MadeTime, isNew: Boolea
             val undone = entry.undoes.id ?: order.entries.firstOrNull { it.key == entry.undoes.key }?.id
             order.with(record, time) { copy(step = QueueStep.Undo, undoes = undone, reason = entry.reason) }
         }
+        is Entry.PhotoChanged -> change(entry.order) { it.with(entry) }
         is Entry.OrderPaid -> change(entry.order) { it.copy(owedMinor = null) }
         is Entry.VoidAsked -> change(entry.order) { it.copy(void = it.void ?: OrderVoid.Requested) }
         is Entry.ShiftOpened, is Entry.ShiftClosed, is Entry.StockMoved, is Entry.UndoAsked, null -> this

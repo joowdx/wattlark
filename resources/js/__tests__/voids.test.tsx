@@ -81,6 +81,7 @@ const money = (minor: number) => ({ minor, text: `₱${minor / 100}.00` });
 
 const sale: Sale = {
     order: null,
+    name: null,
     id: 'sale-1',
     ts_ms: 1_765_000_000_000,
     arrived_ms: 1_765_000_000_000,
@@ -108,6 +109,8 @@ const sale: Sale = {
             quantity: 1,
             unit_price: money(6_000),
             line_total: money(6_000),
+            no_photo: null,
+            photos: [],
             parts: [],
         },
     ],
@@ -116,6 +119,7 @@ const sale: Sale = {
     can_request_void: true,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 const request = (decided: boolean): VoidRequestRow => ({
@@ -197,6 +201,7 @@ describe('voids', () => {
                 ...sale,
                 payment: 'later',
                 order: { id: 'o', number: 27, name: 'Mira' },
+                name: null,
             },
         });
         render(<VoidRequests requests={[undo(false), undo(true)]} />);

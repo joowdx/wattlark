@@ -1,5 +1,6 @@
-//! What the refusal of a step says besides its reason (014 contracts/attendant-api.md, kind
-//! `queue`), for the attendant to answer it at once.
+//! What the refusal of a step, or of a changed photo, says besides its reason (014
+//! contracts/attendant-api.md, kind `queue`, and 021, kind `photos`), for the attendant to answer it at
+//! once.
 
 use laravel::str::Uuid;
 use serde_json::{Value, json};
@@ -8,12 +9,12 @@ use crate::actions::machine_statuses;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, Work, order_named};
 use crate::actions::queue_steps::{Into, NewStep};
 use crate::http::resources::{AppOrder, AppReader};
-use crate::models::{Machine, Order, OrderName, Phone, User};
+use crate::models::{Machine, Order, Phone, SaleName, User};
 use crate::services::order_replay::RunState;
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
-/// Which order an attended record marks, and what it said about the machines it puts loads in.
+/// Which order an attended record is about, and what it said about the machines it puts loads in.
 pub(super) struct Marked {
     order: Reference,
     loads: Vec<Into>,
@@ -21,12 +22,13 @@ pub(super) struct Marked {
 
 impl Marked {
     pub(super) fn by(work: Option<&Work>) -> Option<Self> {
-        let Some(Work::Queue(NewMarks { order, marks, .. })) = work else {
-            return None;
-        };
-        let steps = match marks {
-            Marks::Steps(steps) => steps.as_slice(),
-            Marks::Undo { .. } | Marks::Named(_) => &[],
+        let (order, steps) = match work? {
+            Work::Queue(NewMarks { order, marks, .. }) => match marks {
+                Marks::Steps(steps) => (order, steps.as_slice()),
+                Marks::Undo { .. } | Marks::Named(_) => (order, [].as_slice()),
+            },
+            Work::Photos { order, .. } => (order, [].as_slice()),
+            _ => return None,
         };
         let load = |step: &NewStep| match step {
             NewStep::PutIn(into) | NewStep::Move(into) => Some(into.clone()),
@@ -51,7 +53,8 @@ impl Marked {
         }
         let order = order_named(phone, &self.order).await?;
         match code.as_str() {
-            "order_changed" | "step_not_possible" => {
+            "order_changed" | "step_not_possible" | "photos_locked" | "photo_changed"
+            | "photos_full" | "photo_needed" => {
                 body["order"] = json!(AppOrder::one(reader, &order).await?);
             }
             "machine_taken" => {
@@ -117,8 +120,8 @@ async fn name_others(
     let held = machines.iter().map(|m| view.others_in(*m, order.id));
     let others = held.into_iter().find(|others| !others.is_empty());
     let others = others.unwrap_or_default();
-    let names = OrderName::of(others.iter().map(|other| other.id)).await?;
-    let other = |other: &&Order| match names.get(&other.id) {
+    let names = SaleName::of(others.iter().map(|other| other.sale_id)).await?;
+    let other = |other: &&Order| match names.get(&other.sale_id) {
         Some(name) => json!({ "number": other.number, "name": name }),
         None => json!({ "number": other.number }),
     };

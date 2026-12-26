@@ -32,7 +32,7 @@ step 9 fails, the rebuild is done; the message names the folder that is left.
 Kept:      Fresh Bubbles, 4 accounts, 1 device, 6 machines, 6 plugs, 6 items, 2 payment methods
            Stock: Ariel 40, Downy 35 (set to 0: Detergent, was -2)
 Left out:  1,204 sales, 1,180 orders (3 in the queue), 58 shifts (1 open), 2 records to check,
-           receipt photos, readings, cycles, the change history
+           photos of receipts and services, readings, cycles, the change history
 Devices:   Counter tablet, last seen today 2:05 PM, nothing waiting
 Copy:      data/before-rebuild-20261225-141500
 ```

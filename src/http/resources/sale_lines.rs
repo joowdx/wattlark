@@ -5,8 +5,9 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, SaleLine, SaleLinePart};
+use super::service_photos::{PhotosBySold, why_none};
+use super::{AppPhoto, MoneyResource, ServicePhotoResource};
+use crate::models::{Asks, CatalogueItem, ItemKind, NoPhoto, Sale, SaleLine, SaleLinePart};
 use crate::support::Money;
 
 #[derive(Clone, Debug, Serialize)]
@@ -20,6 +21,13 @@ pub struct SaleLineResource {
     pub quantity: i64,
     pub unit_price: MoneyResource,
     pub line_total: MoneyResource,
+    /// Whether it was a service that the queue follows (021).
+    pub tracked: bool,
+    /// As it was when it was sold (021).
+    pub asks_photo: Asks,
+    /// Why it has no photo although one was required (021).
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<ServicePhotoResource>,
     /// What was in one package; empty for any other item.
     pub parts: Vec<SalePartResource>,
 }
@@ -38,6 +46,25 @@ pub struct SalePartResource {
     pub unit_price: MoneyResource,
     /// The name of the choice it was picked in.
     pub choice: Option<String>,
+    pub tracked: bool,
+    pub asks_photo: Asks,
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<ServicePhotoResource>,
+}
+
+/// A [`SalePartResource`] for the app.
+#[derive(Debug, Serialize)]
+pub struct AppSalePart {
+    pub item_id: Uuid,
+    pub item_name: String,
+    pub item_kind: ItemKind,
+    pub quantity: i64,
+    pub unit_price_minor: i64,
+    pub choice: Option<String>,
+    pub tracked: bool,
+    pub asks_photo: Asks,
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<AppPhoto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -48,39 +75,33 @@ pub struct AppSaleLine {
     pub quantity: i64,
     pub unit_price_minor: i64,
     pub line_total_minor: i64,
+    pub tracked: bool,
+    pub asks_photo: Asks,
+    pub no_photo: Option<NoPhoto>,
+    pub photos: Vec<AppPhoto>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<AppSalePart>,
-}
-
-/// The app has its pictures from the price list.
-#[derive(Debug, Serialize)]
-pub struct AppSalePart {
-    pub item_id: Uuid,
-    pub item_name: String,
-    pub item_kind: ItemKind,
-    pub quantity: i64,
-    pub unit_price_minor: i64,
-    pub choice: Option<String>,
 }
 
 impl SaleLineResource {
     /// The lines of each of `sales`, in their order.
     pub(super) async fn of_sales(
-        sales: &[Uuid],
+        sales: &[Sale],
         currency: &str,
     ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
         let lines = SaleLine::query()
-            .filter(SaleLine::sale_id.is_in(sales.iter().copied()))
+            .filter(SaleLine::sale_id.is_in(sales.iter().map(|s| s.id)))
             .order_by(SaleLine::line_no)
             .get()
             .await?;
+        let mut photos = PhotosBySold::of(sales).await?;
         let parts = SaleLinePart::of(&lines).await?;
         let sold = lines.iter().map(|l| l.item_id);
         let sold = sold.chain(parts.iter().map(|p| p.item_id));
         let pictures = CatalogueItem::pictures(sold).await?;
         let picture = |item: Uuid| pictures.get(&item).cloned().unzip();
         let money = |minor: i64| MoneyResource::new(Money(minor), currency);
-        let part = |part: SaleLinePart| {
+        let part = |part: SaleLinePart, sold: i64, photos: Vec<ServicePhotoResource>| {
             let (icon, colour) = picture(part.item_id);
             SalePartResource {
                 item_id: part.item_id,
@@ -91,13 +112,21 @@ impl SaleLineResource {
                 quantity: part.quantity,
                 unit_price: money(part.unit_price_minor),
                 choice: part.choice_name,
+                tracked: part.tracked,
+                asks_photo: part.asks_photo,
+                no_photo: why_none(part.no_photo, &photos, sold * part.quantity),
+                photos,
             }
         };
         let mut parts = SaleLinePart::by_line(parts);
         let mut of_sale: HashMap<Uuid, Vec<Self>> = HashMap::new();
         for line in lines {
             let (icon, colour) = picture(line.item_id);
-            let parts = parts.remove(&line.id).unwrap_or_default();
+            let parts = parts.remove(&line.id).unwrap_or_default().into_iter();
+            let parts = parts.map(|p| (photos.take(p.id), p));
+            let parts = parts.map(|(photos, p)| part(p, line.quantity, photos));
+            let parts = parts.collect();
+            let photos = photos.take(line.id);
             of_sale.entry(line.sale_id).or_default().push(Self {
                 item_id: line.item_id,
                 icon,
@@ -107,7 +136,11 @@ impl SaleLineResource {
                 quantity: line.quantity,
                 unit_price: money(line.unit_price_minor),
                 line_total: money(line.line_total_minor),
-                parts: parts.into_iter().map(part).collect(),
+                tracked: line.tracked,
+                asks_photo: line.asks_photo,
+                no_photo: why_none(line.no_photo, &photos, line.quantity),
+                photos,
+                parts,
             });
         }
         Ok(of_sale)
@@ -123,6 +156,10 @@ impl From<SalePartResource> for AppSalePart {
             quantity: part.quantity,
             unit_price_minor: part.unit_price.minor,
             choice: part.choice,
+            tracked: part.tracked,
+            asks_photo: part.asks_photo,
+            no_photo: part.no_photo,
+            photos: part.photos.into_iter().map(Into::into).collect(),
         }
     }
 }
@@ -136,6 +173,10 @@ impl From<SaleLineResource> for AppSaleLine {
             quantity: line.quantity,
             unit_price_minor: line.unit_price.minor,
             line_total_minor: line.line_total.minor,
+            tracked: line.tracked,
+            asks_photo: line.asks_photo,
+            no_photo: line.no_photo,
+            photos: line.photos.into_iter().map(Into::into).collect(),
             parts: line.parts.into_iter().map(Into::into).collect(),
         }
     }

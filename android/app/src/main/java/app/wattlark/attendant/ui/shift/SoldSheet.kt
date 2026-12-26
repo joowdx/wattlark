@@ -24,17 +24,22 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.sale.PartPrice
+import app.wattlark.attendant.sale.SoldOne
+import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.SoldPhotos
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.formatShopTime
 import app.wattlark.attendant.ui.components.formatShopTimeSince
@@ -49,21 +54,25 @@ private val PartIndent = 36.dp
 
 /** What was sold, only to read: the lines at the prices of the sale, the total and how it was paid. */
 @Composable
-fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, onDismiss: () -> Unit) = AppSheet(onDismiss) {
+fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, photos: ShownPhotos, onDismiss: () -> Unit) = AppSheet(onDismiss) {
     val sold = sheet.sold
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         SoldHead(sold, sheet.nowMs, shop)
         sold.lines?.forEach { line ->
             SoldLine(line, shop.currency, pictures)
+            PhotosUnder(line.ones, photos, start = 64.dp)
             val prices = line.partPrices
-            line.parts.forEachIndexed { i, part -> SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures) }
+            line.parts.forEachIndexed { i, part ->
+                SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures)
+                PhotosUnder(part.ones(packages = line.quantity), photos, start = PartIndent)
+            }
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
         HorizontalDivider(color = AppColors.Divider, modifier = Modifier.padding(vertical = 8.dp))
         TextAndAmount(stringResource(R.string.sale_total), formatMoney(sold.totalMinor, shop.currency), Modifier.fillMaxWidth().padding(horizontal = ScreenMargin))
         Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
             Text(howPaidText(sold.paid), style = MaterialTheme.typography.bodyLarge, color = if (sold.paid == HowPaid.NotPaid) AppColors.Warning else Color.Unspecified)
-            sold.order?.let { Fact(orderText(it, sold.bagName)) }
+            (sold.order?.let { orderText(it, sold.bagName) } ?: sold.bagName)?.let { Fact(it) }
             sold.owner?.let { Fact(stringResource(R.string.sold_by_owner, it)) }
         }
     }
@@ -102,6 +111,16 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
         TextAndAmount(line.itemName, formatMoney(line.lineTotalMinor, currency), Modifier.fillMaxWidth())
         Fact(stringResource(R.string.sold_quantity, line.quantity, formatMoney(line.unitPriceMinor, currency)))
     }
+}
+
+/** A row for each of [ones], under the text of the line or the part. */
+@Composable
+private fun PhotosUnder(ones: List<SoldOne>, from: ShownPhotos, start: Dp) {
+    if (ones.isEmpty()) return
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp),
+    ) { ones.forEach { SoldPhotos(it, from) } }
 }
 
 /** An item of the package above it; its amount is a share of the package's, so it is grey and not one more to add up. */

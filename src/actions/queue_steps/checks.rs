@@ -61,6 +61,14 @@ impl Marking<'_> {
         })
     }
 
+    /// Only an order with a tracked service is started and finished, also when the step waited.
+    pub(super) fn serves(&self) -> laravel::Result<Details> {
+        let services = self.now.services.as_ref();
+        services
+            .map(|_| Details::default())
+            .ok_or_else(does_not_fit)
+    }
+
     pub(super) fn undone(&self, undoes: Uuid, reason: &Option<String>) -> laravel::Result<Details> {
         if !self.order.entries.iter().any(|e| e.id == undoes) {
             return Err(does_not_fit());

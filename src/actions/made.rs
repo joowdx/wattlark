@@ -4,7 +4,7 @@
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
-use crate::models::HeldReason;
+use crate::models::{HeldReason, PhoneRecord};
 use crate::support::now_ms;
 
 #[derive(Clone, Debug)]
@@ -57,6 +57,22 @@ impl Made {
             arrived_ms: ms,
             certain: true,
             record: None,
+        }
+    }
+
+    /// When the kept `record` was made, with the owner's word for it.
+    pub fn of(record: &PhoneRecord, accepted: Option<Accepted>) -> Self {
+        Self {
+            ms: record.made_ms,
+            arrived_ms: record.arrived_ms,
+            certain: record.time_certain,
+            record: Some(RecordId {
+                phone_id: record.phone_id,
+                key: record.record_key.clone(),
+                seq: record.seq,
+                waited: true,
+                accepted,
+            }),
         }
     }
 

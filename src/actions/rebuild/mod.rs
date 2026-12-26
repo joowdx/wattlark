@@ -23,8 +23,8 @@ pub struct Places {
     pub key: PathBuf,
     /// The folder of the certificate and its key.
     pub identity: PathBuf,
-    /// The folder of the receipts' photos.
-    pub photos: PathBuf,
+    /// The folders of photos: those of receipts and those of services.
+    pub photos: Vec<PathBuf>,
     /// The folder that the copy is made in.
     pub data: PathBuf,
     /// The server holds it while it runs.
@@ -45,8 +45,8 @@ pub struct Rebuild {
 }
 
 pub struct Done {
-    /// Why photos that are in the copy are still in the shop's data too.
-    pub photos_left: Option<String>,
+    /// Why photos that are in the copy are still in the shop's data too, one for each folder.
+    pub photos_left: Vec<String>,
 }
 
 impl Rebuild {
@@ -77,16 +77,14 @@ impl Rebuild {
             new_file::remove(&new)?;
             return Err(why);
         }
-        let photos = &self.places.photos;
-        let removed = swap::remove_photos(photos, &self.copy.join(copy::PHOTOS));
-        let left = |why| {
-            format!(
-                "Not all photos in {} were removed: {why}.",
-                photos.display()
-            )
-        };
+        let left = self.places.photos.iter().filter_map(|photos| {
+            let removed = swap::remove_photos(photos, &copy::photos_in(&self.copy, photos));
+            let why = removed.err()?;
+            let photos = photos.display();
+            Some(format!("Not all photos in {photos} were removed: {why}."))
+        });
         Ok(Done {
-            photos_left: removed.err().map(left),
+            photos_left: left.collect(),
         })
     }
 }

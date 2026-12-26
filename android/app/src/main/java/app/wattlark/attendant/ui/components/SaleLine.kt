@@ -38,19 +38,23 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.DraftPart
 import app.wattlark.attendant.sale.PackageChange
+import app.wattlark.attendant.sale.SingleItem
+import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.theme.AppColors
+import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.PillShape
 import app.wattlark.attendant.ui.theme.picture
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) {
+fun SwipeableLine(line: DraftLine, currency: String, photos: LinePhotos, actions: SaleSheetActions) {
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
     // Not saved, so a line that Undo brings back is not still swiped away.
     val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
@@ -62,7 +66,13 @@ fun SwipeableLine(line: DraftLine, currency: String, actions: SaleSheetActions) 
     ) {
         Column {
             LineRow(line, currency, actions)
-            if (line.parts.isNotEmpty()) InPackage(line, currency, onChoice = { actions.onChoice(line, it) })
+            val asked = line.singleItems
+            when {
+                line.parts.isEmpty() -> if (asked.isNotEmpty()) PhotoRows(asked, photos, Modifier.underLine(36.dp))
+                asked.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
+                else -> InPackageWithPhotos(line, asked, photos, onChoice = { actions.onChoice(line, it) })
+            }
+            if (line.changes.isNotEmpty()) Changes(line.changes, currency)
         }
     }
 }
@@ -110,8 +120,8 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
         }
         QuantityStepper(
             item.name,
-            onLess = { actions.onQuantity(line, line.quantity - 1) },
-            onMore = { actions.onQuantity(line, line.quantity + 1) },
+            onLess = { actions.onLess(line) },
+            onMore = { actions.onMore(line) },
         ) {
             Text(
                 line.quantity.toString(),
@@ -123,19 +133,52 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
     }
 }
 
-/** What is in one: the fixed parts to read, a chip for each choice, and what the owner changed meanwhile. */
+/** Large text needs the width. */
 @Composable
-private fun InPackage(line: DraftLine, currency: String, onChoice: (Int) -> Unit) {
-    val start = if (largeFont()) ScreenMargin else ScreenMargin + 64.dp
+private fun Modifier.underLine(start: Dp) = fillMaxWidth().padding(start = if (largeFont()) ScreenMargin else start, end = ScreenMargin, bottom = 10.dp)
+
+/** What is in one: the fixed parts to read, and a chip for each choice. */
+@Composable
+private fun InPackage(line: DraftLine, onChoice: (Int) -> Unit) {
     val fixed = line.parts.filter { it.choice == null }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(start = start, end = ScreenMargin, bottom = 10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.underLine(80.dp)) {
         if (fixed.isNotEmpty()) Text(contentsText(fixed), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             line.parts.forEachIndexed { place, part -> if (part.choice != null) PickChip(part, onClick = { onChoice(place) }) }
         }
-        if (line.changes.isNotEmpty()) {
-            Column { line.changes.forEach { Text(changeText(it, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) } }
+    }
+}
+
+/** Each part in a row of its own, with the photos of what is [asked] below it. */
+@Composable
+private fun InPackageWithPhotos(line: DraftLine, asked: List<SingleItem>, photos: LinePhotos, onChoice: (Int) -> Unit) {
+    line.parts.forEachIndexed { place, part ->
+        if (part.choice != null) {
+            Box(modifier = Modifier.underLine(36.dp)) { PickChip(part, onClick = { onChoice(place) }) }
+        } else {
+            FixedPart(part, line.quantity)
         }
+        val items = asked.filter { it.place.part == place }
+        if (items.isNotEmpty()) PhotoRows(items, photos, Modifier.underLine(if (LocalTablet.current) 80.dp else 36.dp))
+    }
+}
+
+@Composable
+private fun FixedPart(part: DraftPart, packages: Long) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.underLine(36.dp)) {
+        part.item?.let { Picture(it.picture, Modifier.size(32.dp)) }
+        Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+            Text(part.name, style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.times, part.countIn(packages)), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
+        }
+    }
+}
+
+/** What the owner changed in the package meanwhile. */
+@Composable
+private fun Changes(changes: List<PackageChange>, currency: String) {
+    Column(modifier = Modifier.underLine(80.dp)) {
+        changes.forEach { Text(changeText(it, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) }
     }
 }
 

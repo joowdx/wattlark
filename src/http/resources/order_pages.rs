@@ -73,9 +73,13 @@ impl OrderPage {
         let can_mark = waits || state.release().is_some_and(found);
         let sales = vec![state.sale.clone()];
         let sales = SaleResource::many(sales, &[], viewer, &shop.currency).await?;
+        let Some(mut sale) = sales.into_iter().next() else {
+            return Ok(None);
+        };
+        sale.check_photos().await?;
         let steps = StepRow::many(state).await?;
         let till = Till::of(&shop).await?;
-        Ok(sales.into_iter().next().map(|sale| Self {
+        Ok(Some(Self {
             order: row,
             sale,
             steps,

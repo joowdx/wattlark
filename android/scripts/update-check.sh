@@ -9,7 +9,8 @@ set -eu
 
 serial=${1:?"Name the emulator, as adb devices lists it."}
 cd "$(dirname "$0")/.."
-app=app.wattlark.attendant
+code=app.wattlark.attendant
+app=$code.check
 apk=app/build/outputs/apk
 now=$(sed -n 's/.*versionCode = .*getOrElse(\([0-9]*\)).*/\1/p' app/build.gradle.kts)
 
@@ -24,7 +25,7 @@ build() { ./gradlew --quiet "$1" -Pwattlark.versionCode="$2" </dev/null; }
 
 # Android does not say with its exit status that a check failed.
 check() {
-    said=$(on_device shell am instrument -w -e class "$app.UpdateCheck#$1" -e version "$2" \
+    said=$(on_device shell am instrument -w -e class "$code.UpdateCheck#$1" -e version "$2" \
         "$app.test/androidx.test.runner.AndroidJUnitRunner")
     case $said in
         *"OK (1 test)"*) ;;
@@ -42,17 +43,17 @@ remove() {
 
 remove
 trap remove EXIT
-build assembleDebugAndroidTest "$now"
-build assembleDebug "$now"
-on_device install -t "$apk/debug/app-debug.apk" >/dev/null
-on_device install -t "$apk/androidTest/debug/app-debug-androidTest.apk" >/dev/null
+build assembleCheckAndroidTest "$now"
+build assembleCheck "$now"
+on_device install -t "$apk/check/app-check.apk" >/dev/null
+on_device install -t "$apk/androidTest/check/app-check-androidTest.apk" >/dev/null
 check fill "$now"
 check isAllThere "$now"
 
 for version in $(seq $((now + 1)) $((now + 5))); do
-    build assembleDebug "$version"
-    on_device install -r -t "$apk/debug/app-debug.apk" >/dev/null
+    build assembleCheck "$version"
+    on_device install -r -t "$apk/check/app-check.apk" >/dev/null
     check isAllThere "$version"
     echo "Version $version: enrolled, signed in, the same PIN, 10 records waiting"
 done
-build assembleDebug "$now"
+build assembleCheck "$now"

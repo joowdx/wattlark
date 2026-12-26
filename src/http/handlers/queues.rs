@@ -7,6 +7,7 @@ use crate::http::resources::{CheckRow, OrderRow, QueuePage, Till};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
+use crate::support::pictures;
 
 pub async fn show(
     shop: Shop,
@@ -17,17 +18,22 @@ pub async fn show(
     let now_ms = clock.wall_ms();
     let QueuePage {
         orders,
+        released_today,
+        has_services,
         machines,
         server_now_ms,
     } = QueuePage::load(&shop, &live, now_ms).await?;
     let page = props! {
         orders,
+        released_today,
+        has_services,
         machines,
         server_now_ms,
         to_check => CheckRow::many(&shop, now_ms).await?,
         till => Till::of(&shop).await?,
-        // Read at the first search.
-        released => inertia::optional(async move || OrderRow::released(&shop, now_ms).await),
+        photo_limit => pictures::Limit::default(),
+        // Read at the first search, or for the days before today.
+        released => inertia::optional(async move || OrderRow::found(&shop, now_ms).await),
     };
     Ok(inertia::render("Queue/Index", page))
 }

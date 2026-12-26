@@ -1,4 +1,4 @@
-//! The customer's name of an order (014 research R9). It is kept only where it can be deleted; the
+//! The customer's name of a sale and its order (014 research R9, 021 R10). It is kept only where it can be deleted; the
 //! history says that one was set, never which.
 
 use laravel::model::{create, update};
@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 
 use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
-use crate::models::{Order, OrderName, QueueEntry, QueueStep, User};
+use crate::models::{Order, QueueEntry, QueueStep, SaleName, User};
 use crate::services::queue_news;
 use crate::support::transaction;
 
@@ -24,12 +24,12 @@ pub fn checked(name: Option<String>) -> laravel::Result<Option<String>> {
     Ok(Some(name))
 }
 
-/// Gives `order` the name set at `ts_ms`, unless one made later is there already.
-pub(super) async fn keep(order: &Order, name: &str, ts_ms: i64) -> laravel::Result<()> {
-    let Some(mut known) = OrderName::find(order.id).await? else {
-        create!(OrderName {
-            order_id: order.id,
-            shop_id: order.shop_id,
+/// Gives `sale` the name set at `ts_ms`, unless one made later is there already.
+pub(super) async fn keep(shop: Uuid, sale: Uuid, name: &str, ts_ms: i64) -> laravel::Result<()> {
+    let Some(mut known) = SaleName::find(sale).await? else {
+        create!(SaleName {
+            sale_id: sale,
+            shop_id: shop,
             name: name.to_owned(),
             ts_ms,
         })
@@ -63,8 +63,8 @@ pub async fn change(
         // The name set last stays, whichever came first (research R9).
         if !changed_after(order.id, made.ms).await? {
             match &name {
-                Some(name) => keep(order, name, made.ms).await?,
-                None => forget(order.id).await?,
+                Some(name) => keep(order.shop_id, order.sale_id, name, made.ms).await?,
+                None => forget(order.sale_id).await?,
             }
         }
         let by = Submission {
@@ -88,9 +88,9 @@ async fn changed_after(order: Uuid, ts_ms: i64) -> laravel::Result<bool> {
         .await
 }
 
-async fn forget(order: Uuid) -> laravel::Result<()> {
-    OrderName::query()
-        .filter(OrderName::order_id.eq(order))
+async fn forget(sale: Uuid) -> laravel::Result<()> {
+    SaleName::query()
+        .filter(SaleName::sale_id.eq(sale))
         .delete()
         .await?;
     Ok(())

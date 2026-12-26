@@ -86,6 +86,22 @@ val ItemKind.machine: MachineKind?
         ItemKind.Product, ItemKind.Service, ItemKind.Package -> null
     }
 
+/** Whether the attendant is asked for something when an item is sold; the strictest is last (021). */
+@Serializable
+enum class Asks {
+    @SerialName("no") No,
+    @SerialName("optional") Optional,
+    @SerialName("required") Required,
+}
+
+/** Why something was sold without the photo that it needs. The owner's Counter can skip it. */
+@Serializable
+enum class NoPhoto {
+    @SerialName("camera") Camera,
+    @SerialName("space") Space,
+    @SerialName("skipped") Skipped,
+}
+
 @Serializable
 data class CatalogueItem(
     val id: String,
@@ -102,6 +118,10 @@ data class CatalogueItem(
     /** Of a package only. */
     val parts: List<PackagePart> = emptyList(),
     @SerialName("low_stock") val lowStock: Long? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    /** A service that is followed in the queue. */
+    val tracked: Boolean = false,
 )
 
 /** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */
@@ -176,17 +196,34 @@ data class ShiftSummary(
 @Serializable
 data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
 
+/** A photo of the single item [piece], from 1, which goes to the server after the sale: its hash, and how long before the sale it was taken. */
+@Serializable
+data class SoldPhoto(val piece: Int, val sha256: String, @SerialName("before_ms") val beforeMs: Long)
+
 @Serializable
 data class SaleLineRequest(
     @SerialName("item_id") val itemId: String,
     val quantity: Long,
     @SerialName("shown_minor") val shownMinor: Long,
     val parts: List<SalePartRequest> = emptyList(),
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    val tracked: Boolean = false,
+    val photos: List<SoldPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** What is in one package, in the order of its parts. */
 @Serializable
-data class SalePartRequest(@SerialName("item_id") val itemId: String, val quantity: Long)
+data class SalePartRequest(
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    @SerialName("asks_name") val asksName: Asks = Asks.No,
+    val tracked: Boolean = false,
+    val photos: List<SoldPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+)
 
 @Serializable
 data class SaleRequest(
@@ -215,6 +252,11 @@ data class SaleLine(
     @SerialName("line_total_minor") val lineTotalMinor: Long,
     /** Of a package only: what is in one. */
     val parts: List<SalePart> = emptyList(),
+    val tracked: Boolean = false,
+    val photos: List<ItemPhoto> = emptyList(),
+    /** Why a required one is missing. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
 )
 
 @Serializable
@@ -227,6 +269,10 @@ data class SalePart(
     @SerialName("unit_price_minor") val unitPriceMinor: Long? = null,
     /** The name of the choice that it was picked in. */
     val choice: String? = null,
+    val tracked: Boolean = false,
+    val photos: List<ItemPhoto> = emptyList(),
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
 )
 
 @Serializable
@@ -249,8 +295,10 @@ data class Sale(
     @SerialName("arrived_ms") val arrivedMs: Long? = null,
     val late: Boolean = false,
     @SerialName("time_certain") val timeCertain: Boolean = true,
-    /** Only for a sale with a wash or a dry. */
+    /** Only for a sale with a wash, a dry or a tracked service. */
     val order: OrderRef? = null,
+    /** On the bag, also without an order. */
+    val name: String? = null,
     val paid: PaidWhen = PaidWhen.AtOnce,
     /** The payment that counts of an order paid later, when the sale's own shift took it. */
     val taken: LaterPayment? = null,

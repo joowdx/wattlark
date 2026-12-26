@@ -1,6 +1,7 @@
 package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.QueueStep
@@ -168,6 +169,47 @@ class EntryTest {
             RecordKind.Sale,
             """{"shift":{"id":"shift1"},"lines":[{"item_id":"full","quantity":3,"shown_minor":18000,
                 "parts":[{"item_id":"wash","quantity":1},{"item_id":"surf","quantity":2}]}],"payment":"cash","order_number":27}""",
+            sale,
+        )
+        assertEquals(sale, ApiJson.decodeFromString(Entry.serializer(), ApiJson.encodeToString(Entry.serializer(), sale)))
+    }
+
+    /** What an app of version 7 kept does not say what was asked, and is sent as it was. */
+    @Test
+    fun f021_as3_1_record_of_a_sale_made_before_the_update_is_sent_unchanged() {
+        val kept = """{"type":"sale_made","shift":{"id":"shift1"},"paid":{"type":"cash"},"number":27,"name":"Ana","lines":[
+            {"item":{"id":"shoes","name":"Shoe cleaning"},"kind":"service","quantity":1,"priceMinor":25000},
+            {"item":{"id":"full","name":"Full"},"kind":"package","quantity":1,"priceMinor":18000,
+                "parts":[{"item":{"id":"wash","name":"Wash"},"kind":"washer","quantity":1}]}]}"""
+        val entry = ApiJson.decodeFromString(Entry.serializer(), kept)
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[{"item_id":"shoes","quantity":1,"shown_minor":25000},
+                {"item_id":"full","quantity":1,"shown_minor":18000,"parts":[{"item_id":"wash","quantity":1}]}],"payment":"cash","order_number":27}""",
+            entry,
+        )
+        assertEquals("Ana", entry.request().name)
+    }
+
+    @Test
+    fun f021_as3_4_record_of_a_sale_says_what_each_line_or_part_asked_for() {
+        val shoes = Ref("shoes", "Shoe cleaning")
+        val sale = Entry.SaleMade(
+            Which(id = "shift1"),
+            Paid.Cash,
+            listOf(
+                Entry.SaleMade.Line(shoes, ItemKind.Service, 1, 25_000, tracked = true, asksPhoto = Asks.Optional, asksName = Asks.Required),
+                Entry.SaleMade.Line(Ref("pair", "Fresh pair"), ItemKind.Package, 1, 30_000, listOf(Entry.SaleMade.Part(shoes, ItemKind.Service, 1, tracked = true, asksName = Asks.Optional))),
+            ),
+            name = "Ana",
+        )
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[
+                {"item_id":"shoes","quantity":1,"shown_minor":25000,"asks_photo":"optional","asks_name":"required","tracked":true},
+                {"item_id":"pair","quantity":1,"shown_minor":30000,"parts":[{"item_id":"shoes","quantity":1,"asks_name":"optional","tracked":true}]}],"payment":"cash"}""",
             sale,
         )
         assertEquals(sale, ApiJson.decodeFromString(Entry.serializer(), ApiJson.encodeToString(Entry.serializer(), sale)))

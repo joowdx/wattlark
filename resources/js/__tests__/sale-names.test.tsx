@@ -38,6 +38,7 @@ const sale = (name: string | null) =>
         can_request_void: false,
         owed: false,
         payments: [],
+        photo_changes: [],
     }) as unknown as Sale;
 
 describe('f018 AS4-8 the customer in the lists of sales', () => {

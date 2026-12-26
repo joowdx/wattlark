@@ -37,12 +37,19 @@ async fn sold(app: &Application) -> (Kit, Signed, Shelf, i64) {
 
 /// As the app has it; the web has the pictures of `shelf` instead of the ids.
 fn bought(kit: &Kit, shelf: &Shelf) -> [Value; 4] {
-    let alone = |item: &CatalogueItem, quantity| json!({ "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": quantity, "package": null });
+    let alone = |line: i64, item: &CatalogueItem, quantity| {
+        json!({
+            "line": line, "part": null,
+            "item_id": item.id, "kind": item.kind, "name": item.name, "quantity": quantity,
+            "package": null, "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+            "change_waiting": false,
+        })
+    };
     [
-        alone(&kit.pos.wash, 2),
-        alone(&shelf.hot_wash, 1),
-        alone(&shelf.folding, 1),
-        alone(&shelf.ariel, 2),
+        alone(1, &kit.pos.wash, 2),
+        alone(2, &shelf.hot_wash, 1),
+        alone(3, &shelf.folding, 1),
+        alone(4, &shelf.ariel, 2),
     ]
 }
 
@@ -115,7 +122,8 @@ async fn f018_as7_2_an_order_says_how_many_of_a_package_were_bought(app: Applica
 
     let wash = &kit.pos.wash;
     let expected = json!({
-        "item_id": wash.id, "kind": "washer", "name": "Wash", "quantity": 2, "package": "Full",
+        "line": 1, "part": 1, "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+        "change_waiting": false, "item_id": wash.id, "kind": "washer", "name": "Wash", "quantity": 2, "package": "Full",
         "package_line": { "line_no": 1, "item_id": full.id, "quantity": 2 },
     });
     assert_eq!(queued(&app, &ana).await[0], expected);

@@ -16,6 +16,7 @@ enum class RecordKind {
     @SerialName("queue") Queue,
     @SerialName("payment") Payment,
     @SerialName("payment_undo") PaymentUndo,
+    @SerialName("photos") Photos,
 }
 
 @Serializable

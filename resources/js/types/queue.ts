@@ -1,4 +1,13 @@
-import type { ItemKind, MachineStatus, Money, Till } from './index';
+import type { PictureLimit } from '@/lib/linePhotos';
+import type {
+    Asks,
+    ItemKind,
+    MachineStatus,
+    Money,
+    NoPhoto,
+    ServicePhoto,
+    Till,
+} from './index';
 
 // The queue page's props (014 contracts/owner-web.md), as src/http/resources/orders.rs sends them.
 
@@ -8,6 +17,8 @@ export type Stage =
     | 'to_dry'
     | 'drying'
     | 'to_fold'
+    | 'to_do'
+    | 'in_progress'
     | 'ready'
     | 'released';
 
@@ -33,6 +44,10 @@ export type RunRow = {
 
 /** Something bought with an order; the parts of a package stand for it. */
 export type SoldItem = {
+    /** Its place in the sale, from 1. */
+    line: number;
+    /** Its place in the package of that line. */
+    part: number | null;
     kind: ItemKind;
     /** As it was sold. */
     name: string;
@@ -40,6 +55,16 @@ export type SoldItem = {
     colour: number | null;
     quantity: number;
     package: SoldPackage | null;
+    /** A service that the queue follows. */
+    tracked: boolean;
+    /** As it was when it was sold. */
+    asks_photo: Asks;
+    /** Whether its photos can still be changed. */
+    photos_open: boolean;
+    /** In the order taken. */
+    photos: ServicePhoto[];
+    /** Why it has none although one was required. */
+    no_photo: NoPhoto | null;
 };
 
 /** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
@@ -51,15 +76,27 @@ export type SoldPackage = {
     quantity: number;
 };
 
+/** How far the laundry or the services of an order are (021 research R13). */
+export type PartNow = {
+    stage: Stage;
+    since_ms: number;
+    /** Its last step, which an undo takes back. */
+    undoes_next: string | null;
+};
+
 export type OrderRow = {
     id: string;
     number: number;
     name: string | null;
+    /** That of the laundry while it has something to do, else that of the services. */
     stage: Stage;
     since_ms: number;
     sold_ms: number;
     last_entry: string | null;
-    undoes_next: string | null;
+    /** Null when it has no wash and no dry. */
+    laundry: PartNow | null;
+    /** Null when it has no tracked service. */
+    services: PartNow | null;
     /** In the order of the sale. */
     items: SoldItem[];
     runs: RunRow[];
@@ -89,9 +126,14 @@ export type QueueMachine = {
 
 export type QueuePage = {
     orders: OrderRow[];
+    /** The last one first. */
+    released_today: OrderRow[];
+    /** Whether there is a choice between laundry and services. */
+    has_services: boolean;
     machines: QueueMachine[];
     server_now_ms: number;
     till: Till;
+    photo_limit: PictureLimit;
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];
@@ -129,7 +171,11 @@ export type NoEffect =
     | 'packed'
     | 'released'
     | 'not_last'
-    | 'no_such_run';
+    | 'no_such_run'
+    | 'no_service'
+    | 'already_started'
+    | 'not_started'
+    | 'already_finished';
 
 /** A step on the order's own page, as src/http/resources/order_pages.rs sends it. */
 export type OrderStep = {
@@ -141,6 +187,8 @@ export type OrderStep = {
         | 'still_in'
         | 'not_done'
         | 'packed'
+        | 'started'
+        | 'finished'
         | 'released'
         | 'named'
         | 'undo';
@@ -192,6 +240,6 @@ export type StepSent =
     | ({ step: 'put_in' | 'move'; run: RunSent; machine_id: string } & Said)
     | { step: 'take_out' | 'still_in'; run: RunSent }
     | { step: 'not_done'; run: RunSent; reason: string }
-    | { step: 'packed' }
+    | { step: 'packed' | 'started' | 'finished' }
     | { step: 'released'; reason?: string }
     | { step: 'undo'; undoes: string; reason?: string };

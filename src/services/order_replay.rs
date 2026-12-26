@@ -2,6 +2,8 @@
 //! same from the same entries, and both are tested over `tests/fixtures/queue_orders.json`.
 
 mod applying;
+mod photos;
+mod services;
 
 use std::collections::HashMap;
 
@@ -10,6 +12,8 @@ use serde::Serialize;
 
 use crate::models::{MachineKind, Others, Running};
 use applying::Replay;
+
+pub use photos::OrderPart;
 
 /// One wash or one dry of an order, by its number among those sold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -44,6 +48,9 @@ pub enum Step {
         reason: String,
     },
     Packed,
+    /// The tracked services of the order, together (021 research R14).
+    Started,
+    Finished,
     Released {
         reason: Option<String>,
     },
@@ -64,11 +71,12 @@ pub struct Entry {
     pub arrived_ms: i64,
 }
 
-/// What was sold: how many washes and dries, and when.
+/// What was sold: how many washes and dries, whether a tracked service, and when.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sold {
     pub washes: i64,
     pub dries: i64,
+    pub tracked: bool,
     pub ms: i64,
 }
 
@@ -89,6 +97,8 @@ pub enum Stage {
     ToDry,
     Drying,
     ToFold,
+    ToDo,
+    InProgress,
     Ready,
     Released,
 }
@@ -106,6 +116,11 @@ pub enum NoEffect {
     Released,
     NotLast,
     NoSuchRun,
+    /// No tracked service was sold.
+    NoService,
+    AlreadyStarted,
+    NotStarted,
+    AlreadyFinished,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -159,15 +174,27 @@ pub struct RunNow {
     pub reason: Option<String>,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OrderNow {
-    /// Washes first, by number.
-    pub runs: Vec<RunNow>,
+/// How far the laundry or the services of an order are (021 research R13).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PartNow {
     pub stage: Stage,
     pub since_ms: i64,
-    /// The last step that did something; its submission is what an undo takes back.
+    /// Its last step that did something; the submission of it is what an undo takes back.
     pub undoes_next: Option<Uuid>,
-    /// A run was put in or the order was packed, and that was not taken back.
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OrderNow {
+    /// None when no wash and no dry was sold.
+    pub laundry: Option<PartNow>,
+    /// None when no tracked service was sold.
+    pub services: Option<PartNow>,
+    /// That of the laundry while it has something to do, else that of the services.
+    pub stage: Stage,
+    pub since_ms: i64,
+    /// Washes first, by number.
+    pub runs: Vec<RunNow>,
+    /// A run was put in, or the order was packed or its services started, and that was not taken back.
     pub handled: bool,
     /// Without what was taken back. The last one of a run is where it is or was last.
     pub stays: Vec<Stay>,
@@ -178,6 +205,10 @@ pub struct OrderNow {
 }
 
 impl OrderNow {
+    pub fn parts(&self) -> impl Iterator<Item = &PartNow> {
+        self.laundry.iter().chain(&self.services)
+    }
+
     pub fn outcome(&self, entry: Uuid) -> Option<Outcome> {
         let (_, outcome) = self.outcomes.iter().find(|(id, _)| *id == entry)?;
         Some(*outcome)
@@ -204,10 +235,10 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
             standing.push(entry);
             continue;
         };
-        let last = Replay::of(sold, &standing).last;
+        let last = Replay::of(sold, &standing).undoes_next();
         let submission = |id| standing.iter().find(|e| e.id == id).map(|e| &e.submission);
         let named = submission(undoes);
-        if named.is_some() && named == last.and_then(submission) {
+        if named.is_some() && last.into_iter().flatten().any(|id| submission(id) == named) {
             let named = named.cloned();
             standing.retain(|e| Some(&e.submission) != named.as_ref());
             undos.insert(entry.id, Outcome::Stands);
@@ -223,8 +254,9 @@ pub fn replay(sold: Sold, entries: &[Entry]) -> OrderNow {
     OrderNow {
         outcomes: sorted.iter().map(|e| (e.id, outcome(e.id))).collect(),
         stage: replayed.stage(),
+        laundry: replayed.laundry,
+        services: replayed.services,
         since_ms: replayed.since_ms,
-        undoes_next: replayed.last,
         handled: replayed.handled,
         stays: replayed.stays,
         said: replayed.said,

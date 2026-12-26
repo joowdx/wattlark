@@ -16,6 +16,7 @@ import app.wattlark.attendant.api.apiCall
 import app.wattlark.attendant.api.apiCallNoContent
 import app.wattlark.attendant.api.receiptPhoto
 import app.wattlark.attendant.api.refusalOf
+import app.wattlark.attendant.api.servicePhoto
 import app.wattlark.attendant.contact.ServerContact
 import app.wattlark.attendant.contact.ServerState
 import app.wattlark.attendant.device.DeviceStore
@@ -27,6 +28,7 @@ import app.wattlark.attendant.lock.OfflineSignIn
 import app.wattlark.attendant.lock.PinKey
 import app.wattlark.attendant.lock.PinStore
 import app.wattlark.attendant.pay.PaymentMethodList
+import app.wattlark.attendant.photos.PhotoChanges
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.photos.PhotoList
 import app.wattlark.attendant.photos.PhotoSender
@@ -34,6 +36,13 @@ import app.wattlark.attendant.photos.PhotoStore
 import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.photos.ReceiptRecorder
 import app.wattlark.attendant.photos.RecordedWithPhoto
+import app.wattlark.attendant.photos.SentPhotos
+import app.wattlark.attendant.photos.ServicePhoto
+import app.wattlark.attendant.photos.ServicePhotoList
+import app.wattlark.attendant.photos.ServicePhotoRecorder
+import app.wattlark.attendant.photos.ServicePhotoStore
+import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.photos.SmallPhotos
 import app.wattlark.attendant.queue.OrderNumbers
 import app.wattlark.attendant.queue.ShownQueue
 import app.wattlark.attendant.records.Answer
@@ -53,6 +62,7 @@ import app.wattlark.attendant.records.ShownFigures
 import app.wattlark.attendant.records.SystemTabletClock
 import app.wattlark.attendant.records.TabletClock
 import app.wattlark.attendant.records.WaitingSales
+import app.wattlark.attendant.records.newRecordKey
 import app.wattlark.attendant.records.photo
 import app.wattlark.attendant.session.ServerSession
 import app.wattlark.attendant.session.SessionHolder
@@ -85,7 +95,10 @@ class AppContainer(
     val records: RecordStore,
     photoList: PhotoList,
     photoFiles: PhotoFiles,
-    private val tablet: TabletClock,
+    servicePhotoList: ServicePhotoList,
+    servicePhotoFiles: PhotoFiles,
+    smallPhotoFiles: PhotoFiles,
+    val tablet: TabletClock,
     pinKey: PinKey,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
@@ -93,7 +106,18 @@ class AppContainer(
     constructor(context: Context) : this(context, ShopDb(context))
 
     private constructor(context: Context, db: ShopDb) :
-        this(DeviceStore(context), DisplayStore(context), db, db, PhotoFiles(context), SystemTabletClock(context), KeystorePinKey)
+        this(
+            DeviceStore(context),
+            DisplayStore(context),
+            db,
+            db,
+            PhotoFiles(context, "photos"),
+            db,
+            PhotoFiles(context, "service-photos"),
+            PhotoFiles(context, "small-photos"),
+            SystemTabletClock(context),
+            KeystorePinKey,
+        )
 
     val session = SessionHolder(deviceStore, scope)
     val lock = AppLock(session, tablet, scope)
@@ -105,6 +129,10 @@ class AppContainer(
     val stillKept: Flow<Int> = records.records.map { it.size }.distinctUntilChanged()
 
     val photos = PhotoStore(photoFiles, photoList, clock)
+    private val servicePhotos = ServicePhotoStore(servicePhotoFiles, servicePhotoList, clock)
+
+    /** The photos that the server does not have yet, of receipts and of services. */
+    val photosWaiting: Flow<Int> = combine(photos.kept, servicePhotos.kept) { receipts, services -> receipts.size + services.size }
 
     val figures = ShownFigures(cache, records, clock)
     val waitingSales = WaitingSales(records, clock)
@@ -132,21 +160,38 @@ class AppContainer(
 
     val queue = ShownQueue(cache, records, clock, serverIsAway)
 
+    private val isConnected = combine(serverIsAway, session.state) { away, state -> !away && state is SessionState.Active }.distinctUntilChanged()
+    private val smallPhotos = SmallPhotos(smallPhotoFiles, queue.orders, isConnected, clock) { id -> call { smallSoldPhoto(id) } }
+    val shownPhotos = ShownPhotos(servicePhotos, smallPhotos, isConnected) { id -> call { soldPhoto(id) } }
+
     private val recorder = Recorder(records, tablet, clock, cache, scope, ::isAway) { request ->
         val token = deviceStore.deviceToken().orEmpty()
         call { sendRecords(token, request) }
     }
 
     private val receiptRecorder = ReceiptRecorder(photos, scope, recorder::record)
+    private val servicePhotoRecorder = ServicePhotoRecorder(servicePhotos, scope)
+
+    val photoChanges = PhotoChanges(servicePhotos, scope, tablet::elapsedMs) { change, key ->
+        seller()?.let { recorder.record(it, change, key) } ?: nobodySignedIn()
+    }
 
     private val sender = Sender(records, clock, cache) { enrolment, request ->
         apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }
             .also { if (it !is ApiResult.Ok) contact.tryNow() }
     }
 
-    private val photoSender = PhotoSender(records, photos) { enrolment, key, jpeg ->
-        apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg)) }
-    }
+    private val photoSender = PhotoSender(
+        records,
+        listOf(
+            SentPhotos(photos) { enrolment, key, jpeg ->
+                apiCallNoContent { sendingApi(enrolment.server).sendReceiptPhoto(enrolment.token, receiptPhoto(key, jpeg)) }
+            },
+            SentPhotos(servicePhotos) { enrolment, key, jpeg ->
+                apiCallNoContent { sendingApi(enrolment.server).sendServicePhoto(enrolment.token, servicePhoto(key, jpeg)) }
+            },
+        ),
+    )
 
     val screen: Flow<Screen> = combine(deviceStore.server, session.state, ::screenOf).distinctUntilChanged()
 
@@ -207,9 +252,16 @@ class AppContainer(
     suspend fun record(entry: Entry): Recorded = seller()?.let { recorder.record(it, entry) } ?: nobodySignedIn()
 
     /** The same for money, with the [photo] of its receipt when [money] notes one. */
-    suspend fun record(money: Entry, photo: ReceiptPhoto?): RecordedWithPhoto {
-        if (photo == null || money.photo == null) return RecordedWithPhoto(record(money), photoLost = false)
-        return seller()?.let { receiptRecorder.record(it, money, photo) } ?: RecordedWithPhoto(nobodySignedIn(), photoLost = false)
+    suspend fun record(money: Entry, photo: ReceiptPhoto?): RecordedWithPhoto = record(money, photo, newRecordKey())
+
+    /** The same for a sale, with the [photos] of what is sold (021). */
+    suspend fun record(sale: Entry.SaleMade, receipt: ReceiptPhoto?, photos: List<ServicePhoto>): RecordedWithPhoto =
+        if (photos.isEmpty()) record(sale, receipt) else servicePhotoRecorder.record(sale, photos) { made, key -> record(made, receipt, key) }
+
+    private suspend fun record(money: Entry, photo: ReceiptPhoto?, key: String): RecordedWithPhoto {
+        val seller = seller() ?: return RecordedWithPhoto(nobodySignedIn(), photoLost = false)
+        if (photo == null || money.photo == null) return RecordedWithPhoto(recorder.record(seller, money, key), photoLost = false)
+        return receiptRecorder.record(seller, money, photo, key)
     }
 
     private fun seller() = session.active?.let { Seller(it.signInId, it.user) }
@@ -249,6 +301,7 @@ class AppContainer(
     suspend fun keepContact() = coroutineScope {
         launch { sender.keepSending() }
         launch { photoSender.keepSending() }
+        launch { smallPhotos.keepUpToDate() }
         launch { contact.state.collect { if (it == ServerState.Sending) sender.tryNow() } }
         launch { serverIsAway.collect { away -> if (!away) photoSender.tryNow() } }
         deviceStore.server.map { it != null }.distinctUntilChanged().collectLatest { enrolled ->
@@ -267,6 +320,7 @@ class AppContainer(
         if (deviceStore.server.first() != null) makeContact(onScreen = false)
         sender.sendWaiting()
         photoSender.sendWaiting()
+        smallPhotos.bringUpToDate()
     }
 
     /** Without those of an earlier enrolment: its server may be gone for good. */

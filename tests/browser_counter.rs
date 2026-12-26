@@ -7,13 +7,19 @@ mod browser_common;
 mod f003_common;
 mod f015_common;
 mod f015_owner;
+#[path = "f021_common/photos.rs"]
+mod photos;
 
+use app::models::{Asks, CatalogueItem, ItemKind};
 use browser_common::*;
 use f003_common::{Pos, open_shift, pos};
 use f015_common::{BPI, example};
 use f015_owner::{add_code, answer, current};
+use image::ImageFormat;
+use photos::{camera_photo, corners, file};
 use std::time::Duration;
 
+use laravel::storage;
 use laravel::testing::prelude::*;
 use serde_json::json;
 
@@ -207,7 +213,7 @@ async fn f014_as1_2_the_number_for_the_bag_comes_up_after_the_sale(app: Applicat
     tab.click(&button("[aria-label=\"Names in the queue\"]", "Mrs. Reyes"))
         .await;
     sell(2).await;
-    let named = "SELECT count(*) FROM order_names WHERE name = 'Mrs. Reyes'";
+    let named = "SELECT count(*) FROM sale_names WHERE name = 'Mrs. Reyes'";
     assert_eq!(eventually(named, 2).await, 2);
     chrome.close().await;
 }
@@ -311,5 +317,167 @@ async fn f015_sc006_the_code_is_there_in_under_a_second(app: Application) {
     );
     assert_eq!(eventually(&named, 1).await, 1);
     assert_eq!(tab.failed_loads().await, json!([]), "files failed to load");
+    chrome.close().await;
+}
+
+/// The page after its script put `bytes` into the first field for a photo.
+async fn choose_photo(tab: &Tab, name: &str, mime: &str, bytes: &[u8]) {
+    choose_photo_of(tab, 1, name, mime, bytes).await;
+}
+
+/// The same for the single item `piece`, counted from 1.
+async fn choose_photo_of(tab: &Tab, piece: usize, name: &str, mime: &str, bytes: &[u8]) {
+    let field = format!(
+        "document.querySelectorAll('form[aria-label=\"New sale\"] input[type=file]')[{}]",
+        piece - 1
+    );
+    tab.choose_file(&field, name, mime, bytes).await;
+}
+
+/// 021 US2: the owner sells a service that needs a photo, from a file.
+#[laravel::test(app = browser_common::create)]
+async fn f021_as2_1_a_sale_with_a_photo_from_a_file(app: Application) {
+    let Some(chrome) = chrome("f021_as2_1_a_sale_with_a_photo_from_a_file").await else {
+        return;
+    };
+    let _disk = storage::fake("service-photos").unwrap();
+    let axe = axe_source();
+    let p = pos().await;
+    CatalogueItem::factory()
+        .recycle(&p.shop)
+        .of(ItemKind::Service)
+        .state(|i, _| i.name("Shoe cleaning").asks_photo(Asks::Required))
+        .priced(25_000, p.owner.id)
+        .create()
+        .await
+        .unwrap();
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_at_the_counter(&tab, &p).await;
+    let form = "form[aria-label=\"New sale\"]";
+    let reads_well = async |state: &str| {
+        for (width, height) in [PHONE, DESKTOP] {
+            tab.resize(width, height).await;
+            tab.still().await;
+            tab.fits(state, width).await;
+            tab.axe_clean(&format!("{state} at {width}"), &axe).await;
+            assert_eq!(tab.small_targets().await, json!([]), "{state} at {width}");
+        }
+        tab.resize(PHONE.0, PHONE.1).await;
+    };
+    let says =
+        |text: &str| format!("document.querySelector('main').textContent.includes('{text}')");
+    let photos = async |n: usize| {
+        let shown = format!(
+            "document.querySelectorAll('{form} button[aria-label^=\"Look at photo\"]').length === {n}"
+        );
+        tab.must(&shown, &format!("not {n} photos")).await;
+    };
+
+    let shoes = "[...document.querySelectorAll('[aria-label=Items] button')]
+                   .find(b => b.textContent.includes('Shoe cleaning'))";
+    tab.click(shoes).await;
+    tab.must(says("Shoe cleaning needs a photo"), "it asks for nothing")
+        .await;
+    tab.must(
+        format!("{}.disabled", record_sale()),
+        "it can be recorded without a photo",
+    )
+    .await;
+    reads_well("asked").await;
+
+    let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"></svg>"#;
+    choose_photo(&tab, "shoes.svg", "image/svg+xml", svg).await;
+    tab.must(says("Choose a photo. An SVG is a drawing."), "not refused")
+        .await;
+    photos(0).await;
+    reads_well("refused").await;
+
+    let large = camera_photo(&corners(2000, 1500), 6);
+    choose_photo(&tab, "shoes.jpg", "image/jpeg", &large).await;
+    photos(1).await;
+    let png = file(corners(300, 200), ImageFormat::Png);
+    choose_photo(&tab, "sole.png", "image/png", &png).await;
+    photos(2).await;
+    reads_well("with photos").await;
+
+    tab.click(&record_sale()).await;
+    assert_eq!(eventually(SALES, 1).await, 1);
+    let kept = "SELECT count(*) FROM service_photo_files WHERE bytes <= 307200";
+    assert_eq!(eventually(kept, 2).await, 2);
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
+/// 021 US2: three of one service, each with its own photos, and one without.
+#[laravel::test(app = browser_common::create)]
+async fn f021_as2_13_three_items_with_their_own_photos_and_one_skipped(app: Application) {
+    let Some(chrome) =
+        chrome("f021_as2_13_three_items_with_their_own_photos_and_one_skipped").await
+    else {
+        return;
+    };
+    let _disk = storage::fake("service-photos").unwrap();
+    let axe = axe_source();
+    let p = pos().await;
+    CatalogueItem::factory()
+        .recycle(&p.shop)
+        .of(ItemKind::Service)
+        .state(|i, _| i.name("Helmet cleaning").asks_photo(Asks::Required))
+        .priced(8_000, p.owner.id)
+        .create()
+        .await
+        .unwrap();
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, PHONE).await;
+    sign_in_at_the_counter(&tab, &p).await;
+    let helmet = "[...document.querySelectorAll('[aria-label=Items] button')]
+                    .find(b => b.textContent.includes('Helmet cleaning'))";
+    let photos = async |piece: usize, n: usize| {
+        let shown = format!(
+            "document.querySelectorAll('button[aria-label^=\"Look at photo\"][aria-label*=\"Helmet cleaning {piece}\"]').length === {n}"
+        );
+        tab.must(&shown, &format!("not {n} photos of {piece}"))
+            .await;
+    };
+    let says =
+        |text: &str| format!("document.querySelector('main').textContent.includes('{text}')");
+
+    for _ in 0..3 {
+        tab.click(helmet).await;
+    }
+    let row = |i: u32| file(corners(300 + i, 200), ImageFormat::Png);
+    choose_photo_of(&tab, 1, "front.png", "image/png", &row(1)).await;
+    photos(1, 1).await;
+    choose_photo_of(&tab, 1, "back.png", "image/png", &row(2)).await;
+    photos(1, 2).await;
+    choose_photo_of(&tab, 3, "third.png", "image/png", &row(3)).await;
+    photos(3, 1).await;
+    tab.must(
+        says("Helmet cleaning 2 needs a photo"),
+        "the second is not asked for",
+    )
+    .await;
+    let skip = "document.querySelector('button[aria-label=\"Skip photo of Helmet cleaning 2\"]')";
+    tab.click(skip).await;
+    tab.must(says("Photo skipped"), "it is not skipped").await;
+    for (width, height) in [PHONE, DESKTOP] {
+        tab.resize(width, height).await;
+        tab.still().await;
+        tab.fits("three items", width).await;
+        tab.axe_clean(&format!("three items at {width}"), &axe)
+            .await;
+        assert_eq!(tab.small_targets().await, json!([]), "at {width}");
+    }
+    tab.resize(PHONE.0, PHONE.1).await;
+
+    tab.click(&record_sale()).await;
+    assert_eq!(eventually(SALES, 1).await, 1);
+    let first = "SELECT count(*) FROM service_photos WHERE piece = 1";
+    assert_eq!(eventually(first, 2).await, 2);
+    let all = "SELECT count(*) FROM service_photos p JOIN sale_lines l ON l.id = p.sale_line_id
+               WHERE p.piece IN (1, 3) AND l.quantity = 3";
+    assert_eq!(eventually(all, 3).await, 3);
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
     chrome.close().await;
 }

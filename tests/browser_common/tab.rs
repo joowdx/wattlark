@@ -204,7 +204,7 @@ impl Tab {
             "[...document.querySelectorAll('a[href], button, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, [data-slot=button]')]
                .filter(el => el.checkVisibility() && el.getBoundingClientRect().width > 1)
                .filter(el => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
-               .filter(el => !(el.role === 'checkbox' && [...el.labels].some(l => l.getBoundingClientRect().height >= 44)))
+               .filter(el => !(['checkbox', 'switch'].includes(el.role) && [...el.labels].some(l => l.getBoundingClientRect().height >= 44)))
                .filter(el => el.getBoundingClientRect().height < 44)
                .map(el => (el.id ? '#' + el.id : el.tagName.toLowerCase()) + ' \"' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30) + '\" ' + Math.round(el.getBoundingClientRect().height) + 'px')",
         )

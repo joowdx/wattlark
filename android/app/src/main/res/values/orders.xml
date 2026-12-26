@@ -9,6 +9,8 @@
 
     <string name="queue_title">Queue</string>
     <string name="queue_empty">Nothing in the queue.</string>
+    <string name="queue_no_laundry">No laundry waiting.</string>
+    <string name="queue_no_services">No services waiting.</string>
     <string name="queue_search">Number or name</string>
     <string name="queue_none_found">No order found.</string>
     <string name="queue_offline">Changes from other tablets may be missing.</string>
@@ -19,6 +21,13 @@
     <string name="queue_finished">finished %1$s ago</string>
     <string name="queue_again">Taken out of %1$s, or still in it?</string>
     <string name="queue_released">Released %1$s</string>
+    <string name="queue_released_by">Released %1$s, by %2$s</string>
+    <string name="queue_laundry_ready">Laundry is ready</string>
+    <string name="queue_laundry_not_ready">Laundry is not ready yet</string>
+    <plurals name="queue_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
     <plurals name="queue_washes_started">
         <item quantity="one">%1$d of %2$d wash started</item>
         <item quantity="other">%1$d of %2$d washes started</item>
@@ -44,11 +53,24 @@
         <item quantity="other">%d hours</item>
     </plurals>
 
+    <string name="part_laundry">Laundry</string>
+    <string name="part_services">Services</string>
+    <string name="part_and">" and "</string>
+    <string name="part_stage">%1$s: %2$s</string>
+
+    <string name="service_since">Since %1$s</string>
+    <string name="service_started_at">Started %1$s</string>
+    <string name="service_ready_since">Ready since %1$s</string>
+    <string name="service_start">Start</string>
+    <string name="service_done">Done</string>
+
     <string name="stage_to_wash">To wash</string>
     <string name="stage_washing">Washing</string>
     <string name="stage_to_dry">To dry</string>
     <string name="stage_drying">Drying</string>
     <string name="stage_to_fold">To fold and pack</string>
+    <string name="stage_to_do">To do</string>
+    <string name="stage_in_progress">In progress</string>
     <string name="stage_ready">Ready</string>
     <string name="stage_released">Released</string>
 
@@ -63,6 +85,8 @@
     <string name="order_packed">Packed</string>
     <string name="order_released">Released</string>
     <string name="order_undo_last">Undo last step</string>
+    <string name="order_undo_laundry">Undo last laundry step</string>
+    <string name="order_undo_service">Undo last service step</string>
     <string name="order_add_name">Add a name</string>
     <string name="order_change_name">Change</string>
     <string name="order_name_of">Name on bag %1$d</string>
@@ -72,6 +96,7 @@
     <string name="order_in_package">In %1$s</string>
     <string name="order_load">Load %1$d · %2$s</string>
     <string name="order_for">%1$s, %2$s</string>
+    <string name="order_for_number">%1$s, order %2$d</string>
     <string name="order_for_load">%1$s, %2$s, load %3$d</string>
     <string name="load_waiting">Waiting</string>
     <string name="load_done">Done</string>
@@ -107,13 +132,20 @@
     <string name="packed_not_washed">It was not washed</string>
     <string name="packed_not_dried">It was not dried</string>
 
+    <string name="order_release">Release</string>
     <string name="order_release_now">Release now</string>
     <string name="order_not_released">Not released</string>
     <string name="release_open">Not done yet: %1$s.</string>
     <string name="release_not_packed">Not packed yet.</string>
+    <string name="release_not_finished">Not finished yet: %1$s.</string>
     <string name="release_why">Why is it released now?</string>
     <string name="release_anyway">Release anyway</string>
     <string name="released_today">today, %1$s</string>
+    <string name="released_today_title">Released today</string>
+    <string name="released_none_today">Nothing released today</string>
+    <string name="released_none_earlier">Nothing released in the last 30 days</string>
+    <string name="released_show_earlier">Show earlier</string>
+    <string name="released_day_today">Today</string>
     <string name="released_at">Released %1$s.</string>
     <string name="released_by">Released %1$s, by %2$s.</string>
     <string name="released_reason">Reason: %1$s</string>
@@ -125,6 +157,8 @@
     <string name="step_taken_out">%1$d is taken out of %2$s</string>
     <string name="step_not_done">%1$d is changed</string>
     <string name="step_packed">%1$d is packed</string>
+    <string name="step_started">%1$d is started</string>
+    <string name="step_finished">%1$d is done</string>
     <string name="step_released">%1$d is released</string>
     <string name="step_changed">%1$d is changed</string>
 
@@ -148,7 +182,19 @@
     <string name="payment_undone">Payment undone</string>
     <string name="payment_undo_rejected">Undo rejected</string>
 
+    <!-- The photos of the opened order -->
+    <string name="order_photo_back">Back to the order</string>
+    <string name="order_photos_until_start">Up to 5 photos each. They can be changed until you press Start.</string>
+    <string name="order_photos_until_load">Up to 5 photos each. They can be changed until the first load is in a machine.</string>
+    <string name="order_started_photos">Started. The photos can no longer be changed.</string>
+    <string name="order_photos_closed">The photos can no longer be changed.</string>
+    <string name="order_photo_waiting">The owner decides about this change.</string>
+    <string name="order_photo_started">The photos can no longer be changed. The work has started.</string>
+    <string name="order_photo_changed">This photo was changed on another device.</string>
+    <string name="order_photo_most">This item already has 5 photos.</string>
+    <string name="order_photo_needed">This item needs a photo. Take it again to replace this one.</string>
     <string name="waiting_order_step">Order step</string>
+    <string name="waiting_photo_change">Photo change</string>
     <string name="waiting_payment">Payment</string>
     <string name="waiting_undo_payment">Undo payment request</string>
 </resources>

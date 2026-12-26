@@ -1,0 +1,166 @@
+{
+  "sales": [
+    {
+      "what": "nothing is asked, nothing is given",
+      "sold": [{ "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "a name that nobody asked for is no fault",
+      "sold": [{ "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null }],
+      "name": "Ana",
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "an optional name and photo may be left out",
+      "sold": [{ "asks_photo": "optional", "asks_name": "optional", "photos": [0], "no_photo": null }],
+      "name": null,
+      "asks_name": "optional",
+      "lacks": []
+    },
+    {
+      "what": "a required name is missing",
+      "sold": [{ "asks_photo": "no", "asks_name": "required", "photos": [0], "no_photo": null }],
+      "name": null,
+      "asks_name": "required",
+      "lacks": ["name"]
+    },
+    {
+      "what": "only spaces are no name",
+      "sold": [{ "asks_photo": "no", "asks_name": "required", "photos": [0], "no_photo": null }],
+      "name": "   ",
+      "asks_name": "required",
+      "lacks": ["name"]
+    },
+    {
+      "what": "a required name is given",
+      "sold": [{ "asks_photo": "no", "asks_name": "required", "photos": [0], "no_photo": null }],
+      "name": "Ana",
+      "asks_name": "required",
+      "lacks": []
+    },
+    {
+      "what": "the strictest item decides about the name, wherever it is",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "optional", "photos": [0], "no_photo": null },
+        { "asks_photo": "no", "asks_name": "required", "photos": [0], "no_photo": null },
+        { "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null }
+      ],
+      "name": null,
+      "asks_name": "required",
+      "lacks": ["name"]
+    },
+    {
+      "what": "one optional item is enough to offer the name",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null },
+        { "asks_photo": "no", "asks_name": "optional", "photos": [0], "no_photo": null }
+      ],
+      "name": null,
+      "asks_name": "optional",
+      "lacks": []
+    },
+    {
+      "what": "a required photo is missing",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [0], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 1]]
+    },
+    {
+      "what": "one photo is enough for a single item",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [1], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "the camera did not work",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [0], "no_photo": "camera" }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "the device was full",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [0], "no_photo": "space" }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "each item needs its own photo, and the photos come before the name",
+      "sold": [
+        { "asks_photo": "required", "asks_name": "no", "photos": [2], "no_photo": null },
+        { "asks_photo": "required", "asks_name": "required", "photos": [0], "no_photo": null },
+        { "asks_photo": "optional", "asks_name": "no", "photos": [0], "no_photo": null },
+        { "asks_photo": "required", "asks_name": "no", "photos": [0], "no_photo": null }
+      ],
+      "name": null,
+      "asks_name": "required",
+      "lacks": [[1, 1], [3, 1], "name"]
+    },
+    {
+      "what": "one of three has no photo",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [1, 0, 2], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 2]]
+    },
+    {
+      "what": "each of three has its photo",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [1, 5, 2], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "many photos of one do not count for the other",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [3, 0], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 2]]
+    },
+    {
+      "what": "the first of an item that has none is named, then the next item",
+      "sold": [
+        { "asks_photo": "required", "asks_name": "no", "photos": [0, 0], "no_photo": null },
+        { "asks_photo": "required", "asks_name": "no", "photos": [1, 0], "no_photo": null }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 1], [1, 2]]
+    },
+    {
+      "what": "a package sold twice with two in it needs four",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [1, 1, 1, 0], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 4]]
+    },
+    {
+      "what": "the camera stopped after the first",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [1, 0, 0], "no_photo": "camera" }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "the owner skipped one of two",
+      "sold": [{ "asks_photo": "required", "asks_name": "no", "photos": [0, 1], "no_photo": "skipped" }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "optional photos of some",
+      "sold": [{ "asks_photo": "optional", "asks_name": "no", "photos": [0, 1, 0], "no_photo": null }],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    }
+  ]
+}

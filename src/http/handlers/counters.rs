@@ -7,9 +7,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::http::resources::{CounterItem, SaleResource, Till};
-use crate::models::{OrderName, Sale, Shift, Shop, User};
+use crate::models::{Sale, SaleName, Shift, Shop, User};
 use crate::services::{AuditGate, Clock, order_states, shift_places};
-use crate::support::shop_time;
+use crate::support::{pictures, shop_time};
 
 pub async fn show(
     Authenticated(user): Authenticated<User>,
@@ -29,6 +29,7 @@ pub async fn show(
             methods,
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             order_names => names_in_queue(&shop).await?,
+            photo_limit => pictures::Limit::default(),
             submit_key => laravel::str::random(32),
             recording_stopped => !audit.ok(),
         },
@@ -38,7 +39,7 @@ pub async fn show(
 /// The customers' names of the orders in the queue, so that a second order of one is typed the same.
 async fn names_in_queue(shop: &Shop) -> laravel::Result<BTreeSet<String>> {
     let orders = order_states::in_queue(shop.id).await?;
-    let names = OrderName::of(orders.iter().map(|o| o.order.id)).await?;
+    let names = SaleName::of(orders.iter().map(|o| o.sale.id)).await?;
     Ok(names.into_values().collect())
 }
 

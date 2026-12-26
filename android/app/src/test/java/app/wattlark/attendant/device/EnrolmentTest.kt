@@ -83,8 +83,20 @@ class EnrolmentTest {
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
         val records = MemoryRecordStore(disk)
-        val photoFiles = PhotoFiles(File(folder.root, "photos"), PlainCipher)
-        container = AppContainer(DeviceStore(data, PlainCipher), DisplayStore(display), records, records, photoFiles, tablet, PlainPinKey(), appVersion = 3, scope = scope)
+        container = AppContainer(
+            DeviceStore(data, PlainCipher),
+            DisplayStore(display),
+            records,
+            records,
+            PhotoFiles(File(folder.root, "photos"), PlainCipher),
+            records,
+            PhotoFiles(File(folder.root, "service-photos"), PlainCipher),
+            PhotoFiles(File(folder.root, "small-photos"), PlainCipher),
+            tablet,
+            PlainPinKey(),
+            appVersion = 3,
+            scope = scope,
+        )
     }
 
     @After

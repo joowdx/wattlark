@@ -5,7 +5,6 @@ use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::Sometimes;
-use serde_json::json;
 
 use crate::actions::shop_icons::{IconChange, NewPicture, PictureChange};
 use crate::actions::shops::{self, ShopChanges};
@@ -14,8 +13,7 @@ use crate::http::requests::shops::StoreShop;
 use crate::models::{IconBackground, Shop, User};
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
-use crate::support::shop_picture::{self, PictureRefusal};
-use crate::support::shop_time;
+use crate::support::{pictures, shop_time};
 
 const SETTINGS_OLD: [&str; 4] = ["name", "time_zone", "gap_threshold_s", "currency"];
 
@@ -81,10 +79,7 @@ pub async fn edit(shop: Shop, request: Request) -> laravel::Result<Page> {
             time_zones => shop_time::zones(),
             old,
             currency_locked,
-            icon_limit => json!({
-                "bytes": shop_picture::MAX_BYTES,
-                "message": PictureRefusal::TooHeavy.to_string(),
-            }),
+            icon_limit => pictures::Limit::default(),
         },
     ))
 }

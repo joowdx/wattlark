@@ -19,11 +19,26 @@ data class SoldItem(
     /** For its picture; null when it was kept before orders had it. */
     @SerialName("item_id") val itemId: String? = null,
     @SerialName("package_line") val packageLine: PackageLine? = null,
+    /** A service that is followed in the queue (021). */
+    val tracked: Boolean = false,
+    val photos: List<ItemPhoto> = emptyList(),
+    /** Why a required one is missing. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    /** Its place in the sale, from 1; [part] only in a package. Null when it was kept before orders had it. */
+    val line: Int? = null,
+    val part: Int? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    /** The owner has not decided yet about a change of one of its photos. */
+    @SerialName("change_waiting") val changeWaiting: Boolean = false,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
 @Serializable
 data class PackageLine(@SerialName("line_no") val lineNo: Int, @SerialName("item_id") val itemId: String, val quantity: Long)
+
+/** A photo of the single item [piece], from 1; without an [id] while only this tablet knows of its sale. */
+@Serializable
+data class ItemPhoto(val id: String? = null, val sha256: String, val state: PhotoState, val piece: Int = 1)
 
 @Serializable
 enum class QueueStep {
@@ -33,6 +48,8 @@ enum class QueueStep {
     @SerialName("still_in") StillIn,
     @SerialName("not_done") NotDone,
     @SerialName("packed") Packed,
+    @SerialName("started") Started,
+    @SerialName("finished") Finished,
     @SerialName("released") Released,
     @SerialName("named") Named,
     @SerialName("undo") Undo,

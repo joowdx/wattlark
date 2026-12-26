@@ -3,18 +3,19 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 
 use super::{
-    Entry, NoEffect, Outcome, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
+    Entry, NoEffect, Outcome, PartNow, PutIn, Run, RunNow, RunState, Said, Sold, Stage, Stay, Step,
 };
 use crate::models::{MachineKind, Others, Running};
 
-/// The runs of an order while its standing steps are applied one after the other.
+/// The parts of an order while its standing steps are applied one after the other.
 pub(super) struct Replay {
     pub(super) runs: Vec<RunNow>,
     packed: bool,
     released: bool,
     pub(super) handled: bool,
     pub(super) since_ms: i64,
-    pub(super) last: Option<Uuid>,
+    pub(super) laundry: Option<PartNow>,
+    pub(super) services: Option<PartNow>,
     pub(super) stays: Vec<Stay>,
     pub(super) said: Vec<Said>,
     pub(super) outcomes: HashMap<Uuid, Outcome>,
@@ -39,11 +40,16 @@ impl Replay {
             released: false,
             handled: false,
             since_ms: sold.ms,
-            last: None,
+            laundry: (sold.washes + sold.dries > 0).then(|| PartNow::new(Stage::ToFold, sold.ms)),
+            services: sold.tracked.then(|| PartNow::new(Stage::ToDo, sold.ms)),
             stays: Vec::new(),
             said: Vec::new(),
             outcomes: HashMap::new(),
         };
+        let first = replay.laundry_stage();
+        if let Some(laundry) = &mut replay.laundry {
+            laundry.stage = first;
+        }
         for entry in standing {
             replay.take(entry);
         }
@@ -57,8 +63,8 @@ impl Replay {
             Ok(()) => Outcome::Stands,
             Err(why) => Outcome::NoEffect(why),
         };
-        if outcome == Outcome::Stands && entry.step != Step::Named {
-            self.last = Some(entry.id);
+        if outcome == Outcome::Stands {
+            self.follow(entry);
         }
         if self.stage() != before {
             self.since_ms = entry.ts_ms;
@@ -134,6 +140,8 @@ impl Replay {
                 now.state = RunState::NotDone;
                 now.reason = Some(reason.clone());
             }
+            Step::Started | Step::Finished => self.serve(&entry.step)?,
+            Step::Packed if self.runs.is_empty() => return Err(NoEffect::NoSuchRun),
             Step::Packed if self.packed => return Err(NoEffect::Packed),
             Step::Packed if self.any(RunState::Waiting) => return Err(NoEffect::RunsWaiting),
             Step::Packed => {
@@ -260,7 +268,7 @@ impl Replay {
     }
 
     /// The earliest stage with something to do.
-    pub(super) fn stage(&self) -> Stage {
+    pub(super) fn laundry_stage(&self) -> Stage {
         let has = |kind, state| {
             let mut runs = self.runs.iter();
             runs.any(|r| r.run.kind == kind && r.state == state)

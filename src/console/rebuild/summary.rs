@@ -29,7 +29,8 @@ pub fn lines(survey: &Survey, copy: &Path, now_ms: i64) -> laravel::Result<Vec<S
             of_them(left.open_shifts, "open"),
             counted(left.to_check, "record"),
         ),
-        "           receipt photos, readings, cycles, the change history".to_owned(),
+        "           photos of receipts and services, readings, cycles, the change history"
+            .to_owned(),
     ]);
     let mut label = "Devices:";
     for shown in &survey.devices {

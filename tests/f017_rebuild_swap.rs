@@ -173,7 +173,7 @@ async fn takes_its_place(shop: Computer) {
 
     let (copy, done) = rebuild(&shop, shop.places()).await.unwrap();
     assert_eq!(copies(&shop), std::slice::from_ref(&copy));
-    assert!(done.photos_left.is_none());
+    assert!(done.photos_left.is_empty());
     let names: Vec<_> = live(&shop).into_iter().map(|(path, _)| path).collect();
     let expected = ["master.key", "tls/cert.pem", "tls/key.pem", "wattlark.db"];
     assert_eq!(names, expected.map(PathBuf::from));
@@ -235,7 +235,7 @@ async fn f017_as3_6_photos_that_cannot_be_removed_leave_it_done() {
     fs::set_permissions(&of_shop, Permissions::from_mode(0o500)).unwrap();
     let done = rebuild(&shop, shop.places()).await;
     fs::set_permissions(&of_shop, Permissions::from_mode(0o700)).unwrap();
-    let left = done.unwrap().1.photos_left.unwrap();
+    let left = done.unwrap().1.photos_left.concat();
     let photos = shop.data().join("receipt-photos");
     assert!(left.contains(photos.to_str().unwrap()), "{left}");
     assert_eq!(common::count(&shop.database(), "sales").await, 0);

@@ -7,11 +7,12 @@ use laravel::model::{create, update};
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
+use super::item_asks::{self, AskedChanges};
 use super::package_parts::{self, NewPart};
 use super::{Refusal, item_pictures};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice, NewAuditEntry,
-    StockEntry, StockType, item_picture,
+    AskedFor, AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice,
+    NewAuditEntry, StockEntry, StockType, item_picture,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -27,6 +28,7 @@ pub struct NewItem {
     /// The picture of a product or service; None takes the one the form suggests (016 AS2-5).
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    pub asked: AskedChanges,
     /// What is in a package, None for another kind.
     pub parts: Option<Vec<NewPart>>,
 }
@@ -44,6 +46,7 @@ pub struct ItemChanges {
     pub low_stock: Option<Option<i64>>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    pub asked: AskedChanges,
     pub parts: Option<Vec<NewPart>>,
 }
 
@@ -68,6 +71,7 @@ pub async fn create(
         ));
     }
     item_pictures::check(new.kind, new.icon.as_deref(), new.colour)?;
+    let asked = new.asked.on(AskedFor::start(new.kind), new.kind)?;
     let unit = unit.map(str::to_owned);
     let plain = item_picture::plain_icon(new.kind).map(str::to_owned);
     let icon = new.icon.clone().or(plain);
@@ -85,6 +89,9 @@ pub async fn create(
             low_stock: new.low_stock,
             icon: icon.clone(),
             colour,
+            asks_photo: asked.photo,
+            asks_name: asked.name,
+            tracked: asked.tracked,
             created_ms: now_ms,
         })
         .await?;
@@ -92,6 +99,7 @@ pub async fn create(
         let mut data = sales_ledger::price_data(&price);
         data["name"] = json!(item.name);
         data["kind"] = json!(item.kind);
+        item_asks::tell(&item, &mut data);
         if product {
             data["unit"] = json!(item.unit);
             data["low_stock"] = json!(item.low_stock);
@@ -158,6 +166,7 @@ pub async fn update(
         low_stock,
         icon,
         colour,
+        asked,
         parts,
     } = changes;
     if kind.is_some_and(|k| k != item.kind) {
@@ -175,6 +184,7 @@ pub async fn update(
         ));
     }
     item_pictures::check(item.kind, icon.as_deref(), colour)?;
+    let asked = asked.on(item.asked_for(), item.kind)?;
     let name = name.map(|n| n.trim().to_owned());
     transaction::write(async || {
         if let Some(n) = &name {
@@ -199,6 +209,7 @@ pub async fn update(
         if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
             changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
         }
+        item_asks::tell_changes(item, asked, &mut changed);
         if !changed.is_empty() {
             update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
                 name: name.clone().unwrap_or_else(|| item.name.clone()),
@@ -207,6 +218,9 @@ pub async fn update(
                 low_stock: low_stock.unwrap_or(item.low_stock),
                 icon: icon.clone().or_else(|| item.icon.clone()),
                 colour: colour.or(item.colour),
+                asks_photo: asked.photo,
+                asks_name: asked.name,
+                tracked: asked.tracked,
             })
             .await?;
             audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;

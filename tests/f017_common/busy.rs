@@ -1,6 +1,7 @@
 //! How the shop came to have some of everything, through what the owner and the tablets do.
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::actions::payment_codes::NewCode;
 use app::actions::payment_methods::{self, MethodChanges, NewMethod};
 use app::actions::sales::NewLine;
@@ -31,6 +32,14 @@ use super::{Computer, Files, count, files, photos, run};
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
 pub const ACCOUNT_PASSWORD: &str = "the plugs' password";
 
+/// It has no package (018), and no service to take photos for (021).
+const NOT_SOLD: [&str; 4] = [
+    "sale_line_parts",
+    "service_photos",
+    "service_photo_changes",
+    "service_photo_files",
+];
+
 pub async fn build() -> Files {
     let computer = Computer::new();
     let app = computer.app();
@@ -55,9 +64,8 @@ pub async fn build() -> Files {
     computer.start(0).await.stop().await;
     for table in app::actions::rebuild::carried::LEFT_OUT {
         let rows = count(&computer.database(), table).await;
-        // The shop from before 018 has no package.
         assert!(
-            rows > 0 || *table == "sale_line_parts",
+            rows > 0 || NOT_SOLD.contains(table),
             "the shop has nothing in {table}"
         );
     }
@@ -198,6 +206,7 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         low_stock: Some(5),
         icon: None,
         colour: None,
+        asked: AskedChanges::default(),
         parts: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())
@@ -299,6 +308,8 @@ async fn decide(app: &Application, kit: &Kit) {
         quantity: 3,
         shown_minor: 1_000,
         parts: Vec::new(),
+        asked: None,
+        taken: Default::default(),
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
     owner_sells_line(kit, open.as_ref(), bleach).await;

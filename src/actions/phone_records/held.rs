@@ -37,7 +37,8 @@ pub(super) fn named_keys(work: &Work) -> Vec<String> {
         Work::ShiftClose { shift: named, .. }
         | Work::Sale { shift: named, .. }
         | Work::VoidRequest { sale: named, .. }
-        | Work::PaymentUndo { payment: named, .. } => vec![named],
+        | Work::PaymentUndo { payment: named, .. }
+        | Work::Photos { order: named, .. } => vec![named],
         Work::Payment { order, shift, .. } => vec![order, shift],
         Work::Queue(new) => match &new.marks {
             Marks::Undo { undoes, .. } => vec![&new.order, undoes],

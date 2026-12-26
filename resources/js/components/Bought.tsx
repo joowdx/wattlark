@@ -1,16 +1,28 @@
 import ItemCount from '@/components/ItemCount';
+import SoldRows from '@/components/SoldRows';
+import type { ChangePhoto } from '@/hooks/useChangePhoto';
 import { boughtTogether } from '@/lib/queue';
 import type { SoldItem } from '@/types';
 
-/** All that was bought with an order, a package's items under it, and no amounts (018 AS7-2). */
+/**
+ * All that was bought with an order, a package's items under it, each with a row for the photos of
+ * every single one and no amounts (018 AS7-2, 021 AS4-5).
+ */
 export default function Bought({
     items,
     labelledBy,
+    tz,
+    changing,
 }: {
     items: SoldItem[];
     /** The id of its heading. */
     labelledBy: string;
+    tz: string;
+    /** Changes the photos of the items whose work has not started. */
+    changing?: ChangePhoto;
 }) {
+    const photos = { tz, changing };
+
     return (
         <ul
             aria-labelledby={labelledBy}
@@ -32,6 +44,7 @@ export default function Bought({
                             {bought.items.map((item) => (
                                 <li key={`${item.kind} ${item.name}`}>
                                     <ItemCount {...item} size={24} />
+                                    <SoldRows thing={item} {...photos} />
                                 </li>
                             ))}
                         </ul>
@@ -44,6 +57,7 @@ export default function Bought({
                                 size={42}
                                 className="font-semibold"
                             />
+                            <SoldRows thing={item} {...photos} />
                         </li>
                     ))
                 ),

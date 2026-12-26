@@ -9,7 +9,7 @@ use resvg::usvg::filter::{Filter, Kind};
 use resvg::usvg::roxmltree::{Document, Node, NodeId};
 use resvg::usvg::{self, ClipPath, Fill, Group, ImageKind, Mask, Paint, Path, Pattern, Stroke};
 
-use super::PictureRefusal::{self, Unreadable};
+use crate::support::pictures::PictureRefusal::{self, Unreadable};
 
 /// Bytes of XML once every entity, or every copy, is written out.
 const MAX_WRITTEN_OUT: usize = 64 * 1024 * 1024;

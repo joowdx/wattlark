@@ -163,6 +163,36 @@ async fn f005_as6_1_a_guest_signs_in_and_returns_to_the_page_asked_for(app: Appl
         .assert_authenticated();
 }
 
+/// An open page of a signed-out owner keeps asking for its live values and photos; none of these
+/// is a page to return to.
+#[laravel::test]
+async fn f005_as6_1_only_a_page_is_returned_to(app: Application) {
+    let shop = shop(&owner().await, "Main").await;
+    let live = format!("/shops/{}/live", shop.id);
+    let photo = format!("/photos/{}", shop.id);
+    let page = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+    let asked = app.get("/system?before=7").header("accept", page).await;
+    asked.assert_redirect_to("/login");
+    for (path, accept) in [
+        (live.as_str(), "text/event-stream"),
+        (photo.as_str(), "image/avif,image/webp,*/*;q=0.8"),
+        (photo.as_str(), "*/*"),
+    ] {
+        app.get(path)
+            .header("accept", accept)
+            .with_cookies_from(&asked)
+            .await
+            .assert_status(401);
+    }
+
+    app.post("/login")
+        .with_cookies_from(&asked)
+        .form(credentials(PASSWORD))
+        .await
+        .assert_redirect_contains("/system?before=7")
+        .assert_authenticated();
+}
+
 #[laravel::test]
 async fn f005_as6_2_bad_credentials_one_message_then_rate_limited(app: Application) {
     owner().await;

@@ -7,7 +7,8 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    AuditEntry, ChainStatus, MachineKind, Order, QueueEntry, SaleLine, SaleLinePart, SoldItem,
+    AuditEntry, ChainStatus, MachineKind, Order, QueueEntry, QueueStep, SaleLine, SaleLinePart,
+    SoldItem,
 };
 use crate::services::ledger::{Ledger, broken, unrecorded};
 
@@ -43,8 +44,8 @@ pub fn entry_data(entry: &QueueEntry) -> Value {
     })
 }
 
-/// The first mismatch between orders with their steps and their entries, or a sale of a wash or a dry
-/// without its order; None when all agree.
+/// The first mismatch between orders with their steps and their entries, or a sale of something
+/// to do without its order; None when all agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     let mut ledger = Ledger::read(slot).await?;
     let (lines, parts) = (SaleLine::query(), SaleLinePart::query());
@@ -75,14 +76,19 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     if let Some(entry) = ledger.left() {
         return Ok(Some(broken(entry.id)));
     }
-    let without_order = sales.into_iter().find(|(_, sold)| SoldItem::any_run(sold));
+    let without_order = sales
+        .into_iter()
+        .find(|(_, sold)| SoldItem::any_to_do(sold));
     Ok(without_order.map(|(sale, _)| unrecorded("sales", sale)))
 }
 
-/// Whether the order of `step` is there, and the wash or dry it is about is among those `sold`,
-/// which the database cannot tell.
+/// Whether the order of `step` is there, and the wash, dry or service it is about is among
+/// those `sold`, which the database cannot tell.
 fn was_sold(step: &QueueEntry, sold: Option<&Vec<SoldItem>>) -> bool {
     let Some(sold) = sold else { return false };
+    if matches!(step.step, QueueStep::Started | QueueStep::Finished) {
+        return SoldItem::any_tracked(sold);
+    }
     let run = step.run_kind.zip(step.run_no);
     run.is_none_or(|(kind, no)| no <= SoldItem::runs(sold, kind).len() as i64)
 }

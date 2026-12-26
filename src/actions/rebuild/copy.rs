@@ -8,12 +8,11 @@ use std::path::{Path, PathBuf};
 use laravel::db;
 
 use super::Places;
+use crate::services::photo_drafts;
 use crate::support::{data_file, shop_time};
 
 /// The database in a copy.
 pub const DATABASE: &str = "wattlark.db";
-/// The receipts' photos in a copy.
-pub const PHOTOS: &str = "receipt-photos";
 
 /// The folder for a copy made at `now_ms`, named by the shop's clock.
 pub fn folder(places: &Places, zone: &str, now_ms: i64) -> laravel::Result<PathBuf> {
@@ -43,16 +42,25 @@ fn copy_files(places: &Places, folder: &Path) -> laravel::Result<()> {
     for name in ["cert.pem", "key.pem"] {
         copy_file(&places.identity.join(name), &identity.join(name))?;
     }
-    if places.photos.exists() {
-        copy_folder(&places.photos, &folder.join(PHOTOS))?;
+    for photos in places.photos.iter().filter(|photos| photos.exists()) {
+        copy_folder(photos, &photos_in(folder, photos))?;
     }
     Ok(())
 }
 
+/// Where the copy in `folder` has the photos of the shop's folder `photos`.
+pub fn photos_in(folder: &Path, photos: &Path) -> PathBuf {
+    folder.join(photos.file_name().unwrap_or_default())
+}
+
+/// All but what the owner chose for a sale that was not made (021 research R9).
 fn copy_folder(from: &Path, to: &Path) -> laravel::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
+        if entry.file_name() == photo_drafts::FOLDER {
+            continue;
+        }
         let (from, to) = (entry.path(), to.join(entry.file_name()));
         if entry.file_type()?.is_dir() {
             copy_folder(&from, &to)?;

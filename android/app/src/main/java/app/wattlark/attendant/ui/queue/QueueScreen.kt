@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.queue
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +48,7 @@ import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HeaderColors
 
-/** The Queue tab: every order that is not released, by its stage, the longest there first (014 AS2-1). */
+/** The Queue tab: the orders of the chosen part by their stage, the longest there first, and below them the released ones (014 AS2-1, 021 FR-014, FR-020). */
 @Composable
 fun QueueScreen(state: QueueScreenState, viewModel: QueueViewModel, shop: Shop, account: Account, list: LazyListState, snackbar: SnackbarHostState) {
     val states by viewModel.machineStates.collectAsStateWithLifecycle(MachineStates.NotKnown)
@@ -55,8 +56,12 @@ fun QueueScreen(state: QueueScreenState, viewModel: QueueViewModel, shop: Shop, 
     StepRecorded(state.done, viewModel, snackbar)
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = ScreenMargin), modifier = Modifier.fillMaxSize()) {
-            item(key = "head") { Head(state, account, viewModel::search) }
-            nowMs?.let { now -> state.found.groupBy { it.now.stage }.forEach { (stage, orders) -> group(stage, orders, shop, now, viewModel) } }
+            item(key = "head") { Head(state, account, viewModel) }
+            nowMs?.let { now ->
+                val row = @Composable { order: ShownOrder -> RowOf(order, state, shop, now, viewModel) }
+                state.groups.forEach { (stage, orders) -> group(stage, orders, row) }
+                if (!state.seeks) releasedGroup(state, now, shop.timeZone, viewModel::showEarlier, row)
+            }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -64,7 +69,7 @@ fun QueueScreen(state: QueueScreenState, viewModel: QueueViewModel, shop: Shop, 
 }
 
 @Composable
-private fun Head(state: QueueScreenState, account: Account, onSearch: (String) -> Unit) = Column(
+private fun Head(state: QueueScreenState, account: Account, viewModel: QueueViewModel) = Column(
     verticalArrangement = Arrangement.spacedBy(12.dp),
     modifier = Modifier.fillMaxWidth().headerFade(HeaderColors.Queue).topInset().padding(horizontal = ScreenMargin).padding(bottom = 10.dp),
 ) {
@@ -74,23 +79,45 @@ private fun Head(state: QueueScreenState, account: Account, onSearch: (String) -
     }
     FormField(
         value = state.search,
-        onValueChange = onSearch,
+        onValueChange = viewModel::search,
         label = null,
         spoken = stringResource(R.string.queue_search),
         hint = stringResource(R.string.queue_search),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
     )
-    if (state.found.isEmpty()) Text(stringResource(if (state.search.isBlank()) R.string.queue_empty else R.string.queue_none_found), style = MaterialTheme.typography.bodyLarge)
+    if (state.hasChoice) QueueParts(state.part, state::count, viewModel::choose)
+    if (state.found.isEmpty()) Text(stringResource(state.emptyText), style = MaterialTheme.typography.bodyLarge)
 }
 
-private fun LazyListScope.group(stage: Stage, orders: List<ShownOrder>, shop: Shop, nowMs: Long, viewModel: QueueViewModel) {
-    item(key = stage) { StageHead(stage, orders.size) }
-    items(orders, key = { it.order.number }) { OrderRow(it, shop, nowMs, onOpen = { viewModel.show(QueueSheet.Steps(it.which)) }) }
+@get:StringRes
+private val QueueScreenState.emptyText: Int
+    get() = when {
+        seeks -> R.string.queue_none_found
+        !hasChoice -> R.string.queue_empty
+        part == QueuePart.Laundry -> R.string.queue_no_laundry
+        else -> R.string.queue_no_services
+    }
+
+private fun LazyListScope.group(stage: Stage, orders: List<ShownOrder>, row: @Composable (ShownOrder) -> Unit) {
+    item(key = stage) { StageHead(stage, stringResource(stage.label), orders.size) }
+    items(orders, key = ShownOrder::rowKey) { row(it) }
 }
 
 @Composable
-private fun StageHead(stage: Stage, count: Int) {
-    val name = stringResource(stage.label)
+private fun RowOf(order: ShownOrder, state: QueueScreenState, shop: Shop, nowMs: Long, viewModel: QueueViewModel) = OrderRow(
+    order,
+    state.part.takeUnless { state.seeks },
+    shop,
+    nowMs,
+    state.pictures,
+    viewModel.photos.shown,
+    saysWhere = state.seeks && state.hasChoice,
+    onOpen = { viewModel.show(QueueSheet.Steps(order.which)) },
+    onServe = { viewModel.serve(order) },
+)
+
+@Composable
+fun StageHead(stage: Stage, name: String, count: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -113,7 +140,12 @@ private fun StageHead(stage: Stage, count: Int) {
 @Composable
 private fun StepRecorded(done: StepDone?, viewModel: QueueViewModel, snackbar: SnackbarHostState) {
     val text = done?.let {
-        if (it.photoLost) "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}" else stepText(it)
+        when {
+            it.photoLost -> "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}"
+            it.closedPhotos && it.step == QueueStep.Started -> stringResource(R.string.order_started_photos)
+            it.closedPhotos -> "${stepText(it)}. ${stringResource(R.string.order_photos_closed)}"
+            else -> stepText(it)
+        }
     }
     val undo = stringResource(R.string.sale_undo)
     LaunchedEffect(done) {
@@ -136,6 +168,8 @@ private fun stepText(done: StepDone): String {
         QueueStep.TakeOut -> stringResource(R.string.step_taken_out, done.number, machine)
         QueueStep.NotDone -> stringResource(R.string.step_not_done, done.number)
         QueueStep.Packed -> stringResource(R.string.step_packed, done.number)
+        QueueStep.Started -> stringResource(R.string.step_started, done.number)
+        QueueStep.Finished -> stringResource(R.string.step_finished, done.number)
         QueueStep.Released -> stringResource(R.string.step_released, done.number)
         QueueStep.Named, QueueStep.Undo -> stringResource(R.string.step_changed, done.number)
     }

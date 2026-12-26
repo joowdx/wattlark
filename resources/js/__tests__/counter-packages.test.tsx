@@ -9,6 +9,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import SaleList from '@/components/SaleList';
+import { startingAsks } from '@/lib/asks';
 import { lineLike } from '@/lib/packages';
 import HeldRecords from '@/pages/HeldRecords';
 import VoidRequests from '@/pages/VoidRequests';
@@ -93,6 +94,7 @@ const sold = (
     kind,
     name,
     price: money(pesos * 100),
+    ...startingAsks(kind),
     icon: null,
     colour: null,
     unit: null,
@@ -156,6 +158,7 @@ const form = (...packages: CounterItem[]) => (
         currency="PHP"
         methods={[]}
         names={[]}
+        photoLimit={{ bytes: 10, message: 'Too large.' }}
         submitKey="k1"
     />
 );
@@ -318,6 +321,9 @@ describe('packages at the Counter', () => {
     });
 });
 
+/** Of a held line that asked for no photo. */
+const NOTHING = { photos: 0, no_photo: null, photo_missing: false };
+
 const part = (
     item_name: string,
     item_kind: SalePart['item_kind'],
@@ -331,6 +337,8 @@ const part = (
     quantity: 1,
     unit_price: money(6_000),
     choice,
+    no_photo: null,
+    photos: [],
 });
 const IN_FULL = [
     part('Wash', 'washer'),
@@ -350,11 +358,14 @@ const line = (
     quantity: 1,
     unit_price: money(minor),
     line_total: money(minor),
+    no_photo: null,
+    photos: [],
     parts,
 });
 const SALE: Sale = {
     id: 'sale-1',
     order: null,
+    name: null,
     ts_ms: 1_765_000_000_000,
     arrived_ms: 1_765_000_000_000,
     time_certain: true,
@@ -382,6 +393,7 @@ const SALE: Sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 describe('what was in the packages of a sale', () => {
@@ -438,6 +450,7 @@ describe('what was in the packages of a sale', () => {
                 sale_id: null,
                 order_number: null,
                 name: null,
+                name_missing: false,
                 method: null,
                 reference: null,
                 ref_source: null,
@@ -452,7 +465,8 @@ describe('what was in the packages of a sale', () => {
                         name: 'Full',
                         quantity: 1,
                         unit_price: money(18_000),
-                        parts: IN_FULL,
+                        ...NOTHING,
+                        parts: IN_FULL.map((p) => ({ ...p, ...NOTHING })),
                     },
                 ],
             },

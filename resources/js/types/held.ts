@@ -1,5 +1,6 @@
 import type {
     Money,
+    NoPhoto,
     OrderRow,
     OrderStep,
     SalePart,
@@ -18,7 +19,8 @@ export type RecordKind =
     | 'stock'
     | 'queue'
     | 'payment'
-    | 'payment_undo';
+    | 'payment_undo'
+    | 'photos';
 
 export type HeldReason =
     | 'made_after_revoke'
@@ -42,6 +44,14 @@ export type SaleRef = {
     date: string;
 };
 
+/** What a line or a part has of the photos it asked for; they come after the decision (021). */
+export type HeldPhotos = {
+    photos: number;
+    no_photo: NoPhoto | null;
+    /** One was required, and nothing says why there is none. */
+    photo_missing: boolean;
+};
+
 /** The order a record is about, by what is on its bag. */
 export type HeldOrder = Pick<OrderRow, 'id' | 'number' | 'name'>;
 
@@ -54,17 +64,20 @@ export type HeldContent =
           type: 'sale';
           /** The stored sale, once accepted. */
           sale_id: string | null;
-          /** The number and the name on the bag of a wash or a dry. */
+          /** The number and the name on the bag of an order. */
           order_number: number | null;
           name: string | null;
+          /** One was required, and the tablet sent none. */
+          name_missing: boolean;
           total: Money;
-          lines: {
+          lines: (HeldPhotos & {
               name: string;
               quantity: number;
               unit_price: Money;
               /** What was in one package; empty for any other item. */
-              parts: Pick<SalePart, 'item_id' | 'item_name' | 'quantity'>[];
-          }[];
+              parts: (HeldPhotos &
+                  Pick<SalePart, 'item_id' | 'item_name' | 'quantity'>)[];
+          })[];
       })
     /** `sale` is null while the sale itself is held. */
     | { type: 'void_request'; reason: string; sale: SaleRef | null }
@@ -100,7 +113,26 @@ export type HeldContent =
           reason: string;
           order: HeldOrder | null;
           amount: Money | null;
+      }
+    /** `item` is null when nothing in the sale is what it names. */
+    | {
+          type: 'photos';
+          order: HeldOrder | null;
+          change: PhotoChange;
+          item: string | null;
+          /** What the order as it is now refuses it for, when that is known. */
+          why?:
+              | 'photos_locked'
+              | 'photo_changed'
+              | 'photos_full'
+              | 'photo_needed'
+              | 'sale_voided'
+              | null;
+          /** The work has started, so it cannot be accepted now. */
+          undo_first?: boolean;
       };
+
+export type PhotoChange = 'added' | 'replaced' | 'removed';
 
 export type HeldRecordRow = {
     id: string;

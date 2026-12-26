@@ -1,33 +1,50 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import Choice from '@/components/Choice';
+import ItemPhotos from '@/components/ItemPhotos';
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
 import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { CounterLine } from '@/hooks/useSaleLines';
-import { isChoice, partsSold, shortContents } from '@/lib/packages';
+import type { PictureLimit, Taken } from '@/lib/linePhotos';
+import { isChoice, partsSold, shortContents, times } from '@/lib/packages';
+import { cn } from '@/lib/utils';
 import type { CounterItem, PackagePart } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
 
 /** A line of the sale being rung up: what it is, how many, and what the server said about it. */
 export default function SaleLineFields({
+    shopId,
     line,
     items,
     amount,
     error,
+    photoLimit,
     onQuantity,
+    onQuantityDone,
+    onTakeOff,
     onPick,
+    onTake,
     onRemove,
 }: {
+    shopId: string;
     line: CounterLine;
     /** What the shop sells, for what is in a package. */
     items: CounterItem[];
     amount: string;
-    error: (field: string) => string | undefined;
+    /** What the server said about the line, or about a field in it. */
+    error: (...field: (string | number)[]) => string | undefined;
+    photoLimit: PictureLimit;
     onQuantity: (quantity: string) => void;
+    /** The quantity is typed. */
+    onQuantityDone: () => void;
+    /** Takes off the one at a place in the line. */
+    onTakeOff: (at: number) => void;
     /** `product` is picked in the choice at `at`, counted among the choices. */
     onPick: (at: number, product: string) => void;
+    /** Changes what is taken for one of its single items. */
+    onTake: (piece: string, to: (taken: Taken) => Taken) => void;
     onRemove: () => void;
 }) {
     const id = `line-${line.key}`;
@@ -58,6 +75,8 @@ export default function SaleLineFields({
                     itemName={name}
                     value={line.quantity}
                     onChange={onQuantity}
+                    onDone={onQuantityDone}
+                    onLess={() => onTakeOff(line.count - 1)}
                     onRemove={onRemove}
                     invalid={quantityError !== undefined}
                 />
@@ -72,6 +91,39 @@ export default function SaleLineFields({
                     onPick={onPick}
                 />
             )}
+            {line.askers.map(({ item, pieces, part }) => {
+                const at = part === null ? [] : ['parts', part];
+
+                return (
+                    <div
+                        key={item.id}
+                        className={cn(
+                            'flex flex-col gap-1 phone:pl-0 tablet:pl-0',
+                            part === null ? 'pl-5' : 'pl-13.5',
+                        )}
+                    >
+                        {part !== null && (
+                            <p className="text-sm font-semibold wrap-anywhere">
+                                {pieces.length > 1
+                                    ? times(pieces.length, item.name)
+                                    : item.name}
+                            </p>
+                        )}
+                        <ItemPhotos
+                            shopId={shopId}
+                            id={`${id}-photos`}
+                            name={item.name}
+                            within={part === null ? undefined : name}
+                            asks={item.asks_photo}
+                            pieces={pieces}
+                            limit={photoLimit}
+                            error={error(...at) ?? error(...at, 'photos')}
+                            onTake={onTake}
+                            onRemove={part === null ? onTakeOff : undefined}
+                        />
+                    </div>
+                );
+            })}
             {[error('item_id'), error('parts'), quantityError].map(
                 (message, i) =>
                     message && (
@@ -152,6 +204,8 @@ export function QuantityField({
     itemName,
     value,
     onChange,
+    onDone,
+    onLess,
     onRemove,
     invalid,
 }: {
@@ -159,6 +213,9 @@ export function QuantityField({
     itemName: string;
     value: string;
     onChange: (value: string) => void;
+    /** Called when the typing is over. */
+    onDone: () => void;
+    onLess: () => void;
     onRemove: () => void;
     invalid: boolean;
 }) {
@@ -172,7 +229,7 @@ export function QuantityField({
                 size="icon"
                 className={ROUND}
                 aria-label={n <= 1 ? `Remove ${itemName}` : 'One less'}
-                onClick={() => (n <= 1 ? onRemove() : onChange(String(n - 1)))}
+                onClick={() => (n <= 1 ? onRemove() : onLess())}
             >
                 {n <= 1 ? <Trash2 /> : <Minus />}
             </Button>
@@ -186,6 +243,7 @@ export function QuantityField({
                 aria-invalid={invalid || undefined}
                 aria-describedby={invalid ? `${id}-error` : undefined}
                 onChange={(e) => onChange(e.target.value)}
+                onBlur={onDone}
             />
             <Button
                 type="button"

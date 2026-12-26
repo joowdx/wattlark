@@ -15,7 +15,7 @@ use super::carried::{CARRIED, Carried, NOW};
 use super::{Places, copy, first_entries};
 use crate::models::{ApplianceProfile, ChainStatus};
 use crate::services::{AuditGate, stock_figures};
-use crate::support::{data_file, transaction};
+use crate::support::{data_file, on_heap, transaction};
 
 /// Where the new database is until it takes the place of the live one.
 pub fn path(places: &Places) -> PathBuf {
@@ -71,8 +71,7 @@ async fn made(
                 carry(carried, now_ms).await?;
             }
             count_from_before().await?;
-            // Boxed: the entries nest deep enough to fill a thread's stack.
-            Box::pin(first_entries::write(folder, &on_hand, owner, now_ms)).await
+            on_heap(|| first_entries::write(folder, &on_hand, owner, now_ms)).await
         })
         .await
     })
@@ -120,11 +119,16 @@ async fn carry(carried: &Carried, now_ms: i64) -> laravel::Result<()> {
     }
     let (mut into, mut from) = (Vec::new(), Vec::new());
     for column in columns(table, "main").await? {
-        let set = carried.set.iter().find(|(name, _)| *name == column.name);
-        if let Some((_, value)) = set {
-            from.push(value.replace(NOW, &now_ms.to_string()));
+        let given = |values: &[(&str, &str)]| {
+            let found = values.iter().find(|(name, _)| *name == column.name);
+            found.map(|(_, value)| value.replace(NOW, &now_ms.to_string()))
+        };
+        if let Some(value) = given(carried.set) {
+            from.push(value);
         } else if before.iter().any(|b| b.name == column.name) {
             from.push(format!("o.\"{}\"", column.name));
+        } else if let Some(value) = given(carried.missing) {
+            from.push(value);
         } else if column.must_be_given {
             return Err(laravel::Error::msg(format!(
                 "The rebuild does not know what to put in {table}.{}.",

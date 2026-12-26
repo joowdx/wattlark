@@ -218,7 +218,7 @@ private fun Rest(model: PayModel, actions: PayActions, cameraRefused: Boolean, o
             Text(stringResource(R.string.pay_customer_types, model.amount), style = MaterialTheme.typography.titleMedium)
         }
         if (model.method.asksReference) {
-            val picture = model.receipt?.let { rememberPicture(it.photo.jpeg) }
+            val picture = model.receipt?.let { rememberPicture(it.photo.jpeg).pictureOrNull }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 Box(modifier = Modifier.weight(1f)) { ReferenceField(model, actions) }
                 picture?.let {

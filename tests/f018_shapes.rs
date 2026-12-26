@@ -40,6 +40,7 @@ fn contents(kit: &Kit, shelf: &Shelf) -> [Value; 3] {
         json!({
             "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "quantity": 1,
             "unit_price_minor": price, "choice": choice,
+            "tracked": false, "asks_photo": "no", "no_photo": null, "photos": [],
         })
     };
     [
@@ -100,6 +101,7 @@ async fn f018_the_tablet_gets_packages_after_washing_and_drying(app: Application
     let expected = json!({
         "id": full.id, "name": "Full", "kind": "package", "price_minor": 18_000,
         "parts": on_the_list(&kit, &shelf),
+        "asks_photo": "no", "asks_name": "no", "tracked": false,
     });
     assert_eq!(sold, expected);
     for item in list["items"].as_array().unwrap() {

@@ -27,6 +27,9 @@ data class NewRecord(
 
 data class KeptRecord(val enrolmentId: Long, val seq: Long, val state: RecordState, val made: NewRecord)
 
+/** The photos of a sale's services by their hashes (021): the same picture on two lines is one; [ofOrder] when the sale made an order. */
+data class SoldPhotos(val sha256s: Set<String>, val ofOrder: Boolean)
+
 /** One enrolment of this tablet. An old one stays until its records are sent. */
 data class TabletEnrolment(
     val id: Long,
@@ -60,12 +63,18 @@ interface RecordStore {
     /** False, and nothing is removed, while the enrolment has records or photos. */
     suspend fun forget(enrolment: TabletEnrolment): Boolean
 
-    /** Keeps [record] under the enrolment's next number, and lists its [photo] by the hash (015). */
-    suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState, photo: String? = null): KeptRecord
+    /** Keeps [record] under the enrolment's next number, and lists the [photo] of its receipt by the hash (015) and those of its services. */
+    suspend fun add(
+        enrolment: TabletEnrolment,
+        record: NewRecord,
+        state: RecordState,
+        photo: String? = null,
+        servicePhotos: SoldPhotos? = null,
+    ): KeptRecord
 
     suspend fun letWait(record: KeptRecord)
 
-    /** Removes a refused record and its photo, and frees its number; false unless it is the last one and was asked for. */
+    /** Removes a refused record and its photos, and frees its number; false unless it is the last one and was asked for. */
     suspend fun takeBack(record: KeptRecord): Boolean
 
     /** The server has [record], stored or held. */

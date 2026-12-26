@@ -9,7 +9,15 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderPage from '@/pages/Queue/Order';
 import Released from '@/pages/Queue/Released';
-import type { OrderRow, OrderStep, RunRow, Sale } from '@/types';
+import type {
+    OrderRow,
+    OrderStep,
+    RunRow,
+    Sale,
+    SalePhotoChange,
+} from '@/types';
+import { bought, laundryOnly } from './queueRows';
+import type { LaundryRow } from './queueRows';
 
 // An order's own page, and the orders given back (014 US5, contracts/owner-web.md).
 
@@ -58,46 +66,30 @@ const run = (kind: RunRow['kind'], no = 1, more: Partial<RunRow> = {}) =>
         reason: null,
         ...more,
     }) as RunRow;
-const order = (more: Partial<OrderRow> = {}): OrderRow => ({
-    id: 'o27',
-    number: 27,
-    name: 'Ana',
-    stage: 'washing',
-    since_ms: NOW - 40 * MIN,
-    sold_ms: NOW - 60 * MIN,
-    last_entry: 'e1',
-    undoes_next: 'e1',
-    items: [
-        {
-            kind: 'washer',
-            name: 'Wash',
-            icon: null,
-            colour: null,
-            quantity: 1,
-            package: null,
-        },
-        {
-            kind: 'dryer',
-            name: 'Dry',
-            icon: null,
-            colour: null,
-            quantity: 1,
-            package: null,
-        },
-    ],
-    runs: [
-        run('washer', 1, {
-            state: 'in',
-            machine: { id: 'm2', name: 'Washer 2' },
-            put_in_ms: NOW - 40 * MIN,
-        }),
-        run('dryer'),
-    ],
-    void: null,
-    owed: null,
-    released: null,
-    ...more,
-});
+const order = (more: Partial<LaundryRow> = {}): OrderRow =>
+    laundryOnly({
+        id: 'o27',
+        number: 27,
+        name: 'Ana',
+        stage: 'washing',
+        since_ms: NOW - 40 * MIN,
+        sold_ms: NOW - 60 * MIN,
+        last_entry: 'e1',
+        undoes_next: 'e1',
+        items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
+        runs: [
+            run('washer', 1, {
+                state: 'in',
+                machine: { id: 'm2', name: 'Washer 2' },
+                put_in_ms: NOW - 40 * MIN,
+            }),
+            run('dryer'),
+        ],
+        void: null,
+        owed: null,
+        released: null,
+        ...more,
+    });
 const money = (minor: number, text: string) => ({ minor, text });
 const sale = {
     id: 'sale1',
@@ -115,6 +107,7 @@ const sale = {
         {
             item_name: 'Wash',
             item_kind: 'washer',
+            photos: [],
             quantity: 1,
             line_total: money(6_000, '₱60.00'),
             parts: [],
@@ -125,6 +118,7 @@ const sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
     photo: 'none',
 } as unknown as Sale;
 
@@ -150,11 +144,12 @@ const open = (
     steps: OrderStep[],
     more: Partial<OrderRow> = {},
     canMark = true,
+    sold: Sale = sale,
 ) =>
     render(
         <OrderPage
             order={order(more)}
-            sale={sale}
+            sale={sold}
             steps={steps}
             till={{ open_shift: null, methods: [] }}
             shop_id="s1"
@@ -182,6 +177,40 @@ afterEach(() => {
 });
 
 describe('an order', () => {
+    it('f021 AS5-5 says once, below what was bought, which photos changed', () => {
+        const photo = {
+            id: 'p1',
+            piece: 1,
+            sha256: 'a'.repeat(64),
+            taken_ms: NOW,
+            time_certain: true,
+            state: 'here',
+            erased_ms: null,
+        } as const;
+        const change: SalePhotoChange = {
+            id: 'c1',
+            change: 'replaced',
+            item: 'Helmet cleaning 1',
+            photo,
+            by: 'jun',
+            phone: 'Tablet 1',
+            ts_ms: NOW,
+            arrived_ms: NOW,
+            late: false,
+            time_certain: true,
+            after_start: true,
+        };
+        open([], {}, true, { ...sale, photo_changes: [change] });
+        const bought = screen.getByText('Bought').closest('section')!;
+        within(bought).getByText('Changed after the sale');
+        within(bought).getByText('Photo replaced');
+        within(bought).getByText('The work had already started.');
+        expect(screen.getAllByText('Changed after the sale')).toHaveLength(1);
+        expect(
+            screen.queryByRole('button', { name: /Take again|Remove|Add/ }),
+        ).toBeNull();
+    });
+
     it('f014 AS5-3 lists each step with who, when and on which tablet', () => {
         open([
             step('e1'),

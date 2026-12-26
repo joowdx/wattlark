@@ -58,7 +58,9 @@ impl Computer {
             database: self.database(),
             key: self.data().join("master.key"),
             identity: self.data().join("tls"),
-            photos: self.data().join("receipt-photos"),
+            photos: ["receipt-photos", "service-photos"]
+                .map(|name| self.data().join(name))
+                .into(),
             data: self.data().to_owned(),
             lock: self.data().join("wattlark.lock"),
             program: PROGRAM.into(),

@@ -1,7 +1,7 @@
 import ReasonForm from '@/components/ReasonForm';
 import SheetView from '@/components/SheetView';
 import { Button } from '@/components/ui/button';
-import { soldText, unmarkedRuns } from '@/lib/queue';
+import { unfinishedText } from '@/lib/queue';
 import type { OrderRow as Order, StepSent } from '@/types';
 
 /** Says what of an order is not done or not paid, and releases it for a reason (014 AS3-3, AS8-6). */
@@ -41,12 +41,7 @@ export default function ReleaseForm({
 }
 
 function openText(order: Order): string {
-    const runs = unmarkedRuns(order);
-    const work =
-        runs.length > 0
-            ? `Not done yet: ${soldText(runs)}.`
-            : order.stage !== 'ready' && 'Not packed yet.';
     const money = order.owed && `Not paid ${order.owed.text}.`;
 
-    return [work, money].filter(Boolean).join(' ');
+    return [unfinishedText(order), money].filter(Boolean).join(' ');
 }

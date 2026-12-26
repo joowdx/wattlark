@@ -79,6 +79,10 @@ enum class ErrorCode(val wire: String) {
     AlreadyReleased("already_released"),
     AlreadyPaid("already_paid"),
     Voided("voided"),
+    PhotosLocked("photos_locked"),
+    PhotoChanged("photo_changed"),
+    PhotosFull("photos_full"),
+    PhotoNeeded("photo_needed"),
     Unknown(""),
     ;
 

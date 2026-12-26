@@ -4,6 +4,7 @@ import type {
     Account,
     Attendant,
     CatalogueItem,
+    Labels,
     Machine,
     PaymentMethodRow,
     PhoneRow,
@@ -103,6 +104,7 @@ export function inShop(name = 'Main', currency = 'PHP') {
             machine_kinds: { washer: 'Washer', dryer: 'Dryer' },
             cycles: {},
             statuses: {},
+            photos: {} as Labels['photos'],
         },
     };
 }
@@ -154,6 +156,9 @@ export const item = (more: Partial<CatalogueItem> = {}): CatalogueItem => ({
     id: 'i1',
     name: 'Wash',
     kind: 'washer',
+    asks_photo: 'no',
+    asks_name: 'optional',
+    tracked: false,
     icon: null,
     colour: null,
     active: true,

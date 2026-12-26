@@ -2,6 +2,8 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Ref
@@ -9,9 +11,11 @@ import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.record
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
+import app.wattlark.attendant.records.MadeTime
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.entry
+import app.wattlark.attendant.records.request
 import app.wattlark.attendant.ui.components.Status
 import app.wattlark.attendant.ui.sale.NewOrder
 import app.wattlark.attendant.ui.sale.RecordedSale
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import mockwebserver3.MockResponse
@@ -189,6 +194,29 @@ class SaleViewModelTest {
     }
 
     @Test
+    fun f021_as4_1_f021_as4_7_a_sale_of_only_a_tracked_service_takes_a_number_and_can_be_paid_later() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        server.close()
+        sale.tap("shoes")
+        sale.photos.back()
+        sale.nameChanged("Rico")
+
+        sale.payLater()
+        sale.confirm()
+        val recorded = sale.state.mapNotNull { it.recorded }.first()
+
+        assertEquals("and nothing of it goes in a machine", NewOrder(27, "Rico", owedMinor = 25_000, laundry = false), recorded.order)
+    }
+
+    @Test
+    fun f021_as4_6_a_service_that_is_not_tracked_makes_no_order() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.tap("ironing")
+
+        assertFalse(sale.state.value.makesOrder)
+    }
+
+    @Test
     fun f014_as8_2_without_a_wash_or_dry_nothing_is_paid_later() = runTest(timeout = 20.seconds) {
         val sale = drafted()
         sale.payLater()
@@ -348,6 +376,109 @@ class SaleViewModelTest {
         assertEquals("v2", shop.taken("/records").record()["data"]!!.jsonObject["version_id"]!!.jsonPrimitive.content)
     }
 
+    @Test
+    fun f021_as3_1_a_required_name_is_typed_before_the_sale_is_recorded() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        server.close()
+        sale.tap("shoes")
+
+        listOf("", "   ").forEach { name ->
+            sale.nameChanged(name)
+            sale.confirm()
+
+            assertTrue(sale.state.value.problem is SaleProblem.NameNeeded)
+            assertFalse(sale.state.value.busy)
+        }
+        assertTrue(shop.records.records.first().isEmpty())
+
+        sale.nameChanged(" Ana ")
+        sale.confirm()
+        assertEquals("Ana", sale.state.mapNotNull { it.recorded }.first().order?.name)
+
+        val kept = shop.records.records.first().single()
+        val made = kept.entry() as Entry.SaleMade
+        assertEquals(27L to "Ana", made.number to made.name)
+        assertEquals("Ana", kept.request(MadeTime(1, certain = true)).name)
+    }
+
+    @Test
+    fun f021_as3_1_a_required_name_is_typed_before_the_customer_pays_by_a_method() = runTest(timeout = 20.seconds) {
+        shop.methods = METHODS
+        val sale = shop.selling(SERVICES)
+        sale.state.first { it.payment.hasChoice }
+        sale.tap("shoes")
+
+        sale.payBy("card")
+        assertTrue(sale.state.value.problem is SaleProblem.NameNeeded)
+        assertTrue(sale.state.value.payment.isCash)
+
+        sale.nameChanged("Ana")
+        sale.payBy("card")
+        assertEquals("card" to null, sale.state.value.payment.method?.id to sale.state.value.problem)
+    }
+
+    @Test
+    fun f021_as3_2_an_optional_name_may_be_left_out() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        server.close()
+        sale.tap("wash")
+        assertEquals(Asks.Optional, sale.state.value.asksName)
+
+        sale.nameChanged("  ")
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        assertNull((shop.records.records.first().single().entry() as Entry.SaleMade).name)
+    }
+
+    @Test
+    fun f021_as3_3_a_name_that_is_not_asked_is_not_recorded() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        server.close()
+        listOf("dry", "wash").forEach(sale::tap)
+        sale.nameChanged("Ana")
+
+        sale.remove(sale.state.value.lines.last())
+        assertEquals(Asks.No, sale.state.value.asksName)
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        assertNull("nobody saw it", (shop.records.records.first().single().entry() as Entry.SaleMade).name)
+    }
+
+    @Test
+    fun f021_as3_4_the_strictest_line_decides_for_the_whole_sale() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        val asked = listOf("ironing", "wash", "shoes", "ironing").map {
+            sale.tap(it)
+            sale.photos.goOn()
+            sale.state.value.asksName
+        }
+
+        assertEquals(listOf(Asks.No, Asks.Optional, Asks.Required, Asks.Required), asked)
+    }
+
+    @Test
+    fun f021_as3_1_a_setting_changed_during_a_sale_does_not_change_a_line_that_is_there() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(SERVICES)
+        sale.tap("shoes")
+        sale.photos.goOn()
+
+        shop.pricesAre(SERVICES.replace("25000,$SHOES_ASK", "26000"))
+        assertEquals(26_000L, sale.state.first { it.totalMinor != 25_000L }.totalMinor)
+
+        assertEquals(Asks.Required, sale.state.value.asksName)
+        sale.nameChanged("Ana")
+        shop.answerRecords(RECORDED)
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+        val sent = shop.taken("/records").record()["data"]!!.jsonObject["lines"]
+        assertEquals(ApiJson.decodeFromString<JsonElement>("""[{"item_id":"shoes","quantity":1,"shown_minor":26000,$SHOES_ASK}]"""), sent)
+
+        sale.tap("shoes")
+        assertEquals("the next sale asks as it is set now", Asks.No, sale.state.value.asksName)
+    }
+
     /** A wash and a sachet, from a freshly loaded catalogue. */
     private suspend fun drafted(): SaleViewModel {
         shop.hasOpenShift()
@@ -364,8 +495,15 @@ class SaleViewModelTest {
         const val METHODS = """{"revision":2,"methods":[
             {"id":"card","version_id":"v2","name":"Card","asks_reference":false},
             {"id":"maya","version_id":"v3","name":"Maya","asks_reference":true}]}"""
+        const val SHOES_ASK = """"asks_photo":"optional","asks_name":"required","tracked":true"""
+        const val SERVICES = """{"items":[
+            {"id":"shoes","name":"Shoe cleaning","kind":"service","price_minor":25000,$SHOES_ASK},
+            {"id":"ironing","name":"Ironing","kind":"service","price_minor":5000,"asks_photo":"no","asks_name":"no","tracked":false},
+            {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000,"asks_name":"optional"},
+            {"id":"dry","name":"Regular dry","kind":"dryer","price_minor":6000,"asks_name":"no"}
+        ],"machines":[]}"""
         const val CATALOGUE = """{"items":[
-            {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000},
+            {"id":"wash","name":"Regular wash","kind":"washer","price_minor":6000,"asks_name":"optional"},
             {"id":"soap","name":"Detergent","kind":"product","price_minor":1500,"unit":"sachet","on_hand":22,"low":false,"below_zero":false}
         ],"machines":[{"id":"w1","name":"Washer 1","kind":"washer"}]}"""
         const val RECORDED = """{"id":"sale1","ts_ms":1765800000000,"payment":"cash","total_minor":7500,"state":"recorded",

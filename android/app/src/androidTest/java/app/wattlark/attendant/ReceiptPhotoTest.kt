@@ -40,8 +40,8 @@ import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.ui.components.Enlarged
 import app.wattlark.attendant.ui.home.HomeScreen
-import app.wattlark.attendant.ui.pay.Enlarged
 import app.wattlark.attendant.ui.pay.ReceiptCamera
 import app.wattlark.attendant.ui.pay.TakePhoto
 import java.io.ByteArrayOutputStream

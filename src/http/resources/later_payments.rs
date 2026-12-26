@@ -9,8 +9,8 @@ use super::sale_payments::Details;
 use super::sales::{DecisionInfo, OrderRef, VoidInfo};
 use super::{MoneyResource, SalePaymentResource};
 use crate::models::{
-    LaterPayment, OrderName, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone,
-    Sale, Shift, ShiftPolicy, UndoHistory, UndoState, User,
+    LaterPayment, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone, Sale,
+    SaleName, Shift, ShiftPolicy, UndoHistory, UndoState, User,
 };
 use crate::services::money_taken::Taken;
 use crate::support::Money;
@@ -276,13 +276,13 @@ impl EarlierPayment {
         let later = LaterSale::of(&sales, viewer, currency).await?;
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let orders = OrderRef::of_sales(&ids).await?;
-        let names = OrderName::of(orders.values().map(|o| o.id)).await?;
+        let names = SaleName::of(ids).await?;
         let row = |(sale, payment): (&Sale, Uuid)| {
             let order = *orders.get(&sale.id)?;
             let mut payments = later.get(&sale.id)?.payments.iter();
             Some(Self {
                 order,
-                name: names.get(&order.id).cloned(),
+                name: names.get(&sale.id).cloned(),
                 sold_ms: sale.ts_ms,
                 payment: payments.find(|p| p.id == payment)?.clone(),
             })

@@ -5,9 +5,10 @@
 use laravel::validation::InvalidInput;
 
 use super::sale_packages::{self, Misfit, PricedPart};
+use super::sale_photos::Taken;
 use super::sales::NewLine;
-use super::{Made, Refusal};
-use crate::models::{CatalogueItem, HeldReason, Machine, MachineKind, Shop};
+use super::{Made, Refusal, item_asks};
+use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop};
 use crate::support::Money;
 
 /// A line that passed every check, ready to store.
@@ -18,6 +19,9 @@ pub struct Priced {
     pub total: Money,
     /// What is in one of it, when it is a package.
     pub parts: Vec<PricedPart>,
+    /// What it asked for itself; a package leaves that to its parts.
+    pub asked: AskedFor,
+    pub taken: Taken,
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.
@@ -42,6 +46,16 @@ pub async fn price_lines(
             errors.add(item_field, format!("{} is no longer sold.", item.name));
             continue;
         }
+        let asked = line.asked.unwrap_or_else(|| item.asked_for());
+        if let Some((field, message)) = item_asks::misfit(asked, item.kind) {
+            errors.add(format!("lines.{i}.{field}"), message);
+            continue;
+        }
+        let taken = line.taken.for_asked(asked, line.quantity);
+        if let Some((field, message)) = taken.misfit(asked, line.quantity, &item.name) {
+            errors.add(format!("lines.{i}.{field}"), message);
+            continue;
+        }
         let unit = Money(line.shown_minor);
         let mut changed = Vec::new();
         if made.waited() {
@@ -61,7 +75,7 @@ pub async fn price_lines(
                 changed.push(format!("Price changed from {shown} to {now}."));
             }
         }
-        let parts = match sale_packages::check(&item, &line.parts, made).await? {
+        let parts = match sale_packages::check(&item, line.quantity, &line.parts, made).await? {
             Ok(parts) => Some(parts),
             Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
             Err(Misfit::Invalid(message)) => {
@@ -100,6 +114,8 @@ pub async fn price_lines(
             total,
             item,
             parts,
+            asked,
+            taken,
         });
     }
     if errors.is_empty() {

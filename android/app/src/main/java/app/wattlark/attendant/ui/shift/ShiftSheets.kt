@@ -50,7 +50,7 @@ fun ShiftSheets(state: ShiftScreenState, shop: Shop, viewModel: ShiftViewModel) 
             onConfirm = { reason -> reason?.let { viewModel.undoPayment(sheet.payment, it) } },
             onDismiss = viewModel::dismissSheet,
         )
-        is ShiftSheet.Sold -> SoldSheet(sheet, shop, state.pictures, onDismiss = viewModel::dismissSheet)
+        is ShiftSheet.Sold -> SoldSheet(sheet, shop, state.pictures, viewModel.photos, onDismiss = viewModel::dismissSheet)
         is ShiftSheet.Photo -> ReceiptPhotoSheet(sheet, shop, onDismiss = viewModel::dismissSheet)
     }
 }

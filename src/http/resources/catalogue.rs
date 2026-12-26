@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
-use crate::models::{CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
 use crate::support::Money;
 
 /// A row of the `Catalogue` page (003 contracts/ui-props.md); a product adds its unit, units on
@@ -16,6 +16,9 @@ pub struct CatalogueRow {
     pub kind: ItemKind,
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    pub asks_photo: Asks,
+    pub asks_name: Asks,
+    pub tracked: bool,
     pub active: bool,
     pub price: MoneyResource,
     pub price_from_ms: i64,
@@ -86,6 +89,9 @@ impl CatalogueRow {
             kind: item.kind,
             icon: item.icon,
             colour: item.colour,
+            asks_photo: item.asks_photo,
+            asks_name: item.asks_name,
+            tracked: item.tracked,
             active: item.active,
             price: MoneyResource::new(Money(price.price_minor), currency),
             price_from_ms: price.from_ms,

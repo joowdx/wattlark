@@ -9,7 +9,7 @@ type Named = Pick<CatalogueItem, 'id' | 'name'>;
 const nameOf = (id: string, items: Named[]) =>
     items.find((item) => item.id === id)?.name ?? '';
 
-const times = (quantity: number, name: string) =>
+export const times = (quantity: number, name: string) =>
     `${quantity}\u00a0×\u00a0${name}`;
 
 /** A part in the form; its key stays while others are added and removed. */

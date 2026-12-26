@@ -13,7 +13,8 @@ use moxcms::{
 
 use super::PictureRefusal::{self, Unreadable};
 use super::contained::contained;
-use super::raster::{Decoded, pixels_of, within_limit};
+use super::decoded::Decoded;
+use super::raster::{pixels_of, within_limit};
 
 type Named<'a> = ([u8; 4], &'a [u8]);
 

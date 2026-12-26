@@ -6,7 +6,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{MachineKind, Shop, User, item_picture};
+use crate::models::{AskedFor, Asks, MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -63,6 +63,15 @@ pub struct CatalogueItem {
     /// The picture of a product or service, from the set of `item_picture` (016).
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// Whether a photo of what was handed in is asked for when it is sold (021).
+    #[default]
+    pub asks_photo: Asks,
+    /// Whether the customer's name is.
+    #[default]
+    pub asks_name: Asks,
+    /// Whether a sale of this service goes in the queue.
+    #[default]
+    pub tracked: bool,
     #[default]
     pub active: bool,
     pub created_ms: i64,
@@ -105,6 +114,14 @@ impl ItemPrice {
 }
 
 impl CatalogueItem {
+    pub fn asked_for(&self) -> AskedFor {
+        AskedFor {
+            photo: self.asks_photo,
+            name: self.asks_name,
+            tracked: self.tracked,
+        }
+    }
+
     /// A product at or below its low-stock level (AS2-4).
     pub fn is_low(&self, on_hand: i64) -> bool {
         self.low_stock.is_some_and(|level| on_hand <= level)
@@ -140,6 +157,16 @@ impl CatalogueItem {
             .into_iter()
             .filter_map(|item| Some((item.id, (item.icon?, item.colour?))))
             .collect())
+    }
+
+    /// Whether the queue follows a service that `shop` sells (021).
+    pub async fn any_tracked(shop: Uuid) -> laravel::Result<bool> {
+        Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::active.eq(true))
+            .filter(Self::tracked.eq(true))
+            .exists()
+            .await
     }
 
     /// The shop's active items with their current prices, by kind and then name: what the
@@ -179,7 +206,8 @@ impl CatalogueItemFactory {
         })
     }
 
-    /// Makes the item one of `kind`, with the kind's plain picture and a product's unit.
+    /// Makes the item one of `kind`, with the kind's plain picture, what a new one asks for, and a
+    /// product's unit.
     pub fn of(self, kind: ItemKind) -> Self {
         let icon = item_picture::plain_icon(kind);
         let colour = match kind {
@@ -188,8 +216,12 @@ impl CatalogueItemFactory {
             ItemKind::Package => Some(7),
             ItemKind::Washer | ItemKind::Dryer => None,
         };
+        let asked = AskedFor::start(kind);
         self.state(move |item, _| {
             item.kind(kind)
+                .asks_photo(asked.photo)
+                .asks_name(asked.name)
+                .tracked(asked.tracked)
                 .unit(kind.stocked().then_some("piece"))
                 .icon(icon)
                 .colour(colour)

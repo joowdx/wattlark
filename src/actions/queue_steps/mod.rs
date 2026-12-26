@@ -37,6 +37,8 @@ pub enum NewStep {
         reason: String,
     },
     Packed,
+    Started,
+    Finished,
     Released {
         reason: Option<String>,
     },
@@ -177,6 +179,8 @@ impl<'a> Marking<'a> {
                 (QueueStep::NotDone, Details { reason, ..of(run) })
             }
             NewStep::Packed => (QueueStep::Packed, Details::default()),
+            NewStep::Started => (QueueStep::Started, self.serves()?),
+            NewStep::Finished => (QueueStep::Finished, self.serves()?),
             NewStep::Released { reason } => (QueueStep::Released, self.released(reason)?),
             NewStep::Undo { undoes, reason } => (QueueStep::Undo, self.undone(*undoes, reason)?),
         };

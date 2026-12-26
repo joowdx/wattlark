@@ -25,6 +25,8 @@ val Stage.label: Int
         Stage.ToDry -> R.string.stage_to_dry
         Stage.Drying -> R.string.stage_drying
         Stage.ToFold -> R.string.stage_to_fold
+        Stage.ToDo -> R.string.stage_to_do
+        Stage.InProgress -> R.string.stage_in_progress
         Stage.Ready -> R.string.stage_ready
         Stage.Released -> R.string.stage_released
     }
@@ -36,6 +38,8 @@ private val Stage.sign: Sign
         Stage.ToDry -> Sign(R.drawable.ic_stage_to_dry, Color(0xFF14514F))
         Stage.Drying -> Sign(R.drawable.ic_stage_drying, Color(0xFF7D2013))
         Stage.ToFold -> Sign(R.drawable.ic_stage_to_fold, Color(0xFF5A3A86))
+        Stage.ToDo -> Sign(R.drawable.ic_stage_to_do, Color(0xFF3A3A3A))
+        Stage.InProgress -> Sign(R.drawable.ic_stage_in_progress, Color(0xFF6B3A7A))
         Stage.Ready -> Sign(R.drawable.ic_stage_ready, Color(0xFF0F5C2C))
         Stage.Released -> Sign(R.drawable.ic_stage_released, Color(0xFF3A3A3A))
     }

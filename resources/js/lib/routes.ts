@@ -87,6 +87,10 @@ export const orderSteps = {
     store: route('post', '/orders/{order}/steps'),
 };
 
+export const orderPhotos = {
+    store: route('post', '/orders/{order}/photos'),
+};
+
 export const orderNames = {
     update: route('put', '/orders/{order}/name'),
 };
@@ -226,6 +230,18 @@ export const itemSales = {
 
 export const sales = {
     store: route('post', '/shops/{shop}/sales'),
+};
+
+export const servicePhotos = {
+    show: route('get', '/photos/{service_photo}'),
+};
+
+export const smallPhotos = {
+    show: route('get', '/photos/{service_photo}/small'),
+};
+
+export const smallerPhotos = {
+    store: route('post', '/shops/{shop}/photos'),
 };
 
 export const reconciliations = {

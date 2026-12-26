@@ -8,11 +8,12 @@ use serde::Serialize;
 
 use super::Named;
 use super::orders::FOUND_MS;
-use super::sold_items::AppSoldItem;
+use super::photo_changes::WaitingChanges;
+use super::sold_items::{AppSoldItem, BoughtPhotos};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::plug_states;
 use crate::models::{
-    Machine, Order, OrderName, QueueEntry, QueueStep, Running, SaleState, Shop, User,
+    Machine, Order, QueueEntry, QueueStep, Running, SaleName, SaleState, Shop, User,
 };
 use crate::services::PlugLive;
 use crate::services::order_replay::{Run, RunNow, RunState};
@@ -136,7 +137,9 @@ impl AppOrder {
         status: Option<&HashMap<Uuid, MachineStatus>>,
     ) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
-        let mut names = OrderName::of(orders.clone().map(|o| o.order.id)).await?;
+        let mut photos = BoughtPhotos::of(&view.orders).await?;
+        let waiting = WaitingChanges::of(reader.shop.id).await?;
+        let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let released = orders.clone().flat_map(|o| &o.entries);
         let released = released.filter(|e| e.step == QueueStep::Released);
         let known = Known {
@@ -157,9 +160,9 @@ impl AppOrder {
                 sale_id: state.sale.id,
                 key: own.then(|| state.sale.submit_key.clone()),
                 number: state.order.number,
-                name: names.remove(&state.order.id),
+                name: names.remove(&state.sale.id),
                 sold_ms: state.sale.ts_ms,
-                items: AppSoldItem::list(&state.bought),
+                items: AppSoldItem::list(state, &mut photos, &waiting),
                 owed_minor: state.owed_minor,
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),

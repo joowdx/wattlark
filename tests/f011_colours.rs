@@ -3,6 +3,7 @@
 //! service has one too, and neighbours in the price list may have the same one.
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
+use app::actions::item_asks::AskedChanges;
 use app::models::{CatalogueItem, ItemKind, LineSpec, Sale, Shop, User};
 use app::support::{Money, now_ms, shop_time};
 use laravel::testing::prelude::*;
@@ -31,6 +32,7 @@ impl Fx {
             low_stock: None,
             icon: None,
             colour: None,
+            asked: AskedChanges::default(),
             parts: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())

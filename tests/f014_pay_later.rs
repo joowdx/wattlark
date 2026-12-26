@@ -80,7 +80,10 @@ async fn f014_as8_2_a_sale_without_a_wash_or_a_dry_is_never_paid_later(app: Appl
         "lines": [{ "item_id": soap.item, "quantity": 1, "shown_minor": soap.shown_minor }],
     });
     let page = f.owner_posts(&f.p.path("/sales"), &body).await;
-    page.equals("errors.payment", "Only a wash or a dry can be paid later.");
+    page.equals(
+        "errors.payment",
+        "Only a wash, a dry or a tracked service can be paid later.",
+    );
     assert_eq!(count("sales").await, 0);
 }
 

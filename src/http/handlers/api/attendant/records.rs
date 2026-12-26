@@ -18,10 +18,10 @@ use crate::http::resources::{
 };
 use crate::models::{
     LaterPayment, Order, PaymentUndoRequest, Phone, PhoneRecord, QueueEntry, RecordKind, Sale,
-    Shift, Shop, StockEntry, User, VoidRequest,
+    ServicePhotoChange, Shift, Shop, StockEntry, User, VoidRequest,
 };
 use crate::services::recorder::Recorder;
-use crate::support::now_ms;
+use crate::support::{now_ms, on_heap};
 
 #[derive(Serialize)]
 pub struct Taken {
@@ -71,8 +71,8 @@ pub async fn store(
             false => None,
         };
         let marked = Marked::by(sent.work.as_ref());
-        let taken = match phone_records::take(&phone, sent, session.as_ref()).await {
-            Ok(Answer::Kept(row)) => kept(&phone, &reader, &row).await,
+        let taken = match on_heap(|| phone_records::take(&phone, sent, session.as_ref())).await {
+            Ok(Answer::Kept(row)) => on_heap(|| kept(&phone, &reader, &row)).await,
             Ok(Answer::Earlier) => Ok(("stored", json!({}))),
             Ok(Answer::Refused(error)) => {
                 let mut body = attendant_body(&error).1;
@@ -128,6 +128,7 @@ async fn kept(
         RecordKind::Queue => json!(marked(reader, &row.record_key).await?),
         RecordKind::Payment => json!(paid(phone, reader, &user, &row.record_key).await?),
         RecordKind::PaymentUndo => json!(undo_asked(phone, &row.record_key).await?),
+        RecordKind::Photos => json!(photos_changed(reader, &row.record_key).await?),
     };
     Ok(("stored", body))
 }
@@ -194,6 +195,12 @@ async fn marked(reader: &AppReader<'_>, key: &str) -> laravel::Result<Option<App
         .first_or_fail()
         .await?;
     AppOrder::one(reader, &Order::find_or_fail(entry.order_id).await?).await
+}
+
+async fn photos_changed(reader: &AppReader<'_>, key: &str) -> laravel::Result<Option<AppOrder>> {
+    let change = ServicePhotoChange::known(reader.shop.id, key).await?;
+    let order = change.or_abort(500)?.order_id;
+    AppOrder::one(reader, &Order::find_or_fail(order).await?).await
 }
 
 async fn paid(

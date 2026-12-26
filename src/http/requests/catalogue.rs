@@ -8,8 +8,9 @@ use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
+use crate::actions::item_asks::AskedChanges;
 use crate::actions::package_parts::NewPart;
-use crate::models::ItemKind;
+use crate::models::{Asks, ItemKind};
 use crate::rules::Amount;
 use crate::support::Money;
 
@@ -30,6 +31,10 @@ pub struct StoreItem {
     pub low_stock: Option<i64>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
+    /// What its sales ask for (021); the action has its rules.
+    pub asks_photo: Option<Asks>,
+    pub asks_name: Option<Asks>,
+    pub tracked: Option<bool>,
     /// What is in a package (018); the action has its rules.
     pub parts: Option<Vec<PartInput>>,
 }
@@ -72,6 +77,11 @@ impl From<StoreItem> for NewItem {
             low_stock: input.low_stock,
             icon: input.icon,
             colour: input.colour,
+            asked: AskedChanges {
+                photo: input.asks_photo,
+                name: input.asks_name,
+                tracked: input.tracked,
+            },
             parts: input.parts.map(parts),
         }
     }
@@ -92,6 +102,9 @@ pub struct UpdateItem {
     pub low_stock: Sometimes<Option<i64>>,
     pub icon: Sometimes<String>,
     pub colour: Sometimes<i64>,
+    pub asks_photo: Sometimes<Asks>,
+    pub asks_name: Sometimes<Asks>,
+    pub tracked: Sometimes<bool>,
     pub parts: Sometimes<Vec<PartInput>>,
 }
 
@@ -106,6 +119,11 @@ impl UpdateItem {
             low_stock: self.low_stock.present().copied(),
             icon: self.icon.present().cloned(),
             colour: self.colour.present().copied(),
+            asked: AskedChanges {
+                photo: self.asks_photo.present().copied(),
+                name: self.asks_name.present().copied(),
+                tracked: self.tracked.present().copied(),
+            },
             parts: self.parts.present().cloned().map(parts),
         }
     }

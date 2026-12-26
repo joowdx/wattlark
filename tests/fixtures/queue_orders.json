@@ -8,7 +8,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [], "handled": false
     },
     {
@@ -21,7 +22,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -35,7 +37,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 40, "undoes_next": 2,
+      "stage": "to_dry", "since_ms": 40, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 40, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -49,7 +52,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "drying", "since_ms": 50, "undoes_next": 2,
+      "stage": "drying", "since_ms": 50, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 50, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -64,7 +68,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "to_fold", "since_ms": 90, "undoes_next": 3,
+      "stage": "to_fold", "since_ms": 90, "services": null,
+      "laundry": {"stage": "to_fold", "since_ms": 90, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -79,7 +84,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "ready", "since_ms": 100, "undoes_next": 3,
+      "stage": "ready", "since_ms": 100, "services": null,
+      "laundry": {"stage": "ready", "since_ms": 100, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -95,7 +101,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "released", "since_ms": 200, "undoes_next": 4,
+      "stage": "released", "since_ms": 200, "services": null,
+      "laundry": {"stage": "released", "since_ms": 200, "undoes_next": 4},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -108,7 +115,8 @@
       "runs": [
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
       ],
-      "stage": "to_fold", "since_ms": 40, "undoes_next": 2,
+      "stage": "to_fold", "since_ms": 40, "services": null,
+      "laundry": {"stage": "to_fold", "since_ms": 40, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -118,7 +126,8 @@
       "runs": [
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 0, "undoes_next": null,
+      "stage": "to_dry", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [], "handled": false
     },
     {
@@ -130,7 +139,8 @@
       "runs": [
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 10}
       ],
-      "stage": "drying", "since_ms": 10, "undoes_next": 1,
+      "stage": "drying", "since_ms": 10, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -145,7 +155,8 @@
         {"kind": "dryer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 2, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": 1,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": 1},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -162,7 +173,8 @@
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50},
         {"kind": "dryer", "no": 2, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 12, "undoes_next": 3,
+      "stage": "washing", "since_ms": 12, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 12, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -180,7 +192,8 @@
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50},
         {"kind": "dryer", "no": 2, "state": "in", "machine": 8, "put_in_ms": 60}
       ],
-      "stage": "drying", "since_ms": 60, "undoes_next": 4,
+      "stage": "drying", "since_ms": 60, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 60, "undoes_next": 4},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -196,7 +209,8 @@
         {"kind": "washer", "no": 2, "state": "out", "machine": 2, "put_in_ms": 12},
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "drying", "since_ms": 50, "undoes_next": 3,
+      "stage": "drying", "since_ms": 50, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 50, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -211,7 +225,8 @@
         {"kind": "dryer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 2, "state": "in", "machine": 8, "put_in_ms": 20}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -230,7 +245,8 @@
         {"kind": "dryer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 2, "state": "in", "machine": 8, "put_in_ms": 50}
       ],
-      "stage": "washing", "since_ms": 14, "undoes_next": 4,
+      "stage": "washing", "since_ms": 14, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 14, "undoes_next": 4},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -244,7 +260,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 2, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -259,7 +276,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 2, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 40, "undoes_next": 3,
+      "stage": "to_dry", "since_ms": 40, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 40, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -272,7 +290,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [{"id": 1, "why": "not_put_in"}], "taken_back": [], "handled": false
     },
     {
@@ -286,7 +305,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -301,7 +321,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 40, "undoes_next": 2,
+      "stage": "to_dry", "since_ms": 40, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 40, "undoes_next": 2},
       "no_effect": [{"id": 3, "why": "not_in_machine"}], "taken_back": [], "handled": true
     },
     {
@@ -316,7 +337,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 40, "undoes_next": 2,
+      "stage": "to_dry", "since_ms": 40, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 40, "undoes_next": 2},
       "no_effect": [{"id": 3, "why": "not_in_machine"}], "taken_back": [], "handled": true
     },
     {
@@ -329,7 +351,8 @@
         {"kind": "washer", "no": 1, "state": "not_done", "reason": "came in washed"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_dry", "since_ms": 5, "undoes_next": 1,
+      "stage": "to_dry", "since_ms": 5, "services": null,
+      "laundry": {"stage": "to_dry", "since_ms": 5, "undoes_next": 1},
       "no_effect": [], "taken_back": [], "handled": false
     },
     {
@@ -343,7 +366,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -357,7 +381,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [{"id": 2, "why": "not_waiting"}], "taken_back": [], "handled": true
     },
     {
@@ -371,7 +396,8 @@
         {"kind": "washer", "no": 1, "state": "not_done", "reason": "came in washed"},
         {"kind": "dryer", "no": 1, "state": "not_done", "reason": "hangs it at home"}
       ],
-      "stage": "to_fold", "since_ms": 6, "undoes_next": 2,
+      "stage": "to_fold", "since_ms": 6, "services": null,
+      "laundry": {"stage": "to_fold", "since_ms": 6, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": false
     },
     {
@@ -385,7 +411,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [{"id": 2, "why": "runs_waiting"}], "taken_back": [], "handled": true
     },
     {
@@ -401,7 +428,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "ready", "since_ms": 100, "undoes_next": 3,
+      "stage": "ready", "since_ms": 100, "services": null,
+      "laundry": {"stage": "ready", "since_ms": 100, "undoes_next": 3},
       "no_effect": [{"id": 4, "why": "packed"}], "taken_back": [], "handled": true
     },
     {
@@ -415,7 +443,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "not_done", "reason": "in a hurry"}
       ],
-      "stage": "released", "since_ms": 30, "undoes_next": 2,
+      "stage": "released", "since_ms": 30, "services": null,
+      "laundry": {"stage": "released", "since_ms": 30, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -428,7 +457,8 @@
         {"kind": "washer", "no": 1, "state": "not_done", "reason": "took it back"},
         {"kind": "dryer", "no": 1, "state": "not_done", "reason": "took it back"}
       ],
-      "stage": "released", "since_ms": 30, "undoes_next": 1,
+      "stage": "released", "since_ms": 30, "services": null,
+      "laundry": {"stage": "released", "since_ms": 30, "undoes_next": 1},
       "no_effect": [], "taken_back": [], "handled": false
     },
     {
@@ -443,7 +473,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [2], "handled": true
     },
     {
@@ -460,7 +491,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "ready", "since_ms": 100, "undoes_next": 3,
+      "stage": "ready", "since_ms": 100, "services": null,
+      "laundry": {"stage": "ready", "since_ms": 100, "undoes_next": 3},
       "no_effect": [], "taken_back": [4], "handled": true
     },
     {
@@ -474,7 +506,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [1], "handled": false
     },
     {
@@ -489,7 +522,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [2], "handled": true
     },
     {
@@ -504,7 +538,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [2], "handled": true
     },
     {
@@ -519,7 +554,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [2], "handled": true
     },
     {
@@ -534,7 +570,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [], "taken_back": [2], "handled": true
     },
     {
@@ -548,7 +585,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [1], "handled": false
     },
     {
@@ -564,7 +602,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "drying", "since_ms": 50, "undoes_next": 2,
+      "stage": "drying", "since_ms": 50, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 50, "undoes_next": 2},
       "no_effect": [], "taken_back": [3], "handled": true
     },
     {
@@ -579,7 +618,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "in", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "drying", "since_ms": 50, "undoes_next": 2,
+      "stage": "drying", "since_ms": 50, "services": null,
+      "laundry": {"stage": "drying", "since_ms": 50, "undoes_next": 2},
       "no_effect": [{"id": 3, "why": "not_last"}], "taken_back": [], "handled": true
     },
     {
@@ -595,7 +635,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [1, 2], "handled": false
     },
     {
@@ -611,7 +652,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [{"id": 4, "why": "not_last"}], "taken_back": [2], "handled": true
     },
     {
@@ -625,7 +667,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [{"id": 2, "why": "not_last"}], "taken_back": [], "handled": true
     },
     {
@@ -639,7 +682,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 1,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
       "no_effect": [{"id": 2, "why": "already_put_in"}], "taken_back": [], "handled": true
     },
     {
@@ -654,7 +698,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 2, "put_in_ms": 11},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 11, "undoes_next": 2,
+      "stage": "washing", "since_ms": 11, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 11, "undoes_next": 2},
       "no_effect": [], "taken_back": [1], "handled": true
     },
     {
@@ -671,7 +716,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "released", "since_ms": 200, "undoes_next": 4,
+      "stage": "released", "since_ms": 200, "services": null,
+      "laundry": {"stage": "released", "since_ms": 200, "undoes_next": 4},
       "no_effect": [{"id": 5, "why": "released"}], "taken_back": [], "handled": true
     },
     {
@@ -690,7 +736,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "released", "since_ms": 200, "undoes_next": 4,
+      "stage": "released", "since_ms": 200, "services": null,
+      "laundry": {"stage": "released", "since_ms": 200, "undoes_next": 4},
       "no_effect": [{"id": 5, "why": "released"}, {"id": 6, "why": "released"}, {"id": 7, "why": "released"}], "taken_back": [], "handled": true
     },
     {
@@ -704,7 +751,8 @@
       "runs": [
         {"kind": "washer", "no": 1, "state": "not_done", "reason": "came in washed"}
       ],
-      "stage": "ready", "since_ms": 20, "undoes_next": 2,
+      "stage": "ready", "since_ms": 20, "services": null,
+      "laundry": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
       "no_effect": [{"id": 3, "why": "packed"}], "taken_back": [], "handled": true
     },
     {
@@ -719,7 +767,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "out", "machine": 7, "put_in_ms": 50}
       ],
-      "stage": "ready", "since_ms": 100, "undoes_next": 3,
+      "stage": "ready", "since_ms": 100, "services": null,
+      "laundry": {"stage": "ready", "since_ms": 100, "undoes_next": 3},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -733,7 +782,8 @@
         {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "not_done", "reason": "in a hurry"}
       ],
-      "stage": "released", "since_ms": 200, "undoes_next": 2,
+      "stage": "released", "since_ms": 200, "services": null,
+      "laundry": {"stage": "released", "since_ms": 200, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -747,7 +797,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 2, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [{"id": 1, "why": "already_put_in"}], "taken_back": [], "handled": true
     },
     {
@@ -762,7 +813,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 3, "put_in_ms": 10},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 3,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 3},
       "no_effect": [{"id": 2, "why": "already_put_in"}, {"id": 1, "why": "already_put_in"}], "taken_back": [], "handled": true
     },
     {
@@ -776,7 +828,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "washer", "no": 2, "state": "in", "machine": 2, "put_in_ms": 10}
       ],
-      "stage": "washing", "since_ms": 10, "undoes_next": 2,
+      "stage": "washing", "since_ms": 10, "services": null,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
       "no_effect": [], "taken_back": [], "handled": true
     },
     {
@@ -791,7 +844,8 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "washer", "no": 2, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [1, 2], "handled": false
     },
     {
@@ -807,7 +861,8 @@
         {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10},
         {"kind": "washer", "no": 2, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": 1,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": 1},
       "no_effect": [], "taken_back": [2, 3], "handled": true
     },
     {
@@ -822,8 +877,646 @@
         {"kind": "washer", "no": 1, "state": "waiting"},
         {"kind": "dryer", "no": 1, "state": "waiting"}
       ],
-      "stage": "to_wash", "since_ms": 0, "undoes_next": null,
+      "stage": "to_wash", "since_ms": 0, "services": null,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
       "no_effect": [], "taken_back": [1], "handled": false
+    },
+    {
+      "what": "services: nothing done yet",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [],
+      "runs": [],
+      "stage": "to_do", "since_ms": 0,
+      "laundry": null,
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": false
+    },
+    {
+      "what": "services: started",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: finished",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: released",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "released", "since_ms": 30,
+      "laundry": null,
+      "services": {"stage": "released", "since_ms": 30, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: the start taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 15, "arrived_ms": 15}
+      ],
+      "runs": [],
+      "stage": "to_do", "since_ms": 0,
+      "laundry": null,
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [1], "handled": false
+    },
+    {
+      "what": "services: the finish taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 2, "ts_ms": 25, "arrived_ms": 25}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [], "taken_back": [2], "handled": true
+    },
+    {
+      "what": "services: the release taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 30, "arrived_ms": 30},
+        {"id": 4, "submission": "s4", "position": 0, "step": "undo", "reason": "wrong order", "undoes": 3, "ts_ms": 35, "arrived_ms": 35}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [3], "handled": true
+    },
+    {
+      "what": "services: released early",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "released", "reason": "in a hurry", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "released", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "released", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: finished without a start",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "finished", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [],
+      "stage": "to_do", "since_ms": 0,
+      "laundry": null,
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [{"id": 1, "why": "not_started"}], "taken_back": [], "handled": false
+    },
+    {
+      "what": "services: started twice",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "in_progress", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [{"id": 2, "why": "already_started"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: finished twice",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "finished", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [{"id": 3, "why": "already_finished"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: started after the finish",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [{"id": 3, "why": "already_started"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "services: started after the release",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "released", "reason": "in a hurry", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [],
+      "stage": "released", "since_ms": 10,
+      "laundry": null,
+      "services": {"stage": "released", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [{"id": 2, "why": "released"}], "taken_back": [], "handled": false
+    },
+    {
+      "what": "services: there is nothing to pack",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "packed", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [],
+      "stage": "to_do", "since_ms": 0,
+      "laundry": null,
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [{"id": 1, "why": "no_such_run"}], "taken_back": [], "handled": false
+    },
+    {
+      "what": "services: the start is not the last step",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 25, "arrived_ms": 25}
+      ],
+      "runs": [],
+      "stage": "ready", "since_ms": 20,
+      "laundry": null,
+      "services": {"stage": "ready", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [{"id": 3, "why": "not_last"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "no service: a start does nothing",
+      "washes": 1, "dries": 0, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "waiting"}
+      ],
+      "stage": "to_wash", "since_ms": 0,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
+      "services": null,
+      "no_effect": [{"id": 1, "why": "no_service"}], "taken_back": [], "handled": false
+    },
+    {
+      "what": "both: nothing done yet",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "waiting"}
+      ],
+      "stage": "to_wash", "since_ms": 0,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": false
+    },
+    {
+      "what": "both: the services started first",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "waiting"}
+      ],
+      "stage": "to_wash", "since_ms": 0,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
+      "services": {"stage": "in_progress", "since_ms": 10, "undoes_next": 1},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the wash in and the services started",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "washing", "since_ms": 10,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
+      "services": {"stage": "in_progress", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the laundry packed, the services to do",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 40, "arrived_ms": 40}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "to_do", "since_ms": 40,
+      "laundry": {"stage": "ready", "since_ms": 40, "undoes_next": 2},
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the services ready, the laundry not",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "finished", "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "washing", "since_ms": 10,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 1},
+      "services": {"stage": "ready", "since_ms": 30, "undoes_next": 3},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: ready",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "packed", "ts_ms": 40, "arrived_ms": 40},
+        {"id": 4, "submission": "s4", "position": 0, "step": "finished", "ts_ms": 50, "arrived_ms": 50}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "ready", "since_ms": 50,
+      "laundry": {"stage": "ready", "since_ms": 40, "undoes_next": 3},
+      "services": {"stage": "ready", "since_ms": 50, "undoes_next": 4},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the start taken back after a step of the laundry",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s2", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "in", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "washing", "since_ms": 10,
+      "laundry": {"stage": "washing", "since_ms": 10, "undoes_next": 2},
+      "services": {"stage": "to_do", "since_ms": 0, "undoes_next": null},
+      "no_effect": [], "taken_back": [1], "handled": true
+    },
+    {
+      "what": "both: the wash taken back after a step of the services",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "started", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "waiting"}
+      ],
+      "stage": "to_wash", "since_ms": 0,
+      "laundry": {"stage": "to_wash", "since_ms": 0, "undoes_next": null},
+      "services": {"stage": "in_progress", "since_ms": 20, "undoes_next": 2},
+      "no_effect": [], "taken_back": [1], "handled": true
+    },
+    {
+      "what": "both: a release is over both",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 40, "arrived_ms": 40},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 50, "arrived_ms": 50},
+        {"id": 4, "submission": "s4", "position": 0, "step": "released", "reason": "in a hurry", "ts_ms": 60, "arrived_ms": 60}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "released", "since_ms": 60,
+      "laundry": {"stage": "released", "since_ms": 60, "undoes_next": 4},
+      "services": {"stage": "released", "since_ms": 60, "undoes_next": 4},
+      "no_effect": [], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the release goes back before anything else",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 40, "arrived_ms": 40},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 50, "arrived_ms": 50},
+        {"id": 4, "submission": "s4", "position": 0, "step": "released", "reason": "in a hurry", "ts_ms": 60, "arrived_ms": 60},
+        {"id": 5, "submission": "s5", "position": 0, "step": "undo", "undoes": 3, "ts_ms": 70, "arrived_ms": 70}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "released", "since_ms": 60,
+      "laundry": {"stage": "released", "since_ms": 60, "undoes_next": 4},
+      "services": {"stage": "released", "since_ms": 60, "undoes_next": 4},
+      "no_effect": [{"id": 5, "why": "not_last"}], "taken_back": [], "handled": true
+    },
+    {
+      "what": "both: the release taken back",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "packed", "ts_ms": 40, "arrived_ms": 40},
+        {"id": 3, "submission": "s3", "position": 0, "step": "started", "ts_ms": 50, "arrived_ms": 50},
+        {"id": 4, "submission": "s4", "position": 0, "step": "released", "reason": "in a hurry", "ts_ms": 60, "arrived_ms": 60},
+        {"id": 5, "submission": "s5", "position": 0, "step": "undo", "reason": "wrong order", "undoes": 4, "ts_ms": 70, "arrived_ms": 70}
+      ],
+      "runs": [
+        {"kind": "washer", "no": 1, "state": "out", "machine": 1, "put_in_ms": 10}
+      ],
+      "stage": "in_progress", "since_ms": 50,
+      "laundry": {"stage": "ready", "since_ms": 40, "undoes_next": 2},
+      "services": {"stage": "in_progress", "since_ms": 50, "undoes_next": 3},
+      "no_effect": [], "taken_back": [4], "handled": true
+    }
+  ],
+  "photos": [
+    {
+      "what": "laundry: nothing done",
+      "washes": 1, "dries": 1, "tracked": false, "sold_ms": 0,
+      "entries": [],
+      "at": [
+        {"ms": 0, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: washing, and before it",
+      "washes": 1, "dries": 1, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 9, "laundry": true, "services": false},
+        {"ms": 10, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: the wash is out",
+      "washes": 1, "dries": 1, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "take_out", "run": {"kind": "washer", "no": 1}, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 20, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: only the dry was put in",
+      "washes": 1, "dries": 1, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "dryer", "no": 1}, "machine": 201, "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 10, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: put in and taken back",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 20, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: of two washes one is still in",
+      "washes": 2, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 2}, "machine": 102, "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 2, "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "at": [
+        {"ms": 30, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: a name for the bag changes nothing",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "named", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 10, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: a wash that is not done was never put in",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "not_done", "run": {"kind": "washer", "no": 1}, "reason": "customer_left", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 10, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: released without a wash",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "released", "reason": "taken_unwashed", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 9, "laundry": true, "services": false},
+        {"ms": 10, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "laundry: released, then not released",
+      "washes": 1, "dries": 0, "tracked": false, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "released", "reason": "taken_unwashed", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 10, "laundry": false, "services": false},
+        {"ms": 20, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "services: nothing done",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [],
+      "at": [
+        {"ms": 0, "laundry": false, "services": true}
+      ]
+    },
+    {
+      "what": "services: started, and before it",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 9, "laundry": false, "services": true},
+        {"ms": 10, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "services: started and taken back",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 10, "laundry": false, "services": false},
+        {"ms": 20, "laundry": false, "services": true}
+      ]
+    },
+    {
+      "what": "services: finished",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 20, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "services: finished and taken back is still started",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 2, "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "at": [
+        {"ms": 30, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "services: released, then not released",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "finished", "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "released", "ts_ms": 30, "arrived_ms": 30},
+        {"id": 4, "submission": "s4", "position": 0, "step": "undo", "undoes": 3, "ts_ms": 40, "arrived_ms": 40}
+      ],
+      "at": [
+        {"ms": 30, "laundry": false, "services": false},
+        {"ms": 40, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "services: released before the start, then not released",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "released", "reason": "taken_early", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "at": [
+        {"ms": 10, "laundry": false, "services": false},
+        {"ms": 20, "laundry": false, "services": true}
+      ]
+    },
+    {
+      "what": "services: a start that arrives late counts from its own time",
+      "washes": 0, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 50}
+      ],
+      "at": [
+        {"ms": 9, "laundry": false, "services": true},
+        {"ms": 10, "laundry": false, "services": false}
+      ]
+    },
+    {
+      "what": "both: nothing done",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [],
+      "at": [
+        {"ms": 0, "laundry": true, "services": true}
+      ]
+    },
+    {
+      "what": "both: the wash is in, the services are to do",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 10, "laundry": false, "services": true}
+      ]
+    },
+    {
+      "what": "both: the services are started, the wash is not in",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 10, "laundry": true, "services": false}
+      ]
+    },
+    {
+      "what": "both: each closes on its own",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "started", "ts_ms": 10, "arrived_ms": 10},
+        {"id": 2, "submission": "s2", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 101, "ts_ms": 20, "arrived_ms": 20},
+        {"id": 3, "submission": "s3", "position": 0, "step": "undo", "undoes": 1, "ts_ms": 30, "arrived_ms": 30}
+      ],
+      "at": [
+        {"ms": 5, "laundry": true, "services": true},
+        {"ms": 10, "laundry": true, "services": false},
+        {"ms": 20, "laundry": false, "services": false},
+        {"ms": 30, "laundry": false, "services": true}
+      ]
+    },
+    {
+      "what": "both: released",
+      "washes": 1, "dries": 0, "tracked": true, "sold_ms": 0,
+      "entries": [
+        {"id": 1, "submission": "s1", "position": 0, "step": "released", "reason": "taken_early", "ts_ms": 10, "arrived_ms": 10}
+      ],
+      "at": [
+        {"ms": 9, "laundry": true, "services": true},
+        {"ms": 10, "laundry": false, "services": false}
+      ]
     }
   ]
 }

@@ -3,7 +3,7 @@
 
 mod f014_tablet;
 
-use app::models::{HeldName, Machine, OrderName, PhoneRecord, QueueEntry, QueueStep};
+use app::models::{HeldName, Machine, PhoneRecord, QueueEntry, QueueStep, SaleName};
 use app::services::order_replay::Stage;
 use f014_tablet::f010::f003::voids;
 use f014_tablet::f013::{SECOND_TOKEN, outcomes_from, send};
@@ -304,8 +304,8 @@ async fn f014_as6_1_the_name_travels_beside_the_record(app: Application) {
     let mut named = ana.record(3, "queue", from, marks(2, &[step("named")]));
     named["name"] = json!("Mrs. Reyes");
     assert_eq!(outcomes(&app, &[named]).await, ["stored"]);
-    let id = order(1).await.order.id;
-    let name = OrderName::find(id).await.unwrap().unwrap();
+    let id = order(1).await.sale.id;
+    let name = SaleName::find(id).await.unwrap().unwrap();
     assert_eq!(name.name, "Mrs. Reyes");
     let records = PhoneRecord::query().get().await.unwrap();
     assert!(records.iter().all(|r| !r.payload.contains("Reyes")));
@@ -528,7 +528,7 @@ async fn f014_as6_1_a_step_of_a_held_sale_waits_for_it(app: Application) {
         .assert_redirect();
     let order = order(1).await;
     assert_eq!(order.now.stage, Stage::Washing);
-    let name = OrderName::find(order.order.id).await.unwrap();
+    let name = SaleName::find(order.sale.id).await.unwrap();
     assert_eq!(name.unwrap().name, "Mrs. Reyes");
     assert_eq!(HeldName::query().count().await.unwrap(), 0);
     assert_history_agrees().await;

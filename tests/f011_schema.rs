@@ -147,7 +147,7 @@ async fn f011_schema_the_history_check_covers_a_sale_without_a_shift(_app: Appli
         .await
         .unwrap();
     assert_eq!(sale.shift_id, None);
-    let data = sales_ledger::sale_data(&sale, &[], &[]);
+    let data = sales_ledger::sale_data(&sale, &[], &[], &[]);
     assert!(data["shift_id"].is_null());
     record(
         &r.owner,

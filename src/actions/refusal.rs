@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use laravel::http::StatusCode;
 
 /// A use case refused for a reason the caller can fix (001 http-api.md Conventions): a taken
@@ -6,7 +8,7 @@ use laravel::http::StatusCode;
 #[error("{message}")]
 pub struct Refusal {
     pub code: &'static str,
-    pub field: Option<&'static str>,
+    pub field: Option<Cow<'static, str>>,
     pub message: String,
 }
 
@@ -23,6 +25,20 @@ impl Refusal {
     /// `400 invalid` for a field whose value the rules accept but the store does not.
     pub fn invalid(field: &'static str, message: impl Into<String>) -> laravel::Error {
         Self::error(StatusCode::BAD_REQUEST, "invalid", Some(field), message)
+    }
+
+    /// `422 code` for the field at a place in the input, such as `lines.0`.
+    pub fn lacking(
+        code: &'static str,
+        field: impl Into<Cow<'static, str>>,
+        message: impl Into<String>,
+    ) -> laravel::Error {
+        Self::at(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            code,
+            Some(field.into()),
+            message,
+        )
     }
 
     /// `401 code` on the attendant API: `no_session`, `not_enrolled`, or why a session ended.
@@ -49,6 +65,15 @@ impl Refusal {
         status: StatusCode,
         code: &'static str,
         field: Option<&'static str>,
+        message: impl Into<String>,
+    ) -> laravel::Error {
+        Self::at(status, code, field.map(Cow::Borrowed), message)
+    }
+
+    fn at(
+        status: StatusCode,
+        code: &'static str,
+        field: Option<Cow<'static, str>>,
         message: impl Into<String>,
     ) -> laravel::Error {
         laravel::Error::new(

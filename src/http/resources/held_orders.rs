@@ -11,15 +11,19 @@ use super::held_contents::{HeldContent, Read, SaleRef};
 use super::held_records::money;
 use super::sale_payments::Details;
 use super::{MoneyResource, SalePaymentResource};
+use crate::actions::Made;
 use crate::actions::later_payments::NewLaterPayment;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
+use crate::actions::photo_changes::{self, NewPhotoChange};
 use crate::actions::queue_steps::NewStep;
 use crate::actions::sale_payments;
+use crate::actions::sale_photos::single_name;
 use crate::models::{
-    HeldName, HeldReason, LaterPayment, Machine, Order, OrderName, Phone, PhoneRecord, QueueStep,
-    Shop,
+    HeldName, HeldReason, LaterPayment, Machine, Order, Phone, PhoneRecord, PhotoChange, QueueStep,
+    SaleName, Shop,
 };
 use crate::services::order_replay::Run;
+use crate::services::order_states;
 
 /// The order that a record names, by what is on its bag.
 #[derive(Debug, Serialize)]
@@ -121,11 +125,48 @@ pub(super) async fn read_undo(
     })
 }
 
-/// None while the sale that makes it is held, or when it is unknown.
+pub(super) async fn read_photos(
+    record: &PhoneRecord,
+    named: &Reference,
+    new: &NewPhotoChange,
+) -> laravel::Result<HeldContent> {
+    let order = find(record, named).await?;
+    let (mut item, mut why, mut undo_first) = (None, None, false);
+    if let Some(order) = &order {
+        let state = order_states::of(vec![order.clone()]).await?.pop();
+        let bought = state.as_ref().map_or(&[][..], |state| &state.bought);
+        let named = bought.iter().find(|item| new.is_of(item));
+        item = named.map(|item| single_name(bought, item, new.piece));
+        let now = photo_changes::refused_for(order, new, &Made::now()).await?;
+        let then = photo_changes::refused_for(order, new, &Made::of(record, None)).await?;
+        let voided = state.is_some_and(|state| state.voided_ms.is_some());
+        undo_first = now == Some(photo_changes::LOCKED) && !voided;
+        why = match then.or(now) {
+            Some(_) if voided => Some("sale_voided"),
+            why => why,
+        };
+    }
+    Ok(HeldContent::Photos {
+        order: known(order).await?,
+        change: new.change().unwrap_or(PhotoChange::Added),
+        item,
+        why,
+        undo_first,
+    })
+}
+
 async fn order(record: &PhoneRecord, named: &Reference) -> laravel::Result<Option<HeldOrder>> {
+    known(find(record, named).await?).await
+}
+
+/// None while the sale that makes it is held, or when it is unknown.
+pub(super) async fn find(
+    record: &PhoneRecord,
+    named: &Reference,
+) -> laravel::Result<Option<Order>> {
     let phone = Phone::find_or_fail(record.phone_id).await?;
     match order_named(&phone, named).await {
-        Ok(order) => known(Some(order)).await,
+        Ok(order) => Ok(Some(order)),
         Err(error) if error.status() == StatusCode::NOT_FOUND => Ok(None),
         Err(error) => Err(error),
     }
@@ -135,7 +176,7 @@ async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
     let Some(order) = order else {
         return Ok(None);
     };
-    let name = OrderName::of([order.id]).await?;
+    let name = SaleName::of([order.sale_id]).await?;
     Ok(Some(HeldOrder {
         id: order.id,
         number: order.number,
@@ -165,6 +206,8 @@ impl HeldStep {
                 (QueueStep::NotDone, Some(*run), None, Some(reason.clone()))
             }
             NewStep::Packed => (QueueStep::Packed, None, None, None),
+            NewStep::Started => (QueueStep::Started, None, None, None),
+            NewStep::Finished => (QueueStep::Finished, None, None, None),
             NewStep::Released { reason } => (QueueStep::Released, None, None, reason.clone()),
             NewStep::Undo { reason, .. } => (QueueStep::Undo, None, None, reason.clone()),
         };

@@ -8,13 +8,15 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use super::places::{Entering, Place};
+use super::sale_asks;
 use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
+use super::sale_photos::{self, Taken};
 use super::sale_pricing::price_lines;
-use super::{Made, Refusal, orders};
+use super::{Made, Refusal, order_names, orders};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop, SoldItem,
-    StockEntry, StockType, User,
+    AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop,
+    SoldItem, StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -24,9 +26,9 @@ pub struct NewSale {
     pub submit_key: String,
     pub payment: NewPayment,
     pub lines: Vec<NewLine>,
-    /// The number the tablet gave the order of its wash or dry; the web gets one at the sale.
+    /// The number the tablet gave its order; the web gets one at the sale.
     pub order_number: Option<i64>,
-    /// The customer's name for that order.
+    /// The customer's name.
     pub name: Option<String>,
 }
 
@@ -37,6 +39,9 @@ pub struct NewLine {
     pub shown_minor: i64,
     /// What the seller saw in one package; empty for any other item.
     pub parts: Vec<NewLinePart>,
+    /// What the seller was asked for with it; None at the Counter: what the item asks for now.
+    pub asked: Option<AskedFor>,
+    pub taken: Taken,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -79,6 +84,8 @@ async fn store(
     let shift = place.shift_for(Entering::Sale, made).await?;
     let shop = Shop::find(place.shop()).await?.or_abort(404)?;
     let priced = price_lines(&shop, &new.lines, made).await?;
+    let name = order_names::checked(new.name.clone())?;
+    sale_asks::check(&priced, name.as_deref(), made)?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
@@ -104,31 +111,37 @@ async fn store(
     })
     .await?;
     let mut lines = Vec::with_capacity(priced.len());
-    let mut parts = Vec::new();
-    for (no, priced) in (1..).zip(priced) {
+    let (mut parts, mut photos) = (Vec::new(), Vec::new());
+    for (no, sold) in (1..).zip(&priced) {
         let line = create!(SaleLine {
             shop_id: shop.id,
             sale_id: sale.id,
             line_no: no,
-            item_id: priced.item.id,
-            item_name: priced.item.name,
-            item_kind: priced.item.kind,
-            quantity: priced.quantity,
-            unit_price_minor: priced.unit.0,
-            line_total_minor: priced.total.0,
+            item_id: sold.item.id,
+            item_name: sold.item.name.clone(),
+            item_kind: sold.item.kind,
+            quantity: sold.quantity,
+            unit_price_minor: sold.unit.0,
+            line_total_minor: sold.total.0,
+            tracked: sold.asked.tracked,
+            asks_photo: sold.asked.photo,
+            no_photo: sold.taken.no_photo,
         })
         .await?;
-        parts.extend(sale_packages::save(&line, priced.parts).await?);
+        let in_it = sale_packages::save(&line, &sold.parts).await?;
+        photos.extend(sale_photos::save(&line, &in_it, sold, sale.ts_ms).await?);
+        parts.extend(in_it);
         lines.push(line);
     }
-    let mut data = sales_ledger::sale_data(&sale, &lines, &parts);
+    let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &photos);
     let sold = SoldItem::by_sale(lines, parts).remove(&sale.id);
     let sold = sold.unwrap_or_default();
-    if sale.payment == Payment::Later && !SoldItem::any_run(&sold) {
-        let message = "Only a wash or a dry can be paid later.";
+    if sale.payment == Payment::Later && !SoldItem::any_to_do(&sold) {
+        let message = "Only a wash, a dry or a tracked service can be paid later.";
         return Err(Refusal::invalid("payment", message));
     }
     let stock = stock_of(&sale, &sold).await?;
+    data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
@@ -140,7 +153,10 @@ async fn store(
         data,
     })
     .await?;
-    orders::make(&sale, &sold, new, made).await?;
+    if let Some(name) = &name {
+        order_names::keep(shop.id, sale.id, name, sale.ts_ms).await?;
+    }
+    orders::make(&sale, &sold, new.order_number, name.is_some(), made).await?;
     Ok(sale)
 }
 

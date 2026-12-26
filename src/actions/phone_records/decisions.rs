@@ -3,17 +3,18 @@
 //! held.
 
 use laravel::db;
+use laravel::http::StatusCode;
 use laravel::model::create;
 use laravel::validation::InvalidInput;
 
-use super::{Work, apply, held, known};
-use crate::actions::{Accepted, Made, RecordId, Refusal};
+use super::{Reference, Work, apply, held, known, order_named};
+use crate::actions::{Accepted, Made, Refusal};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, HeldDecision, HeldOutcome, HeldReason, NewAuditEntry,
     Phone, PhoneRecord, RecordKind, Shop, User,
 };
-use crate::services::phone_ledger;
-use crate::support::{shop_time, transaction};
+use crate::services::{phone_ledger, queue_news};
+use crate::support::{on_heap, shop_time, transaction};
 
 const CANNOT: &str = "The server cannot store it.";
 
@@ -37,8 +38,12 @@ pub async fn decide(
     let store = transaction::write(async || {
         let decision = write(owner, record, answer, now_ms).await?;
         let work = held::with_name(record, work).await?;
-        if answer.outcome == HeldOutcome::Accept {
-            Box::pin(accept(owner, record, work, answer)).await?;
+        match (answer.outcome, &work) {
+            (HeldOutcome::Accept, _) => on_heap(|| accept(owner, record, work, answer)).await?,
+            (HeldOutcome::Refuse, Some(Work::Photos { order, .. })) => {
+                tell_refused(record, order).await?;
+            }
+            (HeldOutcome::Refuse, _) => {}
         }
         Ok(decision)
     });
@@ -50,6 +55,16 @@ pub async fn decide(
         }
         Err(error) => Err(cannot_store(error)),
         decision => decision,
+    }
+}
+
+/// The tablets mark an item whose change waits, until it is decided (021).
+async fn tell_refused(record: &PhoneRecord, order: &Reference) -> laravel::Result<()> {
+    let phone = Phone::find_or_fail(record.phone_id).await?;
+    match order_named(&phone, order).await {
+        Ok(order) => queue_news::after_save(&order).await,
+        Err(error) if error.status() == StatusCode::NOT_FOUND => Ok(()),
+        Err(error) => Err(error),
     }
 }
 
@@ -133,25 +148,16 @@ async fn accept(
             HeldReason::UnknownPrice,
             HeldReason::UnknownParts,
             HeldReason::NotPaid,
+            HeldReason::CannotStore,
         ]);
     }
-    let made = Made {
-        ms: record.made_ms,
-        arrived_ms: record.arrived_ms,
-        certain: record.time_certain,
-        record: Some(RecordId {
-            phone_id: phone.id,
-            key: record.record_key.clone(),
-            seq: record.seq,
-            waited: true,
-            accepted: Some(Accepted {
-                by: owner.id,
-                reason: answer.reason.trim().to_owned(),
-                despite,
-            }),
-        }),
+    let accepted = Accepted {
+        by: owner.id,
+        reason: answer.reason.trim().to_owned(),
+        despite,
     };
-    apply::apply(&phone, &user, work, &made, None).await
+    let made = Made::of(record, Some(accepted));
+    on_heap(|| apply::apply(&phone, &user, work, &made, None)).await
 }
 
 /// Why the record that `record` belongs to is not on the server.

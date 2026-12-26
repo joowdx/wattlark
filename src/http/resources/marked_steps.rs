@@ -36,6 +36,8 @@ impl MarkedStep {
             QueueStep::StillIn => format!("{number} is still in it"),
             QueueStep::NotDone => format!("The {run} of {number} was not done"),
             QueueStep::Packed => format!("{number} is ready"),
+            QueueStep::Started => format!("{number} was started"),
+            QueueStep::Finished => format!("The services of {number} are ready"),
             QueueStep::Released => format!("{number} was released"),
             QueueStep::Named => format!("The name of {number} was changed"),
             QueueStep::Undo => format!("The last step of {number} was taken back"),

@@ -19,7 +19,7 @@ android {
         minSdk = 26
         targetSdk = 37
         // Another one only to try an update (scripts/update-check.sh).
-        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(7)
+        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(8)
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -28,7 +28,14 @@ android {
         release {
             isMinifyEnabled = false
         }
+        // For tests on a device and for trying the app: it stands beside the shop's own app and has data of its own.
+        create("check") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".check"
+            matchingFallbacks += "debug"
+        }
     }
+    testBuildType = "check"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -85,6 +92,8 @@ dependencies {
     implementation(libs.retrofit.kotlinx.serialization)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+    "checkImplementation"(libs.androidx.compose.ui.tooling)
+    "checkImplementation"(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

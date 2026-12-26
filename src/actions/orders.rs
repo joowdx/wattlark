@@ -1,27 +1,27 @@
-//! The order that the sale of a wash or a dry makes (014 US1), in the same save as the sale.
+//! The order that the sale of a wash, a dry or a tracked service makes (014 US1, 021 US4), in the same save as the sale.
 
 use laravel::model::create;
 
 use super::queue_entries::{self, Details, Submission};
-use super::sales::NewSale;
-use super::{Made, Refusal, order_names, order_numbers};
+use super::{Made, Refusal, order_numbers};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Order, QueueStep, Sale, SoldItem,
 };
 use crate::services::{queue_ledger, queue_news};
 
-/// Makes the order of `sale`; a sale of only products and services has none.
+/// Makes the order of `sale`, with the `number` its tablet gave it, and says that the sale is `named`.
+/// A sale with nothing to do has none.
 pub(super) async fn make(
     sale: &Sale,
     sold: &[SoldItem],
-    new: &NewSale,
+    number: Option<i64>,
+    named: bool,
     made: &Made,
 ) -> laravel::Result<()> {
-    if !SoldItem::any_run(sold) {
-        return refuse_extras(new);
+    if !SoldItem::any_to_do(sold) {
+        return refuse_number(number);
     }
-    let name = order_names::checked(new.name.clone())?;
-    let number = order_numbers::for_sale(sale, new.order_number).await?;
+    let number = order_numbers::for_sale(sale, number).await?;
     let order = create!(Order {
         shop_id: sale.shop_id,
         sale_id: sale.id,
@@ -38,26 +38,19 @@ pub(super) async fn make(
         data: queue_ledger::order_data(&order, sold),
     })
     .await?;
-    if let Some(name) = name {
-        order_names::keep(&order, &name, sale.ts_ms).await?;
-        named(&order, sale, made).await?;
+    if named {
+        tell_named(&order, sale, made).await?;
     }
     queue_news::after_save(&order).await
 }
 
-fn refuse_extras(new: &NewSale) -> laravel::Result<()> {
-    let only = |what| format!("Only a wash or a dry has {what}.");
-    if new.order_number.is_some() {
-        return Err(Refusal::invalid("order_number", only("an order number")));
-    }
-    if new.name.is_some() {
-        return Err(Refusal::invalid("name", only("a customer's name")));
-    }
-    Ok(())
+fn refuse_number(number: Option<i64>) -> laravel::Result<()> {
+    let message = "Only a wash, a dry or a tracked service has an order number.";
+    number.map_or(Ok(()), |_| Err(Refusal::invalid("order_number", message)))
 }
 
 /// That the sale came with a name, never which. The sale's id is its key: a sale is stored once.
-async fn named(order: &Order, sale: &Sale, made: &Made) -> laravel::Result<()> {
+async fn tell_named(order: &Order, sale: &Sale, made: &Made) -> laravel::Result<()> {
     let by = Submission {
         user: sale.recorded_by,
         key: &sale.id.to_string(),

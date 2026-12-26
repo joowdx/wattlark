@@ -4,8 +4,8 @@ use laravel::str::Uuid;
 
 use crate::models::User;
 
-/// The laundry of one sale of a wash or a dry (014). It never changes: what became of it is in its
-/// `QueueEntry`s.
+/// What one sale of a wash, a dry or a tracked service has to do (014, 021). It never changes: what
+/// became of it is in its `QueueEntry`s.
 #[model]
 pub struct Order {
     pub id: Uuid,

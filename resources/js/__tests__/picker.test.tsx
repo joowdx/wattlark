@@ -111,6 +111,9 @@ function edit(item: Partial<CatalogueItem>) {
                 id: 'i1',
                 name: 'Shoe cleaning',
                 kind: 'service',
+                asks_photo: 'no',
+                asks_name: 'no',
+                tracked: false,
                 unit: null,
                 low_stock: null,
                 icon: 'shoe',
@@ -206,7 +209,12 @@ describe('PicturePicker', () => {
         for (const kind of ['washer', 'dryer'] as const) {
             add(kind);
 
-            expect(screen.queryByRole('radiogroup')).toBeNull();
+            expect(
+                screen.queryByRole('radiogroup', { name: 'Icon' }),
+            ).toBeNull();
+            expect(
+                screen.queryByRole('radiogroup', { name: 'Color' }),
+            ).toBeNull();
             expect(picture().dataset.picture).toBe(kind);
             send();
             expect(wire.sent.at(-1)).not.toHaveProperty('icon');
@@ -294,6 +302,7 @@ describe('PicturePicker', () => {
     it('f016 FR-002 a washer item has no choice in Edit either', () => {
         edit({ kind: 'washer', icon: null, colour: null });
 
-        expect(screen.queryByRole('radiogroup')).toBeNull();
+        expect(screen.queryByRole('radiogroup', { name: 'Icon' })).toBeNull();
+        expect(screen.queryByRole('radiogroup', { name: 'Color' })).toBeNull();
     });
 });

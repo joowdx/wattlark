@@ -1,7 +1,9 @@
 package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.PhotoNote
@@ -12,8 +14,10 @@ import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
 import app.wattlark.attendant.api.SaleLineRequest
 import app.wattlark.attendant.api.SalePartRequest
+import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.sale.SoldPlace
 import java.util.UUID
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -52,7 +56,7 @@ sealed interface Paid {
         val photo: PhotoNote? = null,
     ) : Paid
 
-    /** Not yet: the order is paid when the clothes are fetched. */
+    /** Not yet: the order is paid when it is fetched. */
     @Serializable
     @SerialName("later")
     data object Later : Paid
@@ -83,6 +87,17 @@ val Entry.moneyMinor: Long?
 
 /** The photo of its receipt, for a sale or a payment that has one. */
 val Entry.photo: PhotoNote? get() = (paid as? Paid.By)?.photo
+
+/** The photos of what was sold that come with it. */
+val Entry.servicePhotos: SoldPhotos?
+    get() = when (this) {
+        is Entry.SaleMade -> {
+            val taken = lines.flatMap { line -> line.photos + line.parts.flatMap { it.photos } }
+            SoldPhotos(taken.map { it.sha256 }.toSet(), ofOrder = number != null).takeIf { taken.isNotEmpty() }
+        }
+        is Entry.PhotoChanged -> adds?.let { SoldPhotos(setOf(it.sha256), ofOrder = true) }
+        else -> null
+    }
 
 /** The customer's name, which goes beside the record's data and is never kept with it on the server. */
 val Entry.customer: String?
@@ -116,20 +131,49 @@ sealed interface Entry {
         val shift: Which,
         val paid: Paid,
         val lines: List<Line>,
-        /** Of its order, which a sale with a wash or a dry makes. */
+        /** Of its order, which a sale with a wash, a dry or a tracked service makes. */
         val number: Long? = null,
+        /** On the bag, also without an order. */
         val name: String? = null,
     ) : Entry {
         @Serializable
-        data class Line(val item: Ref, val kind: ItemKind, val quantity: Long, val priceMinor: Long, val parts: List<Part> = emptyList()) {
+        data class Line(
+            val item: Ref,
+            val kind: ItemKind,
+            val quantity: Long,
+            val priceMinor: Long,
+            val parts: List<Part> = emptyList(),
+            /** As its item was when it was added (021). */
+            val tracked: Boolean = false,
+            val asksPhoto: Asks = Asks.No,
+            val asksName: Asks = Asks.No,
+            val photos: List<SoldPhoto> = emptyList(),
+            /** Why a required one is missing. */
+            val noPhoto: NoPhoto? = null,
+        ) {
             /** Everything that was sold with it: what is in all its packages, or the item itself. */
             val contents: List<Part>
-                get() = if (kind == ItemKind.Package) parts.map { it.copy(quantity = it.quantity * quantity) } else listOf(Part(item, kind, quantity))
+                get() = if (kind == ItemKind.Package) {
+                    parts.map { it.copy(quantity = it.quantity * quantity) }
+                } else {
+                    listOf(Part(item, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, photos = photos, noPhoto = noPhoto))
+                }
         }
 
         /** What is in one package; [priceMinor] is what one costs alone. */
         @Serializable
-        data class Part(val item: Ref, val kind: ItemKind, val quantity: Long, val choice: String? = null, val priceMinor: Long? = null)
+        data class Part(
+            val item: Ref,
+            val kind: ItemKind,
+            val quantity: Long,
+            val choice: String? = null,
+            val priceMinor: Long? = null,
+            val tracked: Boolean = false,
+            val asksPhoto: Asks = Asks.No,
+            val asksName: Asks = Asks.No,
+            val photos: List<SoldPhoto> = emptyList(),
+            val noPhoto: NoPhoto? = null,
+        )
 
         val totalMinor: Long get() = lines.sumOf { it.quantity * it.priceMinor }
     }
@@ -162,6 +206,14 @@ sealed interface Entry {
     @SerialName("step_undone")
     data class StepUndone(val order: Which, val after: String?, val undoes: Which, val reason: String? = null) : Entry
 
+    /** One photo of a single item of the order: added, removed, or replaced when it says both. [removes] is a fingerprint. */
+    @Serializable
+    @SerialName("photo_changed")
+    data class PhotoChanged(val order: Which, val place: SoldPlace, val removes: String? = null, val adds: AddedPhoto? = null) : Entry {
+        @Serializable
+        data class AddedPhoto(val sha256: String, @SerialName("before_ms") val beforeMs: Long)
+    }
+
     /** The money of an order that was to be paid later, all of it. */
     @Serializable
     @SerialName("order_paid")
@@ -186,6 +238,7 @@ val Entry.kind: RecordKind
         is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone -> RecordKind.Queue
         is Entry.OrderPaid -> RecordKind.Payment
         is Entry.UndoAsked -> RecordKind.PaymentUndo
+        is Entry.PhotoChanged -> RecordKind.Photos
     }
 
 /** The record's `data` as 013's contracts/device-records.md and 014's contracts/attendant-api.md have it. */
@@ -259,6 +312,14 @@ fun Entry.data(): JsonObject = buildJsonObject {
             set("payment", Which.serializer(), entry.payment)
             put("reason", entry.reason)
         }
+        is Entry.PhotoChanged -> {
+            set("order", Which.serializer(), entry.order)
+            put("line", entry.place.line)
+            entry.place.part?.let { put("part", it) }
+            put("piece", entry.place.piece)
+            entry.removes?.let { put("removes", it) }
+            entry.adds?.let { set("adds", Entry.PhotoChanged.AddedPhoto.serializer(), it) }
+        }
     }
 }
 
@@ -282,4 +343,6 @@ fun KeptRecord.entry(): Entry? = try {
 }
 
 private fun Entry.SaleMade.Line.request() =
-    SaleLineRequest(item.id, quantity, priceMinor, parts.map { SalePartRequest(it.item.id, it.quantity) })
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto)
+
+private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto)

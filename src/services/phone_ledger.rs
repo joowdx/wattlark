@@ -196,6 +196,7 @@ fn kind(entity: &str, action: &str) -> Option<RecordKind> {
         ("queue_entry", "record") => RecordKind::Queue,
         ("payment", "record") => RecordKind::Payment,
         ("payment_undo", "request") => RecordKind::PaymentUndo,
+        ("service_photo", "record") => RecordKind::Photos,
         _ => return None,
     })
 }

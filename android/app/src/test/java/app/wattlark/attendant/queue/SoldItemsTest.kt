@@ -1,8 +1,10 @@
 package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.Ref
@@ -26,17 +28,17 @@ class SoldItemsTest {
     private data class Example(val name: String, val lines: List<Line>, val sold: List<SoldItem>, val washes: List<String>, val dries: List<String>)
 
     @Serializable
-    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList())
+    private data class Line(val name: String, val kind: ItemKind, val quantity: Long, val parts: List<Part> = emptyList(), val tracked: Boolean = false)
 
     @Serializable
-    private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null)
+    private data class Part(val name: String, val kind: ItemKind, val quantity: Long, val choice: String? = null, val tracked: Boolean = false)
 
     private val examples = ApiJson.decodeFromString<Examples>(File("../../tests/fixtures/sold_items.json").readText()).cases
 
     @Test
     fun f018_as7_5_the_lines_of_a_waiting_sale_are_what_was_sold() {
         assertTrue(examples.any { example -> example.lines.any { it.kind == ItemKind.Package } })
-        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems.map { sold -> sold.copy(itemId = null, packageLine = null) }) }
+        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems.map { sold -> sold.copy(itemId = null, packageLine = null, line = null, part = null) }) }
     }
 
     @Test
@@ -88,12 +90,71 @@ class SoldItemsTest {
         assertEquals(listOf("i-Wash" to 3L, "i-Surf" to 4L, "i-Ariel" to 2L), items.boughtTogether.first().items.map { it.itemId to it.quantity })
     }
 
+    @Test
+    fun f021_as2_8_what_was_sold_says_why_a_required_photo_is_missing() {
+        val cleaning = Ref("i1", "Shoe cleaning")
+        val lines = listOf(
+            Entry.SaleMade.Line(cleaning, ItemKind.Service, 1, priceMinor = 100, noPhoto = NoPhoto.Space),
+            Entry.SaleMade.Line(
+                Ref("i2", "Full care"), ItemKind.Package, 1, priceMinor = 100,
+                parts = listOf(Entry.SaleMade.Part(cleaning, ItemKind.Service, 1, noPhoto = NoPhoto.Camera)),
+            ),
+        )
+        val sold = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines, number = 27, name = null).soldItems
+
+        assertEquals(listOf(NoPhoto.Space, NoPhoto.Camera), sold.map { it.noPhoto })
+        val photographed = SoldItem(ItemKind.Service, "Shoe cleaning", 1)
+        assertEquals("one of two has none", NoPhoto.Space, (listOf(photographed) + sold.take(1)).boughtTogether.single().items.single().noPhoto)
+    }
+
+    @Test
+    fun f021_as2_11_what_was_sold_says_its_place_in_the_sale_and_what_it_asked() {
+        val cleaning = Ref("i1", "Shoe cleaning")
+        val lines = listOf(
+            Entry.SaleMade.Line(cleaning, ItemKind.Service, 1, priceMinor = 100, asksPhoto = Asks.Optional),
+            Entry.SaleMade.Line(
+                Ref("i2", "Full care"), ItemKind.Package, 1, priceMinor = 100,
+                parts = listOf(
+                    Entry.SaleMade.Part(Ref("i3", "Ironing"), ItemKind.Service, 1),
+                    Entry.SaleMade.Part(cleaning, ItemKind.Service, 1, asksPhoto = Asks.Required),
+                ),
+            ),
+        )
+
+        val sold = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines, number = 27, name = null).soldItems
+
+        assertEquals(
+            listOf(Triple(1, null, Asks.Optional), Triple(2, 1, Asks.No), Triple(2, 2, Asks.Required)),
+            sold.map { Triple(it.line, it.part, it.asksPhoto) },
+        )
+    }
+
+    @Test
+    fun f021_as2_11_the_answer_says_the_place_and_the_single_item_of_each_photo() {
+        val sold = ApiJson.decodeFromString<SoldItem>(
+            """{"kind":"service","name":"Helmet cleaning","quantity":4,"line":2,"part":1,"asks_photo":"required",
+                "photos":[{"id":"p1","piece":3,"sha256":"a","state":"here"}]}""",
+        )
+
+        assertEquals(Triple(2, 1, Asks.Required), Triple(sold.line, sold.part, sold.asksPhoto))
+        assertEquals(3, sold.photos.single().piece)
+    }
+
+    @Test
+    fun f021_as2_8_every_reason_of_the_server_is_understood() {
+        val reasons = listOf("camera" to NoPhoto.Camera, "space" to NoPhoto.Space, "skipped" to NoPhoto.Skipped)
+        reasons.forEach { (sent, reason) ->
+            val sold = ApiJson.decodeFromString<SoldItem>("""{"kind":"service","name":"Shoe cleaning","quantity":1,"no_photo":"$sent"}""")
+            assertEquals(reason, sold.noPhoto)
+        }
+    }
+
     private fun sale(lines: List<Line>) = Entry.SaleMade(
         Which(id = "shift1"),
         Paid.Cash,
         lines.map { line ->
-            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice) }
-            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts)
+            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice, tracked = it.tracked) }
+            Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts, line.tracked)
         },
         number = 27,
         name = null,

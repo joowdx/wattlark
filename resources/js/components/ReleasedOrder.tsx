@@ -2,7 +2,7 @@ import { useState } from 'react';
 import ReasonForm from '@/components/ReasonForm';
 import SheetView from '@/components/SheetView';
 import { Button } from '@/components/ui/button';
-import { momentText, soldText } from '@/lib/queue';
+import { momentText, soldText, undoesNext } from '@/lib/queue';
 import type { OrderRow as Order, StepSent } from '@/types';
 
 /** When a released order went and by whom, and the way back to the queue (014 AS3-5, AS3-6). */
@@ -27,7 +27,7 @@ export default function ReleasedOrder({
 }) {
     const [asking, setAsking] = useState(false);
     const notDone = order.runs.filter((r) => r.state === 'not_done');
-    const undoes = order.undoes_next;
+    const undoes = undoesNext(order);
 
     return (
         <>

@@ -24,7 +24,7 @@ use crate::services::{
     AuditGate, Clock, Drivers, LiveFeed, NetDiag, PlugDriver, QueueNews, Scans, SecretBox,
     SetupCode, SystemClock,
 };
-use crate::services::{name_retention, photo_retention, retention, setup_code};
+use crate::services::{name_retention, photo_drafts, photo_retention, retention, setup_code};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::instance_lock::InstanceLock;
 use crate::support::lan_scanner::LanScanner;
@@ -175,16 +175,23 @@ async fn recorder_tick(recorder: Inject<Recorder>) -> laravel::Result<()> {
 /// All run every day: a failure of one must not keep what the others erase.
 async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
     let readings = retention::run(clock.wall_ms()).await;
-    let photos = photo_retention::run(clock.wall_ms()).await;
+    let receipts = photo_retention::of_receipts(clock.wall_ms()).await;
+    let photos = photo_retention::of_services(clock.wall_ms()).await;
+    let drafts = photo_drafts::remove_old(clock.wall_ms()).await;
     let names = name_retention::run(clock.wall_ms()).await;
     let r = readings?;
     if r.deleted > 0 {
         tracing::info!(minutes = r.minutes, deleted = r.deleted, "retention");
     }
-    let erased = photos?;
+    let erased = receipts?;
     if erased > 0 {
         tracing::info!(erased, "receipt photos");
     }
+    let erased = photos?;
+    if erased > 0 {
+        tracing::info!(erased, "service photos");
+    }
+    drafts?;
     let deleted = names?;
     if deleted > 0 {
         tracing::info!(deleted, "customer names");

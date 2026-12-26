@@ -16,8 +16,8 @@ pub fn refused(refusal: &Refusal, request: &Request, _: StatusCode) -> Option<Re
         return None;
     }
     let mut errors = InvalidInput::new();
-    match refusal.field {
-        Some(field) => errors.add(field, &refusal.message),
+    match &refusal.field {
+        Some(field) => errors.add(field.as_ref(), &refusal.message),
         None => errors.add("_form", labels::error(refusal.code)),
     };
     errors.add("_code", refusal.code);

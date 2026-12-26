@@ -6,8 +6,9 @@ use laravel::str::Uuid;
 
 use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewReference};
+use crate::actions::sale_photos::{NewPhoto, Taken};
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{Payment, RefSource};
+use crate::models::{NoPhoto, Payment, RefSource};
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -28,7 +29,7 @@ pub struct StoreSale {
     pub reference: Option<String>,
     #[validate(required.message("Add at least one item."), max_items(50))]
     pub lines: Vec<SaleLineInput>,
-    /// The customer's, for a wash or a dry.
+    /// The customer's.
     pub name: Option<String>,
 }
 
@@ -43,6 +44,8 @@ pub struct SaleLineInput {
     /// What the page showed in one package.
     #[validate(max_items(99))]
     pub parts: Option<Vec<SalePartInput>>,
+    pub photos: Option<Vec<ChosenInput>>,
+    pub skip_photo: Option<bool>,
 }
 
 /// One part of a package, with the pick for a choice.
@@ -52,6 +55,30 @@ pub struct SalePartInput {
     pub item_id: Uuid,
     #[validate(required, min_value(1), max_value(99))]
     pub quantity: i64,
+    pub photos: Option<Vec<ChosenInput>>,
+    pub skip_photo: Option<bool>,
+}
+
+/// A picture that the server keeps as a draft (`smaller_photos`), for one single item.
+#[laravel::input]
+pub struct ChosenInput {
+    #[validate(required, min_value(1))]
+    pub piece: i64,
+    #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
+    pub sha256: String,
+}
+
+fn taken(photos: Option<Vec<ChosenInput>>, skipped: Option<bool>) -> Taken {
+    let photo = |photo: ChosenInput| NewPhoto {
+        piece: photo.piece,
+        sha256: photo.sha256,
+        // It is taken from a file, so its time is that of the sale.
+        before_ms: 0,
+    };
+    Taken {
+        photos: photos.into_iter().flatten().map(photo).collect(),
+        no_photo: (skipped == Some(true)).then_some(NoPhoto::Skipped),
+    }
 }
 
 impl From<SalePartInput> for NewLinePart {
@@ -59,6 +86,8 @@ impl From<SalePartInput> for NewLinePart {
         Self {
             item_id: part.item_id,
             quantity: part.quantity,
+            asked: None,
+            taken: taken(part.photos, part.skip_photo),
         }
     }
 }
@@ -70,6 +99,8 @@ impl From<SaleLineInput> for NewLine {
             quantity: line.quantity,
             shown_minor: line.shown_minor,
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
+            asked: None,
+            taken: taken(line.photos, line.skip_photo),
         }
     }
 }
@@ -99,13 +130,13 @@ pub(super) fn paid_by(
 }
 
 impl From<StoreSale> for NewSale {
-    fn from(input: StoreSale) -> Self {
+    fn from(sale: StoreSale) -> Self {
         Self {
-            submit_key: input.submit_key,
-            payment: paid_by(input.payment, input.version_id, input.reference),
-            lines: input.lines.into_iter().map(Into::into).collect(),
+            submit_key: sale.submit_key,
+            payment: paid_by(sale.payment, sale.version_id, sale.reference),
+            lines: sale.lines.into_iter().map(Into::into).collect(),
             order_number: None,
-            name: input.name,
+            name: sale.name,
         }
     }
 }

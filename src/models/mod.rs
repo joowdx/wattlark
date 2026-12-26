@@ -1,5 +1,6 @@
 mod account;
 mod appliance_profile;
+mod asks;
 mod assignment;
 pub mod audit_entry;
 mod catalogue_item;
@@ -12,7 +13,6 @@ mod later_payment;
 mod machine;
 mod no_shift_day;
 mod order;
-mod order_name;
 mod order_number;
 pub mod package_part;
 mod payment_code;
@@ -31,7 +31,9 @@ mod reading_minute;
 mod receipt_photo;
 mod reconciliation;
 mod sale;
+mod sale_name;
 mod server_run;
+mod service_photo;
 mod shift;
 mod shift_method_total;
 mod shop;
@@ -45,6 +47,7 @@ pub use account::{Account, AccountFactory, AccountStatus, Vendor};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };
+pub use asks::{AskedFor, Asks, NoPhoto};
 pub use assignment::Assignment;
 pub use audit_entry::{AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry};
 pub use catalogue_item::{
@@ -60,7 +63,6 @@ pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
-pub use order_name::OrderName;
 pub use order_number::OrderNumber;
 pub use package_part::{PackagePart, PackagePartItem, PartSet, SetPart};
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
@@ -89,7 +91,12 @@ pub use sale::{
     ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,
     SalePolicy, SoldItem,
 };
+pub use sale_name::SaleName;
 pub use server_run::ServerRun;
+pub use service_photo::{
+    PhotoChange, ServicePhoto, ServicePhotoChange, ServicePhotoFile, ServicePhotoPolicy,
+    ServicePhotoState,
+};
 pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shift_method_total::ShiftMethodTotal;
 pub use shop::{Shop, ShopFactory};

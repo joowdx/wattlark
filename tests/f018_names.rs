@@ -3,7 +3,7 @@
 
 mod f018_common;
 
-use app::models::{Order, OrderName};
+use app::models::{Order, SaleName};
 use f018_common::f014::f013::shift_of;
 use f018_common::f014::*;
 use laravel::testing::prelude::*;
@@ -51,7 +51,7 @@ async fn f018_as4_8_an_erased_name_leaves_the_number(app: Application) {
     let (kit, _) = two_orders(&app).await;
     let order = Order::query().filter(Order::number.eq(1));
     let order = order.first_or_fail().await.unwrap();
-    let name = OrderName::find_or_fail(order.id).await.unwrap();
+    let name = SaleName::find_or_fail(order.sale_id).await.unwrap();
     name.delete().await.unwrap();
 
     assert_eq!(shift_page(&app, &kit).await, [(1, None), (2, None)]);

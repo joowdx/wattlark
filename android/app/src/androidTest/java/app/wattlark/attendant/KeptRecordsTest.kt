@@ -96,14 +96,14 @@ class KeptRecordsTest : ScreenTest() {
 
         assertEquals(listOf("a1"), updated.records.first().map { it.made.key })
         assertEquals(2L, updated.wait(updated.enrolments().single(), "a2").seq)
-        assertEquals("3", updated.setting("user_version"))
+        assertEquals("4", updated.setting("user_version"))
     }
 
     @Test
     fun f013_as5_1_a_new_tablet_gets_the_same_database_as_an_updated_one(): Unit = runBlocking {
         val new = opened(ADDS_A_COLUMN)
 
-        assertEquals("3", new.setting("user_version"))
+        assertEquals("4", new.setting("user_version"))
         assertEquals(1L, new.wait(new.enrolled("p1"), "a1").seq)
         assertTrue("note" in columnsOfRecords())
     }
@@ -278,6 +278,9 @@ class KeptRecordsTest : ScreenTest() {
                     db,
                     db,
                     PhotoFiles(File(context.cacheDir, "$name-photos"), KeystoreTokenCipher),
+                    db,
+                    PhotoFiles(File(context.cacheDir, "$name-service-photos"), KeystoreTokenCipher),
+                    PhotoFiles(File(context.cacheDir, "$name-small-photos"), KeystoreTokenCipher),
                     SystemTabletClock(context),
                     KeystorePinKey,
                     scope = scope,

@@ -7,10 +7,11 @@ use serde_json::json;
 
 use crate::actions::Made;
 use crate::actions::places::Place;
-use crate::actions::sales;
+use crate::actions::sales::{self, NewSale};
+use crate::actions::service_photos;
 use crate::http::handlers::counters;
 use crate::http::requests::sales::StoreSale;
-use crate::models::{Order, OrderName, Shift, Shop, User};
+use crate::models::{Order, SaleName, Shift, Shop, User};
 use crate::services::Clock;
 use crate::support::Money;
 
@@ -24,19 +25,25 @@ pub async fn store(
         shop: shop.id,
         shift: input.shift_id,
     };
-    let sale = sales::record(&user, place, input.into(), None, &Made::at(clock.wall_ms())).await?;
+    let new = NewSale::from(input);
+    let files = service_photos::chosen(shop.id, &new.lines).await?;
+    let now_ms = clock.wall_ms();
+    let sale = sales::record(&user, place, new, None, &Made::at(now_ms)).await?;
+    service_photos::keep(sale.id, None, files, now_ms).await?;
     let total = Money(sale.total_minor).format(&shop.currency);
-    let message = match sale.shift_id {
+    let mut message = match sale.shift_id {
         Some(id) => {
             let attendant = Shift::find_or_fail(id).await?.attendant().await?;
             format!("Recorded {total} in {attendant}'s shift.")
         }
         None => format!("Recorded {total}. No shift open."),
     };
+    let name = SaleName::find(sale.id).await?.map(|given| given.name);
     if let Some(order) = Order::of_sale(sale.id).await? {
-        let name = OrderName::of([order.id]).await?.remove(&order.id);
         let shown = json!({ "id": order.id, "number": order.number, "name": name });
         inertia::flash("order", shown)?;
+    } else if let Some(name) = name {
+        message.push_str(&format!(" Name on the bag: {name}"));
     }
     inertia::flash("success", message)?;
     Ok(redirect!(counters::show, shop.id))

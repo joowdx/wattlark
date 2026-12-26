@@ -16,7 +16,9 @@ import app.wattlark.attendant.device.TokenCipher
 import app.wattlark.attendant.device.open
 import app.wattlark.attendant.device.seal
 import app.wattlark.attendant.photos.KeptPhoto
+import app.wattlark.attendant.photos.KeptServicePhoto
 import app.wattlark.attendant.photos.PhotoList
+import app.wattlark.attendant.photos.ServicePhotoList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,13 +32,13 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.security.GeneralSecurityException
 
-/** [RecordStore] and [PhotoList] in the app's private storage: each write is on the disk when it returns (research R8). */
+/** [RecordStore] and the lists of photos in the app's private storage: each write is on the disk when it returns (research R8). */
 class ShopDb(
     context: Context,
     name: String = "shop.db",
     private val cipher: TokenCipher = KeystoreTokenCipher,
     upgrades: List<(SQLiteDatabase) -> Unit> = UPGRADES,
-) : RecordStore, PhotoList, AutoCloseable {
+) : RecordStore, PhotoList, ServicePhotoList, AutoCloseable {
     private val helper = Helper(context, name, upgrades)
     private val lock = Mutex()
     private var opened = false
@@ -45,6 +47,8 @@ class ShopDb(
     override val records: Flow<List<KeptRecord>> = kept { it.records }
 
     override val photos: Flow<List<KeptPhoto>> = kept { it.photos }
+
+    override val servicePhotos: Flow<List<KeptServicePhoto>> = kept { it.servicePhotos }
 
     override suspend fun enrol(phoneId: String, token: String, shop: Ref, server: ServerAddress) = write { db ->
         val id = db.insertOrThrow(
@@ -79,13 +83,21 @@ class ShopDb(
 
     override suspend fun forget(enrolment: TabletEnrolment) = write { db ->
         val id = enrolment.id.toString()
-        val isEmpty = listOf("records", "photos").joinToString(" AND ") { "NOT EXISTS (SELECT 1 FROM $it WHERE enrolment_id = enrolments.id)" }
+        val isEmpty = listOf("records", "photos", "service_photos").joinToString(" AND ") { "NOT EXISTS (SELECT 1 FROM $it WHERE enrolment_id = enrolments.id)" }
         db.delete("enrolments", "id = ? AND $isEmpty", arrayOf(id)) == 1
     }
 
-    override suspend fun add(enrolment: TabletEnrolment, record: NewRecord, state: RecordState, photo: String?): KeptRecord {
-        val listed = photo?.let { KeptPhoto(record.key, enrolment.id, it, record.boot, record.elapsedMs) }
-        return write(after = { all, new -> all.with(new, listed) }) { db ->
+    override suspend fun add(
+        enrolment: TabletEnrolment,
+        record: NewRecord,
+        state: RecordState,
+        photo: String?,
+        servicePhotos: SoldPhotos?,
+    ): KeptRecord {
+        fun listed(hash: String) = KeptPhoto(record.key, enrolment.id, hash, record.boot, record.elapsedMs)
+        val receipt = photo?.let(::listed)
+        val services = servicePhotos?.run { sha256s.map { KeptServicePhoto(listed(it), ofOrder) } }.orEmpty()
+        return write(after = { all, new -> all.with(new, receipt, services) }) { db ->
             val seq = db.nextSeq(enrolment.id)
             db.execSQL("UPDATE enrolments SET next_seq = next_seq + 1 WHERE id = ?", arrayOf(enrolment.id))
             db.insertOrThrow(
@@ -105,7 +117,8 @@ class ShopDb(
                     put("content", cipher.seal(record.content))
                 },
             )
-            listed?.let(db::insert)
+            receipt?.let(db::insert)
+            services.forEach(db::insert)
             KeptRecord(enrolment.id, seq, state, record)
         }
     }
@@ -117,13 +130,14 @@ class ShopDb(
     }
 
     override suspend fun takeBack(record: KeptRecord) = write(
-        after = { all, taken -> if (taken) all.without(record).withoutPhoto(record.made.key) else all },
+        after = { all, taken -> if (taken) all.without(record).withoutPhotosOf(record) else all },
     ) { db ->
         val last = db.nextSeq(record.enrolmentId) == record.seq + 1
         val taken = last && db.delete("records", "$THIS_RECORD AND state = '${RecordState.Asking.name}'", record.id()) == 1
         if (taken) {
             db.execSQL("UPDATE enrolments SET next_seq = ? WHERE id = ?", arrayOf(record.seq, record.enrolmentId))
             db.deletePhoto(record.made.key)
+            db.execSQL("DELETE FROM service_photos WHERE record_key = ?", arrayOf(record.made.key))
         }
         taken
     }
@@ -136,6 +150,10 @@ class ShopDb(
     }
 
     override suspend fun drop(key: String) = write(after = { all, _ -> all.withoutPhoto(key) }) { it.deletePhoto(key) }
+
+    override suspend fun dropServicePhoto(photo: KeptPhoto) = write(after = { all, _ -> all.withoutServicePhoto(photo) }) { db ->
+        db.execSQL("DELETE FROM service_photos WHERE record_key = ? AND sha256 = ?", arrayOf(photo.key, photo.sha256))
+    }
 
     override suspend fun clocks() = read { db ->
         db.rows("SELECT boot, server_ms, elapsed_ms FROM boots ORDER BY boot") {
@@ -208,7 +226,7 @@ class ShopDb(
         val db = helper.writableDatabase
         if (!opened) {
             db.execSQL("UPDATE records SET state = '${RecordState.Waiting.name}'")
-            kept.value = Kept(db.keptRecords(), db.keptPhotos())
+            kept.value = Kept(db.keptRecords(), db.keptPhotos(), db.keptServicePhotos())
             opened = true
         }
         return db
@@ -238,6 +256,11 @@ class ShopDb(
     private fun SQLiteDatabase.keptPhotos() =
         rows("SELECT record_key, enrolment_id, sha256, boot, elapsed_ms FROM photos ORDER BY rowid") {
             KeptPhoto(it.getString(0), it.getLong(1), it.getString(2), it.getInt(3), it.getLong(4))
+        }
+
+    private fun SQLiteDatabase.keptServicePhotos() =
+        rows("SELECT record_key, enrolment_id, sha256, boot, elapsed_ms, of_order FROM service_photos ORDER BY rowid") {
+            KeptServicePhoto(KeptPhoto(it.getString(0), it.getLong(1), it.getString(2), it.getInt(3), it.getLong(4)), ofOrder = it.getInt(5) == 1)
         }
 
     private fun unsealed(sealed: String): String? = try {
@@ -295,6 +318,19 @@ class ShopDb(
                     )""",
                 )
             },
+            { db ->
+                db.execSQL(
+                    """CREATE TABLE service_photos (
+                        record_key TEXT NOT NULL,
+                        sha256 TEXT NOT NULL,
+                        enrolment_id INTEGER NOT NULL REFERENCES enrolments (id),
+                        boot INTEGER NOT NULL,
+                        elapsed_ms INTEGER NOT NULL,
+                        of_order INTEGER NOT NULL,
+                        PRIMARY KEY (record_key, sha256)
+                    )""",
+                )
+            },
         )
 
         /** Version 1. Never changed again: a change is a step in [UPGRADES]. */
@@ -335,19 +371,35 @@ class ShopDb(
     }
 }
 
-private data class Kept(val records: List<KeptRecord> = emptyList(), val photos: List<KeptPhoto> = emptyList()) {
-    fun with(record: KeptRecord, photo: KeptPhoto?) =
-        Kept((records + record).sortedWith(compareBy({ it.enrolmentId }, { it.seq })), photos + listOfNotNull(photo))
+private data class Kept(
+    val records: List<KeptRecord> = emptyList(),
+    val photos: List<KeptPhoto> = emptyList(),
+    val servicePhotos: List<KeptServicePhoto> = emptyList(),
+) {
+    fun with(record: KeptRecord, photo: KeptPhoto?, services: List<KeptServicePhoto>) =
+        Kept((records + record).sortedWith(compareBy({ it.enrolmentId }, { it.seq })), photos + listOfNotNull(photo), servicePhotos + services)
 
     fun without(record: KeptRecord) = copy(records = records.filterNot { it isSameAs record })
 
     fun withoutPhoto(key: String) = copy(photos = photos.filterNot { it.key == key })
+
+    fun withoutServicePhoto(photo: KeptPhoto) = copy(servicePhotos = servicePhotos.filterNot { it.photo == photo })
+
+    fun withoutPhotosOf(record: KeptRecord) =
+        withoutPhoto(record.made.key).copy(servicePhotos = servicePhotos.filterNot { it.photo.key == record.made.key })
 }
 
 private fun SQLiteDatabase.insert(photo: KeptPhoto) = execSQL(
     "INSERT INTO photos (record_key, enrolment_id, sha256, boot, elapsed_ms) VALUES (?, ?, ?, ?, ?)",
     arrayOf<Any>(photo.key, photo.enrolmentId, photo.sha256, photo.boot, photo.elapsedMs),
 )
+
+private fun SQLiteDatabase.insert(of: KeptServicePhoto) = with(of.photo) {
+    execSQL(
+        "INSERT INTO service_photos (record_key, sha256, enrolment_id, boot, elapsed_ms, of_order) VALUES (?, ?, ?, ?, ?, ?)",
+        arrayOf<Any>(key, sha256, enrolmentId, boot, elapsedMs, if (of.ofOrder) 1 else 0),
+    )
+}
 
 private fun SQLiteDatabase.deletePhoto(key: String) = execSQL("DELETE FROM photos WHERE record_key = ?", arrayOf(key))
 

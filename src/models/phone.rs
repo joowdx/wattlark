@@ -89,6 +89,15 @@ impl Phone {
         Ok(())
     }
 
+    /// Those of the phones `ids` that are no longer in use.
+    pub async fn revoked(
+        ids: impl IntoIterator<Item = Uuid>,
+    ) -> laravel::Result<std::collections::HashSet<Uuid>> {
+        let phones = Self::query().filter(Self::id.is_in(ids)).get().await?;
+        let revoked = phones.into_iter().filter(Self::is_revoked);
+        Ok(revoked.map(|p| p.id).collect())
+    }
+
     /// The names of the phones `ids`, revoked ones included, in one query.
     pub async fn names(
         ids: impl IntoIterator<Item = Uuid>,

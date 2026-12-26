@@ -1,6 +1,6 @@
 //! The words of the change history (005 AS5-3).
 
-use crate::models::Running;
+use crate::models::{Asks, Running};
 
 pub fn audit_entity(e: &str) -> &'static str {
     match e {
@@ -23,6 +23,7 @@ pub fn audit_entity(e: &str) -> &'static str {
         "queue_entry" => "Order step",
         "payment" => "Payment",
         "payment_undo" => "Payment undo",
+        "service_photo" => "Photos",
         _ => "Record",
     }
 }
@@ -82,9 +83,20 @@ pub fn shop_icon(key: &str, value: &str) -> Option<&'static str> {
     })
 }
 
+/// What an item asks for, as its form says it (021).
+pub fn asks(asks: Asks) -> &'static str {
+    match asks {
+        Asks::No => "Don't ask",
+        Asks::Optional => "Optional",
+        Asks::Required => "Required",
+    }
+}
+
 /// The name of a field an entry holds.
 pub fn audit_field(key: &str) -> String {
     match key {
+        "asks_photo" => "photo".into(),
+        "asks_name" => "name on the bag".into(),
         "lines" => "items".into(),
         "colour" => "color".into(),
         "contents" => "what is in it".into(),

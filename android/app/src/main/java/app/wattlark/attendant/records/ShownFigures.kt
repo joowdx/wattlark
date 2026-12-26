@@ -19,6 +19,9 @@ import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.api.UnpaidOrder
+import app.wattlark.attendant.queue.shown
+import app.wattlark.attendant.queue.stillOf
+import app.wattlark.attendant.queue.with
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -155,6 +158,7 @@ private fun ShownShift?.after(record: KeptRecord, time: MadeTime): ShownShift? {
         is Entry.VoidAsked -> this?.copy(shift = shift.withVoidAsked(entry.sale))
         is Entry.OrderPaid -> this?.copy(shift = shift.withPayment(entry.payment(made, time, shift)), waiting = waiting + made.key)
         is Entry.UndoAsked -> this?.copy(shift = shift.withUndoAsked(entry.payment))
+        is Entry.PhotoChanged -> this?.copy(shift = shift.with(entry))
         is Entry.StockMoved, is Entry.OrderMarked, is Entry.OrderNamed, is Entry.StepUndone, null -> this
     }
 }
@@ -190,6 +194,27 @@ internal fun Shift.withUndoAsked(which: Which): Shift {
     return copy(sales = sales.map { it.copy(taken = it.taken?.asked()) }, earlier = earlier.map { it.asked() })
 }
 
+internal fun Shift.with(change: Entry.PhotoChanged) = copy(
+    sales = sales.map { sale ->
+        val (id, key) = change.order
+        if (id != null && sale.order?.id == id || key != null && sale.key == key) sale.with(change) else sale
+    },
+)
+
+private fun Sale.with(change: Entry.PhotoChanged) = copy(
+    lines = lines.mapIndexed { at, line ->
+        val part = change.place.part
+        when {
+            at + 1 != change.place.line -> line
+            part == null -> line.photos.with(change).let { line.copy(photos = it, noPhoto = line.noPhoto.stillOf(it, line.quantity)) }
+            else -> line.copy(parts = line.parts.mapIndexed { i, it -> if (i + 1 == part) it.with(change, line.quantity) else it })
+        }
+    },
+)
+
+private fun SalePart.with(change: Entry.PhotoChanged, packages: Long) =
+    photos.with(change).let { copy(photos = it, noPhoto = noPhoto.stillOf(it, packages * quantity)) }
+
 internal fun Shift.withVoidAsked(which: Which) = copy(
     sales = sales.map { if (it.id == which.id || which.key != null && it.key == which.key) it.copy(state = SaleState.VoidPending) else it },
 )
@@ -207,6 +232,7 @@ private fun Entry.SaleMade.sale(made: NewRecord, time: MadeTime) = Sale(
     state = SaleState.Recorded,
     recordedBy = made.attendant.name,
     order = number?.let { OrderRef(made.key, it) },
+    name = name,
     paid = if (paid == Paid.Later) PaidWhen.NotPaid else PaidWhen.AtOnce,
     lines = lines.map { it.shown() },
 )
@@ -218,7 +244,11 @@ private fun Entry.SaleMade.Line.shown() = SaleLine(
     quantity = quantity,
     unitPriceMinor = priceMinor,
     lineTotalMinor = quantity * priceMinor,
-    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor, it.choice) },
+    parts = parts.map { SalePart(it.item.id, it.item.name, it.kind, it.quantity, it.priceMinor, it.choice, it.tracked, it.photos.shown, it.noPhoto, it.asksPhoto) },
+    tracked = tracked,
+    photos = photos.shown,
+    noPhoto = noPhoto,
+    asksPhoto = asksPhoto,
 )
 
 /** Under the id that its order has in [shift], which the server may have given after the payment was made. */

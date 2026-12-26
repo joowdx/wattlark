@@ -108,6 +108,18 @@ impl Tab {
             .await;
     }
 
+    /// Chooses a file in the file input `el`, as the person does in the window of the system.
+    pub async fn choose_file(&self, el: &str, name: &str, mime: &str, bytes: &[u8]) {
+        self.js(format!(
+            "(() => {{ const files = new DataTransfer();
+               files.items.add(new File([new Uint8Array({})], {name:?}, {{ type: {mime:?} }}));
+               {el}.files = files.files;
+               {el}.dispatchEvent(new Event('change', {{ bubbles: true }})); }})()",
+            serde_json::json!(bytes)
+        ))
+        .await;
+    }
+
     pub async fn click(&self, el: &str) {
         self.clicks(el, 1).await;
     }

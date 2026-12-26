@@ -10,9 +10,9 @@ use serde::Serialize;
 
 use crate::actions::machine_statuses::StatusCode;
 use crate::actions::plug_states::StatusState;
-use crate::models::{EventKind, GapCause};
+use crate::models::{EventKind, GapCause, ServicePhotoState};
 
-pub use history::{audit_action, audit_entity, audit_field, said_of_running, shop_icon};
+pub use history::{asks, audit_action, audit_entity, audit_field, said_of_running, shop_icon};
 pub use reconciliation::{
     IN_GRACE, MAYBE_UNMARKED, counted, cycle_flags, sale_state, stretch_cause, verdict,
     verdict_causes,
@@ -52,6 +52,15 @@ const CAUSES: [GapCause; 7] = [
     GapCause::PlugRestarted,
 ];
 
+const PHOTOS: [ServicePhotoState; 6] = [
+    ServicePhotoState::Waiting,
+    ServicePhotoState::Never,
+    ServicePhotoState::Here,
+    ServicePhotoState::Changed,
+    ServicePhotoState::Missing,
+    ServicePhotoState::Erased,
+];
+
 const CYCLE_WORDS: [&str; 10] = [
     "in_progress",
     "complete",
@@ -77,6 +86,8 @@ pub struct Labels {
     cycles: BTreeMap<&'static str, &'static str>,
     /// A machine's one status (009).
     statuses: BTreeMap<String, &'static str>,
+    /// What became of a photo taken for a service (021).
+    photos: BTreeMap<String, &'static str>,
 }
 
 impl Labels {
@@ -95,6 +106,7 @@ impl Labels {
                 .collect(),
             cycles: CYCLE_WORDS.iter().map(|w| (*w, cycle(w))).collect(),
             statuses: STATUSES.iter().map(|s| (code(s), status(*s))).collect(),
+            photos: PHOTOS.iter().map(|p| (code(p), photo(*p))).collect(),
         }
     }
 }
@@ -128,6 +140,17 @@ pub fn status(s: StatusCode) -> &'static str {
         StatusCode::SwitchedOff => "Switched off",
         StatusCode::Disabled => "Disabled",
         StatusCode::NoPlug => "No plug",
+    }
+}
+
+pub fn photo(state: ServicePhotoState) -> &'static str {
+    match state {
+        ServicePhotoState::Waiting => "Still on the tablet",
+        ServicePhotoState::Never => "Never arrived",
+        ServicePhotoState::Here => "The photo taken for this sale",
+        ServicePhotoState::Changed => "This file was changed after it arrived",
+        ServicePhotoState::Missing => "The file is missing on the server",
+        ServicePhotoState::Erased => "Erased",
     }
 }
 

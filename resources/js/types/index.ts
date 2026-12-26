@@ -1,3 +1,5 @@
+import type { PhotoChange } from './held';
+
 // Shared props of every page (contracts/ui-pages.md "Shared props"), set by
 // src/http/middleware/handle_inertia_requests.rs.
 
@@ -116,6 +118,8 @@ export type Labels = {
     cycles: Record<string, string>;
     /** A machine's one status (spec 009). */
     statuses: Record<string, string>;
+    /** What became of a photo taken for a service (021). */
+    photos: Record<ServicePhotoState, string>;
 };
 
 export type SharedProps = {
@@ -218,7 +222,17 @@ export type MissingRecords = {
     before_ms: number;
 };
 
-export type CatalogueItem = {
+/** Whether the sale of an item asks for something (021). */
+export type Asks = 'no' | 'optional' | 'required';
+
+/** What an item asks for when it is sold, and whether the queue follows it (021). */
+export type Asked = {
+    asks_photo: Asks;
+    asks_name: Asks;
+    tracked: boolean;
+};
+
+export type CatalogueItem = Asked & {
     id: string;
     name: string;
     kind: ItemKind;
@@ -436,6 +450,10 @@ export type SaleLine = {
     quantity: number;
     unit_price: Money;
     line_total: Money;
+    /** Why it has no photo although one was required (021). */
+    no_photo: NoPhoto | null;
+    /** In the order taken. */
+    photos: ServicePhoto[];
     /** What was in one package; empty for any other item. */
     parts: SalePart[];
 };
@@ -452,7 +470,33 @@ export type SalePart = {
     unit_price: Money;
     /** The name of the choice it was picked in. */
     choice: string | null;
+    no_photo: NoPhoto | null;
+    /** In the order taken. */
+    photos: ServicePhoto[];
 };
+
+/** What became of a photo taken for a service, as in src/services/service_photos.rs. */
+export type ServicePhotoState =
+    'waiting' | 'never' | 'here' | 'changed' | 'missing' | 'erased';
+
+/** A photo of what the customer left (021). It is never replaced. */
+export type ServicePhoto = {
+    id: string;
+    /** Which one of the line's quantity it shows, from 1. */
+    piece: number;
+    /** The fingerprint of its file. */
+    sha256: string;
+    taken_ms: number;
+    /** As that of its sale, or of the change that it came with. */
+    time_certain: boolean;
+    state: ServicePhotoState;
+    erased_ms: number | null;
+    /** It came with a change after the sale. */
+    with_change?: boolean;
+};
+
+/** Why a sold item has no photo although it asked for one, as in src/models/asks.rs. */
+export type NoPhoto = 'camera' | 'space' | 'skipped';
 
 export type VoidInfo = {
     id: string;
@@ -495,8 +539,10 @@ export type SalePayment = {
 
 export type Sale = SalePayment & {
     id: string;
-    /** Its order, when it sold a wash or a dry (014). */
+    /** Its order, when it sold a wash, a dry or a tracked service (014, 021). */
     order: OrderMade | null;
+    /** The customer's name of a sale without an order, until it is erased (021). */
+    name: string | null;
     ts_ms: number;
     arrived_ms: number;
     time_certain: boolean;
@@ -515,6 +561,28 @@ export type Sale = SalePayment & {
     owed: boolean;
     /** Of a sale to be paid later, the first made first. */
     payments: PaymentInfo[];
+    /** The changes of its photos, the last one first (021). */
+    photo_changes: SalePhotoChange[];
+};
+
+/** A photo added, replaced or removed after the sale (021 AS5-5). */
+export type SalePhotoChange = {
+    id: string;
+    change: PhotoChange;
+    /** The single item, by its number where there are several. */
+    item: string;
+    /** The one that went, or the one added. */
+    photo: ServicePhoto;
+    by: string;
+    /** The device it was made on; null on the web. */
+    phone: string | null;
+    ts_ms: number;
+    arrived_ms: number;
+    /** It reached the server more than a minute after it was made. */
+    late: boolean;
+    time_certain: boolean;
+    /** By the steps known now, the work had started. */
+    after_start: boolean;
 };
 
 /** A payment of a sale that was to be paid later (014 US8). */
@@ -649,7 +717,7 @@ export type OpenShift = {
 /** Where the money that the owner takes goes, and what it can be paid with. */
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
-export type CounterItem = {
+export type CounterItem = Asked & {
     id: string;
     name: string;
     kind: ItemKind;

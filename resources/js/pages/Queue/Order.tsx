@@ -4,17 +4,18 @@ import Bought from '@/components/Bought';
 import FormOverlay from '@/components/FormOverlay';
 import NameForm from '@/components/NameForm';
 import { OwedBadge, VoidBadge } from '@/components/OrderRow';
+import OrderStages from '@/components/OrderStages';
 import OrderSteps from '@/components/OrderSteps';
 import PageHeader from '@/components/PageHeader';
+import PhotoChanges from '@/components/PhotoChanges';
 import QueueTabs from '@/components/QueueTabs';
 import SaleList from '@/components/SaleList';
 import SectionHeading from '@/components/SectionHeading';
-import StageSign from '@/components/StageSign';
 import { TakePaymentButton } from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { PANEL } from '@/lib/look';
-import { orderInQueue, momentText, stageText } from '@/lib/queue';
+import { orderInQueue, momentText } from '@/lib/queue';
 import { noShiftSales, shifts } from '@/lib/routes';
 import { localDate } from '@/lib/time';
 import type { OrderRow, OrderStep, RunRow, Sale, Till } from '@/types';
@@ -72,8 +73,7 @@ export default function OrderPage({
                     </Button>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
-                    <StageSign stage={order.stage} />
-                    {stageText(order.stage)}
+                    <OrderStages order={order} />
                     {order.owed && <OwedBadge owed={order.owed} />}
                     {order.void && <VoidBadge state={order.void} />}
                 </p>
@@ -82,38 +82,40 @@ export default function OrderPage({
             <section className={PANEL}>
                 <SectionHeading id="bought">Bought</SectionHeading>
                 <div className="mt-3">
-                    <Bought items={order.items} labelledBy="bought" />
+                    <Bought items={order.items} labelledBy="bought" tz={tz} />
+                    <PhotoChanges sale={sale} tz={tz} />
                 </div>
             </section>
-            <section className={PANEL}>
-                <SectionHeading id="runs">Washes and dries</SectionHeading>
-                <ul
-                    aria-labelledby="runs"
-                    className="mt-3 flex flex-col divide-y"
-                >
-                    {order.runs.map((run) => (
-                        <li key={`${run.kind}${run.no}`} className="py-2">
-                            <span className="font-semibold">{run.item}</span>
-                            <span className="block text-sm text-muted-foreground">
-                                {runLine(run, server_now_ms, tz)}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-                {can_mark && (
-                    <Link
-                        href={orderInQueue(shop_id, order.id)}
-                        className={LINK}
+            {order.runs.length > 0 && (
+                <section className={PANEL}>
+                    <SectionHeading id="runs">Washes and dries</SectionHeading>
+                    <ul
+                        aria-labelledby="runs"
+                        className="mt-3 flex flex-col divide-y"
                     >
-                        Mark a step
-                    </Link>
-                )}
-            </section>
+                        {order.runs.map((run) => (
+                            <li key={`${run.kind}${run.no}`} className="py-2">
+                                <span className="font-semibold">
+                                    {run.item}
+                                </span>
+                                <span className="block text-sm text-muted-foreground">
+                                    {runLine(run, server_now_ms, tz)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+            {can_mark && (
+                <Link href={orderInQueue(shop_id, order.id)} className={LINK}>
+                    Mark a step
+                </Link>
+            )}
             <section className="flex flex-col gap-3">
                 <SectionHeading>Sale</SectionHeading>
-                {/* This is the page its order's link goes to. */}
+                {/* This is the page its order's link goes to, and what changed is said above. */}
                 <SaleList
-                    sales={[{ ...sale, order: null }]}
+                    sales={[{ ...sale, order: null, photo_changes: [] }]}
                     tz={tz}
                     allVoids
                     showPlace

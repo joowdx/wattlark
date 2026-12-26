@@ -3,6 +3,7 @@
 mod accounts;
 mod app_orders;
 mod app_payments;
+mod app_photos;
 mod app_sales;
 mod app_shapes;
 mod audit_entries;
@@ -32,6 +33,7 @@ mod order_pages;
 mod orders;
 mod payment_methods;
 mod phones;
+mod photo_changes;
 mod plug_pages;
 mod plugs;
 mod queue_checks;
@@ -41,6 +43,7 @@ mod reconciliations;
 mod sale_lines;
 mod sale_payments;
 mod sales;
+mod service_photos;
 mod shifts;
 mod shop_icons;
 mod shop_statuses;
@@ -59,6 +62,7 @@ mod void_requests;
 pub use accounts::AccountResource;
 pub use app_orders::{AppOrder, AppQueue, AppReader, AppReleasedOrders};
 pub use app_payments::{AppOrdersMoney, AppPayment, AppPaymentUndo, AppUnpaid};
+pub use app_photos::{AppPhoto, AppPhotoState};
 pub use app_sales::{AppCatalogue, AppClosing, AppMachineStates, AppSale, AppShiftSales};
 pub use app_shapes::{AppMe, AppShift, AppShop, AppVoidRequest, Named};
 pub use audit_entries::AuditEntryResource;
@@ -88,6 +92,7 @@ pub use payment_methods::{
     PaymentMethodRow,
 };
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
+pub use photo_changes::PhotoChangeResource;
 pub use plug_pages::{FoundRow, PlugRow, ScanResult};
 pub use plugs::PlugResource;
 pub use queue_checks::CheckRow;
@@ -99,9 +104,10 @@ pub use reconciliations::{
     AttendantOption, PeriodResource, ReconciliationPage, RowResource, StretchResource,
     TogetherResource,
 };
-pub use sale_lines::{AppSaleLine, SaleLineResource, SalePartResource};
+pub use sale_lines::{AppSaleLine, AppSalePart, SaleLineResource, SalePartResource};
 pub use sale_payments::SalePaymentResource;
 pub use sales::{OrderRef, SaleResource, VoidInfo};
+pub use service_photos::ServicePhotoResource;
 pub use shifts::ShiftSummary;
 pub use shop_icons::{AppShopIcon, ShopIconResource, SignInShop};
 pub use shop_statuses::{ShopStatusResource, StatusState};

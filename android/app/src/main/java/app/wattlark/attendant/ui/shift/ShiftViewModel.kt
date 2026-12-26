@@ -14,6 +14,7 @@ import app.wattlark.attendant.api.ShiftClosing
 import app.wattlark.attendant.api.ShiftSummary
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.api.UnpaidOrder
+import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
@@ -101,7 +102,7 @@ data class ShiftScreenState(
     val busy: Boolean = false,
     val problem: ShiftProblem? = null,
     val refreshing: Boolean = false,
-    /** Receipts' photos that are still on this tablet. */
+    /** Photos of receipts and of services that are still on this tablet. */
     val photosToSend: Int = 0,
     val pictures: PriceListPictures = PriceListPictures(),
     /** The customers' names that this tablet has, by the order's id (018 FR-031). */
@@ -112,6 +113,7 @@ data class ShiftScreenState(
 class ShiftViewModel(private val container: AppContainer) : ViewModel() {
     private val _state = MutableStateFlow(ShiftScreenState())
     val state: StateFlow<ShiftScreenState> = _state.asStateFlow()
+    val photos: ShownPhotos = container.shownPhotos
 
     private val attendantId = container.session.active?.user?.id.orEmpty()
 
@@ -125,11 +127,18 @@ class ShiftViewModel(private val container: AppContainer) : ViewModel() {
             combine(container.cache.watch(Answer.ThisShop), container.figures.openShift(attendantId), asked, ::Triple)
                 .collect { (shop, shown, asked) -> _state.update { it.showing(shop?.value, shown, asked) } }
         }
-        viewModelScope.launch { container.photos.kept.collect { kept -> _state.update { it.copy(photosToSend = kept.size) } } }
+        viewModelScope.launch { container.photosWaiting.collect(::showWaiting) }
         viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
         viewModelScope.launch { container.queue.orders.collect { orders -> _state.update { it.copy(names = orders.names) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
+    }
+
+    /** A photo that was sent is on the server now, which the shift's last answer does not say yet. */
+    private fun showWaiting(photos: Int) {
+        val wereSent = photos < _state.value.photosToSend
+        _state.update { it.copy(photosToSend = photos) }
+        if (wereSent) load()
     }
 
     fun refresh() {

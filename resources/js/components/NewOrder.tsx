@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { orderInQueue } from '@/lib/queue';
 import type { OrderMade } from '@/types';
 
-/** What to write on the bag, right after a wash or a dry was sold (014 AS1-2). */
+/** What to write on the bag, right after a sale that made an order (014 AS1-2, 021 AS4-1). */
 export default function NewOrder({
     shopId,
     order,
