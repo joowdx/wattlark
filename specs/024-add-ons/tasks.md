@@ -287,13 +287,13 @@ with a screen reader.
 
 - [X] T059 [P] `f024_sc007_…` in `tests/f024_update.rs` over the whole feature: after the update and with nothing set,
   every page and answer has the figures of before
-- [ ] T060 [P] `tests/browser_add_ons.rs`: Prices, Counter, Queue and a sale at 360, 768 and 1280 px with axe. Bundle
+- [X] T060 [P] `tests/browser_add_ons.rs`: Prices, Counter, Queue and a sale at 360, 768 and 1280 px with axe. Bundle
   size by `build/check-bundle.mjs`
 - [X] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
   `PRODUCT.md` where they name the price list, selling and the queue
 - [ ] T062 Every check of `specs/024-add-ons/quickstart.md` once, and its scenarios on a check server and the real
   tablet; the parity check is green
-- [ ] T063 One review of the whole diff by a reader who did not write it; fix what it finds
+- [X] T063 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T064 The owner's checks SC-001, SC-002, SC-008 and SC-009 with [quickstart.md](quickstart.md)
 
 ## Dependencies
