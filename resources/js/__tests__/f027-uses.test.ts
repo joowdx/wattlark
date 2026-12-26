@@ -1,20 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { leftAfterUses, leftToSell, shortOf, usedBy } from '@/lib/uses';
+import { unitsLeft } from '@/lib/unitsLeft';
+import { leftAfterUses, shortOf, usedBy } from '@/lib/uses';
 import type { User, UsingLine } from '@/lib/uses';
+import type { CounterRow } from '@/types';
 import examples from '../../../tests/fixtures/uses.json';
 
 const items: User[] = examples.items;
 const sales = examples.sales.map((sale) => ({
     ...sale,
     lines: sale.lines as UsingLine[],
-    onHand: new Map(Object.entries(sale.on_hand)),
+    stock: Object.entries(sale.on_hand).map(
+        ([id, on_hand]) => ({ id, on_hand }) as CounterRow,
+    ),
 }));
+
+const soldIn = (lines: UsingLine[]) =>
+    lines.flatMap(({ parts = [], add_ons = [], ...line }) => [
+        line,
+        ...parts.map((part) => ({
+            ...part,
+            quantity: part.quantity * line.quantity,
+        })),
+        ...add_ons,
+    ]);
 
 // The server and the app read the same examples.
 describe('f027 AS2-9 what a sale uses, and what it leaves', () => {
     it.each(sales)('$what', (sale) => {
         const used = usedBy(items, sale.lines);
-        const toSell = leftToSell(sale.onHand, sale.lines);
+        const toSell = unitsLeft(sale.stock, soldIn(sale.lines));
 
         expect(used).toEqual(sale.used);
         expect(Object.fromEntries(toSell)).toEqual(sale.left_to_sell);
@@ -29,7 +43,7 @@ describe('f027 AS2-9 what a sale uses, and what it leaves', () => {
             line.item_id,
             ...(line.parts ?? []).map((part) => part.item_id),
         ]);
-        const toSell = leftToSell(sale.onHand, sale.lines);
+        const toSell = unitsLeft(sale.stock, soldIn(sale.lines));
         const refused = [...toSell].filter(
             ([id, left]) => sold.includes(id) && left < 0,
         );

@@ -46,20 +46,6 @@ export function usedBy(items: User[], lines: UsingLine[]): Used[] {
     return [...used.values()];
 }
 
-/** On hand less what the sale sells. Every limit asks only this. */
-export function leftToSell(onHand: Units, lines: UsingLine[]): Units {
-    const sold = lines.flatMap((line) => [
-        line,
-        ...partsOf(line),
-        ...(line.add_ons ?? []),
-    ]);
-
-    return less(
-        onHand,
-        sold.map(({ item_id, quantity }) => [item_id, quantity]),
-    );
-}
-
 /** What the cards show: left to sell, less what the sale uses. */
 export const leftAfterUses = (toSell: Units, used: Used[]): Units =>
     less(
