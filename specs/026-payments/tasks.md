@@ -49,7 +49,7 @@ order, for what is new since the last one:
 
 ## Phase 1: Setup
 
-- [ ] T001 Make the worktree `.claude/worktrees/026-payments` with branch `026-payments` from `master`, with its own build folder
+- [X] T001 Make the worktree `.claude/worktrees/026-payments` with branch `026-payments` from `master`, with its own build folder
   for test runs, and write down in `specs/026-payments/quickstart.md` what is red before this feature. Compare the paths of
   these tasks with the code, and correct them here if 024, 025 or 027 moved a file
 - [X] T002 [P] Add `("026", "026")` to `SPECS` in `src/support/parity/lists.rs`, SC-001, SC-002 and SC-005 to its `OWNER_GATES`
@@ -407,13 +407,13 @@ reference, and no other.
 
 ## Phase 13: The Whole
 
-- [ ] T084 [P] `tests/f026_load.rs`: `f026_sc007_…` with 20,000 payments, 200 of them needing a look, the page, all days, a search and the next
+- [X] T084 [P] `tests/f026_load.rs`: `f026_sc007_…` with 20,000 payments, 200 of them needing a look, the page, all days, a search and the next
   page stay under their limits; the ignored test `f026_fill_a_check_server` writes the same payments into the database of a check server.
   Then quickstart step 3 and M2 of the quickstart on a release build, with the figures in `quickstart.md`
 - [X] T085 [P] The next free `versionCode` in `android/app/build.gradle.kts`: 10, if 024, 025, 027 or an earlier part of this has not taken it
 - [X] T086 [P] Update what the older specs say in `specs/003-*/spec.md`, `specs/014-*/spec.md` and `specs/015-*/spec.md`: one line that points to
   the rules this feature changes
-- [ ] T087 Run every automated check once: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`, `npm test`, `npm run types`,
+- [X] T087 Run every automated check once: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`, `npm test`, `npm run types`,
   `npm run lint`, `npm run format:check`, `npm run build`, `./gradlew lint testDebugUnitTest`. The parity check has nothing missing for 026.
   Write the result in `specs/026-payments/quickstart.md`. Needs all before
 - [X] T088 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and
