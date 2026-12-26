@@ -100,6 +100,7 @@ export default function ItemForm({
         priced: isSold,
     });
     const supplies = useSupplies(stored, kind, variants, parts);
+    /** What this try to save opens after it. */
     const next = useRef<CatalogueItem>(undefined);
     const name = family?.name ?? start?.name;
     // An item that has variants, or gets them, is saved with all of them.
@@ -142,11 +143,13 @@ export default function ItemForm({
                     setRefused({ parts, addOns });
                     variants.onRefused();
                     supplies.onRefused();
-                    next.current = undefined;
                 }}
                 onSaved={() =>
                     next.current ? onOpen(next.current) : onClose()
                 }
+                onFinished={() => {
+                    next.current = undefined;
+                }}
                 save={start ? 'Save' : 'Add the item'}
                 saving={start ? 'Saving…' : 'Adding…'}
             >
