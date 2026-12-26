@@ -4,9 +4,11 @@
 
 use laravel::validation::InvalidInput;
 
+use super::sale_add_ons::{self, PricedAddOn, With};
 use super::sale_packages::{self, Misfit, PricedPart};
 use super::sale_photos::Taken;
 use super::sales::NewLine;
+use super::single_items::SingleItems;
 use super::{Made, Refusal, item_asks, item_ways};
 use crate::models::{AskedFor, CatalogueItem, HeldReason, Machine, MachineKind, Shop, Way};
 use crate::support::Money;
@@ -22,6 +24,49 @@ pub struct Priced {
     /// What it asked for itself; a package leaves that to its parts.
     pub asked: AskedFor,
     pub taken: Taken,
+    /// What was taken with each single item, on top of `total`.
+    pub add_ons: Vec<PricedAddOn>,
+}
+
+impl Priced {
+    /// What the line itself asks for, with its add-ons.
+    pub(super) fn single_items(&self) -> SingleItems {
+        SingleItems {
+            asked: self.asked,
+            pieces: self.quantity,
+            add_ons: self.add_ons.iter().map(PricedAddOn::asking).collect(),
+        }
+    }
+}
+
+/// What is wrong with the lines of a sale, each under its field.
+#[derive(Default)]
+pub(super) struct Faults {
+    errors: InvalidInput,
+    changed: bool,
+}
+
+impl Faults {
+    /// No sale can be so.
+    pub(super) fn invalid(&mut self, field: impl Into<String>, message: impl Into<String>) {
+        self.errors.add(field.into(), message.into());
+    }
+
+    /// It was so when the seller saw it.
+    pub(super) fn changed(&mut self, field: impl Into<String>, message: impl Into<String>) {
+        self.invalid(field, message);
+        self.changed = true;
+    }
+
+    pub(super) fn end(mut self) -> laravel::Result<()> {
+        if self.errors.is_empty() {
+            return Ok(());
+        }
+        if self.changed {
+            self.errors.add("_code", "price_changed");
+        }
+        Err(self.errors.into())
+    }
 }
 
 /// Checks every line against the price list and the machines, collecting one error per line.
@@ -30,8 +75,14 @@ pub async fn price_lines(
     lines: &[NewLine],
     made: &Made,
 ) -> laravel::Result<Vec<Priced>> {
-    let mut errors = InvalidInput::new();
-    let mut price_changed = false;
+    let mut faults = Faults::default();
+    let rows: usize = lines.iter().map(|line| line.add_ons.len()).sum();
+    if rows > sale_add_ons::MOST {
+        let most = sale_add_ons::MOST;
+        faults.invalid("lines", format!("A sale can have up to {most} add-ons."));
+        faults.end()?;
+        return Ok(Vec::new());
+    }
     let mut priced = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
         let item_field = format!("lines.{i}.item_id");
@@ -39,22 +90,37 @@ pub async fn price_lines(
             .await?
             .filter(|item| item.shop_id == shop.id);
         let Some(item) = item else {
-            errors.add(item_field, "Pick an item from the price list.");
+            faults.invalid(item_field, "Pick an item from the price list.");
             continue;
         };
         if !item.active && !made.waited() {
-            errors.add(item_field, format!("{} is no longer sold.", item.name));
+            faults.invalid(item_field, format!("{} is no longer sold.", item.name));
             continue;
         }
         let asked = line.asked.unwrap_or_else(|| item.asked_for());
         if let Some((field, message)) = item_asks::misfit(asked, item.kind) {
-            errors.add(format!("lines.{i}.{field}"), message);
+            faults.invalid(format!("lines.{i}.{field}"), message);
             continue;
         }
         let taken = line.taken.for_asked(asked, line.quantity);
-        if let Some((field, message)) = taken.misfit(asked, line.quantity, &item.name) {
-            errors.add(format!("lines.{i}.{field}"), message);
-            continue;
+        let with = With {
+            item: &item,
+            pieces: line.quantity,
+            asked,
+            taken: &taken,
+            field: format!("lines.{i}.add_ons"),
+        };
+        let add_ons = sale_add_ons::check(shop, &with, &line.add_ons, made, &mut faults).await?;
+        if let Some(add_ons) = &add_ons {
+            let single = SingleItems {
+                asked,
+                pieces: line.quantity,
+                add_ons: add_ons.iter().map(PricedAddOn::asking).collect(),
+            };
+            if let Some((field, message)) = taken.misfit(&single, &item.name) {
+                faults.invalid(format!("lines.{i}.{field}"), message);
+                continue;
+            }
         }
         let unit = Money(line.shown_minor);
         let mut changed = Vec::new();
@@ -72,7 +138,7 @@ pub async fn price_lines(
             }
         } else {
             let Some(price) = item.current_price().await? else {
-                errors.add(item_field.clone(), format!("{} has no price.", item.name));
+                faults.invalid(item_field.clone(), format!("{} has no price.", item.name));
                 continue;
             };
             if price.price_minor != unit.0 {
@@ -85,7 +151,7 @@ pub async fn price_lines(
             Ok(parts) => Some(parts),
             Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
             Err(Misfit::Invalid(message)) => {
-                errors.add(format!("lines.{i}.parts"), message);
+                faults.invalid(format!("lines.{i}.parts"), message);
                 None
             }
             Err(Misfit::Changed) => {
@@ -98,20 +164,21 @@ pub async fn price_lines(
         };
         // One message: a page shows only the first one of a field.
         if !changed.is_empty() {
-            errors.add(item_field.clone(), changed.join(" "));
-            price_changed = true;
+            faults.changed(item_field.clone(), changed.join(" "));
         }
-        let Some(parts) = parts else { continue };
+        let (Some(parts), Some(add_ons)) = (parts, add_ons) else {
+            continue;
+        };
         for kind in [MachineKind::Washer, MachineKind::Dryer] {
             let mut sold = parts.iter().map(|part| part.item.kind).chain([item.kind]);
             if sold.any(|sold| sold.machine() == Some(kind))
                 && let Err(message) = check_machine(shop, kind, made).await?
             {
-                errors.add(item_field.clone(), message);
+                faults.invalid(item_field.clone(), message);
             }
         }
         let Some(total) = unit.checked_mul(line.quantity) else {
-            errors.add(format!("lines.{i}.quantity"), "This quantity is too large.");
+            faults.invalid(format!("lines.{i}.quantity"), "This quantity is too large.");
             continue;
         };
         priced.push(Priced {
@@ -122,18 +189,14 @@ pub async fn price_lines(
             parts,
             asked,
             taken,
+            add_ons,
         });
     }
-    if errors.is_empty() {
-        return Ok(priced);
-    }
-    if price_changed {
-        errors.add("_code", "price_changed");
-    }
-    Err(errors.into())
+    faults.end()?;
+    Ok(priced)
 }
 
-fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Error {
+pub(super) fn unknown_price(shop: &Shop, item: &CatalogueItem, price: Money) -> laravel::Error {
     let price = price.format(&shop.currency);
     Refusal::conflict(
         "unknown_price",

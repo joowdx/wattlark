@@ -129,6 +129,7 @@ impl Rows {
             ("sale_id", quoted(with.sale)),
             ("sale_line_id", quoted(with.line)),
             ("piece", "1".to_owned()),
+            ("place", "1".to_owned()),
             ("item_id", quoted(self.sole)),
             ("item_name", "'Sole Unyellowing'".to_owned()),
             ("item_kind", "'service'".to_owned()),
@@ -293,6 +294,7 @@ async fn f024_schema_an_add_on_is_taken_with_a_single_item_of_its_sale(_app: App
     for wrong in [
         ("piece", "0"),
         ("piece", "3"),
+        ("place", "0"),
         ("quantity", "0"),
         ("quantity", "100"),
         ("unit_price_minor", "0"),

@@ -126,12 +126,13 @@ impl Seller {
                 .await
                 .unwrap();
             }
-            for add_on in &line.add_ons {
+            for (place, add_on) in (1..).zip(&line.add_ons) {
                 create!(SaleAddOn {
                     shop_id: sale.shop_id,
                     sale_id: sale.id,
                     sale_line_id: stored.id,
                     piece: add_on.piece,
+                    place,
                     item_id: self.item(&add_on.name, add_on.kind).await,
                     item_name: add_on.name.clone(),
                     item_kind: add_on.kind,
@@ -210,6 +211,7 @@ async fn f024_sc005_an_extra_sale_has_only_what_it_added(app: Application) {
         sale_id: extra.id,
         sale_line_id: line.id,
         piece: 2,
+        place: 1,
         item_id: kit.service.id,
         item_name: "Shoe cleaning",
         item_kind: ItemKind::Service,

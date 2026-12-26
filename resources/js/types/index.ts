@@ -825,6 +825,8 @@ export type StockEntryRow = {
     device: string | null;
     /** The name of the package that it was sold in (018); null for any other entry. */
     package: string | null;
+    /** The name of the item that it was an add-on of (024); null for any other entry. */
+    with: string | null;
     reversed: boolean;
     reversible: boolean;
 };

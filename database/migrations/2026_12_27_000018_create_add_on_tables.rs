@@ -58,6 +58,8 @@ CREATE TABLE sale_add_ons (
     -- for an extra sale, a line of the order's first sale
     sale_line_id     TEXT    NOT NULL,
     piece            INTEGER NOT NULL CHECK (piece >= 1),
+    -- from 1, the order they were taken in with the line
+    place            INTEGER NOT NULL CHECK (place >= 1),
     item_id          TEXT    NOT NULL,
     item_name        TEXT    NOT NULL CHECK (length(item_name) >= 1),
     item_kind        TEXT    NOT NULL CHECK (item_kind IN ('product', 'service')),

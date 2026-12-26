@@ -87,12 +87,22 @@ pub(super) async fn fits(
     made: &Made,
 ) -> laravel::Result<bool> {
     let ways = ItemWays::of([item.id]).await?;
-    Ok(if made.waited() {
+    Ok(right_in(&ways, item, right, made))
+}
+
+/// The same, with the `ways` of the item already read.
+pub(super) fn right_in(
+    ways: &ItemWays,
+    item: &CatalogueItem,
+    right: impl Fn(Way) -> bool,
+    made: &Made,
+) -> bool {
+    if made.waited() {
         made.accepted_despite(HeldReason::UnknownParts)
             || ways.until(item, made.ms).into_iter().any(right)
     } else {
         right(ways.now(item))
-    })
+    }
 }
 
 /// Refuses what would leave an item on sale with a pick or an add-on that cannot be taken.

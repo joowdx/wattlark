@@ -50,6 +50,7 @@ What was taken with a single item, as sold.
 | `sale_id` | TEXT | the sale that has its money |
 | `sale_line_id` | TEXT | a line of that sale; for an extra sale, a line of the order's first sale |
 | `piece` | INTEGER | 1 to the line's quantity |
+| `place` | INTEGER | from 1, the order they were taken in with the line; ids of one millisecond have none |
 | `item_id` | TEXT | the add-on |
 | `item_name` | TEXT | as sold, 1 or more |
 | `item_kind` | TEXT | `product`, `service` |

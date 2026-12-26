@@ -322,6 +322,7 @@ async fn decide(app: &Application, kit: &Kit) {
         parts: Vec::new(),
         asked: None,
         taken: Default::default(),
+        add_ons: Vec::new(),
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
     owner_sells_line(kit, open.as_ref(), all_of_it).await;

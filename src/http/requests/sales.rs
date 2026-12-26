@@ -4,6 +4,7 @@
 
 use laravel::str::Uuid;
 
+use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewReference};
 use crate::actions::sale_photos::{NewPhoto, Taken};
@@ -46,6 +47,24 @@ pub struct SaleLineInput {
     pub parts: Option<Vec<SalePartInput>>,
     pub photos: Option<Vec<ChosenInput>>,
     pub skip_photo: Option<bool>,
+    /// What was taken with its single items (024).
+    #[validate(max_items(200))]
+    pub add_ons: Option<Vec<AddOnInput>>,
+}
+
+#[laravel::input]
+pub struct AddOnInput {
+    /// The single item of the line.
+    #[validate(required, min_value(1))]
+    pub piece: i64,
+    #[validate(required.message("Pick an item."))]
+    pub item_id: Uuid,
+    #[validate(required, min_value(1), max_value(99))]
+    pub quantity: i64,
+    #[validate(required, min_value(1))]
+    pub shown_minor: i64,
+    /// Only this requires a photo, not its line.
+    pub skip_photo: Option<bool>,
 }
 
 /// One part of a package, with the pick for a choice.
@@ -77,8 +96,12 @@ fn taken(photos: Option<Vec<ChosenInput>>, skipped: Option<bool>) -> Taken {
     };
     Taken {
         photos: photos.into_iter().flatten().map(photo).collect(),
-        no_photo: (skipped == Some(true)).then_some(NoPhoto::Skipped),
+        no_photo: self::skipped(skipped),
     }
+}
+
+fn skipped(photo: Option<bool>) -> Option<NoPhoto> {
+    (photo == Some(true)).then_some(NoPhoto::Skipped)
 }
 
 impl From<SalePartInput> for NewLinePart {
@@ -101,6 +124,20 @@ impl From<SaleLineInput> for NewLine {
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
             asked: None,
             taken: taken(line.photos, line.skip_photo),
+            add_ons: line.add_ons.into_iter().flatten().map(Into::into).collect(),
+        }
+    }
+}
+
+impl From<AddOnInput> for NewAddOn {
+    fn from(add_on: AddOnInput) -> Self {
+        Self {
+            piece: add_on.piece,
+            item_id: add_on.item_id,
+            quantity: add_on.quantity,
+            shown_minor: add_on.shown_minor,
+            asked: None,
+            no_photo: skipped(add_on.skip_photo),
         }
     }
 }

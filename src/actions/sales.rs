@@ -8,6 +8,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use super::places::{Entering, Place};
+use super::sale_add_ons::{self, NewAddOn};
 use super::sale_asks;
 use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
@@ -43,6 +44,8 @@ pub struct NewLine {
     /// What the seller was asked for with it; None at the Counter: what the item asks for now.
     pub asked: Option<AskedFor>,
     pub taken: Taken,
+    /// What was taken with its single items (024).
+    pub add_ons: Vec<NewAddOn>,
 }
 
 /// `phone` is the shop phone the sale came from; None at the browser counter.
@@ -87,11 +90,15 @@ async fn store(
     let priced = price_lines(&shop, &new.lines, made).await?;
     let name = order_names::checked(new.name.clone())?;
     sale_asks::check(&priced, name.as_deref(), made)?;
-    sale_stock::check(&shop, &priced, made).await?;
+    sale_stock::check(&shop, &sale_stock::of_lines(&priced), made).await?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
-    let total = priced
-        .iter()
-        .try_fold(Money(0), |sum, line| sum.checked_add(line.total))
+    let amounts = priced.iter().flat_map(|line| {
+        let add_ons = line.add_ons.iter().map(|add_on| add_on.total);
+        add_ons.chain([line.total])
+    });
+    let total = amounts
+        .into_iter()
+        .try_fold(Money(0), |sum, amount| sum.checked_add(amount))
         .ok_or_else(|| Refusal::invalid("lines", "This sale is too large to record."))?;
     let sale = create!(Sale {
         shop_id: shop.id,
@@ -113,7 +120,7 @@ async fn store(
     })
     .await?;
     let mut lines = Vec::with_capacity(priced.len());
-    let (mut parts, mut photos) = (Vec::new(), Vec::new());
+    let (mut parts, mut photos, mut add_ons) = (Vec::new(), Vec::new(), Vec::new());
     for (no, sold) in (1..).zip(&priced) {
         let line = create!(SaleLine {
             shop_id: shop.id,
@@ -133,10 +140,11 @@ async fn store(
         let in_it = sale_packages::save(&line, &sold.parts).await?;
         photos.extend(sale_photos::save(&line, &in_it, sold, sale.ts_ms).await?);
         parts.extend(in_it);
+        add_ons.extend(sale_add_ons::save(sale.id, &line, &sold.add_ons).await?);
         lines.push(line);
     }
-    let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &photos);
-    let sold = SoldItem::by_sale(lines, parts, Vec::new()).remove(&sale.id);
+    let mut data = sales_ledger::sale_data(&sale, &lines, &parts, &add_ons, &photos);
+    let sold = SoldItem::by_sale(lines, parts, add_ons).remove(&sale.id);
     let sold = sold.unwrap_or_default();
     if sale.payment == Payment::Later && !SoldItem::any_to_do(&sold) {
         let message = "Only a wash, a dry or a tracked service can be paid later.";
@@ -174,6 +182,7 @@ async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEn
                 delta: -item.quantity,
                 sale_id: Some(sale.id),
                 sale_part_id: item.part_id,
+                sale_add_on_id: item.taken_with.as_ref().map(|with| with.add_on_id),
                 recorded_by: sale.recorded_by,
                 phone_id: sale.phone_id,
                 ts_ms: sale.ts_ms,

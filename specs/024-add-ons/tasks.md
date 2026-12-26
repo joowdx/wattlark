@@ -163,19 +163,19 @@ with a screen reader.
 
 - [X] T026 [P] [US2] `$APP/sale/AddOns.kt`, pure, with `$UNIT/sale/AddOnsTest.kt` over `add_ons.json`: `f024_as2_14_…`
   to `f024_as2_17_…`. Needs T011
-- [ ] T027 [US2] Tests in `tests/f024_sell.rs`: `f024_as2_5_…`, `f024_as2_7_…` to `f024_as2_12_…`, `f024_as2_20_…`
+- [X] T027 [US2] Tests in `tests/f024_sell.rs`: `f024_as2_5_…`, `f024_as2_7_…` to `f024_as2_12_…`, `f024_as2_20_…`
   without variants, with every case of `data-model.md` "Rules on save", "A sale". Needs T010, T019
-- [ ] T028 [US2] `add_ons` in `src/http/requests/sales.rs` and `records/sales.rs`, with `tracked`, `asks_photo`,
+- [X] T028 [US2] `add_ons` in `src/http/requests/sales.rs` and `records/sales.rs`, with `tracked`, `asks_photo`,
   `asks_name` and `no_photo` as on a line, and at most 200. Needs T027
-- [ ] T029 [US2] `src/actions/sale_add_ons.rs`: fit, price and One only at the time of the sale, then saving;
+- [X] T029 [US2] `src/actions/sale_add_ons.rs`: fit, price and One only at the time of the sale, then saving;
   `sale_pricing.rs` calls it, and the total has them. Needs T028
-- [ ] T030 [US2] `src/actions/sale_stock.rs`: lines, parts and add-ons together against what is on hand, and one `sold`
+- [X] T030 [US2] `src/actions/sale_stock.rs`: lines, parts and add-ons together against what is on hand, and one `sold`
   entry for each product add-on. An approved void puts them back (`void_decisions.rs`). SC-005 as `f024_sc005_…` in
   `tests/f024_sell.rs`. Needs T029
-- [ ] T031 [US2] Photos, names and the queue: the strictest setting in `src/models/asks.rs`, `src/actions/sale_asks.rs`,
+- [X] T031 [US2] Photos, names and the queue: the strictest setting in `src/models/asks.rs`, `src/actions/sale_asks.rs`,
   `sale_photos.rs`, whose `misfit` gets the strictest one, also for the line of a package; the reason on the add-on when
   the line offers a photo and the add-on requires it; a tracked add-on makes an order (research R4). Needs T029
-- [ ] T032 [US2] `src/services/sales_ledger/` in a file of its own and `stock_ledger.rs`: `lines[].add_ons` and
+- [X] T032 [US2] `src/services/sales_ledger/` in a file of its own and `stock_ledger.rs`: `lines[].add_ons` and
   `sale_add_on_id`; a test changes each column by hand, also of `item_ways`, `add_on_sets` and `add_on_set_items`, and
   the check finds it. Needs T030
 - [X] T033 [P] [US2] `$APP/sale/OnHand.kt`, `Asks.kt` with add-ons, and in `$APP/ui/sale/SaleViewModel.kt` taking,

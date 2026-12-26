@@ -8,7 +8,7 @@ use serde_json::json;
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ItemSalesFilter;
 use crate::http::resources::{MoneyResource, StockEntryResource, StockRow};
-use crate::models::{CatalogueItem, Phone, SaleLinePart, Shop, User, WriteOffReason};
+use crate::models::{CatalogueItem, Phone, SaleAddOn, SaleLinePart, Shop, User, WriteOffReason};
 use crate::services::stock_reports::{StockReport, shop_shrinkage};
 use crate::support::{Money, shop_time};
 
@@ -101,6 +101,7 @@ pub async fn show(
     .await?;
     let packages =
         SaleLinePart::packages(report.entries.iter().filter_map(|e| e.sale_part_id)).await?;
+    let sold_with = SaleAddOn::with(report.entries.iter().filter_map(|e| e.sale_add_on_id)).await?;
     let entries: Vec<_> = report
         .entries
         .iter()
@@ -114,6 +115,7 @@ pub async fn show(
                 "variance": e.counted.filter(|_| !reversed).map(|_| report.changes[&e.id]),
                 "recorded_by": names.get(&e.recorded_by),
                 "package": e.sale_part_id.and_then(|id| packages.get(&id)),
+                "with": e.sale_add_on_id.and_then(|id| sold_with.get(&id)),
                 "device": e.phone_id.and_then(|id| devices.get(&id)),
                 "reversed": reversed,
                 "reversible": e.r#type.reversible(),

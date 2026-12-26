@@ -165,6 +165,7 @@ impl Shoppe {
                 parts: Vec::new(),
                 asked: None,
                 taken: Default::default(),
+                add_ons: Vec::new(),
             }],
             order_number: None,
             name: None,
