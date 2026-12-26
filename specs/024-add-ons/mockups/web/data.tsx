@@ -8,6 +8,8 @@ import drawings from '../../../../resources/pictures/items.json';
 
 export type Part = { name: string | null; items: string[] };
 export type Variant = { price: number; onHand?: number };
+/** An add-on of an item, and the values of its variants that it is not offered for. */
+export type Offer = { id: string; notFor: string[] };
 export type Thing = {
     id: string;
     name: string;
@@ -19,12 +21,10 @@ export type Thing = {
     parts?: Part[];
     options?: [name: string, values: string[]][];
     variants?: Record<string, Variant>;
-    addOns?: string[];
+    addOns?: Offer[];
     /** Sold only with another item. */
     addOnOnly?: boolean;
     oneOnly?: boolean;
-    /** The value that it is not offered for. */
-    notWith?: string;
 };
 
 const extra = { kind: 'service', addOnOnly: true, oneOnly: true } as const;
@@ -35,8 +35,8 @@ export const ITEMS: Thing[] = [
     {
         id: 'shoes', name: 'Shoe Cleaning', kind: 'service', price: 19900, icon: 'shoe', colour: 9,
         options: [['Type', ['Basic', 'Deep', 'Premium']], ['Colour', ['Colored', 'White']]],
-        variants: { 'Basic,Colored': { price: 19900 }, 'Basic,White': { price: 24900 }, 'Deep,Colored': { price: 29900 }, 'Deep,White': { price: 34900 }, 'Premium,Colored': { price: 44900 }, 'Premium,White': { price: 49900 } },
-        addOns: ['repel', 'reglue', 'sole', 'rush', 'laces'],
+        variants: { 'Basic,Colored': { price: 19900 }, 'Basic,White': { price: 24900 }, 'Deep,Colored': { price: 29900 }, 'Deep,White': { price: 34900 }, 'Premium,Colored': { price: 39900 }, 'Premium,White': { price: 44900 } },
+        addOns: [{ id: 'repel', notFor: ['Premium'] }, ...['reglue', 'sole', 'rush', 'laces'].map((id) => ({ id, notFor: [] }))],
     },
     { id: 'spray', name: 'Linen Spray', kind: 'product', price: 12000, icon: 'detergent', colour: 0, options: [['Size', ['100 ml', '200 ml', '500 ml']]], variants: { '100 ml': { price: 12000, onHand: 8 }, '200 ml': { price: 20000, onHand: 3 }, '500 ml': { price: 38000, onHand: 0 } } },
     { id: 'fold', name: 'Folding', kind: 'service', price: 3000, icon: 'folded', colour: 12 },
@@ -45,7 +45,7 @@ export const ITEMS: Thing[] = [
     { id: 'tide', name: 'Tide', kind: 'product', price: 1500, icon: 'powder', colour: 3, onHand: 0 },
     { id: 'downy', name: 'Downy', kind: 'product', price: 1000, icon: 'conditioner', colour: 2, onHand: 21 },
     { id: 'del', name: 'Del', kind: 'product', price: 900, icon: 'conditioner', colour: 6, onHand: 18 },
-    { id: 'repel', name: 'Water Repellent', price: 12000, icon: 'stain', colour: 7, notWith: 'Premium', ...extra },
+    { id: 'repel', name: 'Water Repellent', price: 12000, icon: 'stain', colour: 7, ...extra },
     { id: 'reglue', name: 'Partial Reglue', price: 15000, icon: 'shoe', colour: 8, ...extra },
     { id: 'sole', name: 'Sole Unyellowing', price: 15000, icon: 'stars', colour: 3, ...extra },
     { id: 'rush', name: 'Rush Service', price: 9900, icon: 'delivery', colour: 5, ...extra },
@@ -53,6 +53,12 @@ export const ITEMS: Thing[] = [
 ];
 
 export const thing = (id: string) => ITEMS.find((t) => t.id === id)!;
+/** The picked value for which `of` does not offer the add-on. */
+export const notWith = (of: Thing, id: string, values: string[]) => of.addOns?.find((o) => o.id === id)?.notFor.find((v) => values.includes(v));
+/** Stands in for the server: what Prices saves, the Counter sells. */
+export const saveAddOns = (id: string, addOns: Offer[]) => {
+    thing(id).addOns = addOns.length ? addOns : undefined;
+};
 export const pesos = (minor: number) => moneyText(minor, 'PHP');
 export const priceRange = (t: Thing) => {
     const prices = Object.values(t.variants ?? {}).map((v) => v.price);

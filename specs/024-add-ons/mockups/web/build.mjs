@@ -1,4 +1,5 @@
-// Builds ../web.html, one file that opens without a server, from the site's own components:
+// Builds ../web.html (the Counter) and ../prices.html, each one file that opens without a server, from the site's own
+// components:
 //   node specs/024-add-ons/mockups/web/build.mjs
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,3 +27,4 @@ const html = text('.html')
     .replace('</head>', () => `<style>${text('.css')}</style></head>`)
     .replace('</body>', () => `<script type="module">${js}</script></body>`);
 writeFileSync(resolve(root, '../web.html'), html);
+writeFileSync(resolve(root, '../prices.html'), html.replace('<body>', '<body data-page="Prices">').replace(/<title>.*?<\/title>/, '<title>Setting the add-ons in Prices</title>'));

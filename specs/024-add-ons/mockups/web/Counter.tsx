@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { QuantityField } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ITEMS, ThingPicture, pesos, priceRange, thing } from './data';
+import { ITEMS, ThingPicture, notWith, pesos, priceRange, thing } from './data';
 import type { Thing } from './data';
 import { AddOnPicking, ChoicePicking, VariantPicking } from './Picking';
 import type { Extras } from './Picking';
@@ -21,7 +21,7 @@ const merge = (lines: Line[]) =>
 
         return same ? done.map((d) => (d === same ? { ...d, ones: [...d.ones, ...l.ones] } : d)) : [...done, l];
     }, []);
-const refused = (l: Line, id: string) => l.values.includes(thing(id).notWith ?? '-');
+const refused = (l: Line, id: string) => notWith(thing(l.of), id, l.values);
 /** What is not offered for the values comes off. */
 const allowed = (l: Line): Line => ({ ...l, ones: l.ones.map((o) => Object.fromEntries(taken(o).filter(([id]) => !refused(l, id)))) });
 const comingOff = (l: Line) => [...new Set(l.ones.flatMap((o) => taken(o).map(([id]) => id)))].filter((id) => refused(l, id)).map(thing);
@@ -30,9 +30,11 @@ const START: Line[] = [
     { key: 1, of: 'full', values: [], picks: ['ariel', 'downy'], ones: [{}] },
     { key: 2, of: 'shoes', values: ['Deep', 'White'], picks: [], ones: [{}, { repel: 1, sole: 1 }] },
 ];
+/** The sale it opens with, without what Prices does not offer any more. */
+const started = () => START.map((l) => allowed({ ...l, ones: l.ones.map((o) => Object.fromEntries(Object.entries(o).filter(([id]) => thing(l.of).addOns?.some((a) => a.id === id)))) }));
 
 export default function Counter() {
-    const [lines, setLines] = useState(START);
+    const [lines, setLines] = useState(started);
     const [open, setOpen] = useState<Open>();
     const [payBy, setPayBy] = useState('Cash');
     const [next, setNext] = useState(3);
@@ -187,7 +189,7 @@ export default function Counter() {
                                     <strong className="text-xl font-bold tabular-nums">{pesos(priceOf(line))}</strong>
                                     {comingOff(line).map((t) => (
                                         <span key={t.id} className="block text-sm font-semibold text-warning">
-                                            {t.name} comes off: not with {t.notWith}
+                                            {t.name} comes off: not with {refused(line, t.id)}
                                         </span>
                                     ))}
                                 </p>

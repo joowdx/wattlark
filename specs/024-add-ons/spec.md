@@ -44,7 +44,8 @@ says how it is sold:
 | Choice only | No | No | Yes |
 
 The choice of today is a grey button with a plain list behind it. Choices, variants (025) and add-ons all get one new
-look, drawn in two mock-ups that can be clicked: [the app](mockups/app.html) and [the Counter](mockups/web.html).
+look, drawn in two mock-ups that can be clicked: [the app](mockups/app.html) and [the Counter](mockups/web.html). Where
+the owner sets the add-ons of an item, and for what each is not offered, is drawn in [Prices](mockups/prices.html).
 
 A **single item** below is one thing, as in 021: Deep Cleaning × 3 has three single items, one for each pair.
 
@@ -531,8 +532,9 @@ The first sale is as it was, and there is one more sale of the add-on alone.
 - "Products or services that are choice only" means services can be in a choice too, so this feature allows it.
 - An item that must be both an add-on and a pick, but not sold alone, stays On its own. No such case is known.
 - Rush Service is only an add-on with a name. Seeing it in the Queue is what makes the order go first.
-- The mock-ups of picking, the lines of the sale and adding to an order are drawn, for the owner to accept. Those of the
-  form, Prices and the Queue's list are drawn while planning.
+- The mock-ups of picking, the lines of the sale, adding to an order and setting the add-ons in Prices are drawn, for the
+  owner to accept. Those of the rest of the form (One only, how an item is sold) and the Queue's list are drawn while
+  planning.
 - An order that is still open is where something is added, because someone still works on it. After the release, or
   for a sale without an order, it is a new sale.
 - This feature is built before 025. The look is built for choices and add-ons here, and 025 uses it for variants. What

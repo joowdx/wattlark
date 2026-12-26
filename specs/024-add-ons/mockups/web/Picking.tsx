@@ -7,7 +7,7 @@ import { Toggle } from '@/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useWide } from '@/hooks/useWide';
 import { cn } from '@/lib/utils';
-import { ThingPicture, pesos, priceRange, thing } from './data';
+import { ThingPicture, notWith, pesos, priceRange, thing } from './data';
 import type { Thing } from './data';
 
 export type Extras = Record<string, number>;
@@ -123,11 +123,11 @@ export function VariantPicking({ of, picked, onPick, onClose, foot }: { of: Thin
 
 /** None, one or several add-ons, for one single item or for all of them. */
 export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: { of: Thing; values: string[]; ones: Extras[]; at: number | 'all'; onAt: (at: number | 'all') => void; onChange: (ones: Extras[]) => void; onClose: () => void }) {
-    const offered = (t: Thing) => !t.notWith || !values.includes(t.notWith);
+    const offered = (t: Thing) => !notWith(of, t.id, values);
     const all = at === 'all';
     const set = (id: string, n: number, where = at) => onChange(ones.map((o, i) => (where === 'all' || where === i ? { ...o, [id]: n } : o)));
     const total = ones.reduce((sum, o) => sum + Object.entries(o).reduce((s, [id, n]) => s + n * thing(id).price, 0), 0);
-    const things = (of.addOns ?? []).map(thing).sort((a, b) => Number(offered(b)) - Number(offered(a)));
+    const things = (of.addOns ?? []).map((o) => thing(o.id)).sort((a, b) => Number(offered(b)) - Number(offered(a)));
 
     return (
         <Picking
@@ -161,7 +161,7 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
                     const n = all ? ones.filter((o) => o[t.id]).length : (ones[at][t.id] ?? 0);
                     const on = all ? n === ones.length : n > 0;
                     const counts = on && !all && !t.oneOnly;
-                    const off = offered(t) ? undefined : `Not with ${t.notWith}`;
+                    const off = offered(t) ? undefined : `Not with ${notWith(of, t.id, values)}`;
 
                     return (
                         <div key={t.id} className="relative">
