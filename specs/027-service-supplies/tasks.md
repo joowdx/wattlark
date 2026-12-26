@@ -193,7 +193,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 - [ ] T036 [US7] Tests in `tests/f027_offline.rs`: `f027_as7_2_…`, `f027_as7_3_…`; then what they need in
   `src/actions/phone_records/apply.rs` and `held.rs`. Needs T016, T022
-- [ ] T037 [P] [US7] `$APP/records/ShownFigures.kt`, where `sellsProducts` also counts products that are used, and
+- [X] T037 [P] [US7] `$APP/records/ShownFigures.kt`, where `sellsProducts` also counts products that are used, and
   `WaitingSales.kt`; `$UNIT` `f027_as7_1_…`. Needs T018
 
 **Checkpoint**: quickstart, the scenarios of US7.

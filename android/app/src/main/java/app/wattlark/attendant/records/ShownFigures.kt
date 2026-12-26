@@ -2,7 +2,6 @@ package app.wattlark.attendant.records
 
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
-import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.OrderRef
@@ -74,17 +73,17 @@ private data class Taken(val method: Ref?, val minor: Long, val ms: Long)
  * include yet, so nothing counts twice while records are being sent (data-model.md "Shown units and cash").
  */
 class ShownFigures(private val cache: ShopCache, private val store: RecordStore, private val clock: MadeClock) {
-    val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, entries, _ ->
+    val prices: Flow<Shown<Catalogue>?> = shown(Answer.Prices) { catalogue, missing ->
         catalogue.copy(
-            items = catalogue.items.map { item -> item.onHand?.after(item.id, entries)?.let(item::having) ?: item },
+            items = catalogue.items.map { item -> item.onHand?.after(item.id, missing)?.let(item::having) ?: item },
         )
     }
 
-    val units: Flow<Shown<Stock>?> = shown(Answer.Units) { stock, entries, times ->
+    val units: Flow<Shown<Stock>?> = shown(Answer.Units) { stock, missing ->
         Stock(
             stock.items.map { item ->
-                val left = item.onHand.after(item.id, entries)
-                val counted = entries.zip(times).lastOrNull { (entry, _) -> entry.counts(item.id) }?.second?.ms
+                val left = item.onHand.after(item.id, missing)
+                val counted = missing.lastOrNull { it.entry.counts(item.id) }?.time?.ms
                 item.copy(onHand = left, low = item.lowStock.reachedBy(left) ?: item.low, belowZero = left < 0, lastCountMs = counted ?: item.lastCountMs)
             },
         )
@@ -109,20 +108,16 @@ class ShownFigures(private val cache: ShopCache, private val store: RecordStore,
         }
     }
 
-    private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Entry>, List<MadeTime>) -> T): Flow<Shown<T>?> =
-        combine(cache.watch(answer), store.records) { last, records ->
+    /** What a sale used is not in its record: the last price list says it, whatever the answer. */
+    private fun <T : Any> shown(answer: Answer<T>, change: (T, List<Missing>) -> T): Flow<Shown<T>?> =
+        combine(cache.watch(answer), store.records, cache.watch(Answer.Prices)) { last, records, prices ->
             last ?: return@combine null
-            val missing = store.notIn(last.through, records)
-            val (entries, times) = missing.zip(clock.timesOf(missing)).mapNotNull { (record, time) -> record.entry()?.let { it to time } }.unzip()
-            Shown(
-                change(last.value, entries, times),
-                last.receivedMs,
-                own = entries.any { it is Entry.StockMoved || it is Entry.SaleMade && it.sellsProducts || it is Entry.AddedToOrder && it.sellsProducts },
-            )
+            val notIn = store.notIn(last.through, records)
+            val items = prices?.value?.items.orEmpty()
+            val missing = notIn.zip(clock.timesOf(notIn)).mapNotNull { (record, time) -> record.entry()?.let { Missing(it, time, items) } }
+            Shown(change(last.value, missing), last.receivedMs, own = missing.any { it.changesUnits })
         }
 }
-
-private val Entry.SaleMade.sellsProducts: Boolean get() = lines.any { line -> line.contents.any { it.kind == ItemKind.Product } || line.addOns.any { it.kind == ItemKind.Product } }
 
 /** Those of [records] made in this enrolment that an answer does not include, which goes [through] the last it does. */
 internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>): List<KeptRecord> {
@@ -133,22 +128,15 @@ internal suspend fun RecordStore.notIn(through: Long, records: List<KeptRecord>)
 
 private fun Entry.counts(itemId: String) = this is Entry.StockMoved && move == StockEntryType.Count && lines.any { it.itemId == itemId }
 
-/** How many of an item went with the line, also as an add-on. */
-private fun Entry.SaleMade.Line.unitsOf(itemId: String): Long =
-    contents.filter { it.item.id == itemId }.sumOf { it.quantity } + addOns.filter { it.item.id == itemId }.sumOf { it.quantity }
+private fun Long.after(itemId: String, records: List<Missing>): Long = records.fold(this) { units, record ->
+    if (record.entry is Entry.StockMoved) record.entry.moved(units, itemId) else units - record.unitsOf(itemId)
+}
 
-private fun Long.after(itemId: String, entries: List<Entry>): Long = entries.fold(this) { units, entry ->
-    when (entry) {
-        is Entry.SaleMade -> units - entry.lines.sumOf { it.unitsOf(itemId) }
-        is Entry.AddedToOrder -> units - entry.unitsOf(itemId)
-        is Entry.StockMoved -> entry.lines.filter { it.itemId == itemId }.fold(units) { left, line ->
-            when (entry.move) {
-                StockEntryType.StockIn -> left + (line.quantity ?: 0)
-                StockEntryType.WriteOff -> left - (line.quantity ?: 0)
-                StockEntryType.Count -> line.counted ?: left
-            }
-        }
-        else -> units
+private fun Entry.StockMoved.moved(units: Long, itemId: String): Long = lines.filter { it.itemId == itemId }.fold(units) { left, line ->
+    when (move) {
+        StockEntryType.StockIn -> left + (line.quantity ?: 0)
+        StockEntryType.WriteOff -> left - (line.quantity ?: 0)
+        StockEntryType.Count -> line.counted ?: left
     }
 }
 

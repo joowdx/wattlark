@@ -4,7 +4,9 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemUse
 import app.wattlark.attendant.api.LaterPayment
+import app.wattlark.attendant.api.LeftOut
 import app.wattlark.attendant.api.MethodTotal
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaidWhen
@@ -180,6 +182,38 @@ class ShownFiguresTest {
     }
 
     @Test
+    fun f027_as7_1_what_sales_made_offline_use_leaves_the_stock_too() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(pricesWithUses(onHand = 10), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
+        val parts = listOf(
+            Entry.SaleMade.Part(Ref("wash", "Wash"), ItemKind.Washer, 2),
+            Entry.SaleMade.Part(Ref("rinse", "Rinse"), ItemKind.Service, 1),
+        )
+        val packages = Entry.SaleMade.Line(Ref("full", "Full"), ItemKind.Package, quantity = 2, 18_000, parts)
+        val wash = Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, quantity = 1, 7_000)
+
+        made(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(packages, wash), number = 27))
+
+        assertEquals("the washes in the packages leave it out", 10L - 2 * 3 - 1, soapNow().first)
+        assertEquals(soapNow().first, soapNow().second)
+        assertTrue("this tablet's own count", figures.prices.first()!!.own && figures.units.first()!!.own)
+    }
+
+    @Test
+    fun f027_as7_1_what_add_ons_use_leaves_the_stock_also_when_added_to_an_order() = runTest {
+        cache.keep(Answer.Prices, ApiResult.Ok(pricesWithUses(onHand = 5), through = 0))
+        cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 5), through = 0))
+        val rinse = Entry.SaleMade.AddOn(piece = 1, Ref("rinse", "Rinse"), ItemKind.Service, quantity = 1, priceMinor = 1_000)
+
+        made(Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(Entry.SaleMade.Line(Ref("fold", "Folding"), ItemKind.Service, 1, 3_000, addOns = listOf(rinse)))))
+        assertEquals(2L to 2L, soapNow())
+        made(Entry.AddedToOrder(Which(id = "shift1"), Paid.Cash, Which(id = "o1"), 27, listOf(Entry.AddedToOrder.ToLine(1, "Folding", rinse))))
+
+        assertEquals("below zero is shown as it is", -1L to -1L, soapNow())
+        assertTrue(figures.units.first()!!.value.items.single().belowZero)
+    }
+
+    @Test
     fun f013_stock_entries_change_the_units_in_the_order_made() = runTest {
         cache.keep(Answer.Units, ApiResult.Ok(units(onHand = 10), through = 0))
         made(Entry.StockMoved(StockEntryType.StockIn, listOf(StockEntryLine("soap", quantity = 5))))
@@ -306,6 +340,19 @@ class ShownFiguresTest {
 
     private suspend fun made(entry: Entry): String =
         store.add(enrolment, entry.madeBy(Seller("sign-in-1", ana), tablet), RecordState.Waiting).made.key
+
+    private suspend fun soapNow() =
+        figures.prices.first()!!.value.items.first { it.id == "soap" }.onHand to figures.units.first()!!.value.items.single().onHand
+
+    private fun pricesWithUses(onHand: Long) = Catalogue(
+        listOf(
+            CatalogueItem("wash", "Wash", ItemKind.Washer, 7_000, uses = listOf(ItemUse("soap", 1))),
+            CatalogueItem("rinse", "Rinse", ItemKind.Service, 1_000, uses = listOf(ItemUse("soap", 3))),
+            CatalogueItem("fold", "Folding", ItemKind.Service, 3_000),
+            CatalogueItem("full", "Full", ItemKind.Package, 18_000, leftOut = listOf(LeftOut("wash", "soap"))),
+        ) + prices(onHand).items,
+        emptyList(),
+    )
 
     private suspend fun lowNow() = figures.prices.first()!!.value.items.single().low to figures.units.first()!!.value.items.single().low
 
