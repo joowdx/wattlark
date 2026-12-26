@@ -140,7 +140,7 @@ add-on.
 **Independent test**: sell the package of today and change its pick, in the app, at the Counter, by touch, by keyboard and
 with a screen reader.
 
-- [ ] T022 [P] [US7] `$APP/ui/components/PickTile.kt` and `PickTiles.kt` with tests `$DEVICE/ui/PickTilesTest.kt`:
+- [X] T022 [P] [US7] `$APP/ui/components/PickTile.kt` and `PickTiles.kt` with tests `$DEVICE/ui/PickTilesTest.kt`:
   `f024_as7_1_…`, `f024_as7_3_…`, `f024_as7_4_…`, `f024_as7_10_…`, `f024_as7_12_…` (app-ui "Tiles")
 - [ ] T023 [US7] `$APP/ui/sale/ChoiceTiles.kt` and the button of a choice with its name in `$APP/ui/sale/SaleLines.kt`,
   the indents and the picture level with the name; `PickSheet.kt` goes. Tests `f024_as7_5_…`, `f024_as7_6_…`,
