@@ -7,6 +7,7 @@ import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.pay.ReferenceNumber
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.pay.shownFor
+import app.wattlark.attendant.photos.ReceiptPhoto
 import app.wattlark.attendant.records.Paid
 
 /** How the sale on screen is paid: in cash until one of the shop's methods is chosen (015). */
@@ -33,7 +34,7 @@ data class SalePayment(
 
     val isComplete: Boolean get() = method?.asksReference != true || number != null
 
-    /** The reference without its spaces, once it has the form of one. */
+    /** The reference as typed, once it has the form of one. */
     val number: String? get() = ReferenceNumber.of(reference)
 
     /** What the customer scans to pay [totalMinor]; null when the method has no code. */
@@ -65,6 +66,10 @@ data class SalePayment(
     fun with(receipt: TakenReceipt) = copy(receipt = receipt, reference = receipt.picked.orEmpty())
 
     fun picking(number: String) = receipt?.let { with(it.copy(picked = number)) } ?: this
+
+    /** Nothing changes when [photo] is no longer the one on screen. */
+    fun knowing(photo: ReceiptPhoto, background: ReceiptBackground) =
+        if (receipt?.photo === photo) copy(receipt = receipt.copy(background = background)) else this
 
     /** The number of the photo agrees with the customer's screen, and may be used (015 FR-031). */
     fun compared() = copy(receipt = receipt?.copy(isCompared = true))

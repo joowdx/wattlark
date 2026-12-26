@@ -32,6 +32,8 @@ import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
 import app.wattlark.attendant.ui.pay.PayScreen
 import app.wattlark.attendant.ui.pay.TakePhoto
+import app.wattlark.attendant.ui.pay.doubts
+import app.wattlark.attendant.ui.pay.facts
 
 /** The sale in full screen, in place of the tabs; once a method is chosen, what the customer pays by. */
 @Composable
@@ -138,7 +140,8 @@ private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop, icon: Sh
     canRecord = canConfirm,
     problem = missingPick?.let { stringResource(R.string.pay_choose_first, it.lowercase()) } ?: problemText(shop),
     receipt = payment.receipt,
-    otherAmount = payment.receipt?.otherAmount(totalMinor)?.let { formatMoney(it, shop.currency) },
+    facts = payment.receipt?.facts(shop).orEmpty(),
+    doubts = payment.receipt?.doubts(totalMinor, method, shop).orEmpty(),
     changes = lines.flatMap { line -> line.changes.map { stringResource(R.string.package_changed, line.item.name, changeText(it, shop.currency)) } },
 )
 

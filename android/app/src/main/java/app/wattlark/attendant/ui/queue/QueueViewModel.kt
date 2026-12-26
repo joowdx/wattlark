@@ -26,6 +26,8 @@ import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.isOnRecord
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.SalePayment
+import app.wattlark.attendant.ui.sale.TakenReceipt
+import app.wattlark.attendant.ui.sale.backgroundOf
 import app.wattlark.attendant.ui.sale.machineStates
 import app.wattlark.attendant.ui.sale.usedReference
 import app.wattlark.attendant.ui.theme.PriceListPictures
@@ -180,6 +182,18 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     fun pay(change: SalePayment.() -> SalePayment) = _state.update { state ->
         val sheet = state.sheet as? QueueSheet.Payment
         if (sheet == null || state.busy) state else state.copy(sheet = sheet.copy(payment = sheet.payment.change()), problem = null)
+    }
+
+    /** Replaces an earlier photo. */
+    fun photographed(receipt: TakenReceipt) {
+        pay { with(receipt) }
+        viewModelScope.launch {
+            val background = container.backgroundOf(receipt)
+            _state.update { state ->
+                val sheet = state.sheet as? QueueSheet.Payment
+                if (sheet == null) state else state.copy(sheet = sheet.copy(payment = sheet.payment.knowing(receipt.photo, background)))
+            }
+        }
     }
 
     /** Records the money first: it is in the drawer, whatever becomes of the release behind it (014 research R14). */
