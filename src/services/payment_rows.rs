@@ -162,6 +162,7 @@ fn json(keys: impl IntoIterator<Item = impl Serialize>) -> String {
 
 /// The list as a table. The keys of references are written as `support::reference::key_sql` writes them,
 /// or the indexes on them are not used. `left` are those that do not count: they are nobody's twin.
+/// The `+` before `ts_ms` keeps SQLite from walking the index on the time instead of that on the key.
 fn source(left: &str) -> Raw {
     db::raw!(
         "(SELECT p.*, v.method_id,
@@ -174,12 +175,12 @@ fn source(left: &str) -> Raw {
                       WHERE s.shop_id = p.shop_id AND s.id <> p.id
                         AND upper(replace(replace(s.payment_ref, ' ', ''), '-', '')) = p.ref_key
                         AND s.id NOT IN (SELECT value FROM json_each({left}))
-                      ORDER BY s.ts_ms, s.id LIMIT 1),
+                      ORDER BY +s.ts_ms, s.id LIMIT 1),
                      (SELECT l.id FROM later_payments l
                       WHERE l.shop_id = p.shop_id AND l.id <> p.id
                         AND upper(replace(replace(l.payment_ref, ' ', ''), '-', '')) = p.ref_key
                         AND l.id NOT IN (SELECT value FROM json_each({left}))
-                      ORDER BY l.ts_ms, l.id LIMIT 1),
+                      ORDER BY +l.ts_ms, l.id LIMIT 1),
                      (SELECT coalesce(o.payment_id, o.sale_id) FROM receipt_details o
                       WHERE o.shop_id = p.shop_id AND o.instapay_key = d.instapay_key AND o.id <> d.id
                         AND (o.read_day IS NULL OR d.read_day IS NULL OR o.read_day = d.read_day)
