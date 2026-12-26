@@ -165,7 +165,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell two variants of one item; the sale, the order and Item totals name each.
 
-- [ ] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
+- [X] T033 [US6] Tests in `tests/f025_afterwards.rs`: `f025_as6_1_…` to `f025_as6_5_…`, `f025_sc004_…`, `f025_sc005_…`;
   then `variant` in the resources of sales, orders, held records and the stock entries, and
   `src/http/resources/item_totals.rs` by family, with `Without a variant`. Needs T018
 - [ ] T034 [P] [US6] Vitest `f025 AS6-1` to `f025 AS6-4`; then `pages/ItemSales.tsx`, `SoldParts.tsx`, `Bought.tsx`,

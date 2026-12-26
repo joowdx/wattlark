@@ -251,13 +251,15 @@ impl Families {
         let Some(family) = self.family(item) else {
             return (item.name.clone(), None, Vec::new());
         };
-        let places = self.values(item.id).iter();
-        let places = places.filter_map(|id| Some(family.value(*id)?.place));
-        (
-            family.item.name.clone(),
-            Some(family.item.id),
-            places.collect(),
-        )
+        let places = self.places(family.item.id, item.id);
+        (family.item.name.clone(), Some(family.item.id), places)
+    }
+
+    /// Where the variant `item` stands under its item.
+    pub fn places(&self, family: Uuid, item: Uuid) -> Vec<i64> {
+        let values = self.values(item).iter();
+        let place = |id: &Uuid| Some(self.get(family)?.value(*id)?.place);
+        values.filter_map(place).collect()
     }
 }
 

@@ -191,6 +191,7 @@ async fn f024_as5_3_a_sale_has_each_add_on_with_its_price(app: Application) {
         "piece": 1,
         "item_id": care.laces.id,
         "item_name": "Laces",
+        "variant": null,
         "item_kind": "product",
         "quantity": 3,
         "unit_price_minor": LACES,

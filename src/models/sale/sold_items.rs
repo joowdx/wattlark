@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 
 use super::shares::shares;
 use super::{SaleLine, SaleLinePart};
-use crate::models::{Asks, ItemKind, MachineKind, NoPhoto, SaleAddOn};
+use crate::models::{Asks, ItemKind, MachineKind, NoPhoto, SaleAddOn, SoldVariant};
 
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -16,6 +16,8 @@ pub struct SoldItem {
     pub sale_id: Uuid,
     pub item_id: Uuid,
     pub name: String,
+    /// Which one it was, of an item with variants (025).
+    pub variant: Option<SoldVariant>,
     pub kind: ItemKind,
     /// In all, for every one of the package sold.
     pub quantity: i64,
@@ -200,6 +202,7 @@ impl SoldItem {
             sale_id: line.sale_id,
             item_id: line.item_id,
             name: line.item_name,
+            variant: SoldVariant::read(line.variant.as_deref()),
             kind: line.item_kind,
             quantity: line.quantity,
             amount_minor: line.line_total_minor,
@@ -220,6 +223,7 @@ impl SoldItem {
             sale_id: line.sale_id,
             item_id: part.item_id,
             name: part.item_name,
+            variant: SoldVariant::read(part.variant.as_deref()),
             kind: part.item_kind,
             quantity: line.quantity * part.quantity,
             amount_minor,
@@ -245,6 +249,7 @@ impl SoldItem {
             amount_minor: add_on.total_minor(),
             item_id: add_on.item_id,
             name: add_on.item_name,
+            variant: SoldVariant::read(add_on.variant.as_deref()),
             kind: add_on.item_kind,
             quantity: add_on.quantity,
             package: None,

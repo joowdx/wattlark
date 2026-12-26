@@ -4,7 +4,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{CatalogueItem, Families, Family};
+use crate::models::{CatalogueItem, Families, Family, SoldValue, SoldVariant};
 
 /// An item with variants: its options, and the values of each, in the owner's order.
 #[derive(Clone, Debug, Serialize)]
@@ -102,6 +102,30 @@ impl NamedVariant {
                 name: variant.name,
             }),
         }
+    }
+}
+
+/// Which variant was sold, by the names of that time.
+#[derive(Clone, Debug, Serialize)]
+pub struct NamedValues {
+    /// Of the item that it is a variant of.
+    pub name: String,
+    pub values: Vec<SoldValue>,
+}
+
+impl From<SoldVariant> for NamedValues {
+    fn from(variant: SoldVariant) -> Self {
+        Self {
+            name: variant.name,
+            values: variant.values,
+        }
+    }
+}
+
+impl NamedValues {
+    /// From a column `variant`; None for what was sold without one.
+    pub fn read(column: Option<&str>) -> Option<Self> {
+        SoldVariant::read(column).map(Into::into)
     }
 }
 

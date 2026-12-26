@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::families::NamedValues;
 use super::photo_changes::WaitingChanges;
 use super::service_photos::{PhotosBySold, why_none};
 use super::sold_add_ons::{AppSoldAddOn, SoldAddOnResource};
@@ -21,6 +22,8 @@ pub struct SoldItemResource {
     pub part: Option<i64>,
     pub kind: ItemKind,
     pub name: String,
+    /// Which one it was, of an item with variants (025).
+    pub variant: Option<NamedValues>,
     /// The item's picture as it is now; None for a washer or dryer item.
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -64,6 +67,8 @@ pub struct AppSoldItem {
     pub item_id: Uuid,
     pub kind: ItemKind,
     pub name: String,
+    /// Which one it was, of an item with variants (025).
+    pub variant: Option<NamedValues>,
     pub quantity: i64,
     /// The name of the package it was in.
     pub package: Option<String>,
@@ -163,6 +168,7 @@ impl SoldItemResource {
                 part: sold.part_no,
                 kind: sold.kind,
                 name: sold.name.clone(),
+                variant: sold.variant.clone().map(Into::into),
                 icon,
                 colour,
                 quantity: sold.quantity,
@@ -202,6 +208,7 @@ impl AppSoldItem {
                 item_id: sold.item_id,
                 kind: sold.kind,
                 name: sold.name.clone(),
+                variant: sold.variant.clone().map(Into::into),
                 quantity: sold.quantity,
                 package: sold.package.as_ref().map(|p| p.name.clone()),
                 package_line: sold.package.as_ref().map(|p| AppPackageLine {
