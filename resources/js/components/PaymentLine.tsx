@@ -21,7 +21,10 @@ export function PaymentLines({
 
     return (
         shown.length > 0 && (
-            <ul aria-label="Payments" className="mt-3 flex flex-col gap-2">
+            <ul
+                aria-label="Payments"
+                className="mt-3 flex w-full flex-col gap-2 text-sm text-muted-foreground first:mt-0"
+            >
                 {shown.map((payment) => (
                     <li key={payment.id}>
                         <PaymentLine payment={payment} tz={tz} />

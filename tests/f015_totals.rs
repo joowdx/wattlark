@@ -390,18 +390,19 @@ async fn f015_what_selects_no_sales_is_404(app: Application) {
         .await
         .unwrap();
     let method = kit.pos.gcash.method_id;
-    for within in [
-        format!("shift={}", elsewhere.id),
-        "shift=nonsense".to_owned(),
-        "day=yesterday".to_owned(),
-        "day=2026-12-24&owner=nonsense".to_owned(),
-        "from=yesterday".to_owned(),
-        "from=2026-12-24&to=2026-12-23".to_owned(),
-        "attendant=nonsense".to_owned(),
+    for (within, status) in [
+        (format!("shift={}", elsewhere.id), 404),
+        ("shift=nonsense".to_owned(), 404),
+        ("day=yesterday".to_owned(), 404),
+        ("day=2026-12-24&owner=nonsense".to_owned(), 404),
+        ("of=shifts&attendant=nonsense".to_owned(), 404),
+        ("from=yesterday".to_owned(), 400),
+        ("from=2026-12-24&to=2026-12-23".to_owned(), 400),
     ] {
-        app.get(format!("/methods/{method}/sales?{within}"))
+        let page = format!("/payments-taken?method={method}&{within}");
+        app.get(kit.pos.path(&page))
             .acting_as(&kit.pos.owner)
             .await
-            .assert_status(404);
+            .assert_status(status);
     }
 }

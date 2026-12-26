@@ -2,13 +2,14 @@
 
 mod f026_common;
 
-use app::actions::sale_payments::NewPayment;
+use app::actions::receipt_details::NewReceipt;
+use app::actions::sale_payments::{NewPayment, NewPhoto};
 use app::actions::{Made, void_requests};
-use app::models::Outcome;
+use app::models::{Outcome, ReceiptState};
 use f026_common::f014::money::by_reference;
 use f026_common::f014::{Floor, floor};
 use f026_common::page::{address, data, payments, shown, sold, totals};
-use f026_common::receipts::photographed;
+use f026_common::receipts::{photographed, read_from};
 use f026_common::{Paid, old_shop};
 use laravel::testing::prelude::*;
 use laravel::time::Timestamp;
@@ -368,4 +369,73 @@ async fn f026_as1_5_a_request_to_undo_still_waiting_leaves_it_counted(app: Appli
     f.answers(&asked, Outcome::Reject).await;
     let page = payments(&f, "").await;
     page.equals("payments.data.0.can_undo", true);
+}
+
+#[laravel::test]
+async fn f026_as5_1_what_was_read_from_the_receipt_is_there_and_can_be_searched(app: Application) {
+    let f = floor(&app).await;
+    let shift = f.opens(&f.p.ana).await;
+    let text = |s: &str| Some(s.to_owned());
+    let photo = NewPhoto {
+        sha256: "b".repeat(64),
+        amount_minor: Some(6_000),
+        receipt: Some(NewReceipt {
+            reference: text("1F70 0A3C 5521"),
+            instapay: text("204615"),
+            day: text("2026-01-02"),
+            time: text("23:54"),
+            account: text("0917 555 0199"),
+            account_name: text("LI*A S."),
+            state: Some(ReceiptState::Processing),
+            ..NewReceipt::default()
+        }),
+    };
+    let paid = read_from(&f, &shift, "204615", photo).await;
+    let page = payments(&f, "show=look").await;
+    assert_eq!(shown(&page), ids([paid.id]));
+    page.first("payments.data.0.receipt", |r| {
+        r.satisfies("amount", |a: Value| a["minor"] == 6_000)
+            .equals("day", "2026-01-02")
+            .equals("time", "23:54")
+            .equals("reference", "1F70 0A3C 5521")
+            .equals("instapay", "204615")
+            .equals("account", "0917 555 0199")
+            .equals("account_name", "LI*A S.")
+            .etc()
+    });
+    let doubts = data(&page)[0]["doubts"].clone();
+    let short = |d: &Value| d["short"].as_str().unwrap().to_owned();
+    let doubts: Vec<String> = doubts.as_array().unwrap().iter().map(short).collect();
+    assert_eq!(doubts.len(), 3, "{doubts:?}");
+    assert_eq!(doubts[0], "Receipt says processing");
+    assert_eq!(doubts[1], "Paid to another account");
+    for number in ["1f700a3c5521", "00204615", "3c-5521"] {
+        let page = payments(&f, &format!("number={number}")).await;
+        assert_eq!(shown(&page), ids([paid.id]), "{number}");
+    }
+}
+
+#[laravel::test]
+async fn f026_as3_1_a_tick_on_the_page(app: Application) {
+    let f = floor(&app).await;
+    let sale = sold(
+        &f,
+        &f.p.owner,
+        None,
+        1,
+        by_reference(f.p.gcash.id, "GCASH001"),
+    )
+    .await;
+    let received = json!({ "received": true });
+    let answer = app
+        .put(format!("/payments-taken/{}/received", sale.id))
+        .from(&address(&f, ""))
+        .acting_as(&f.p.owner)
+        .json(received)
+        .await;
+    answer.assert_redirect_to(&address(&f, ""));
+    payments(&f, "")
+        .await
+        .equals("payments.data.0.received.by", "owner")
+        .equals("totals.open.count", 0);
 }

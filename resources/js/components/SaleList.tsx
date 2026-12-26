@@ -101,9 +101,12 @@ export default function SaleList({
                         />
                     }
                     below={
-                        sale.can_request_void && (
-                            <RequestVoid sale={sale} owner={owner} />
-                        )
+                        <>
+                            <PaymentLines payments={sale.payments} tz={tz} />
+                            {sale.can_request_void && (
+                                <RequestVoid sale={sale} owner={owner} />
+                            )}
+                        </>
                     }
                 >
                     <ul className="text-foreground">
@@ -139,7 +142,6 @@ export default function SaleList({
                             </p>
                         )
                     )}
-                    <PaymentLines payments={sale.payments} tz={tz} />
                     {(allVoids ? sale.voids : sale.voids.slice(0, 1)).map(
                         (v) => (
                             <VoidNote key={v.id} info={v} />
