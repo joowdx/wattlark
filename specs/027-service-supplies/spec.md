@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft, waits for the owner's approval. Goes together with
+**Status**: Approved 2026-12-27. Goes together with
 [024 Add-ons](../024-add-ons/spec.md) and [025 Variants](../025-item-variants/spec.md)
 
 **Input**: User description: "Any service (wash dry or plain service) can we there define or whatever idon't know. Like
