@@ -102,6 +102,14 @@ enum class NoPhoto {
     @SerialName("skipped") Skipped,
 }
 
+/** Where a product or service is offered: on Sell, only on top of others, or only in the choices of packages (024). */
+@Serializable
+enum class Sold {
+    @SerialName("alone") Alone,
+    @SerialName("add_on") AddOn,
+    @SerialName("choice") Choice,
+}
+
 @Serializable
 data class CatalogueItem(
     val id: String,
@@ -122,6 +130,11 @@ data class CatalogueItem(
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     /** A service that is followed in the queue. */
     val tracked: Boolean = false,
+    val sold: Sold = Sold.Alone,
+    /** As an add-on, at most one for each single item. */
+    @SerialName("one_only") val oneOnly: Boolean = false,
+    /** What can be taken with it, by id, in the owner's order. */
+    @SerialName("add_ons") val addOns: List<String> = emptyList(),
 )
 
 /** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */

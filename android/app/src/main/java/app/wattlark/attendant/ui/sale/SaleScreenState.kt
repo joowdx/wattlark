@@ -5,6 +5,7 @@ import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Machine
+import app.wattlark.attendant.api.Sold
 import app.wattlark.attendant.api.machine
 import app.wattlark.attendant.pay.ShownCode
 import app.wattlark.attendant.photos.ServicePhoto
@@ -101,7 +102,9 @@ data class SaleScreenState(
     /** Packages only in a shop that has them. */
     val filters: List<KindFilter>
         get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
-    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { filter.kind == null || it.kind == filter.kind }
+
+    /** What is sold on its own; add-ons and choices are offered with what they belong to. */
+    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { it.sold == Sold.Alone && (filter.kind == null || it.kind == filter.kind) }
     val count: Long get() = lines.sumOf { it.quantity }
     val totalMinor: Long get() = lines.sumOf { it.totalMinor }
 

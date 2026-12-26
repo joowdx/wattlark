@@ -128,7 +128,7 @@ add-on.
 - [ ] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
   then `resources/js/components/SoldField.tsx`, the badges in `ItemRows.tsx`, and `ItemCards.tsx` without such items.
   Needs T001, T016, T017, T019
-- [ ] T021 [P] [US3] `$APP/api/Dto.kt` (`sold`, `one_only`, `add_ons`, with defaults), `$APP/ui/sale/SaleScreenState.kt`
+- [X] T021 [P] [US3] `$APP/api/Dto.kt` (`sold`, `one_only`, `add_ons`, with defaults), `$APP/ui/sale/SaleScreenState.kt`
   without such items, the stock with them; `$UNIT` `f024_as3_2_…`, `f024_as3_7_…`. Needs T016
 
 **Checkpoint**: quickstart, the scenarios of US3.
