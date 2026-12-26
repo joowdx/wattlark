@@ -121,6 +121,7 @@ afterEach(() => {
 function prices(...packages: CatalogueItem[]) {
     render(
         <Catalogue
+            families={[]}
             items={[...ITEMS, ...packages]}
             kinds={['package', 'washer', 'dryer', 'service', 'product']}
             pictures={{
@@ -260,6 +261,7 @@ describe('the form of a package', () => {
         press('Add the item');
         expect(wire.sent).toEqual([
             {
+                add_ons: [],
                 kind: 'package',
                 name: 'Standard',
                 price: '180.00',

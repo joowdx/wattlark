@@ -127,6 +127,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun filter(filter: KindFilter) = _state.update { it.copy(filter = filter) }
 
+    fun search(typed: String) = _state.update { it.copy(searched = typed) }
+
     /** One tap adds one, and opens the camera for an item that asks for a photo. */
     fun tap(item: CatalogueItem) = _state.update { it.tapped(item) }
 
@@ -182,7 +184,14 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     fun referenceChanged(text: String) = pay { copy(reference = text) }
 
     /** Replaces an earlier photo. */
-    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) = pay { with(TakenReceipt(photo, read)) }
+    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) {
+        val receipt = TakenReceipt(photo, read)
+        pay { with(receipt) }
+        viewModelScope.launch {
+            val background = container.backgroundOf(receipt)
+            _state.update { it.copy(payment = it.payment.knowing(photo, background)) }
+        }
+    }
 
     fun pickNumber(number: String) = pay { picking(number) }
 
@@ -267,6 +276,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         lines = emptyList(),
         payment = payment.forNextSale(),
         name = "",
+        searched = "",
         sheetOpen = false,
         busy = false,
         banner = null,

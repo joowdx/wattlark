@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use super::additions::Additions;
 use super::check::{Checked, Ledger, found};
 use super::entries::Slot;
+use super::receipts::Receipts;
 use crate::models::{ItemKind, Sale, SaleAddOn, SaleLine, SaleLinePart, ServicePhoto};
 use crate::services::ledger::{Entry, unrecorded};
 
@@ -155,10 +156,12 @@ pub(super) async fn check(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for photo in taken.get().await? {
         photos.entry(photo.sale_line_id).or_default().push(photo);
     }
+    let mut receipts = Receipts::of_sales().await?;
     for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
         let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
         let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
         found!(additions.check(sale.id, &entry));
+        found!(receipts.take(sale.id, None, &entry));
         let rows = lines.remove(&sale.id).unwrap_or_default();
         let mut listed = Vec::with_capacity(rows.len());
         for line in rows {
@@ -179,6 +182,7 @@ pub(super) async fn check(ledger: &mut Ledger) -> laravel::Result<Checked> {
         }
         found!(entry.lists("lines", "line_no", "sale_lines", listed));
     }
+    found!(receipts.left());
     let orphan = lines.into_values().flatten().next();
     Ok(orphan.map_or(Ok(()), |line| Err(unrecorded("sale_lines", line.id))))
 }

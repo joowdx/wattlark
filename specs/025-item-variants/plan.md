@@ -122,7 +122,7 @@ resources/js/
 ├── components/pick/VariantPick.tsx     # new
 ├── components/variants/                # new: VariantFields, OptionFields, VariantTable, NotForValues
 ├── components/ItemSearch.tsx           # new
-├── hooks/useSaleLines.ts, lib/variants.ts (new), lib/search.ts (new)
+├── hooks/useSaleLines.ts, lib/variants.ts (new), lib/itemSearch.ts (new)
 └── pages/ (Catalogue, Counter, Stock/*, ItemSales, …)
 android/app/src/main/java/app/wattlark/attendant/
 ├── sale/Variants.kt, sale/ItemSearch.kt            # new

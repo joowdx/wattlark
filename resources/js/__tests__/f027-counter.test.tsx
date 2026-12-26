@@ -9,7 +9,7 @@ import type { ComponentProps } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SaleForm from '@/components/SaleForm';
 import { startingAsks } from '@/lib/asks';
-import type { CounterItem } from '@/types';
+import type { CounterRow } from '@/types';
 
 // What a sale at the owner's Counter uses (027 US2), and products that are not sold (US3).
 
@@ -47,9 +47,9 @@ afterEach(cleanup);
 
 const item = (
     id: string,
-    kind: CounterItem['kind'],
-    more: Partial<CounterItem> = {},
-): CounterItem => ({
+    kind: CounterRow['kind'],
+    more: Partial<CounterRow> = {},
+): CounterRow => ({
     id,
     kind,
     name: id,
@@ -82,7 +82,7 @@ const CLEANER = item('Cleaner', 'product', {
 });
 const ariel = (on_hand: number) =>
     item('Ariel', 'product', { unit: 'sachet', on_hand, low: false });
-const box = (left_out: CounterItem['left_out'] = []) =>
+const box = (left_out: CounterRow['left_out'] = []) =>
     item('Full', 'package', {
         parts: [
             { name: null, quantity: 1, items: ['Wash'], usual: 'Wash' },
@@ -96,7 +96,7 @@ const box = (left_out: CounterItem['left_out'] = []) =>
         left_out,
     });
 
-const counter = (...items: CounterItem[]) =>
+const counter = (...items: CounterRow[]) =>
     render(
         <SaleForm
             shopId="shop-1"

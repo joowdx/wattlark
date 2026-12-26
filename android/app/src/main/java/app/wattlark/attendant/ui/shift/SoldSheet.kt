@@ -32,11 +32,13 @@ import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.sale.PartPrice
 import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
+import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SoldPhotos
@@ -54,7 +56,7 @@ private val PartIndent = 36.dp
 
 /** What was sold, only to read: the lines at the prices of the sale, the total and how it was paid. */
 @Composable
-fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, photos: ShownPhotos, onDismiss: () -> Unit) = AppSheet(onDismiss) {
+fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, photos: ShownPhotos, onOrder: (Which) -> Unit, onDismiss: () -> Unit) = AppSheet(onDismiss) {
     val sold = sheet.sold
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         SoldHead(sold, sheet.nowMs, shop)
@@ -68,6 +70,7 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
             }
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
+        AddedOnTop(sold.addOns, shop.currency, pictures)
         HorizontalDivider(color = AppColors.Divider, modifier = Modifier.padding(vertical = 8.dp))
         TextAndAmount(stringResource(R.string.sale_total), formatMoney(sold.totalMinor, shop.currency), Modifier.fillMaxWidth().padding(horizontal = ScreenMargin))
         Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
@@ -75,12 +78,17 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
             (sold.order?.let { orderText(it, sold.bagName) } ?: sold.bagName)?.let { Fact(it) }
             sold.owner?.let { Fact(stringResource(R.string.sold_by_owner, it)) }
         }
+        AddedLater(sold.addedLater, sheet.nowMs, shop)
+        sold.openOrder?.let { order ->
+            OutlinedPill(stringResource(R.string.sold_show_order), { onOrder(order) }, Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 8.dp))
+        }
     }
 }
 
 @Composable
 private fun SoldHead(sold: SoldSale, nowMs: Long, shop: Shop) = Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
-    Text(stringResource(R.string.sale_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    val title = sold.addsTo?.let { stringResource(R.string.sold_added_to, it.number) } ?: stringResource(R.string.sale_sheet_title)
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
     sold.soldMs?.let { Fact(soldAt(it, sold.timeCertain, nowMs, shop.timeZone)) }
     val states = listOfNotNull(
         R.string.sale_state_waiting.takeIf { sold.waiting },
@@ -94,7 +102,7 @@ private fun SoldHead(sold: SoldSale, nowMs: Long, shop: Shop) = Column(modifier 
 
 /** "Today, 2:41 PM", or with the date of another day. */
 @Composable
-private fun soldAt(ms: Long, certain: Boolean, nowMs: Long, timeZone: String): String {
+internal fun soldAt(ms: Long, certain: Boolean, nowMs: Long, timeZone: String): String {
     val at = formatShopTimeSince(ms, nowMs, timeZone)
     val time = if (certain) at else stringResource(R.string.time_about, at)
     return if (at == formatShopTime(ms, timeZone)) stringResource(R.string.sold_today, time) else time
@@ -161,7 +169,7 @@ private fun PriceInPackage(price: PartPrice, currency: String) {
 
 /** The amount goes under the text when both do not fit on one line. */
 @Composable
-private fun TextAndAmount(text: String, amount: String, modifier: Modifier) = FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = modifier) {
+internal fun TextAndAmount(text: String, amount: String, modifier: Modifier) = FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = modifier) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
     Text(amount, style = MaterialTheme.typography.titleSmall)
 }

@@ -35,4 +35,4 @@ Icon, colour, `sold` and the photo settings stay on each item. Sell shows one ca
 
 ## `GET /stock`
 
-Each item that is a variant has `family` (id and name) and `values` (names). Items of a family come together.
+Each item that is a variant has `family` (id, name and the names of its options) and `values` (names). Items of a family come together.

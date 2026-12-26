@@ -224,3 +224,19 @@ describe('a change of a photo that waits', () => {
         );
     });
 });
+
+describe('a held payment', () => {
+    it('f026 AS1-7 says how it was paid as before, and is not one to open or tick', () => {
+        show([], {
+            payment: 'method',
+            method: { id: 'm-gcash', name: 'GCash' },
+            reference: '204615',
+            ref_source: 'typed',
+        });
+
+        expect(screen.getByText(/GCash.*204615/)).toBeTruthy();
+        expect(screen.getByText('Typed')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /GCash/ })).toBeNull();
+        expect(screen.queryByRole('checkbox', { name: /Received/ })).toBeNull();
+    });
+});

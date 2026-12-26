@@ -3,6 +3,7 @@ package app.wattlark.attendant
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Matrix
 import android.graphics.Paint
 import app.wattlark.attendant.pay.FoundNumber
 import app.wattlark.attendant.pay.ReadReceipt
@@ -19,7 +20,8 @@ class TextRecognizerTest {
     fun f015_as8_1_the_number_and_the_amount_of_a_picture_are_read() {
         val read = read(madeUpReceipt("Payment sent", "Amount", "PHP 15.00", "Ref No. 7012345678901"))
 
-        assertEquals(ReadReceipt(listOf(FoundNumber("7012345678901", "Ref No.")), amountMinor = 1_500), read)
+        assertEquals(listOf(FoundNumber("7012345678901", "Ref No.")), read.numbers)
+        assertEquals(1_500L, read.amountMinor)
     }
 
     @Test
@@ -34,6 +36,18 @@ class TextRecognizerTest {
     fun f015_as8_3_a_picture_without_text_has_no_lines() {
         assertEquals(ReadReceipt(emptyList(), amountMinor = null), read(madeUpReceipt()))
     }
+
+    @Test
+    fun f026_as5_1_a_photo_that_leans_or_lies_on_its_side_is_read_the_same() {
+        val straight = madeUpReceipt("Paid to", "LIZA MADEUP", "Amount", "PHP 15.00", "Ref No. 7012345678901", "Dec 27, 2026 10:32 AM")
+        val expected = read(straight)
+        assertEquals("2026-12-27", expected.details.day)
+
+        listOf(5f, -5f, 90f, 270f).forEach { assertEquals("turned by $it", expected, read(turned(straight, it))) }
+    }
+
+    private fun turned(picture: Bitmap, degrees: Float) =
+        Bitmap.createBitmap(picture, 0, 0, picture.width, picture.height, Matrix().apply { postRotate(degrees) }, true)
 
     private fun read(picture: Bitmap) = runBlocking { ReceiptReader.read(textLines(picture)) }
 }

@@ -156,16 +156,19 @@ interface AttendantApi {
     }
 }
 
-/** The body of `POST receipt-photos`: [key] is that of the sale's or payment's record. */
-fun receiptPhoto(key: String, jpeg: ByteArray): MultipartBody = photoOf(key, "receipt.jpg", jpeg)
+/** The body of `POST receipt-photos`: [key] is that of the sale's or payment's record, [text] what was read from the photo in UTF-8. */
+fun receiptPhoto(key: String, jpeg: ByteArray, text: ByteArray? = null): MultipartBody = photoOf(key, "receipt.jpg", jpeg) {
+    if (text != null) addFormDataPart("text", null, text.toRequestBody("text/plain; charset=utf-8".toMediaType()))
+}
 
 /** The body of `POST service-photos`: [key] is that of the sale's record. */
 fun servicePhoto(key: String, jpeg: ByteArray): MultipartBody = photoOf(key, "service.jpg", jpeg)
 
-private fun photoOf(key: String, name: String, jpeg: ByteArray) = MultipartBody.Builder()
+private fun photoOf(key: String, name: String, jpeg: ByteArray, more: MultipartBody.Builder.() -> Unit = {}) = MultipartBody.Builder()
     .setType(MultipartBody.FORM)
     .addFormDataPart("key", key)
     .addFormDataPart("photo", name, jpeg.toRequestBody("image/jpeg".toMediaType()))
+    .apply(more)
     .build()
 
 val ApiJson = Json {

@@ -11,7 +11,7 @@ controls are shadcn components.
 | `POST /shops/{shop}/prices` | optional `variants`: makes an item with variants |
 | `PUT /items/{catalogue_item}/variants` | new: the whole item as it should be; handler `item_variants.rs`, `update`. The id is of any of its variants, or of an item without variants to turn them on |
 | `GET /shops/{shop}/counter` | `families[]`, and `family`, `values` and `add_ons[].not_for` of each item, as in the catalogue of the attendant API |
-| `GET /shops/{shop}/stock` | rows have `family` (`id`, `name`) and `values`, the names |
+| `GET /shops/{shop}/stock` | rows have `family` (`id`, `name`, `options`: their names) and `values`, the names |
 | `GET /shops/{shop}/items` | an item with variants is one row with the sum, its own id as `item_id`, and `variants[]`: a row for each that was sold, and last `Without a variant` |
 
 Body of `variants`: `options[]` with `id` (null when new), `name` and `values[]` (`id`, `name`); `variants[]` with `values`

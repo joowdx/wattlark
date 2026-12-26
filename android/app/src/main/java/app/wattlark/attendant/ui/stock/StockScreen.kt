@@ -81,7 +81,12 @@ fun StockScreen(viewModel: StockViewModel, timeZone: String, account: Account, l
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = ScreenMargin), modifier = Modifier.fillMaxSize()) {
             item { Head(state, viewModel, account) }
-            items(state.items.orEmpty(), key = { it.id }) { item -> StockRow(item, state, timeZone, onOpen = { menuFor = item.id }) }
+            state.items.orEmpty().grouped().forEach { group ->
+                if (group.family != null) {
+                    item(key = "family ${group.family.id}") { FamilyHead(group, state, Modifier.padding(horizontal = ScreenMargin).padding(top = 6.dp)) }
+                }
+                items(group.items, key = { it.id }) { item -> StockRow(item, state, timeZone, onOpen = { menuFor = item.id }) }
+            }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -124,7 +129,7 @@ private fun Head(state: StockScreenState, viewModel: StockViewModel, account: Ac
     }
 }
 
-/** One control: picture, name, the flag and the last count, and the units on hand, in packs too. */
+/** One control: picture and name, or the values of a variant, the flag and the last count, and the units on hand, in packs too. */
 @Composable
 private fun StockRow(item: StockItem, state: StockScreenState, timeZone: String, onOpen: () -> Unit) {
     val ownUnits = state.unitsAreOwn
@@ -147,12 +152,13 @@ private fun StockRow(item: StockItem, state: StockScreenState, timeZone: String,
             .clickable(role = Role.Button, onClick = onOpen)
             .semantics { contentDescription = spoken }
             .heightIn(min = 64.dp)
-            .padding(horizontal = ScreenMargin, vertical = 6.dp),
+            .padding(horizontal = ScreenMargin, vertical = 6.dp)
+            .padding(start = item.indent),
     ) {
-        if (!largeFont()) StockPicture(item, state.pictures, Modifier.size(52.dp))
+        if (!largeFont() && item.family == null) StockPicture(item, state.pictures, Modifier.size(52.dp))
         Column(modifier = Modifier.weight(1f).clearAndSetSemantics {}) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(item.name, style = MaterialTheme.typography.titleSmall)
+                Text(item.label, style = MaterialTheme.typography.titleSmall)
                 notSold?.let { Mark(it) }
             }
             Text(facts(item, counted), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)

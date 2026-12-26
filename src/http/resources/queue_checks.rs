@@ -41,6 +41,13 @@ pub enum CheckedStep {
         by: String,
         at_ms: i64,
     },
+    AddedAfterRelease,
+    AddedAfterVoid,
+    AddedTwice {
+        item: String,
+        /// The single item, by its number where the order has more than one.
+        with: String,
+    },
 }
 
 impl CheckRow {
@@ -51,8 +58,11 @@ impl CheckRow {
         }
         let people = User::names(found.iter().filter_map(|c| match &c.what {
             What::PutInTwice { counts: step, .. } | What::ReleasedTwice(step) => Some(step.user_id),
-            What::PaidTwice(payment) => Some(payment.user_id),
-            What::LateStep => None,
+            What::PaidTwice { payment, .. } => Some(payment.user_id),
+            What::LateStep
+            | What::AddedAfterRelease
+            | What::AddedAfterVoid
+            | What::AddedTwice { .. } => None,
         }));
         let people = people.await?;
         let machines = Machine::query().filter(Machine::shop_id.eq(shop.id));
@@ -83,11 +93,17 @@ impl CheckRow {
                     at_ms: release.ts_ms,
                 },
                 What::LateStep => CheckedStep::LateStep,
-                What::PaidTwice(payment) => CheckedStep::PaidTwice {
-                    amount: MoneyResource::new(Money(payment.amount_minor), &shop.currency),
+                What::PaidTwice {
+                    payment,
+                    amount_minor,
+                } => CheckedStep::PaidTwice {
+                    amount: MoneyResource::new(Money(amount_minor), &shop.currency),
                     by: by(payment.user_id),
                     at_ms: payment.ts_ms,
                 },
+                What::AddedAfterRelease => CheckedStep::AddedAfterRelease,
+                What::AddedAfterVoid => CheckedStep::AddedAfterVoid,
+                What::AddedTwice { item, with } => CheckedStep::AddedTwice { item, with },
             },
         });
         Ok(rows.collect())

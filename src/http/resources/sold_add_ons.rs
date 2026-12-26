@@ -28,6 +28,9 @@ pub struct SoldAddOnResource {
 /// A [`SoldAddOnResource`] for the app, which has its picture from the price list.
 #[derive(Debug, Serialize)]
 pub struct AppSoldAddOn {
+    /// The sale that added it later; none for one sold with the order.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sale_id: Option<Uuid>,
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
@@ -63,9 +66,15 @@ impl SoldAddOnResource {
 }
 
 impl AppSoldAddOn {
-    pub(super) fn new(sold: &SoldItem, photos: &[ServicePhotoResource]) -> Option<Self> {
+    /// `first` is the sale that made the order.
+    pub(super) fn new(
+        sold: &SoldItem,
+        first: Uuid,
+        photos: &[ServicePhotoResource],
+    ) -> Option<Self> {
         let piece = sold.taken_with.as_ref()?.piece;
         Some(Self {
+            sale_id: (sold.sale_id != first).then_some(sold.sale_id),
             piece,
             item_id: sold.item_id,
             item_name: sold.name.clone(),

@@ -238,13 +238,13 @@ class AddToOrderOfflineTest {
 
     @Test
     fun f024_as8_9_a_void_asked_for_the_first_sale_frees_the_reference_of_what_was_added() = offline(ready) {
-        val by = Paid.By(Ref("maya", "Maya"), "v3", PaymentReference("7012", ReferenceSource.Typed))
+        val by = Paid.By(Ref("maya", "Maya"), "v3", PaymentReference("7012345", ReferenceSource.Typed))
         add(ready.which(), sole, paid = by)
-        assertNotNull(shop.container.waitingSales.withReference("7012"))
+        assertNotNull(shop.container.waitingSales.withReference("7012345"))
 
         shop.container.record(Entry.VoidAsked(Which(id = "s33"), "Cancelled", ready.which()))
 
-        assertNull(shop.container.waitingSales.withReference("7012"))
+        assertNull(shop.container.waitingSales.withReference("7012345"))
     }
 
     @Test

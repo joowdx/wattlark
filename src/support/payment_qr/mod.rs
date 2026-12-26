@@ -9,7 +9,7 @@ pub mod picture;
 
 use serde::Serialize;
 
-pub use code::{CodeKind, PaymentCode, account_end};
+pub use code::{CodeKind, PaymentCode, account_end, account_number};
 
 /// Why a picture or a text is not a payment code that can be used, in the order of the checks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

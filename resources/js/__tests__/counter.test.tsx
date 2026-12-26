@@ -473,6 +473,7 @@ function counter(
         <Counter
             open_shift={open_shift}
             items={items}
+            families={[]}
             methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
             order_names={[]}
@@ -497,15 +498,6 @@ const owners: Sale = {
     by_owner: true,
     place: { shift_id: 'shift-9', attendant: 'jun' },
     device: null,
-    payment: 'cash',
-    method: null,
-    reference: null,
-    ref_source: null,
-    ref_read: null,
-    photo: 'none',
-    receipt_amount: null,
-    old_details: false,
-    deleted_method: false,
     total: money(9500),
     lines: [],
     state: 'recorded',

@@ -5,7 +5,7 @@ first and accepted by the owner (tasks, Gate). Tiles, sheets and indents are tho
 
 ## Sell
 
-- An item with variants is one card, with `₱120.00 – ₱200.00`, or one price when all are the same.
+- An item with variants is one card, with `₱120.00 to ₱200.00`, or one price when all are the same.
 - A search field above the kinds. Typing shows what is found as rows with full name, price and units; a tap adds one.
   Nothing found: `Nothing found for “300 ml”.`
 

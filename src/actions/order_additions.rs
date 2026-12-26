@@ -104,7 +104,7 @@ async fn store(
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let amounts = added.iter().flat_map(|a| &a.add_ons).map(|a| a.total);
     let total = sales::total(amounts, FIELD)?;
-    let sale = sales::insert(shop.id, shift.map(|s| s.id), paid, total, by).await?;
+    let (sale, receipt) = sales::insert(shop.id, shift.map(|s| s.id), paid, total, by).await?;
     // Before its add-ons, which may be with lines of another sale only because of it.
     let addition = create!(OrderAddition {
         sale_id: sale.id,
@@ -126,7 +126,7 @@ async fn store(
     let sold = SoldItem::by_sale(lines, Vec::new(), add_ons).remove(&sale.id);
     let stock = sales::stock_of(&sale, &sold.unwrap_or_default()).await?;
     data["stock"] = stock_ledger::many(&stock);
-    sales::tell(&sale, data, made).await?;
+    sales::tell(&sale, data, receipt, made).await?;
     queue_news::after_save(order).await?;
     Ok(sale)
 }

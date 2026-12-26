@@ -59,6 +59,7 @@ import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.offline.WithOfflineBar
 import app.wattlark.attendant.ui.pay.ReceiptCamera
 import app.wattlark.attendant.ui.pay.TakePhoto
+import app.wattlark.attendant.ui.queue.AddToOrderScreen
 import app.wattlark.attendant.ui.queue.QueueScreen
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
@@ -120,6 +121,9 @@ private sealed interface Over {
 
     /** Takes what an order of the queue owes, also with no shift, to say that one is needed. */
     data class Payment(val order: ShownOrder, val sheet: QueueSheet.Payment) : Over
+
+    /** Sells what is added to an order of the queue (024 US8). */
+    data class AddOns(val order: ShownOrder, val sheet: QueueSheet.PayAddOns) : Over
 }
 
 /** The tabs, or the sale, a payment or a count over all of them; nothing behind an open one reads or moves. */
@@ -152,7 +156,13 @@ private fun Home(
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     val motion = LocalMotionAllowed.current
     val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
-    val payment = (queue.sheet as? QueueSheet.Payment)?.let { sheet -> queue.open?.let { Over.Payment(it, sheet) } }
+    val payment = queue.open?.let { order ->
+        when (val sheet = queue.sheet) {
+            is QueueSheet.Payment -> Over.Payment(order, sheet)
+            is QueueSheet.PayAddOns -> Over.AddOns(order, sheet)
+            else -> null
+        }
+    }
     val orderPhotos by queueViewModel.photos.state.collectAsStateWithLifecycle()
     val photoOfOrder = orderPhotos.inCamera?.let { Over.Photo(it, queueViewModel.photos) }
     val photo = sale.inCamera?.let { Over.Photo(it, saleViewModel.photos) }
@@ -198,6 +208,7 @@ private fun Home(
                     camera = camera,
                 )
             }
+            is Over.AddOns -> WithOfflineBar { AddToOrderScreen(over.order, over.sheet, queue, queueViewModel, shop, icon, camera) }
             is Over.Number -> WithOfflineBar {
                 OrderNumberScreen(
                     over.sale,
@@ -242,7 +253,16 @@ private fun Home(
             onDismiss = { accountOpen = false },
         )
     }
-    ShiftSheets(state, shop, shiftViewModel)
+    ShiftSheets(
+        state,
+        shop,
+        shiftViewModel,
+        onOrder = { order ->
+            shiftViewModel.dismissSheet()
+            picked = Tab.Queue
+            queueViewModel.show(QueueSheet.Steps(order))
+        },
+    )
 }
 
 /** How a tab asks the server again: when it is [pulled] down, and each time it is [opened]. */

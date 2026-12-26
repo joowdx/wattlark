@@ -32,6 +32,7 @@ import app.wattlark.attendant.sale.leftToSell
 import app.wattlark.attendant.sale.lineFrom
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.missingPick
+import app.wattlark.attendant.sale.named
 import app.wattlark.attendant.sale.packagesChanged
 import app.wattlark.attendant.sale.pricedBy
 import app.wattlark.attendant.sale.sellCards
@@ -94,6 +95,8 @@ data class SaleScreenState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val filter: KindFilter = KindFilter.All,
+    /** As typed in the search. */
+    val searched: String = "",
     val lines: List<DraftLine> = emptyList(),
     val payment: SalePayment = SalePayment(),
     /** As typed, for the bag. */
@@ -119,7 +122,11 @@ data class SaleScreenState(
         get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
 
     /** What is sold on its own; add-ons and choices are offered with what they belong to. */
-    val items: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { it.sold == Sold.Alone && (filter.kind == null || it.kind == filter.kind) }
+    val items: List<CatalogueItem> get() = soldAlone.filter { filter.kind == null || it.kind == filter.kind }
+    private val soldAlone: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { it.sold == Sold.Alone }
+
+    /** What the search finds, of every kind; null while there is none. */
+    val found: List<CatalogueItem>? by lazy { soldAlone.named(searched) }
     val sellCards: List<SellCard> get() = catalogue?.sellCards(items).orEmpty()
     val count: Long get() = lines.sumOf { it.quantity }
     val totalMinor: Long get() = lines.sumOf { it.totalMinor }

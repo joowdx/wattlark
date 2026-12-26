@@ -198,15 +198,21 @@ impl Tab {
     }
 
     /// Visible controls under 44 px tall, as "#id "label" NNpx". Links inside a line of text are
-    /// exempt, as WCAG 2.5.8 exempts them. A tick box counts with its label, which ticks it too.
+    /// exempt, as WCAG 2.5.8 exempts them. A tick box counts with its label, which ticks it too, and
+    /// a control whose `::after` is stretched over the place it is in counts with that place.
     pub async fn small_targets(&self) -> Value {
         self.js(
-            "[...document.querySelectorAll('a[href], button, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, [data-slot=button]')]
+            "(() => { const height = el => {
+                   const over = getComputedStyle(el, '::after');
+                   const stretched = over.content !== 'none' && over.position === 'absolute' && over.inset === '0px'
+                       && getComputedStyle(el).position === 'static';
+                   return (stretched ? el.offsetParent : el).getBoundingClientRect().height; };
+               return [...document.querySelectorAll('a[href], button, input:not([type=hidden]):not([type=checkbox]):not([type=radio]), select, textarea, [data-slot=button]')]
                .filter(el => el.checkVisibility() && el.getBoundingClientRect().width > 1)
                .filter(el => !(el.tagName === 'A' && getComputedStyle(el).display === 'inline'))
                .filter(el => !(['checkbox', 'switch'].includes(el.role) && [...el.labels].some(l => l.getBoundingClientRect().height >= 44)))
-               .filter(el => el.getBoundingClientRect().height < 44)
-               .map(el => (el.id ? '#' + el.id : el.tagName.toLowerCase()) + ' \"' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30) + '\" ' + Math.round(el.getBoundingClientRect().height) + 'px')",
+               .filter(el => height(el) < 44)
+               .map(el => (el.id ? '#' + el.id : el.tagName.toLowerCase()) + ' \"' + (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30) + '\" ' + Math.round(height(el)) + 'px'); })()",
         )
         .await
     }

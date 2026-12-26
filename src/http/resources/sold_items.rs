@@ -200,7 +200,7 @@ impl AppSoldItem {
             let in_package = sold.package.is_some();
             let shown = if in_package { &of_package } else { &own };
             let add_ons = add_ons.into_iter();
-            let add_ons = add_ons.filter_map(|a| AppSoldAddOn::new(a, shown));
+            let add_ons = add_ons.filter_map(|a| AppSoldAddOn::new(a, order.sale.id, shown));
             let add_ons = add_ons.collect();
             Self {
                 line: sold.line_no,

@@ -182,6 +182,11 @@ export const catalogueItems = {
     update: route('patch', '/items/{catalogue_item}'),
 };
 
+/** An item with all its variants (025). */
+export const itemVariants = {
+    update: route('put', '/items/{catalogue_item}/variants'),
+};
+
 export const paymentMethods = {
     index: route('get', '/shops/{shop}/payments'),
     store: route('post', '/shops/{shop}/payments'),
@@ -203,8 +208,12 @@ export const codeTrials = {
     store: route('post', '/methods/{payment_method}/trial'),
 };
 
-export const methodSales = {
-    index: route('get', '/methods/{payment_method}/sales'),
+export const paymentsTaken = {
+    index: route('get', '/shops/{shop}/payments/taken'),
+};
+
+export const receivedPayments = {
+    update: route('put', '/payments/taken/{payment}/received'),
 };
 
 export const counters = {

@@ -9,10 +9,10 @@ use super::later_payments::NewLaterPayment;
 use super::places::{Entering, Place};
 use super::queue_entries::Submission;
 use super::sale_payments::{self, NewPayment, Paid};
-use super::{Made, Refusal};
+use super::{Made, Refusal, receipt_details};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, LaterPayment, NewAuditEntry, Order, Payment, Sale, Shift,
-    Shop, VoidHistory,
+    AuditAction, AuditEntity, AuditEntry, LaterPayment, NewAuditEntry, Order, Payment,
+    ReceiptDetail, Sale, Shift, Shop, VoidHistory,
 };
 use crate::services::sales_ledger;
 use crate::support::sha256_hex;
@@ -30,12 +30,21 @@ pub(super) async fn store(
         return Err(Refusal::invalid("payment", "Pick how it is paid."));
     }
     let shift = place.shift_for(Entering::Payment, by.made).await?;
-    let paid = sale_payments::check(&shop, &new.payment, by.made).await?;
+    let mut paid = sale_payments::check(&shop, &new.payment, by.made).await?;
+    let receipt = paid.receipt.take();
     let mut sales = sales.iter();
     let first = sales.next().or_abort(404)?;
     let first = insert(first, shift.as_ref(), &paid, None, by).await?;
+    let kept = receipt_details::Paid {
+        shop: shop.id,
+        sale: first.sale_id,
+        later: Some(first.id),
+    };
+    let receipt = receipt_details::keep(kept, receipt).await?;
+    tell(&first, receipt, by).await?;
     for sale in sales {
-        insert(sale, shift.as_ref(), &paid, Some(&first), by).await?;
+        let payment = insert(sale, shift.as_ref(), &paid, Some(&first), by).await?;
+        tell(&payment, None, by).await?;
     }
     Ok(first)
 }
@@ -130,7 +139,7 @@ fn not_what_is_owed() -> laravel::Error {
     Refusal::invalid("amount_minor", "This is not what is owed for the order.")
 }
 
-/// The row of `sale` with its entry in the history. One `with` the first has none of what belongs to
+/// The row of `sale`. One `with` the first has none of what belongs to
 /// the receipt.
 async fn insert(
     sale: &Sale,
@@ -141,7 +150,7 @@ async fn insert(
 ) -> laravel::Result<LaterPayment> {
     let made = by.made;
     let receipt = with.is_none().then_some(paid);
-    let payment = create!(LaterPayment {
+    create!(LaterPayment {
         shop_id: sale.shop_id,
         sale_id: sale.id,
         shift_id: shift.map(|s| s.id),
@@ -164,17 +173,29 @@ async fn insert(
         },
         with_id: with.map(|first| first.id),
     })
-    .await?;
-    let mut data = sales_ledger::payment_data(&payment);
+    .await
+}
+
+/// Writes the entry of `payment` in the history, with what was read from its receipt.
+async fn tell(
+    payment: &LaterPayment,
+    receipt: Option<ReceiptDetail>,
+    by: &Submission<'_>,
+) -> laravel::Result<()> {
+    let made = by.made;
+    let mut data = sales_ledger::payment_data(payment);
+    if let Some(receipt) = &receipt {
+        data["receipt"] = sales_ledger::receipt_data(receipt);
+    }
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(made.actor(by.user)),
-        shop: Some(sale.shop_id),
+        shop: Some(payment.shop_id),
         entity: AuditEntity::Payment,
         entity_id: payment.id,
         action: AuditAction::Record,
         data,
     })
     .await?;
-    Ok(payment)
+    Ok(())
 }

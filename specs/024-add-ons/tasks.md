@@ -38,7 +38,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw what is missing, from the sources in `specs/024-add-ons/mockups/`: Sold and One only in the
+- [X] T001 **Gate**: draw what is missing, from the sources in `specs/024-add-ons/mockups/`: Sold and One only in the
   form and the badges (`prices.html`), the list of the Queue with add-ons (`app.html` and `web.html`), adding to an
   order from the owner's Queue (`web.html`). At 360 px and wide. The owner accepts them; write the date in
   `specs/024-add-ons/spec.md` Assumptions
@@ -110,7 +110,7 @@
 - [X] T016 [US1] The catalogue answer of the app in `src/http/resources/app_sales.rs` and the props of the Counter in
   `src/http/resources/counters.rs`: `sold`, `one_only`, `add_ons` without retired ones; test `f024_as1_6_…` that a new
   price is there. Needs T015
-- [ ] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
+- [X] T017 [P] [US1] Vitest in `resources/js/__tests__/add-ons-form.test.tsx`: `f024 AS1-1` to `f024 AS1-5`, `f024
   AS1-7`, `f024 AS1-8`; then `resources/js/components/AddOnsField.tsx` (list, order, `Command`), One only in
   `ItemForm.tsx`, the add-ons in `ItemRows.tsx`, the names in `RetireItem.tsx`. Needs T001
 
@@ -127,7 +127,7 @@ add-on.
 - [X] T019 [US3] `src/actions/item_ways.rs` for `sold` with both refusals, `sold` in the requests and resources, and the
   refusal of such a line in `src/actions/sale_pricing.rs`. A fixed part of a package may be such an item (AS3-9).
   Needs T018
-- [ ] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
+- [X] T020 [US3] Vitest `f024 AS3-1`, `f024 AS3-2`, `f024 AS3-6` in `resources/js/__tests__/sold-field.test.tsx`;
   then `resources/js/components/SoldField.tsx`, the badges in `ItemRows.tsx`, and `ItemCards.tsx` without such items.
   Needs T001, T016, T017, T019
 - [X] T021 [P] [US3] `$APP/api/Dto.kt` (`sold`, `one_only`, `add_ons`, with defaults), `$APP/ui/sale/SaleScreenState.kt`
@@ -249,9 +249,9 @@ with a screen reader.
 
 **Independent test**: add Sole Unyellowing to order 33, pay everything at once, void the extra sale.
 
-- [ ] T049 [US8] Tests in `tests/f024_additions.rs`: `f024_as8_1_…` to `f024_as8_12_…`, with every case of
+- [X] T049 [US8] Tests in `tests/f024_additions.rs`: `f024_as8_1_…` to `f024_as8_12_…`, with every case of
   `data-model.md` "An extra sale" and "A payment of an order". Needs T040
-- [ ] T050 [US8] `src/models/order.rs` `sales()`, and each reader as in `data-model.md` "Places that read the sale of an
+- [X] T050 [US8] `src/models/order.rs` `sales()`, and each reader as in `data-model.md` "Places that read the sale of an
   order". Needs T049
 - [X] T051 [US8] `src/actions/order_additions.rs`, its request, `src/http/handlers/order_additions.rs`, the route, and
   `order` in `records/sales.rs`; the late ones with `data-model.md` `order_additions.reason`. `sales.rs` lets one with
@@ -271,10 +271,10 @@ with a screen reader.
   `payment_doubts.rs`, and in `payments` of an extra sale. Needs T050
 - [X] T054 [US8] `src/actions/void_requests.rs`, `void_decisions.rs`: a first sale takes its extra sales along (research
   R10); `also` in the answers. Needs T050
-- [ ] T055 [US8] `src/services/queue_checks.rs` and `sales_ledger`: To look at, `order`, `with`. Needs T051, T053
+- [X] T055 [US8] `src/services/queue_checks.rs` and `sales_ledger`: To look at, `order`, `with`. Needs T051, T053
 - [X] T056 [P] [US8] `$APP/queue/OrderReplay.kt` over the fixture, `OrderEdits.kt`, `ShownQueue.kt`, `SoldItems.kt`,
   `records/`: an extra sale while offline, `f024_as8_7_…`, `f024_as8_11_…`. Needs T052
-- [ ] T057 [US8] `$APP/ui/queue/AddToOrder.kt`, `OrderSheet.kt`, `TakePaymentScreen.kt`, `ui/shift/SoldSale.kt`;
+- [X] T057 [US8] `$APP/ui/queue/AddToOrder.kt`, `OrderSheet.kt`, `TakePaymentScreen.kt`, `ui/shift/SoldSale.kt`;
   `$DEVICE` `f024_as8_1_…` to `f024_as8_6_…`. Needs T034, T051, T056
 - [ ] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
   `resources/js/__tests__/add-to-order.test.tsx`; then `resources/js/components/AddToOrder.tsx`, `OrderSheet.tsx`,

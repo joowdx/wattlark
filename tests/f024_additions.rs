@@ -3,21 +3,20 @@
 mod f024_common;
 
 use app::models::{
-    AdditionReason, Asks, CatalogueItem, Order, OrderAddition, Payment, QueueStep, Sale, SaleAddOn,
-    Shift, SoldAs, StockEntry,
+    AdditionReason, Asks, CatalogueItem, Order, Payment, QueueStep, Sale, SaleAddOn, Shift, SoldAs,
+    StockEntry,
 };
 use app::services::order_replay::Stage;
-use app::services::{phone_ledger, sales_ledger, stock_ledger};
 use app::support::{now_ms, shop_time};
 use f024_common::additions::*;
 use f024_common::f018::f014::f010::f003::queue::Step;
-use f024_common::f018::f014::f010::f003::voids::{decide, latest_request, request_void};
 use f024_common::f018::f014::f010::f003::{count, last_entry, last_sale};
 use f024_common::f018::f014::f010::{record, refused, sign_in, stored};
 use f024_common::f018::f014::f013::by_gcash;
-use f024_common::f018::f014::{Kit, MINUTE, Signed, hour, key, opening, outcomes, stage};
+use f024_common::f018::f014::{Kit, MINUTE, outcomes, stage};
 use f024_common::f018::{ON_HAND, line};
 use f024_common::f021::asking;
+use f024_common::late::*;
 use f024_common::*;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -29,31 +28,8 @@ async fn in_the_queue(app: &Application) -> (Kit, Care, String, Order) {
     (kit, care, token, order)
 }
 
-async fn releases(order: &Order) {
-    let sale = Sale::find_or_fail(order.sale_id).await.unwrap();
-    let step = Step {
-        reason: Some("Came early"),
-        ..Step::new(QueueStep::Released)
-    };
-    step.save(&sale, order, now_ms()).await;
-}
-
-async fn voids(app: &Application, kit: &Kit, sale: &Sale) {
-    request_void(app, &kit.pos.owner, &kit.pos, sale, "Wrong item").await;
-    let request = latest_request(sale).await;
-    if request.decision().await.unwrap().is_none() {
-        decide(app, &kit.pos, &request, "approve", "").await;
-    }
-}
-
 async fn on_hand(kit: &Kit, item: &CatalogueItem) -> i64 {
     StockEntry::on_hand_all(kit.pos.shop.id).await.unwrap()[&item.id]
-}
-
-async fn ledgers_agree() {
-    assert!(phone_ledger::check().await.unwrap().is_none());
-    assert!(sales_ledger::check().await.unwrap().is_none());
-    assert!(stock_ledger::check().await.unwrap().is_none());
 }
 
 #[laravel::test]
@@ -308,51 +284,6 @@ async fn f024_as8_11_an_order_that_is_gone_is_refused_to_who_waits(app: Applicat
 }
 
 /// Ana's order of record 2, made while her tablet had no connection.
-struct Offline {
-    kit: Kit,
-    ana: Signed,
-    care: Care,
-    from: i64,
-}
-
-async fn offline(app: &Application) -> Offline {
-    let (kit, ana, from) = hour(app).await;
-    let care = care(&kit).await;
-    let all = [&care.water, &care.sole, &care.laces, &care.rush];
-    offer(&kit, &care.deep, &all).await;
-    let offline = Offline {
-        kit,
-        ana,
-        care,
-        from,
-    };
-    let open = offline.ana.record(1, "shift_open", from, opening());
-    assert_eq!(outcomes(app, &[open]).await, ["stored"]);
-    offline
-}
-
-impl Offline {
-    fn sale(&self, seq: i64) -> Value {
-        let sale = json!({ "payment": "later", "lines": [pairs(&self.care)],
-                           "shift": { "key": key(1) }, "order_number": seq });
-        self.ana.record(seq, "sale", self.from + MINUTE, sale)
-    }
-
-    /// Adds `add_on` to the order of the sale of record `to`.
-    fn adds(&self, seq: i64, to: i64, add_on: Value) -> Value {
-        let sale = json!({ "payment": "later", "add_ons": [to_line(1, add_on)],
-                           "shift": { "key": key(1) }, "order": { "key": key(to) } });
-        let ms = self.from + 2 * MINUTE;
-        self.ana.record(seq, "sale", ms, sale)
-    }
-
-    async fn reason(&self) -> Option<AdditionReason> {
-        let rows = OrderAddition::query().get().await.unwrap();
-        assert_eq!(rows.len(), 1);
-        rows[0].reason
-    }
-}
-
 #[laravel::test]
 async fn f024_as8_11_offline_it_works_as_online(app: Application) {
     let o = Box::pin(offline(&app)).await;

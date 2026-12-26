@@ -105,7 +105,7 @@ async fn f015_a_method_needs_the_reference_it_asks_for(app: Application) {
     let mut without = paid_by(&kit, &bpi, NUMBER);
     without.as_object_mut().unwrap().remove("reference");
     assert_eq!(wrong(&app, &token, without).await, ["reference"]);
-    for bad in ["12345", "GC-2026-12", &"9".repeat(33)] {
+    for bad in ["12345", "GC-20", &"9".repeat(33)] {
         let sale = paid_by(&kit, &bpi, bad);
         assert_eq!(wrong(&app, &token, sale).await, ["reference"], "{bad}");
     }

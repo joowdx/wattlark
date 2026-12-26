@@ -49,8 +49,7 @@ move the following ones: none is shown twice or left out. `preserveUrl` keeps a 
 starts at the newest.
 
 Coming back (AS1-12) relies on Inertia restoring the loaded props and the scroll place of `scroll-region` in
-`AppLayout`. This is not tried yet, and is the first browser test. If the props are not restored, the page keeps them
-with `useRemember`.
+`AppLayout`. Tried in Chrome (`f026_as1_12_…`): both are restored, and nothing of our own is needed for it.
 
 ## R3. What does not count
 
@@ -149,7 +148,7 @@ not change.
 
 ## R10. Received
 
-**Decision**: A new append-only table `received_entries`; the latest one counts. `PUT /payments-taken/{payment}/received`
+**Decision**: A new append-only table `received_entries`; the latest one counts. `PUT /payments/taken/{payment}/received`
 with `received: true` or `false`. The same value again adds nothing. In the history: entity `payment`, action `update`,
 with the entry's id in the data. `sales_ledger` checks the table.
 
@@ -170,7 +169,7 @@ request but the picture.
 
 ## R12. Address
 
-**Decision**: `GET /shops/{shop}/payments-taken`. `/methods/{payment_method}/sales`, its page and its resource go. The
+**Decision**: `GET /shops/{shop}/payments/taken`. `/methods/{payment_method}/sales`, its page and its resource go. The
 photo addresses stay.
 
 **Rationale**: Setup has `/payments`. "Money taken" is the term of the code.

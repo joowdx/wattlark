@@ -78,7 +78,7 @@ fun VariantTiles(sheet: VariantSheet, currency: String, ownUnits: Boolean, actio
     }
     if (sheet.waitsForDone) {
         val price = sheet.pickedVariant?.priceMinor
-        TilesFoot(stringResource(R.string.variant_price), price?.let { formatMoney(it, currency) }.orEmpty(), actions.onDone, enabled = price != null)
+        TilesFoot(stringResource(R.string.variant_price), price?.let { formatMoney(it, currency) }.orEmpty(), stringResource(R.string.add_ons_done), actions.onDone, enabled = price != null)
     }
 }
 

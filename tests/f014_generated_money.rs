@@ -141,7 +141,7 @@ async fn f014_sc009_a_shift_holds_its_float_and_what_was_taken_in_it(app: Applic
     for order in &day.orders {
         let page = f.owner_opens(&format!("/orders/{}", order.order.id)).await;
         let payments = page.prop("sale.payments").unwrap().as_array().unwrap();
-        let counting = payments.iter().filter(|p| p["state"] == "counts").count();
+        let counting = payments.iter().filter(|p| p["state"] == "counted").count();
         if !order.voided {
             assert_eq!(counting, usize::from(order.paid.is_some()));
             page.equals("sale.owed", order.paid.is_none());

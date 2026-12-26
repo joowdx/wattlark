@@ -18,24 +18,25 @@ import app.wattlark.attendant.sale.TakenAddOn
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.quantityOf
+import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.theme.picture
 
 /** What one single item has on top, with what it costs. */
 @Composable
 fun AddOnsTaken(taken: List<TakenAddOn>, currency: String, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        taken.forEach { addOn ->
-            val name = quantityOf(addOn.quantity, addOn.item.name)
-            val amount = formatMoney(addOn.amountMinor, currency)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = "$name, $amount" },
-            ) {
-                Picture(addOn.item.picture, Modifier.size(36.dp))
-                Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                Text(amount, style = MaterialTheme.typography.titleSmall, softWrap = false)
-            }
-        }
+        taken.forEach { AddOnRow(it.item.picture, quantityOf(it.quantity, it.item.name), formatMoney(it.amountMinor, currency)) }
     }
+}
+
+/** One add-on, read as one; without an [amount] where only what was done matters. */
+@Composable
+fun AddOnRow(picture: ItemPicture, name: String, amount: String? = null) = Row(
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clearAndSetSemantics { contentDescription = listOfNotNull(name, amount).joinToString(", ") },
+) {
+    Picture(picture, Modifier.size(36.dp))
+    Text(name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+    amount?.let { Text(it, style = MaterialTheme.typography.titleSmall, softWrap = false) }
 }

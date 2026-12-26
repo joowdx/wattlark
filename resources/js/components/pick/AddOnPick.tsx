@@ -10,7 +10,7 @@ import type { At, Limits } from '@/lib/addOns';
 import { erasedByAddOn } from '@/lib/erasing';
 import { moneyText } from '@/lib/money';
 import type { CounterLine } from '@/lib/saleLines';
-import type { ForSale } from '@/types';
+import type { CounterItem } from '@/types';
 
 /** The add-ons of a line, opened from the row of one single item (024 AS2-2, AS2-17). */
 export default function AddOnPick({
@@ -25,15 +25,15 @@ export default function AddOnPick({
 }: {
     line: CounterLine;
     /** What the line sells. */
-    of: ForSale;
+    of: CounterItem;
     /** The single item's. */
     name: string;
     /** Its place in the line, from 0. */
     place: number;
     currency: string;
-    limits: (addOn: ForSale) => Limits;
+    limits: (addOn: CounterItem) => Limits;
     /** `has` is how many each single item of the line then has. */
-    onChange: (addOn: ForSale, has: number[]) => void;
+    onChange: (addOn: CounterItem, has: number[]) => void;
     onErase: (keys: string[]) => void;
 }) {
     const [open, setOpen] = useState(false);

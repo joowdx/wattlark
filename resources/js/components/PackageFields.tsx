@@ -1,5 +1,4 @@
 import { ChevronDownIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
 import Choice from '@/components/Choice';
 import Field from '@/components/Field';
 import Picture from '@/components/Picture';
@@ -19,6 +18,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { useFocusOnceDrawn } from '@/hooks/useFocusOnceDrawn';
 import { moneyText } from '@/lib/money';
 import {
     difference,
@@ -214,24 +214,6 @@ const canBePicked = ({ active, kind, sold }: CatalogueItem) =>
     active && (kind === 'product' || kind === 'service') && sold !== 'add_on';
 
 const has = (part: DraftPart, item: CatalogueItem) => part.usual === item.id;
-
-/** Moves the focus to the first element that takes it, of those the next drawing brings or keeps. */
-function useFocusOnceDrawn() {
-    const wanted = useRef<string[]>([]);
-
-    useEffect(() => {
-        wanted.current.some((id) => {
-            document.getElementById(id)?.focus();
-
-            return document.activeElement?.id === id;
-        });
-        wanted.current = [];
-    });
-
-    return (...ids: string[]) => {
-        wanted.current = ids;
-    };
-}
 
 type PartProps = {
     id: string;

@@ -31,10 +31,11 @@ pub struct ReceiptPhoto {
 }
 
 /// Where the photo of a sale's receipt is.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PhotoState {
     /// The sale has none.
+    #[default]
     None,
     /// Still on the tablet.
     Waiting,
