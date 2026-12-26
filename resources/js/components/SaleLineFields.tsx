@@ -34,6 +34,7 @@ export default function SaleLineFields({
     onQuantityDone,
     onTakeOff,
     onPick,
+    left,
     canBecome,
     onVariant,
     onTake,
@@ -64,6 +65,8 @@ export default function SaleLineFields({
     onTakeOff: (at: number) => void;
     /** `product` is picked in the choice at `at`, counted among the choices. */
     onPick: (at: number, product: string) => void;
+    /** What the sale leaves of `variant`; null for what has no units to count. */
+    left: (variant: CounterItem) => number | null;
     /** There is enough of `variant` for the whole line. */
     canBecome: (variant: CounterItem) => boolean;
     /** `variant` takes the place of the one in the line. */
@@ -107,6 +110,7 @@ export default function SaleLineFields({
                                 (i) => i.family === family.id,
                             )}
                             currency={currency}
+                            left={left}
                             fits={canBecome}
                             onChange={onVariant}
                             onErase={onErase}

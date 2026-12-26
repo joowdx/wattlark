@@ -21,6 +21,7 @@ export default function VariantDialog({
     variants,
     picked,
     currency,
+    left,
     fits,
     onTap,
     foot,
@@ -33,6 +34,8 @@ export default function VariantDialog({
     variants: CounterItem[];
     picked: Picked;
     currency: string;
+    /** What the sale leaves of it, as on the cards; null for what has no units to count. */
+    left: (variant: CounterItem) => number | null;
     /** Whether the sale leaves enough of `variant`. */
     fits: (variant: CounterItem) => boolean;
     /** With what is then picked. */
@@ -44,14 +47,22 @@ export default function VariantDialog({
     const rows = variants.map(asVariant);
     const withValue = (at: number, id: string) =>
         options.map((_, i) => (i === at ? id : (picked[i] ?? null)));
+    /** The one that a tap on `tile` completes; none while more is to be picked. */
+    const variantOf = (at: number, tile: ValueTile) =>
+        pickedItem(variants, withValue(at, tile.value.id));
     const reason = (at: number, tile: ValueTile) => {
         if (tile.why) {
             return whyNot(tile);
         }
 
-        const variant = pickedItem(variants, withValue(at, tile.value.id));
+        const variant = variantOf(at, tile);
 
         return variant && !fits(variant) ? tooFew(tile) : undefined;
+    };
+    const unitsOf = (at: number, tile: ValueTile) => {
+        const variant = variantOf(at, tile);
+
+        return variant ? left(variant) : null;
     };
 
     return (
@@ -90,6 +101,7 @@ export default function VariantDialog({
                             <Value
                                 key={tile.value.id}
                                 tile={tile}
+                                left={unitsOf(at, tile)}
                                 off={reason(at, tile)}
                                 currency={currency}
                             />
@@ -103,16 +115,19 @@ export default function VariantDialog({
 
 /** A value with the lowest price it can have, or the price and the units once only it is missing. */
 function Value({
-    tile: { value, price_minor, exact, on_hand },
+    tile: { value, price_minor, exact },
+    left,
     off,
     currency,
 }: {
     tile: ValueTile;
+    /** The units of its variant that the sale leaves. */
+    left: number | null;
     /** Why it cannot be tapped. */
     off: string | undefined;
     currency: string;
 }) {
-    const units = exact && !off ? onHand({ on_hand }) : [];
+    const units = exact && !off ? onHand({ on_hand: left }) : [];
 
     return (
         <ToggleGroupItem

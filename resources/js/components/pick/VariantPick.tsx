@@ -15,6 +15,7 @@ export default function VariantPick({
     family: Family;
     variants: CounterItem[];
     currency: string;
+    left: (variant: CounterItem) => number | null;
     fits: (variant: CounterItem) => boolean;
     onPick: (variant: CounterItem) => void;
 }) {

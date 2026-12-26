@@ -48,6 +48,7 @@ export default function ItemCards({
                         family={family}
                         variants={card.items}
                         currency={currency}
+                        left={left}
                         fits={canAdd}
                         onPick={onPick}
                     />

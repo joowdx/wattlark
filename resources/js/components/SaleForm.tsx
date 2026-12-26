@@ -188,6 +188,7 @@ export default function SaleForm({
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
                                         }
+                                        left={sale.leftOf}
                                         canBecome={(variant) =>
                                             sale.canBecome(line, variant)
                                         }
