@@ -27,7 +27,7 @@ Building on an x86-64 computer needs `nasm`, for the reader of AVIF pictures.
 
 ## Docker
 
-The image is `joowdx/wattlark` on Docker Hub and `ghcr.io/joowdx/wattlark` on GitHub (linux/amd64).
+The image is `ghcr.io/joowdx/wattlark` on GitHub, also `joowdx/wattlark` on Docker Hub (linux/amd64).
 
 ```bash
 docker compose up -d
