@@ -95,6 +95,11 @@ totals on top are the same as those of the shifts.
 9. **AS1-9** **Given** an attendant, **When** they ask for the page or its address, **Then** they do not get it.
 10. **AS1-10** **Given** payments from before this feature, **When** the owner views those days, **Then** they are all
     there with what was kept then, and none is ticked.
+11. **AS1-11** **Given** more payments than fit on the screen, **When** the owner scrolls down, **Then** older ones are
+    added below by themselves, without page numbers or a button, until the oldest that fits the filter. The end says so.
+    If loading fails, the page says it and offers to try again, and what is there stays.
+12. **AS1-12** **Given** the owner scrolled far down, **When** they go to a sale and come back, **Then** the list is
+    where they left it.
 
 ---
 
@@ -112,7 +117,8 @@ and sees the one after it, with her GCash app open in her hand.
 1. **AS2-1** **Given** a payment in the list, **When** the owner taps it, **Then** it opens over the page with its photo,
    amount, method, reference, account, time, who took it and with which device, and what was sold.
 2. **AS2-2** **Given** an open payment, **When** the owner taps Next or Previous, **Then** the payment below or above it
-   in the list opens. At the last and the first one the button cannot be tapped. The arrow keys do the same.
+   in the list opens, also when the list has not loaded it yet. At the first and the very last one the button cannot
+   be tapped. The arrow keys do the same.
 3. **AS2-3** **Given** a payment with something that does not fit, **When** it is open, **Then** that is the first thing
    it says, with both values: "The receipt says ₱400.00. The payment is ₱140.00."
 4. **AS2-4** **Given** a payment without a photo, with one that has not arrived, that is missing, or that was erased
@@ -293,7 +299,8 @@ was on the card before is in the card or one tap away.
 - A payment is made with a method that was turned off or deleted: it is in the list under the name it had.
 - A method was renamed: its payments are one filter and one total, under the name it has now.
 - Someone else ticks while the page is open: the last tick counts, and the history has both.
-- A new payment arrives while the owner goes through the list: Next and Previous keep the order they started with.
+- A new payment arrives while the owner goes through the list: Next and Previous keep the order they started with, and
+  while they scroll no payment is shown twice or left out.
 - Two shops on one server: each has its own payments. The same reference in two shops is allowed, as today.
 
 ## Requirements *(mandatory)*
@@ -307,8 +314,8 @@ was on the card before is in the card or one tap away.
   method, from the app and from the owner's Counter, also those made before this feature.
 - **FR-003**: Each payment MUST show its time, what it was for, how it was paid, its amount, its reference, whether it has
   a photo, what does not fit, and whether it was received.
-- **FR-004**: The list MUST be sorted by the time of payment, newest first, under a heading for each day, and MUST be
-  loaded in parts when it is long.
+- **FR-004**: The list MUST be sorted by the time of payment, newest first, under a heading for each day. It MUST be
+  one list that loads more while the owner scrolls (infinite scroll), never pages with numbers.
 - **FR-005**: The owner MUST be able to narrow it by days, by cash or one method, and to all, those that need a look or
   those not received. Without a pick it MUST show the last seven days.
 - **FR-006**: The totals MUST cover all payments that fit the filter and count. Undone payments, those of voided sales
@@ -386,7 +393,8 @@ was on the card before is in the card or one tap away.
   printed is kept for 85% of them, and a wrong detail is kept for at most 2%.
 - **SC-006**: In 100% of test cases with one of the five reasons, the payment is under Needs a look, and of 30 receipts
   that fit, at most one is.
-- **SC-007**: With 20,000 payments kept, the page and a search are shown in under 2 seconds.
+- **SC-007**: With 20,000 payments kept, the page and a search are shown in under 2 seconds, and more payments while
+  scrolling in under 1 second.
 - **SC-008**: The payment of a sale takes one line on its card where it takes up to six today.
 - **SC-009**: 91 days after a payment, neither its photo nor the rest of its text can be found, and its details can.
 
