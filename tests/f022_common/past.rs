@@ -512,7 +512,7 @@ impl Past<'_> {
             (
                 "gcash",
                 p.path(&format!(
-                    "/payments-taken?{days}&method={}",
+                    "/payments/taken?{days}&method={}",
                     p.gcash.method_id
                 )),
             ),

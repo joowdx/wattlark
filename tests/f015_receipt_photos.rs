@@ -247,7 +247,7 @@ async fn f015_as8_8_the_owner_sees_the_photo_and_which_sales_have_one(app: Appli
     shown.assert_header("cache-control", "no-store");
     assert_eq!(shown.text(), String::from_utf8_lossy(&photo(1)));
 
-    let list = format!("/payments-taken?shift={}", sale.shift_id.unwrap());
+    let list = format!("/payments/taken?shift={}", sale.shift_id.unwrap());
     app.get(kit.pos.path(&list))
         .acting_as(owner)
         .await

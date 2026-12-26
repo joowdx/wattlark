@@ -204,11 +204,11 @@ export const codeTrials = {
 };
 
 export const paymentsTaken = {
-    index: route('get', '/shops/{shop}/payments-taken'),
+    index: route('get', '/shops/{shop}/payments/taken'),
 };
 
 export const receivedPayments = {
-    update: route('put', '/payments-taken/{payment}/received'),
+    update: route('put', '/payments/taken/{payment}/received'),
 };
 
 export const counters = {

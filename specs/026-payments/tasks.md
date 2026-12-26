@@ -216,7 +216,7 @@ gap that is open today.
   history entry `payment` `update` (research R10). Needs T036
 - [ ] T039 [US3] `src/services/sales_ledger/received.rs`, new, with its line in `src/services/sales_ledger/entries.rs` and `check.rs`: the entry's
   data and its check. Needs T038
-- [ ] T040 [US3] `src/http/handlers/received_payments.rs` and `PUT /payments-taken/{payment}/received` in `src/routes/web.rs`, behind
+- [ ] T040 [US3] `src/http/handlers/received_payments.rs` and `PUT /payments/taken/{payment}/received` in `src/routes/web.rs`, behind
   `audit_ok`. Needs T038
 - [ ] T041 [US3] `$C/ReceivedTick.tsx` in the row and in the sheet, with the local value of research R10, and the filter Not
   received in `resources/js/pages/Payments/Index.tsx`. Needs T037, T040

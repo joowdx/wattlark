@@ -148,7 +148,7 @@ async fn f015_as7_2_the_sale_keeps_the_name_the_tablet_showed(app: Application) 
     assert_eq!(outcomes(&app, &sent).await, ["stored", "stored"]);
 
     let within = format!("shift={}", last_sale().await.shift_id.unwrap());
-    let payments = format!("/payments-taken?method={}&{within}", shown.method_id);
+    let payments = format!("/payments/taken?method={}&{within}", shown.method_id);
     app.get(kit.pos.path(&payments))
         .acting_as(&kit.pos.owner)
         .await
@@ -263,7 +263,7 @@ async fn f015_as9_8_a_waiting_sale_by_a_deleted_method_is_stored_and_marked(app:
         .satisfies("shift.methods", |m: Value| {
             taken_by(&m, "Card") == 6_000 && taken_by(&m, "GCash") == 3_000
         });
-    let payments = format!("/payments-taken?method={}&shift={shift}", card.method_id);
+    let payments = format!("/payments/taken?method={}&shift={shift}", card.method_id);
     app.get(kit.pos.path(&payments))
         .acting_as(&kit.pos.owner)
         .await

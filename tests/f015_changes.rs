@@ -29,7 +29,7 @@ async fn f015_as5_1_old_sales_keep_their_account_after_a_new_code(app: Applicati
     sell_by(&app, &p, new.id, Some("0012345678902")).await;
 
     let url = p.path(&format!(
-        "/payments-taken?from=2020-01-01&method={}",
+        "/payments/taken?from=2020-01-01&method={}",
         old.method_id
     ));
     let page = app.get(url).acting_as(&p.owner).await.assert_inertia();

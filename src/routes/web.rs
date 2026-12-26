@@ -68,7 +68,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/devices", phones::index);
                 route.get("/shops/{shop}/prices", catalogue_items::index);
                 route.get("/shops/{shop}/payments", payment_methods::index);
-                route.get("/shops/{shop}/payments-taken", payments_taken::index);
+                route.get("/shops/{shop}/payments/taken", payments_taken::index);
                 route.post("/shops/{shop}/codes", payment_code_readings::store);
                 route.get("/methods/{payment_method}/code", payment_method_codes::show);
                 route.get("/methods/{payment_method}/trial", code_trials::show);
@@ -106,7 +106,7 @@ pub fn routes(route: &mut Router) {
                     route.put("/orders/{order}/name", order_names::update);
                     route.post("/orders/{order}/payments", later_payments::store);
                     route.put(
-                        "/payments-taken/{payment}/received",
+                        "/payments/taken/{payment}/received",
                         received_payments::update,
                     );
                     route.post(

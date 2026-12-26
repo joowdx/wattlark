@@ -6,8 +6,8 @@ All addresses are for the owner only (AS1-9). The look is that of [the mock-up](
 
 | Method | Address | What |
 |---|---|---|
-| GET | `/shops/{shop}/payments-taken` | the page |
-| PUT | `/payments-taken/{payment}/received` | tick or take away; needs a sound history (`audit_ok`) |
+| GET | `/shops/{shop}/payments/taken` | the page |
+| PUT | `/payments/taken/{payment}/received` | tick or take away; needs a sound history (`audit_ok`) |
 | GET | `/sales/{sale}/photo`, `/payments/{later_payment}/photo` | as today |
 | POST | `/payments/{later_payment}/undo` | as today |
 | GET | `/methods/{payment_method}/sales` | removed |

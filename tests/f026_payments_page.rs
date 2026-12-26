@@ -342,7 +342,7 @@ async fn f026_as1_10_payments_from_before_are_listed_and_none_is_received(app: A
     let owner = app::models::User::find_or_fail(old_shop::id("owner"));
     let owner = owner.await.unwrap();
     let page = app
-        .get(format!("/shops/{shop}/payments-taken?from=2026-11-01"))
+        .get(format!("/shops/{shop}/payments/taken?from=2026-11-01"))
         .acting_as(&owner)
         .await
         .assert_inertia();
@@ -379,7 +379,7 @@ async fn f026_as5_1_what_was_read_from_the_receipt_is_there_and_can_be_searched(
     let photo = NewPhoto {
         sha256: "b".repeat(64),
         amount_minor: Some(6_000),
-        receipt: Some(NewReceipt {
+        receipt: Some(Box::new(NewReceipt {
             reference: text("1F70 0A3C 5521"),
             instapay: text("204615"),
             day: text("2026-01-02"),
@@ -388,21 +388,23 @@ async fn f026_as5_1_what_was_read_from_the_receipt_is_there_and_can_be_searched(
             account_name: text("LI*A S."),
             state: Some(ReceiptState::Processing),
             ..NewReceipt::default()
-        }),
+        })),
     };
     let paid = read_from(&f, &shift, "204615", photo).await;
     let page = payments(&f, "show=look").await;
     assert_eq!(shown(&page), ids([paid.id]));
-    page.first("payments.data.0.receipt", |r| {
-        r.satisfies("amount", |a: Value| a["minor"] == 6_000)
-            .equals("day", "2026-01-02")
-            .equals("time", "23:54")
-            .equals("reference", "1F70 0A3C 5521")
-            .equals("instapay", "204615")
-            .equals("account", "0917 555 0199")
-            .equals("account_name", "LI*A S.")
-            .etc()
-    });
+    let receipt = &data(&page)[0]["receipt"];
+    assert_eq!(receipt["amount"]["minor"], 6_000);
+    for (name, value) in [
+        ("day", "2026-01-02"),
+        ("time", "23:54"),
+        ("reference", "1F70 0A3C 5521"),
+        ("instapay", "204615"),
+        ("account", "0917 555 0199"),
+        ("account_name", "LI*A S."),
+    ] {
+        assert_eq!(receipt[name], value, "{name}");
+    }
     let doubts = data(&page)[0]["doubts"].clone();
     let short = |d: &Value| d["short"].as_str().unwrap().to_owned();
     let doubts: Vec<String> = doubts.as_array().unwrap().iter().map(short).collect();
@@ -428,7 +430,7 @@ async fn f026_as3_1_a_tick_on_the_page(app: Application) {
     .await;
     let received = json!({ "received": true });
     let answer = app
-        .put(format!("/payments-taken/{}/received", sale.id))
+        .put(format!("/payments/taken/{}/received", sale.id))
         .from(&address(&f, ""))
         .acting_as(&f.p.owner)
         .json(received)

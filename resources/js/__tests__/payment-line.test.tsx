@@ -94,7 +94,7 @@ describe('a payment in one line', () => {
 
         fireEvent.click(sheet().getByRole('checkbox', { name: /^Received/ }));
         expect(web.sent[0]).toMatchObject({
-            url: '/payments-taken/p1/received',
+            url: '/payments/taken/p1/received',
             data: { received: true },
         });
         expect(sheet().getByText(/^liza,/)).toBeTruthy();

@@ -15,7 +15,7 @@ pub async fn payments(f: &Floor<'_>, query: &str) -> AssertablePage {
 }
 
 pub fn address(f: &Floor<'_>, query: &str) -> String {
-    f.p.path(&format!("/payments-taken?{query}"))
+    f.p.path(&format!("/payments/taken?{query}"))
 }
 
 pub fn data(page: &AssertablePage) -> Vec<Value> {

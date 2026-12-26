@@ -141,7 +141,7 @@ async fn f014_fr033_a_methods_total_and_its_list_have_the_later_payment(app: App
     assert_eq!(taken_by(methods, "GCash"), 6_000);
     let of = |shift: &Shift| {
         let (method, shift) = (f.p.gcash.method_id, shift.id);
-        f.p.path(&format!("/payments-taken?method={method}&shift={shift}"))
+        f.p.path(&format!("/payments/taken?method={method}&shift={shift}"))
     };
     f.owner_opens(&of(&anas))
         .await

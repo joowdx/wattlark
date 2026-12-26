@@ -196,7 +196,7 @@ describe('Shifts/Index', () => {
             '/shops/shop-1/counter/2026-12-03?owner=u-jude',
             '/shifts/shift-2',
             '/shops/shop-1/counter/2026-12-01?owner=u-jude',
-            '/shops/shop-1/payments-taken?method=cash&of=shifts',
+            '/shops/shop-1/payments/taken?method=cash&of=shifts',
         ]);
         const cells = [...rows[0].querySelectorAll('td')].map(
             (c) => (c.lastChild as ChildNode).textContent,
@@ -248,7 +248,7 @@ describe('Shifts/Index', () => {
 
         const opens = (figure: string) =>
             screen.getByRole('link', { name: figure }).getAttribute('href');
-        const page = '/shops/shop-1/payments-taken';
+        const page = '/shops/shop-1/payments/taken';
         const gcashs = `${page}?method=m-gcash`;
         const cash = `${page}?method=cash`;
         expect(opens('₱20.00')).toBe(`${gcashs}&shift=shift-2`);
@@ -367,7 +367,7 @@ describe('Shifts/NoShift', () => {
         expect(
             screen.getByRole('link', { name: '₱20.00' }).getAttribute('href'),
         ).toBe(
-            '/shops/shop-1/payments-taken?method=m-gcash&day=2026-12-03&owner=u-jude',
+            '/shops/shop-1/payments/taken?method=m-gcash&day=2026-12-03&owner=u-jude',
         );
         expect(screen.getByText('₱40.00')).toBeTruthy();
     });

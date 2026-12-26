@@ -115,7 +115,7 @@ describe('the list of payments', () => {
             screen.getByRole('radio', { name: 'Not received (3)' }),
         );
         expect(web.sent.at(-1)?.url).toBe(
-            '/shops/s1/payments-taken?method=m-gcash&show=open&shift=sh1',
+            '/shops/s1/payments/taken?method=m-gcash&show=open&shift=sh1',
         );
 
         fireEvent.click(screen.getByLabelText(/^From/));
@@ -123,7 +123,7 @@ describe('the list of payments', () => {
             screen.getByRole('button', { name: /December 15th, 2026/ }),
         );
         expect(web.sent.at(-1)?.url).toBe(
-            '/shops/s1/payments-taken?from=2026-12-15&method=m-gcash&show=look',
+            '/shops/s1/payments/taken?from=2026-12-15&method=m-gcash&show=look',
         );
     });
 
@@ -160,7 +160,7 @@ describe('the list of payments', () => {
             screen
                 .getByRole('link', { name: 'All payments' })
                 .getAttribute('href'),
-        ).toBe('/shops/s1/payments-taken');
+        ).toBe('/shops/s1/payments/taken');
         cleanup();
 
         show([taken()], {
@@ -346,7 +346,7 @@ describe('the tick for received', () => {
         expect(tick().getAttribute('aria-checked')).toBe('true');
         expect(web.sent).toHaveLength(1);
         expect(web.sent[0]).toMatchObject({
-            url: '/payments-taken/p1/received',
+            url: '/payments/taken/p1/received',
             data: { received: true },
         });
 
@@ -414,7 +414,7 @@ describe('finding a number', () => {
         type('20 46');
         act(() => vi.runAllTimers());
         expect(web.sent.at(-1)?.url).toBe(
-            '/shops/s1/payments-taken?from=2026-12-01&number=20+46',
+            '/shops/s1/payments/taken?from=2026-12-01&number=20+46',
         );
 
         rerender(
@@ -451,7 +451,7 @@ describe('finding a number', () => {
         type('');
         act(() => vi.runAllTimers());
         expect(web.sent.at(-1)?.url).toBe(
-            '/shops/s1/payments-taken?from=2026-12-01&method=m-gcash&show=open',
+            '/shops/s1/payments/taken?from=2026-12-01&method=m-gcash&show=open',
         );
     });
 });

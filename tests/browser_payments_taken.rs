@@ -63,7 +63,7 @@ async fn f026_as1_11_older_ones_come_by_themselves_until_the_end(app: Applicatio
     };
     let f = floor(&app).await;
     paid(&f, 120).await;
-    let page = f.p.path("/payments-taken");
+    let page = f.p.path("/payments/taken");
     let mut server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in_as_factory_owner(&page).await;
@@ -111,7 +111,7 @@ async fn f026_as1_12_back_finds_the_same_row(app: Application) {
     };
     let f = floor(&app).await;
     paid(&f, 120).await;
-    let page = f.p.path("/payments-taken");
+    let page = f.p.path("/payments/taken");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in_as_factory_owner(&page).await;
@@ -145,7 +145,7 @@ async fn f026_as2_2_next_goes_on_past_the_last_loaded(app: Application) {
     };
     let f = floor(&app).await;
     paid(&f, 55).await;
-    let page = f.p.path("/payments-taken");
+    let page = f.p.path("/payments/taken");
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in_as_factory_owner(&page).await;
@@ -189,7 +189,8 @@ async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Applicat
     let server = serve(&app).await;
     let tab = chrome.tab(&server, DESKTOP).await;
     tab.sign_in_as_factory_owner(&page).await;
-    for (width, height) in [DESKTOP, (375, 812)] {
+    // The longest it gets: someone else took it, and a mark stands under it.
+    for ((width, height), most) in [(DESKTOP, 84.0), ((375, 812), 110.0)] {
         tab.resize(width, height).await;
         tab.must(says("GCASH0012345678"), "no payment").await;
         tab.fits(&page, width).await;
@@ -197,7 +198,7 @@ async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Applicat
         assert_eq!(tab.js(format!("{lines}.length")).await, 1);
         let tall = tab.js(format!("{lines}[0].getBoundingClientRect().height"));
         let tall = tall.await.as_f64().unwrap();
-        assert!(tall <= 100.0, "{tall} px at {width}");
+        assert!(tall <= most, "{tall} px at {width}");
     }
     tab.click(&format!(
         "{}.querySelector('button')",
@@ -208,7 +209,7 @@ async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Applicat
     let wide = format!("{}.getBoundingClientRect().width === 375", q(SHEET));
     tab.must(wide, "not the whole screen").await;
     tab.axe_clean(&page, &axe).await;
-    let list = f.p.path("/payments-taken");
+    let list = f.p.path("/payments/taken");
     tab.open(&list).await;
     tab.must(format!("{ROWS} === 2"), "no payments").await;
     tab.fits(&list, 375).await;

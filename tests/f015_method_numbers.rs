@@ -36,7 +36,7 @@ async fn account_of(
     sale: &Sale,
 ) -> Value {
     let url = p.path(&format!(
-        "/payments-taken?from=2020-01-01&method={}",
+        "/payments/taken?from=2020-01-01&method={}",
         method.method_id
     ));
     let page = app.get(url).acting_as(&p.owner).await.assert_inertia();

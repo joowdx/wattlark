@@ -24,7 +24,7 @@ use serde_json::{Value, json};
 async fn put(floor: &Floor<'_>, payment: Uuid, received: Value) -> TestResponse {
     floor
         .app
-        .put(format!("/payments-taken/{payment}/received"))
+        .put(format!("/payments/taken/{payment}/received"))
         .acting_as(&floor.p.owner)
         .from(&floor.p.path("/queue"))
         .json(json!({ "received": received }))
@@ -189,7 +189,7 @@ async fn f026_as3_4_cash_is_refused(app: Application) {
         put(&floor, id, json!(true)).await.assert_status(404);
     }
     put(&floor, sale.id, Value::Null).await.assert_status(422);
-    let url = format!("/payments-taken/{}/received", sale.id);
+    let url = format!("/payments/taken/{}/received", sale.id);
     let by_ana = app.put(&url).acting_as(&floor.p.ana);
     let by_ana = by_ana.json(json!({ "received": true })).await;
     by_ana.assert_status(403);

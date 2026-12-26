@@ -34,8 +34,8 @@ pub async fn sales_pages_of_a_selling_shop(t: &Api) -> Vec<String> {
         format!("/shifts/{}", records.shift.id),
         format!("/shifts/{}/reconciliation", records.shift.id),
         format!("/shops/{}/counter/{date}", f.shop),
-        format!("/shops/{}/payments-taken?method={method}", f.shop),
-        format!("/shops/{}/payments-taken?from={date}&to={date}", f.shop),
+        format!("/shops/{}/payments/taken?method={method}", f.shop),
+        format!("/shops/{}/payments/taken?from={date}&to={date}", f.shop),
         format!("/items/{}/stock", records.product.id),
         format!("/machines/{}/reconciliation", f.machine),
     ];

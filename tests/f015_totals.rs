@@ -33,7 +33,7 @@ async fn sales_of(
     method: &PaymentMethodVersion,
     within: &str,
 ) -> AssertablePage {
-    let path = format!("/payments-taken?method={}&{within}", method.method_id);
+    let path = format!("/payments/taken?method={}&{within}", method.method_id);
     page(app, kit, &kit.pos.path(&path)).await
 }
 
@@ -399,7 +399,7 @@ async fn f015_what_selects_no_sales_is_404(app: Application) {
         ("from=yesterday".to_owned(), 400),
         ("from=2026-12-24&to=2026-12-23".to_owned(), 400),
     ] {
-        let page = format!("/payments-taken?method={method}&{within}");
+        let page = format!("/payments/taken?method={method}&{within}");
         app.get(kit.pos.path(&page))
             .acting_as(&kit.pos.owner)
             .await
