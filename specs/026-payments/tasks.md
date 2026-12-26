@@ -40,7 +40,8 @@
 **A release**: the shop can get this feature in three parts: after Phase 2, after Phase 9, and at the end. Each time, in this
 order, for what is new since the last one:
 
-1. The app gets the next free `versionCode` in `android/app/build.gradle.kts` if it changed. The lowest version allowed stays 8.
+1. The app gets the next free `versionCode` in `android/app/build.gradle.kts` if it changed. 026 does not raise
+   the lowest version allowed.
 2. Every automated check once, as in T087. Before the end the parity check still lists the 026 IDs that are not built yet.
 3. One review, as in T088.
 4. By hand, as in T089, the quickstart steps that work by then.
@@ -53,7 +54,8 @@ order, for what is new since the last one:
   these tasks with the code, and correct them here if 024, 025 or 027 moved a file
 - [ ] T002 [P] Add `("026", "026")` to `SPECS` in `src/support/parity/lists.rs`, SC-001, SC-002 and SC-005 to its `OWNER_GATES`
   (quickstart M3, step 6 and M1), and the 026 checks in `tests/parity.rs`
-- [ ] T003 [P] Make `tests/fixtures/shop_v0_1_0.sql`: a made-up shop written by the code of tag `v0.1.0`, with cash, two methods
+- [ ] T003 [P] Make `tests/fixtures/shop_0_1_0.sql`, the same file as in T004 of 024 (if 024 made it, only add what is
+  missing): a made-up shop written by the code of tag `v0.1.0`, with cash, two methods
   (one renamed, one deleted), payments at once and later, one undone, one voided, two on one sale, read and corrected
   numbers, an amount read that differs, two references that differ only in capitals, and photos here and erased
 
@@ -87,7 +89,8 @@ gap that is open today.
 - [ ] T010 Use them for `sales.payment_ref` and `later_payments.payment_ref` (`data-model.md`, Validation, "Reference")
   in `src/actions/sale_payments.rs` (`number_for`, `live_with_reference`),
   `src/http/resources/held_orders.rs`, `src/http/resources/held_sales.rs` and where `corrected` is decided. The tests of 003 FR-005
-  and 015 AS2-8 move to the new rule. Needs T009
+  and 015 AS2-8 move to the new rule. With 024 built, a reference is in use as long as any row of its payment counts.
+  Needs T009
 - [ ] T011 `$APP/pay/ReferenceNumber.kt`: `key` and validity; use them in `$APP/records/WaitingSales.kt`,
   `$APP/ui/sale/UsedReference.kt`, `$APP/ui/sale/TakenReceipt.kt`. A typed hyphen or space is kept. Needs T006
 - [ ] T012 [P] The Counter's reference field takes spaces and hyphens too: `$C/PaymentChoice.tsx` and its test
@@ -119,7 +122,8 @@ gap that is open today.
 - [ ] T018 `src/services/money_taken.rs`: `left_out(shop)` by the rule that exists (research R3). Needs T015
 - [ ] T019 `src/services/payment_rows.rs`: the expression over both tables with method, details and latest entry, `of(shop)`,
   `find(id)`, and the conditions `counts`, `not_received` and `needs_a_look` (research R1, R7: here only amount and same reference, the
-  reasons that old payments can have). Needs T008, T016, T018
+  reasons that old payments can have). With 024 built, a payment and the rows `with` it
+  are one here, and in the totals, search, doubts and received (research R3), with tests: one of its sales voided, and an undo. Needs T008, T016, T018
 
 **Checkpoint**: T014 and T015 are green, everything else as before.
 

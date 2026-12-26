@@ -1,7 +1,7 @@
 # Contract: Attendant API
 
-Every change is an optional field. The lowest app version allowed stays 8; the app that has this is the next one. An
-older app sends nothing new and is recorded as today (AS5-9). An older server would ignore the new fields but refuse a
+Every change is an optional field. This feature does not raise the lowest app version allowed; the app that has this is the
+next one. An older app sends nothing new and is recorded as today (AS5-9). An older server would ignore the new fields but refuse a
 reference with a space or hyphen, so the server is always updated before the tablets.
 
 ## `GET` payment methods
