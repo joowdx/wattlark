@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -30,7 +29,7 @@ export default function PaymentSheet({ payment: p, at, of, onStep, onTick, onClo
                 <SheetHeader className="pr-14">
                     <SheetTitle className="flex flex-wrap items-center gap-2 text-2xl tabular-nums">
                         {pesos(p.amount)} <span className="font-normal text-muted-foreground">{p.method}</span>
-                        {p.off && <Badge variant="destructive">{p.off}, not counted</Badge>}
+                        {p.off && <span className="text-base font-normal text-muted-foreground">{p.off}, not counted</span>}
                     </SheetTitle>
                     <SheetDescription>{p.what}. {DAYS[p.day].replace(/^(Today|Yesterday), /, '')}, {p.time}</SheetDescription>
                 </SheetHeader>

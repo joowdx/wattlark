@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { pesos } from './data';
 import type { Payment } from './data';
+import Note from './Note';
 import ReceiptPicture from './Receipt';
 
 /** The same sale as its card is today and as it would be. */
@@ -27,9 +28,9 @@ export default function SaleCards({ payment: p, onOpen }: { payment: Payment; on
                     <p>Jun · Counter tablet</p>
                     <Button variant="secondary" className="mt-3 h-auto min-h-14 w-full max-w-xl justify-start gap-3 rounded-lg bg-white/10 py-1.5 pr-3 pl-1.5 text-left font-normal whitespace-normal text-foreground hover:bg-white/15" onClick={onOpen}>
                         <ReceiptPicture of={p.receipt!} className="h-12! w-9! shrink-0 rounded-md" />
-                        <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="flex min-w-0 flex-1 flex-col">
                             <span><strong>Paid by {p.method}</strong>, {p.time} · {p.ref}</span>
-                            {p.wrong?.map(([short]) => <Badge key={short} variant="outline" className={p.received ? '' : 'text-warning'}>Receipt {short.toLowerCase()}</Badge>)}
+                            <Note payment={p} />
                         </span>
                         <ChevronRight className="shrink-0" />
                     </Button>

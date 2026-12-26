@@ -77,6 +77,9 @@ totals on top are the same as those of the shifts.
 1. **AS1-1** **Given** payments in cash and with several methods, **When** the owner opens Payments, **Then** each is one
    row with its time, what it was for, how it was paid, its amount and reference, whether it has a photo, and whether it
    was received. The newest is first, and each day has its own heading.
+   Every row has the same shape: the receipt, or a sign that there is none, in front of the name; what there is to say
+   about the payment (does not fit, typed, undone, photo not arrived) under the name; the reference under the method.
+   A tap anywhere on the row but on the tick opens the payment.
 2. **AS1-2** **Given** a sale that was paid later, **When** the owner views the list, **Then** its payment stands at the
    time it was paid, not at the time of the sale. A sale that is not paid yet is not in the list.
 3. **AS1-3** **Given** the page is opened from the tabs, **When** nothing was picked, **Then** it shows the last seven
@@ -328,7 +331,9 @@ was on the card before is in the card or one tap away.
 
 - **FR-009**: A payment MUST open over the page with its photo, its details and the actions of AS2-6, and MUST lead to the
   next and the previous one of the list.
-- **FR-010**: What does not fit MUST be said in words with both values, never by colour alone.
+- **FR-010**: What does not fit MUST be said in words with both values, never by colour alone. In the list, on a sale's
+  card and anywhere else, such a mark MUST look the same and stand in the same place. Of several, the most important is
+  shown with how many more there are, and the open payment lists all.
 - **FR-011**: Who may see a photo and for how long MUST stay as in 015 FR-036.
 
 **Received**
