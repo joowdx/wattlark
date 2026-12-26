@@ -51,7 +51,7 @@ export function Picking({ of, title, about, foot, onClose, children }: { of: Thi
     );
 }
 
-const TILES = 'grid w-full grid-cols-4 items-start gap-x-4 gap-y-5 phone:grid-cols-2';
+const TILES = 'grid w-full grid-cols-[repeat(auto-fill,6.75rem)] items-start gap-x-4 gap-y-5 max-[420px]:grid-cols-3';
 const TILE = 'group h-auto w-full min-w-0 flex-col items-stretch justify-start gap-0 rounded-md p-0 text-left font-normal whitespace-normal hover:bg-transparent hover:text-foreground data-[state=on]:bg-transparent disabled:opacity-100';
 
 /** The inside of one tile with a picture. */
@@ -170,7 +170,7 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
                                     of={t}
                                     on={on}
                                     off={off}
-                                    mark={all && n > 0 && !on ? `${n} of ${ones.length}` : on && !counts && TICK}
+                                    mark={all && n > 0 && !on ? `${n} of ${ones.length}` : on && (counts ? n : TICK)}
                                     about={
                                         <>
                                             {small(pesos(t.price))}
@@ -181,11 +181,10 @@ export function AddOnPicking({ of, values, ones, at, onAt, onChange, onClose }: 
                             </Toggle>
                             {counts && (
                                 <div className="absolute inset-x-0 top-0 aspect-square">
-                                    <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between rounded-full bg-background/90 font-bold tabular-nums">
+                                    <div className="absolute inset-x-0 bottom-0 flex items-center justify-between rounded-b-md bg-background/85">
                                         <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One less ${t.name}`} onClick={() => set(t.id, n - 1)}>
                                             <Minus />
                                         </Button>
-                                        {n}
                                         <Button type="button" variant="ghost" size="icon" className="rounded-full" aria-label={`One more ${t.name}`} onClick={() => set(t.id, n + 1)}>
                                             <Plus />
                                         </Button>

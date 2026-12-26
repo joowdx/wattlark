@@ -281,7 +281,8 @@ look as in the mock-ups, and what is picked and what cannot be picked is clear w
 **Acceptance Scenarios**:
 
 1. **AS7-1** **Given** a choice or an add-on to pick from, **When** the attendant opens it, **Then** each thing is a
-   tile with its large picture, its name and, for a product, its units on hand. An add-on also has its price.
+   tile with its picture, its name and, for a product, its units on hand. An add-on also has its price. The picture is
+   about 110 wide at every window size, and at least three tiles are side by side.
 2. **AS7-2** **Given** a variant to pick (025), **When** the attendant opens it, **Then** each option has its name and
    one large tile for each value, with the value and its price.
 3. **AS7-3** **Given** any of the three, **When** something is picked, **Then** its tile has a ring in the accent
@@ -301,6 +302,11 @@ look as in the mock-ups, and what is picked and what cannot be picked is clear w
    narrow one they come up from the bottom, as in the app.
 10. **AS7-10** **Given** a screen 360 px wide or a font size of 200 %, **When** something is picked, **Then** no name,
     value or price is cut off, and each tile and button is at least 48 dp high in the app.
+11. **AS7-11** **Given** a sale with a package and a service with single items, **When** its lines are shown, **Then** the
+   picture of each line is level with its name, and what is under a line has the same small indent for both, at every
+   window size.
+12. **AS7-12** **Given** an add-on that can be taken more than once, **When** it is taken, **Then** its tile shows how many
+   in the corner of the picture, with one less and one more at the foot of the picture.
 
 ---
 
@@ -443,8 +449,11 @@ The first sale is as it was, and there is one more sale of the add-on alone.
 - **FR-030**: Each thing to pick MUST be a tile. For a choice and an add-on it MUST have the picture; for a variant, the
   value. What is picked MUST be marked by more than a colour, and what cannot be picked MUST be dimmed and say why.
 - **FR-031**: The line of a package MUST show each pick on a button with the name of the choice, the picture and the
-  name of the pick, that opens that choice alone. A pick or a variant that completes the choice MUST close the tiles; add-ons MUST stay open until Done, with
-  their total in sight.
+  name of the pick, that opens that choice alone. A pick or a variant that completes the choice MUST close the tiles;
+  add-ons MUST stay open until Done, with their total in sight.
+- **FR-038**: The pictures of the tiles MUST keep one size of about 110, so a wider window has more tiles and not larger
+  ones. In a sale, the picture of a line MUST be level with its name, and everything under a line MUST have one indent:
+  20 at the Counter and 40 in the app.
 
 **Adding to an open order**
 

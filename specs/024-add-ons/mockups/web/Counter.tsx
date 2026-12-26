@@ -95,7 +95,7 @@ export default function Counter() {
 
                         return (
                             <li key={l.key} className="flex flex-col gap-2">
-                                <div className="flex items-center gap-2.5">
+                                <div className="flex items-start gap-2.5">
                                     <ThingPicture of={t} size={44} className="tablet:hidden" />
                                     <div className="min-w-0 flex-1">
                                         <p className="font-bold wrap-anywhere">{t.name}</p>
@@ -110,7 +110,7 @@ export default function Counter() {
                                     <QuantityField id={`line-${l.key}`} itemName={t.name} value={String(l.ones.length)} onChange={(v) => resize(Number.parseInt(v, 10) || 1)} onDone={() => {}} onLess={() => remove(l.ones.length - 1)} onRemove={() => remove()} hasMore invalid={false} />
                                 </div>
                                 {t.parts && (
-                                    <div className="flex flex-col gap-2 pl-13.5 tablet:pl-0">
+                                    <div className="flex flex-col gap-2 pl-5">
                                         <p className="text-sm text-muted-foreground">{t.parts.filter((p) => !p.name).map((p) => thing(p.items[0]).name).join(', ')}</p>
                                         <div className="flex flex-wrap gap-2">
                                             {t.parts.filter((p) => p.name).map((p, at) => (
@@ -127,7 +127,7 @@ export default function Counter() {
                                     </div>
                                 )}
                                 {t.addOns && (
-                                    <ul className="flex flex-col gap-3 pl-5 phone:pl-0 tablet:pl-0">
+                                    <ul className="flex flex-col gap-3 pl-5">
                                         {l.ones.map((o, at) => (
                                             <li key={at} className="flex items-start gap-2">
                                                 {l.ones.length > 1 && <span className="mt-1.5 grid h-8 min-w-8 place-items-center rounded-full bg-[#383838] px-1 text-sm font-bold tabular-nums">{at + 1}</span>}
