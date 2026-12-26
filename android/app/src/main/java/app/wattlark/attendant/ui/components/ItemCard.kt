@@ -46,7 +46,7 @@ fun ItemCard(card: SellCard, currency: String, inSale: Long, ownUnits: Boolean, 
     val spoken = listOfNotNull(
         item.name,
         stringResource(item.kind.spokenName),
-        priceText(card.prices, currency, R.string.price_range_spoken),
+        priceText(card.prices, currency),
         item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) },
         spokenInSale(inSale),
     ).joinToString(", ")
@@ -75,8 +75,8 @@ fun ItemCard(card: SellCard, currency: String, inSale: Long, ownUnits: Boolean, 
 
 /** The lowest and the highest, or the one price when all are the same. */
 @Composable
-fun priceText(prices: LongRange, currency: String, range: Int = R.string.price_range): String =
-    if (prices.first == prices.last) formatMoney(prices.first, currency) else stringResource(range, formatMoney(prices.first, currency), formatMoney(prices.last, currency))
+fun priceText(prices: LongRange, currency: String): String =
+    if (prices.first == prices.last) formatMoney(prices.first, currency) else stringResource(R.string.price_range, formatMoney(prices.first, currency), formatMoney(prices.last, currency))
 
 @Composable
 fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {

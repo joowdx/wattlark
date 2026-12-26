@@ -127,6 +127,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     fun filter(filter: KindFilter) = _state.update { it.copy(filter = filter) }
 
+    fun search(typed: String) = _state.update { it.copy(searched = typed) }
+
     /** One tap adds one, and opens the camera for an item that asks for a photo. */
     fun tap(item: CatalogueItem) = _state.update { it.tapped(item) }
 
@@ -267,6 +269,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         lines = emptyList(),
         payment = payment.forNextSale(),
         name = "",
+        searched = "",
         sheetOpen = false,
         busy = false,
         banner = null,

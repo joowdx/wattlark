@@ -115,7 +115,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T023 [US2] `$APP/ui/sale/SaleViewModel.kt`, `SaleLines.kt`, `AddOnTiles.kt`: one card, a line for each variant,
   another variant on a line, add-ons that come off; tests `f025_as2_1_…`, `f025_as2_5_…`, `f025_as2_6_…`,
   `f025_as2_9_…`, `f025_as2_11_…`, `f025_as2_13_…`, `f025_as2_14_…`, `f024_as2_19_…`. Needs T020, T021
-- [ ] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
+- [X] T024 [P] [US2] `$APP/sale/ItemSearch.kt` and `$APP/ui/sale/SearchField.kt`; `f025_as2_7_…`, and
   one over 1,000 items. Needs T001, T008, T020
 - [X] T025 [P] [US2] `resources/js/lib/variants.ts` and `lib/search.ts` with vitests over both fixtures. Needs T008
 - [ ] T026 [US2] Vitest `f025 AS2-1` to `f025 AS2-7`, `f025 AS2-12`, `f025 AS2-13`, `f024 AS2-19`; then
@@ -134,7 +134,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   stock, on the web and for the app, and in the low-stock notice. Needs T010, T012
 - [ ] T028 [P] [US3] Vitest `f025 AS3-1`, `f025 AS3-3`, `f025 AS3-4`; then `resources/js/pages/Stock/Index.tsx` and
   `Show.tsx`. Needs T001, T027
-- [ ] T029 [P] [US3] `$APP/ui/stock/StockScreen.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt`; tests
+- [X] T029 [P] [US3] `$APP/ui/stock/StockScreen.kt`, `StockInSheet.kt`, `WriteOffSheet.kt`, `CountScreen.kt`; tests
   `f025_as3_1_…`, `f025_as3_3_…`. Needs T001, T020, T027
 
 **Checkpoint**: quickstart, the scenarios of US3.

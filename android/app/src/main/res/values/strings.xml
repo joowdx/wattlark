@@ -190,8 +190,11 @@
     <string name="add_ons_had">Has it already</string>
     <string name="add_ons_limit">%1$d add-ons is the most</string>
     <string name="show_more">Show more</string>
-    <string name="price_range">%1$s – %2$s</string>
-    <string name="price_range_spoken">%1$s to %2$s</string>
+    <string name="price_range">%1$s to %2$s</string>
+    <string name="search">Search</string>
+    <string name="search_items">Search items</string>
+    <string name="search_clear">Clear the search</string>
+    <string name="search_nothing">Nothing found for “%1$s”.</string>
     <string name="price_from">from %1$s</string>
     <string name="not_with">Not with %1$s</string>
     <string name="variant_not_sold">Not sold now</string>
