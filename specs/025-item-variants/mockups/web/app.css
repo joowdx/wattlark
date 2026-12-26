@@ -1,0 +1,21 @@
+@import '../../../../resources/css/app.css';
+@source '../../../../resources/js';
+@source '../../../024-add-ons/mockups/web';
+@source './';
+
+/* On a narrow window an item and its variants are one card. */
+@media (max-width: 820px) {
+    [data-group='head'] {
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+    [data-group='in'],
+    [data-group='last'] {
+        margin-top: -0.625rem;
+        border-top: 1px solid var(--border);
+        border-radius: 0;
+    }
+    [data-group='last'] {
+        border-radius: 0 0 0.5rem 0.5rem;
+    }
+}
