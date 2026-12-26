@@ -9,9 +9,11 @@ import Field from '@/components/Field';
 import FormError from '@/components/FormError';
 import Named from '@/components/Named';
 import OfflineNotice from '@/components/OfflineNotice';
+import PackAmount from '@/components/PackAmount';
 import Picture from '@/components/Picture';
 import SalesPicture from '@/components/SalesPicture';
 import StockRangeForm from '@/components/StockRangeForm';
+import StockUnits from '@/components/StockUnits';
 import SalesHeader from '@/components/SalesHeader';
 import SectionHeading from '@/components/SectionHeading';
 import { DayTime } from '@/components/ShopTime';
@@ -20,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
 import { stock, stockEntries } from '@/lib/routes';
 import { PANEL } from '@/lib/look';
+import { NOTHING_TYPED, amountText, typedUnits } from '@/lib/packs';
 import { salesLayout } from '@/lib/sales';
 import { newKey } from '@/lib/submitKey';
 import { cn } from '@/lib/utils';
@@ -177,17 +180,11 @@ function StockTable({ rows, tz }: { rows: StockRow[]; tz: string }) {
                     label: 'On hand',
                     align: 'end',
                     cell: only(({ item }) => (
-                        <>
-                            <span className="text-xl font-bold">
-                                {item.on_hand}
-                            </span>
-                            {item.unit && (
-                                <span className="text-sm text-muted-foreground">
-                                    {' '}
-                                    {item.unit}
-                                </span>
-                            )}
-                        </>
+                        <StockUnits
+                            units={item.on_hand}
+                            unit={item.unit}
+                            pack={item.pack ?? null}
+                        />
                     )),
                 },
                 {
@@ -251,18 +248,24 @@ function Product({ row, group }: Shown) {
             picture={<Picture {...pictureOf(row)} size={42} />}
             notes={family?.options.join(', ')}
         >
-            {family ? family.name : link(name)}
-            {!family && retired}
+            <span className="flex flex-wrap items-center gap-x-2">
+                {family ? family.name : link(name)}
+                {!family && retired}
+                {row.item.sold === 'not_sold' && (
+                    <Badge variant="secondary">Not sold</Badge>
+                )}
+            </span>
         </Named>
     );
 }
 
-function unitsWorth(count: number, value: Money) {
+/** What is Not sold has no price, so its units have no value. */
+function unitsWorth(count: number, value: Money | null) {
     return (
         <>
-            {count}
+            {amountText(count, null)}
             <span className="block text-sm whitespace-nowrap text-muted-foreground">
-                {value.text}
+                {value?.text ?? '–'}
             </span>
         </>
     );
@@ -280,9 +283,6 @@ function level(item: StockRow['item']) {
     ) : null;
 }
 
-/** A count left empty is sent as nothing rather than 0, so it is refused instead of zeroing the shelf. */
-const units = (text: string) => (text.trim() === '' ? null : Number(text));
-
 function RecordStock({
     shopId,
     rows,
@@ -296,13 +296,15 @@ function RecordStock({
     const form = useForm({
         type: 'stock_in' as Submission,
         item_id: rows[0]?.item.id ?? '',
-        units: '',
+        units: NOTHING_TYPED,
         reason: (reasons[0] ?? 'damaged') as WriteOffReason,
         note: '',
     });
     const { data, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const writeOff = data.type === 'write_off';
+    const product = rows.find(({ item }) => item.id === data.item_id)?.item;
+    const pack = product?.pack ?? null;
 
     form.transform((d) => ({
         submit_key: submitKey,
@@ -311,8 +313,8 @@ function RecordStock({
             {
                 item_id: d.item_id,
                 ...(d.type === 'count'
-                    ? { counted: units(d.units) }
-                    : { quantity: units(d.units) }),
+                    ? { counted: typedUnits(pack, d.units) }
+                    : { quantity: typedUnits(pack, d.units) }),
                 ...(d.type === 'write_off'
                     ? { reason: d.reason, note: d.note.trim() || null }
                     : {}),
@@ -381,7 +383,13 @@ function RecordStock({
                         <Choice
                             id="stock-item"
                             value={data.item_id}
-                            onValueChange={(id) => form.setData('item_id', id)}
+                            onValueChange={(item_id) =>
+                                form.setData({
+                                    ...data,
+                                    item_id,
+                                    units: NOTHING_TYPED,
+                                })
+                            }
                             searchable
                             aria-invalid={
                                 errors['entries.0.item_id'] ? true : undefined
@@ -399,13 +407,13 @@ function RecordStock({
                             }))}
                         />
                     </Field>
-                    <Field
+                    <PackAmount
                         id="stock-units"
                         label={UNITS_LABEL[data.type]}
-                        inputMode="numeric"
-                        autoComplete="off"
+                        unit={product?.unit ?? null}
+                        pack={pack}
                         value={data.units}
-                        onChange={(e) => form.setData('units', e.target.value)}
+                        onChange={(typed) => form.setData('units', typed)}
                         error={
                             data.type === 'count'
                                 ? errors['entries.0.counted']

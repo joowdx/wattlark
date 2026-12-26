@@ -159,7 +159,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   T017, T022
 - [ ] T028 [US5] `src/services/stock_reports.rs`, `stock_figures.rs`: `used`, and by service with what was put back
   (research R10); no value for what is Not sold; `used` in the resource of a sale for the owner. Needs T027
-- [ ] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
+- [X] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
   `components/uses/SaleUsed.tsx` in `SaleList.tsx`. Needs T001, T028
 - [X] T030 [P] [US5] Below zero in `$APP/ui/stock/StockScreen.kt`; test `f027_as2_8_…`. Needs T001, T024
 
@@ -177,7 +177,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   10,000,000 units; a test receives and counts 5,000,000, on the web and as a record. Needs T006, T013
 - [X] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
   vitest `f027 AS6-1`. Needs T001, T008, T031
-- [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
+- [X] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
   in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
 - [X] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
 - [X] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests

@@ -21,8 +21,8 @@ vi.mock('@/components/SalesTabs', () => ({ default: () => null }));
 vi.mock('@inertiajs/react', () => ({
     Link: (props: ComponentProps<'a'>) => <a {...props} />,
     router: {},
-    useForm: () => ({
-        data: {},
+    useForm: (data: object) => ({
+        data,
         errors: {},
         processing: false,
         transform: () => {},
