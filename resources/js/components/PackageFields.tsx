@@ -66,7 +66,7 @@ export function PriceDifference({
 /** What a package can have in it, in the order in which it is offered. */
 const KINDS: ItemKind[] = ['washer', 'dryer', 'service', 'product'];
 
-/** What is in a package: items of the price list and choices of products, each with how many. */
+/** What is in a package: items of the price list and choices between them, each with how many. */
 export default function PackageFields({
     id,
     items: list,
@@ -90,7 +90,7 @@ export default function PackageFields({
         parts.some((p) => !isChoice(p) && has(p, item)),
     );
     const free = items.filter((item) => item.active && !taken.includes(item));
-    const products = items.filter((i) => i.active && i.kind === 'product');
+    const pickable = items.filter(canBePicked);
     const next: CatalogueItem | undefined =
         free.find((item) => !taken.some((t) => t.kind === item.kind)) ??
         free[0];
@@ -141,9 +141,9 @@ export default function PackageFields({
                 {...shared}
                 label={`Choice ${at + 1}`}
                 part={part}
-                products={items.filter(
+                items={items.filter(
                     (item) =>
-                        part.items.includes(item.id) || products.includes(item),
+                        part.items.includes(item.id) || pickable.includes(item),
                 )}
             />
         ) : (
@@ -194,7 +194,7 @@ export default function PackageFields({
                     id={`${id}-add-choice`}
                     type="button"
                     variant="outline"
-                    disabled={products.length < 2}
+                    disabled={pickable.length < 2}
                     onClick={() => add(emptyChoice())}
                 >
                     <PlusIcon data-icon="inline-start" />
@@ -208,6 +208,10 @@ export default function PackageFields({
         </FieldSet>
     );
 }
+
+/** Whether a new choice offers it: a product or a service that is not only an add-on (024 AS4-1). */
+const canBePicked = ({ active, kind, sold }: CatalogueItem) =>
+    active && (kind === 'product' || kind === 'service') && sold !== 'add_on';
 
 const has = (part: DraftPart, item: CatalogueItem) => part.usual === item.id;
 
@@ -305,22 +309,22 @@ function FixedPart({
     );
 }
 
-/** A choice: its name, how many, the products to pick from and the usual one (018 AS3-1). */
+/** A choice: its name, how many, the items to pick from and the usual one (018 AS3-1). */
 function ChoiceFields({
     id,
     label,
     part,
-    products,
+    items,
     errors,
     onChange,
     onRemove,
 }: PartProps & {
     part: ChoicePart;
     /** What can be ticked. */
-    products: CatalogueItem[];
+    items: CatalogueItem[];
 }) {
     const called = part.name.trim() || 'this choice';
-    const chosen = products.filter((p) => part.items.includes(p.id));
+    const chosen = items.filter((p) => part.items.includes(p.id));
 
     return (
         <li>
@@ -363,18 +367,16 @@ function ChoiceFields({
                 <div className="grid grid-cols-2 items-start gap-2 phone:grid-cols-1">
                     <Field
                         id={`${id}-products`}
-                        label="Products to pick from"
+                        label="Items to pick from"
                         error={errors.item}
                         className="min-w-0"
                     >
-                        <ProductTicks
+                        <ItemTicks
                             id={`${id}-products`}
-                            products={products}
+                            items={items}
                             chosen={chosen}
                             invalid={!!errors.item}
-                            onTick={(items) =>
-                                onChange(ticked(items, part.usual))
-                            }
+                            onTick={(ids) => onChange(ticked(ids, part.usual))}
                         />
                     </Field>
                     <Field
@@ -400,24 +402,24 @@ function ChoiceFields({
     );
 }
 
-/** The products of a choice, ticked in a list that opens over the form. */
-function ProductTicks({
+/** The items of a choice, ticked in a list that opens over the form. */
+function ItemTicks({
     id,
-    products,
+    items,
     chosen,
     invalid,
     onTick,
 }: {
     id: string;
-    products: CatalogueItem[];
+    items: CatalogueItem[];
     chosen: CatalogueItem[];
     invalid: boolean;
-    onTick: (items: string[]) => void;
+    onTick: (ids: string[]) => void;
 }) {
-    const tick = (product: CatalogueItem, on: boolean) =>
+    const tick = (item: CatalogueItem, on: boolean) =>
         onTick(
-            products
-                .filter((p) => (p === product ? on : chosen.includes(p)))
+            items
+                .filter((p) => (p === item ? on : chosen.includes(p)))
                 .map((p) => p.id),
         );
 
@@ -444,10 +446,10 @@ function ProductTicks({
             </PopoverTrigger>
             <PopoverContent
                 align="start"
-                aria-label="Products to pick from"
+                aria-label="Items to pick from"
                 className="max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) min-w-60 overflow-y-auto p-1.5"
             >
-                {products.map((p) => (
+                {items.map((p) => (
                     <FieldRow
                         key={p.id}
                         orientation="horizontal"

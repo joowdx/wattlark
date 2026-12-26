@@ -196,7 +196,7 @@ describe('a choice in the form of a package', () => {
     const type = (name: string, value: string) =>
         fireEvent.change(field(name), { target: { value } });
     const products = () =>
-        screen.getByRole('button', { name: 'Products to pick from' });
+        screen.getByRole('button', { name: 'Items to pick from' });
     const usual = () => screen.getByRole('combobox', { name: 'The usual one' });
     const tick = (...names: string[]) => {
         fireEvent.click(products());
@@ -241,21 +241,63 @@ describe('a choice in the form of a package', () => {
         expect(text(usual())).toBe('Tide');
     });
 
-    it('f018 AS3-1 offers the products on sale, one that is a fixed part too', () => {
+    it('f018 AS3-1 f024 AS4-1 offers the products and services on sale, one that is a fixed part too', () => {
         edit([one('ariel'), { ...DETERGENT, items: [], usual: null }]);
         fireEvent.click(products());
 
-        expect(screen.getAllByRole('checkbox')).toHaveLength(5);
+        expect(screen.getAllByRole('checkbox')).toHaveLength(6);
         const said = screen
-            .getByRole('dialog', { name: 'Products to pick from' })
+            .getByRole('dialog', { name: 'Items to pick from' })
             .querySelectorAll('label');
         expect([...said].map(text)).toEqual([
+            'Folding ₱40.00',
             'Ariel ₱20.00',
             'Del ₱9.00',
             'Downy ₱10.00',
             'Surf ₱22.00',
             'Tide ₱25.00',
         ]);
+    });
+
+    it('f024 AS4-1 can be of services, one of them the usual one', () => {
+        prices([], 140, [
+            priced('repel', 'service', 'Water Repellent', 90, {
+                sold: 'choice',
+            }),
+            priced('scent', 'service', 'Deodorizing', 80, { sold: 'alone' }),
+            priced('rush', 'service', 'Rush Service', 150, { sold: 'add_on' }),
+        ]);
+        press('Add item');
+        press('Add a choice');
+        type('Name of the choice', 'Finish');
+        fireEvent.click(products());
+        expect(screen.queryByRole('checkbox', { name: /^Rush/ })).toBeNull();
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        tick('Water Repellent', 'Deodorizing');
+        choose(usual(), 'Deodorizing');
+        press('Add the item');
+
+        expect(wire.sent[0].parts).toEqual([
+            {
+                name: 'Finish',
+                quantity: 1,
+                items: ['repel', 'scent'],
+                usual: 'scent',
+            },
+        ]);
+    });
+
+    it('f024 AS4-1 needs two that can be picked, and add-ons do not count', () => {
+        prices([], 140, [
+            priced('folding', 'service', 'Folding', 40),
+            priced('rush', 'service', 'Rush Service', 150, { sold: 'add_on' }),
+        ]);
+        press('Add item');
+        expect(
+            screen.getByRole<HTMLButtonElement>('button', {
+                name: 'Add a choice',
+            }).disabled,
+        ).toBe(true);
     });
 
     it('f018 AS3-1 is edited as it was saved', () => {
@@ -285,7 +327,7 @@ describe('a choice in the form of a package', () => {
             document.getElementById(
                 el.getAttribute('aria-describedby')!.split(' ')[0],
             )?.textContent;
-        const button = { name: 'Products to pick from' };
+        const button = { name: 'Items to pick from' };
         const named = { name: 'Name of the choice' };
         expect(said(detergent.getByRole('button', button))).toBe(
             'A choice needs two different products or more.',
