@@ -80,7 +80,7 @@ Undoing or voiding ends "needs a look" and leaves the tick (AS3-6, AS6-8).
 
 | Input | Rule |
 |---|---|
-| Reference | key 6 to 32 letters and digits, text at most 64 (research R5) |
+| Reference: `sales.payment_ref`, `later_payments.payment_ref` | key 6 to 32 letters and digits, text at most 64 (research R5) |
 | Details from the app | a detail that breaks its rule above is dropped; the payment is stored (FR-020) |
 | Text of the photo | at most 20 KB; longer is cut |
 | Search | key at least 4 letters and digits, nothing else in it |

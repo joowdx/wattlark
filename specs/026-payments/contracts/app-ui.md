@@ -27,8 +27,8 @@ about the amount.
 | Failed, processing | The receipt says that the payment failed. / is still processing. |
 | Amount | The receipt says ₱400.00. The payment is ₱140.00. |
 | Account | The receipt was paid to an account that ends in 7719. GCash of the shop is 0917 555 0142. |
-| Date | The receipt is from Dec 20, 4:15 PM. |
 | Same number | This InstaPay number is already on a payment of 9:41 AM. (only for those waiting on this tablet) |
+| Date | The receipt is from Dec 20, 4:15 PM. |
 
 The button to go on stays as it is (AS6-6). TalkBack reads the lines before the reference.
 

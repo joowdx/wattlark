@@ -85,6 +85,8 @@ The same in `payments` and in `sale.payments`:
 Each payment is one line, `Paid by GCash, 1:47 AM · 204615`, with the small photo and the note. It names who took it
 only when it was not who sold it. Cash paid at once says only "Cash" (AS7-5) and opens nothing.
 
+A held record is not a payment yet (AS1-7). Its line shows the same facts and its photo as today, and opens nothing.
+
 ## Texts
 
 | Where | Text |

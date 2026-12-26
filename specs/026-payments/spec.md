@@ -363,13 +363,14 @@ was on the card before is in the card or one tap away.
   MUST delay or prevent recording.
 - **FR-021**: The details MUST be kept with the payment for as long as the payment, and MUST NOT be changed later. The
   sender's name and account MUST NOT be kept as details.
-- **FR-022**: All text read from the photo MUST be kept only with the photo, for the owner only, and erased with it.
+- **FR-022**: All text read from the photo MUST be kept only with the photo, shown nowhere, and erased with it.
 - **FR-023**: Reading MUST happen on the device without the internet, as in 015 FR-030.
 
 **What does not fit**
 
-- **FR-024**: The system MUST compare each payment with its receipt for the reasons of AS6-1 to AS6-5. The app MUST say it
-  before recording where it can know it, and the server MUST decide again when the payment arrives.
+- **FR-024**: The system MUST compare each payment with its receipt for the reasons of AS6-1 to AS6-5, and find old payments
+  with the same reference (AS6-10). The app MUST say it before recording where it can know it, and the server MUST decide
+  again when the payment arrives.
 - **FR-025**: A payment MUST need a look while it counts, has at least one such reason, and is not ticked as received.
 - **FR-026**: The Payments tab MUST show how many payments need a look.
 

@@ -136,7 +136,7 @@ as a new optional field of the method; it does not read the code for it.
 
 ## R9. The rest of the text
 
-**Decision**: The lines as read, up to 20 KB, travel with the photo as a second, optional part of the upload. The server
+**Decision**: The lines as read, up to 20 KB, travel with the photo as a third, optional part of the upload. The server
 stores them as a file beside the picture, `….txt`, and `erase` deletes both. In the app they are a sealed file beside
 the sealed photo, deleted with it. No page and no API gives them out.
 
@@ -195,10 +195,12 @@ limit, it is left out and the rest is delivered.
 
 **Decision**: `services/payment_search.rs`. The typed text becomes a key (R5) of at least 4 characters. A payment is
 found when the key of its reference, or its InstaPay number, contains it. If the text is only digits and longer than
-six, a payment is also found when its `instapay_key` is the last six of them.
+six, a payment is also found when its `instapay_key`, or the key of its reference, is the last six of them.
 
 **Rationale**: `0004051862093` and `862093` find each other in both directions (AS4-2). When only an InstaPay number is
 on the receipt, the app sends it as the reference and as `instapay`, so the same rule holds. Payments from before have
-no InstaPay number of their own and are found by their reference only.
+no InstaPay number of their own, but the app often took it as the reference. So a reference of exactly these six digits is
+found too.
 
-**Alternatives considered**: Last six digits for references too: two main references that end alike are not the same.
+**Alternatives considered**: Comparing the last six digits of longer references too: two main references that end alike are
+not the same.

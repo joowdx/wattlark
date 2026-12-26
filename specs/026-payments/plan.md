@@ -37,7 +37,7 @@ tests, the real tablet; measurements M1 to M3 (quickstart).
 
 **Constraints**: No internet needed. Nothing about a receipt delays or prevents a payment. Rust files at most 300 lines.
 
-**Scale/Scope**: 58 scenarios, 2 new tables, 2 new web routes and 1 removed, 1 new page and 1 removed, 3 changed API
+**Scale/Scope**: 56 scenarios, 2 new tables, 2 new web routes and 1 removed, 1 new page and 1 removed, 3 changed API
 addresses, no new app screen.
 
 No open clarifications. Two points are not proven yet: that coming back restores the scrolled list (R2, first browser
@@ -53,7 +53,7 @@ test) and how well real receipts are read (R14, measured in M1). Both have a fal
 | II. Append-only, tamper-evident | Both tables refuse update and delete and are checked against the history. A tick is an entry with server time | Pass |
 | III. Machines are the witness | Not touched | Pass |
 | IV. Adapters and profiles | Not touched | Pass |
-| V. Test-first | 58 scenarios, each with a test named after it, written first | Pass |
+| V. Test-first | 56 scenarios, each with a test named after it, written first | Pass |
 | VI. Shop-local, multi-shop | No internet. Both tables are keyed by shop; the same reference in two shops stays allowed | Pass |
 | VII. Laravel structure and SOLID | See "Design principles" | Pass |
 | Security constraints | Owner only, through the policy of the shop. The text of a photo is given out nowhere | Pass |
@@ -143,12 +143,15 @@ Tests first in each step. Each step can be delivered alone.
 1. **References** (FR-015, FR-016): `support/reference.rs`, the indexes, the five places that compare, the app. It closes
    a gap that is open today.
 2. **The page** (US1 to US4) and **the sale card** (US7), with what is kept today. First the browser test for coming back
-   to the list. The old list goes when its links lead here.
+   to the list. The old list goes once a payment can be opened here, because it shows the account and the photo (FR-008).
+   Then the filter Needs a look and the count on the tab, for the reasons that old payments can have (AS6-10).
 3. **Reading faults of 015**: a digit read as a letter with an accent, fees taken for amounts, leaning or sideways
    photos, references cut in later groups. Only the app, so it runs beside step 2.
 4. **Details** (US5), then M1 with the owner's receipts.
-5. **What does not fit** (US6). The marks for old payments (AS6-10) come with step 2.
-6. All checks once, M2, the real tablet, then the release: backup, server, tablets.
+5. **What does not fit** (US6): the other reasons, in server and app. Then M1 again, for SC-006.
+6. All checks once, M2, the real tablet, then the release.
+
+Steps 1 and 2 can each be released before the rest, always in the same way (tasks, "A release"): backup, server, tablets.
 
 Server, web and tablet are built side by side in steps 1, 4 and 5, from the contracts.
 
