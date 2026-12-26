@@ -44,10 +44,10 @@
   `specs/024-add-ons/spec.md` Assumptions
 - [ ] T002 [P] Run every automated check of `specs/024-add-ons/quickstart.md` on `master`, and write down what is red
   before this feature
-- [ ] T003 [P] Add `("024", "024")` to `SPECS`, and SC-001, SC-002, SC-008 and SC-009 to `OWNER_GATES` in
+- [X] T003 [P] Add `("024", "024")` to `SPECS`, and SC-001, SC-002, SC-008 and SC-009 to `OWNER_GATES` in
   `src/support/parity/lists.rs`, the sizes with them; there too AS1-9, AS2-18, AS2-19 and AS7-2 with the reason "built
   with 025", which 025 takes out again; in `tests/parity.rs` a `parity_every_024_…` test like the one before it
-- [ ] T004 [P] Make `tests/fixtures/shop_0_1_0.sql` with all that research R16 names, written by the 0.1.0 code; and
+- [X] T004 [P] Make `tests/fixtures/shop_0_1_0.sql` with all that research R16 names, written by the 0.1.0 code; and
   `tests/common/shop_0_1_0.rs`, which opens a copy of it and runs the migrations. 025, 026 and 027 use both. When 026
   was built first both are there: only add what is missing. Then also compare the paths of these tasks with the code,
   and correct them here
@@ -62,11 +62,11 @@
 
 **Purpose**: the tables, one list of what was sold, and the shared examples. No screen changes.
 
-- [ ] T006 Test first in `tests/f024_schema.rs`: every rule of `data-model.md` "New tables" and "Changed tables" refuses
+- [X] T006 Test first in `tests/f024_schema.rs`: every rule of `data-model.md` "New tables" and "Changed tables" refuses
   what it should, rows of another shop too, and nothing can be changed or deleted; and in `tests/f024_update.rs`
   `f024_migrates_0_1_0`: every price, unit, order, total and the check of the history are the same after the update as
   before
-- [ ] T007 `database/migrations/…_create_add_on_tables.rs`: `data-model.md` `item_ways.from_ms`, `item_ways.sold`,
+- [X] T007 `database/migrations/…_create_add_on_tables.rs`: `data-model.md` `item_ways.from_ms`, `item_ways.sold`,
   `item_ways.one_only`, `item_ways.set_by`; `data-model.md` `add_on_sets.from_ms`, `add_on_sets.set_by`;
   `data-model.md` `add_on_set_items.place`, `add_on_set_items.add_on_id`; `data-model.md` `sale_add_ons.sale_line_id`,
   `sale_add_ons.piece`, `sale_add_ons.item_name`, `sale_add_ons.item_kind`, `sale_add_ons.quantity`,
@@ -82,7 +82,7 @@
   taken with, also for an extra sale; `totals.rs` adds them. `tests/fixtures/sold_items.json` gets sales with add-ons,
   read by `tests/f024_sold.rs` and by `$UNIT/sale/SoldOnesTest.kt` for `$APP/sale/SoldOnes.kt`, which gets them too.
   Needs T008
-- [ ] T011 [P] `tests/fixtures/add_ons.json`: cases for one, All, numbers, One only, products with too few units, the
+- [X] T011 [P] `tests/fixtures/add_ons.json`: cases for one, All, numbers, One only, products with too few units, the
   limit of 200, and what they cost together (research R14); read by T026, T029 and T036
 - [ ] T012 [P] `src/actions/rebuild/carried.rs`: the latest of `item_ways`, `add_on_sets`, `add_on_set_items` in
   `CARRIED`, `sale_add_ons` and `order_additions` in `LEFT_OUT`; `first_entries.rs` writes what an item offers now; test
@@ -221,7 +221,7 @@ with a screen reader.
 - [ ] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
   `src/actions/package_parts.rs` and the texts of `src/http/requests/catalogue.rs` (research R12), with the refusal of a
   pick that is Add-on only, on saving and on putting a package back, and its test. Needs T019
-- [ ] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
+- [X] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
   `f024 AS4-4`; erasing the photo asks first. Needs T024
 - [ ] T046 [US4] `$APP/ui/sale/SaleViewModel.kt` and `ChoiceTiles.kt`: photos and name of the picked service; tests
   `f024_as4_2_…` to `f024_as4_4_…`. Needs T023, T033
