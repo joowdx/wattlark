@@ -11,7 +11,12 @@ import {
     times,
 } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
-import type { CounterItem } from '@/types';
+import type { UsingLine } from '@/lib/uses';
+import type { CounterItem, ForSale } from '@/types';
+
+/** A product that is not sold is among the items only for what a sale uses of it (027). */
+export const isForSale = (item: CounterItem): item is ForSale =>
+    item.sold !== 'not_sold' && item.price !== null;
 
 /** A line as it is kept; its item and prices are those that the page has now. */
 export type Draft = {
@@ -32,7 +37,7 @@ export type Draft = {
 
 /** An item in a line that asks for photos, has some from when it did, or offers add-ons. */
 export type Asker = {
-    item: CounterItem;
+    item: ForSale;
     /** Its single items in all units of the line. */
     pieces: AskedPiece[];
     /** Its place among the parts of a package; null for what the line sells. */
@@ -42,13 +47,13 @@ export type Asker = {
 /** A line of the sale being rung up. */
 export type CounterLine = Draft & {
     /** Missing once it left the price list. */
-    item: CounterItem | undefined;
+    item: ForSale | undefined;
     /** What is in one package; empty for any other item. */
     parts: PartSold[];
     askers: Asker[];
     count: number;
     /** What the add-ons can be, in the owner's order. */
-    offered: CounterItem[];
+    offered: ForSale[];
     /** In the order of the single items. */
     addOns: TakenAddOn[];
     /** Without the add-ons. */
@@ -62,7 +67,7 @@ type PiecesOf = (of: string, units: number[], each: number) => Piece[];
 /** `draft` with what the shop sells now. */
 export function lineNow(
     draft: Draft,
-    byId: Map<string, CounterItem>,
+    byId: Map<string, ForSale>,
     piecesOf: PiecesOf,
     addOnsOf: (unit: number) => AddOnsOf,
 ): CounterLine {
@@ -151,6 +156,17 @@ export const takenIn = (line: CounterLine): PartSold[] => [
         quantity,
     })),
 ];
+
+/** The line for what it uses beside that. */
+export const usingLine = (line: CounterLine): UsingLine => ({
+    item_id: line.item_id,
+    quantity: line.count,
+    parts: line.parts,
+    add_ons: line.addOns.map(({ item, quantity }) => ({
+        item_id: item.id,
+        quantity,
+    })),
+});
 
 /** Every single item of the line that asks for a photo or has one, with its name. */
 export const namedPieces = (line: CounterLine) =>

@@ -82,7 +82,7 @@ function Lines({ full = FULL }: { full?: CounterItem }) {
                         key={line.key}
                         shopId="shop-1"
                         line={line}
-                        items={items}
+                        items={sale.forSale}
                         currency="PHP"
                         error={() => undefined}
                         photoLimit={{ bytes: 1, message: '' }}

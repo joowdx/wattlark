@@ -11,7 +11,7 @@ import type { PictureLimit, Taken } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { times } from '@/lib/packages';
 import type { CounterLine } from '@/lib/saleLines';
-import type { CounterItem } from '@/types';
+import type { ForSale } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
 
@@ -39,7 +39,7 @@ export default function SaleLineFields({
     shopId: string;
     line: CounterLine;
     /** What the shop sells, for what is in a package. */
-    items: CounterItem[];
+    items: ForSale[];
     currency: string;
     /** What the server said about the line, or about a field in it. */
     error: (...field: (string | number)[]) => string | undefined;
@@ -61,9 +61,9 @@ export default function SaleLineFields({
     onTake: (piece: string, to: (taken: Taken) => Taken) => void;
     /** Erases the photos of its single items with these keys. */
     onErase: (keys: string[]) => void;
-    addOnLimits: (addOn: CounterItem) => Limits;
+    addOnLimits: (addOn: ForSale) => Limits;
     /** `has` is how many of the add-on each of its single items then has. */
-    onAddOn: (addOn: CounterItem, has: number[]) => void;
+    onAddOn: (addOn: ForSale, has: number[]) => void;
     onRemove: () => void;
 }) {
     const id = `line-${line.key}`;

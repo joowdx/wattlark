@@ -1,4 +1,4 @@
-import type { CounterItem } from '@/types';
+import type { ForSale } from '@/types';
 
 // What a tap on an add-on does (024 research R14). The app does the same, and the server checks it
 // again; the examples for all three are in `tests/fixtures/add_ons.json`.
@@ -90,7 +90,7 @@ export const costMinor = (
 /** An add-on taken with one single item, counted from 1. */
 export type TakenAddOn = {
     piece: number;
-    item: CounterItem;
+    item: ForSale;
     quantity: number;
 };
 
@@ -100,7 +100,7 @@ export type TakenAddOn = {
  */
 export const takenNow = (
     has: AddOnsOf,
-    offered: CounterItem[],
+    offered: ForSale[],
     piece: number,
 ): TakenAddOn[] =>
     offered.flatMap((item) => {

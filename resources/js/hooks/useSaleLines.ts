@@ -8,15 +8,25 @@ import { choiceNames, isChoice, lineLike } from '@/lib/packages';
 import {
     eachHas,
     goneName,
+    isForSale,
     isWaiting,
     itemsIn,
     lineNow,
     namedPieces,
     sentLine,
     takenIn,
+    usingLine,
 } from '@/lib/saleLines';
 import type { CounterLine, Draft } from '@/lib/saleLines';
-import { has, hasAll, picksFrom, shortage, unitsLeft } from '@/lib/unitsLeft';
+import {
+    has,
+    hasAll,
+    picksFrom,
+    shortage,
+    shortSupplies,
+    unitsAfterUses,
+    unitsLeft,
+} from '@/lib/unitsLeft';
 import type { CounterItem } from '@/types';
 
 /** The most that the server takes in one line. */
@@ -38,13 +48,16 @@ export function useSaleLines(items: CounterItem[]) {
     const [next, setNext] = useState(0);
     const [removed, setRemoved] = useState<Removed>();
     const { piecesOf, change: take, refuse } = usePieces();
-    const byId = new Map(items.map((item) => [item.id, item]));
+    const forSale = items.filter(isForSale);
+    const byId = new Map(forSale.map((item) => [item.id, item]));
     const addOns = useAddOns();
     const lines = drafts.map((d) => lineNow(d, byId, piecesOf, addOns.of));
     /** All that is in the sale: items, what is in the packages, and add-ons. */
     const taken = lines.flatMap(takenIn);
     const sold = taken.flatMap(({ item_id }) => byId.get(item_id) ?? []);
     const left = unitsLeft(items, taken);
+    const using = lines.map(usingLine);
+    const afterUses = unitsAfterUses(items, left, using);
 
     const change = (key: number, to: Partial<Draft>) =>
         setDrafts(drafts.map((d) => (d.key === key ? { ...d, ...to } : d)));
@@ -217,6 +230,8 @@ export function useSaleLines(items: CounterItem[]) {
 
     return {
         lines,
+        /** What the shop sells: without the products that are only used. */
+        forSale,
         /** A wash, a dry or a tracked service makes an order. */
         makesOrder: sold.some(
             ({ kind, tracked }) =>
@@ -241,6 +256,10 @@ export function useSaleLines(items: CounterItem[]) {
         },
         /** What there is not enough of; null when all is on hand. */
         shortage: shortage(items, taken),
+        /** What it uses more of than is left, which does not stop it. */
+        short: shortSupplies(items, left, using),
+        /** The units that are left of `item` after all that is sold and used. */
+        leftOf: (item: CounterItem) => afterUses.get(item.id) ?? null,
         /** Which single item still needs its photo; null for none. */
         missing: pieces.find(isWaiting)?.name ?? null,
         /** A photo is on its way. */

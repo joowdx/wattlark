@@ -7,6 +7,7 @@ import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import SaleLineFields from '@/components/SaleLineFields';
+import ShortSupplies from '@/components/ShortSupplies';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useSaleLines } from '@/hooks/useSaleLines';
@@ -38,6 +39,7 @@ export default function SaleForm({
     /** The open shift the sale goes into; null for none. */
     shiftId: string | null;
     currency: string;
+    /** Also the products that are not sold, for what a sale uses of them. */
     items: CounterItem[];
     methods: CounterMethod[];
     /** The customers' names of the orders in the queue. */
@@ -56,7 +58,7 @@ export default function SaleForm({
         name: '',
     });
     const sale = useSaleLines(items);
-    const alone = items.filter(({ sold = 'alone' }) => sold === 'alone');
+    const alone = sale.forSale.filter(({ sold = 'alone' }) => sold === 'alone');
     const lack =
         sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
     const { data, processing } = form;
@@ -128,6 +130,7 @@ export default function SaleForm({
             >
                 <ItemCards
                     items={alone}
+                    left={sale.leftOf}
                     picked={sale.count}
                     canAdd={sale.canAdd}
                     onPick={sale.add}
@@ -149,7 +152,7 @@ export default function SaleForm({
                                         key={line.key}
                                         shopId={shopId}
                                         line={line}
-                                        items={items}
+                                        items={sale.forSale}
                                         currency={currency}
                                         error={(...field) =>
                                             errors[
@@ -247,6 +250,7 @@ export default function SaleForm({
                                 <span className="text-warning">{lack}</span>
                             )}
                         </p>
+                        <ShortSupplies short={sale.short} />
                         <p
                             ref={total}
                             tabIndex={-1}

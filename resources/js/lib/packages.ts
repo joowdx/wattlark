@@ -67,7 +67,7 @@ export function separately(
     items: CatalogueItem[],
 ): number {
     const price = (id: string | null) =>
-        items.find((item) => item.id === id)?.price.minor ?? 0;
+        items.find((item) => item.id === id)?.price?.minor ?? 0;
 
     return parts.reduce((sum, p) => sum + p.quantity * price(p.usual), 0);
 }

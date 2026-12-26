@@ -1,8 +1,11 @@
 import { isChoice, partsSold } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
+import { leftAfterUses, shortOf, usedBy } from '@/lib/uses';
+import type { UsingLine } from '@/lib/uses';
 import type { CounterItem } from '@/types';
 
-// Nothing is sold that is not on hand (010 FR-006).
+// Nothing is sold that is not on hand (010 FR-006). What a sale uses is only shown, and warns when
+// there is too little of it (027 research R6).
 
 /**
  * The units of each product that a sale leaves, below zero when it takes too many. What is not in
@@ -33,6 +36,32 @@ function without(left: UnitsLeft, taken: PartSold[]): UnitsLeft {
 
     return after;
 }
+
+/** What the cards show: `left` less what the lines use. */
+export const unitsAfterUses = (
+    items: CounterItem[],
+    left: UnitsLeft,
+    lines: UsingLine[],
+): UnitsLeft => leftAfterUses(left, usedBy(items, lines));
+
+/** A product that a sale uses more of than is left. */
+export type ShortSupply = {
+    id: string;
+    name: string;
+    unit: string | null;
+    left: number;
+};
+
+export const shortSupplies = (
+    items: CounterItem[],
+    left: UnitsLeft,
+    lines: UsingLine[],
+): ShortSupply[] =>
+    shortOf(left, usedBy(items, lines)).flatMap(({ product_id, left }) =>
+        items
+            .filter(({ id }) => id === product_id)
+            .map(({ id, name, unit }) => ({ id, name, unit, left })),
+    );
 
 export const has = (left: UnitsLeft, { item_id, quantity }: PartSold) =>
     quantity <= (left.get(item_id) ?? Infinity);

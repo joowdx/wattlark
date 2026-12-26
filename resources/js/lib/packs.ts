@@ -1,7 +1,7 @@
+import type { Pack } from '@/types';
+
 // What a product comes in, such as a jug of 4,000 ml. Packs are only typed and shown: units are
 // what is sent and stored (027 research R8).
-
-export type Pack = { name: string; units: number };
 
 /** The most units that one entry of the stock may have. */
 export const MOST_UNITS = 10_000_000;

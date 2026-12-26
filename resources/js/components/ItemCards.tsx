@@ -1,19 +1,23 @@
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
 import { partsSold, shortContents, usualPicks } from '@/lib/packages';
-import type { CounterItem } from '@/types';
+import type { ForSale } from '@/types';
 
-/** What the shop sells, each a card to tap, unless no more of it `canAdd`; `picked` counts the units already in the sale. */
+/** What the shop sells, each a card to tap, unless no more of it `canAdd`; `picked` counts the
+ * units already in the sale, and `left` is what it leaves of a product. */
 export default function ItemCards({
     items,
+    left,
     picked,
     canAdd,
     onPick,
 }: {
-    items: CounterItem[];
-    picked: (item: CounterItem) => number;
-    canAdd: (item: CounterItem) => boolean;
-    onPick: (item: CounterItem) => void;
+    items: ForSale[];
+    /** Null for what has no units to count. */
+    left: (item: ForSale) => number | null;
+    picked: (item: ForSale) => number;
+    canAdd: (item: ForSale) => boolean;
+    onPick: (item: ForSale) => void;
 }) {
     return (
         <section
@@ -47,7 +51,7 @@ export default function ItemCards({
                             )}
                         </span>
                     )}
-                    <OnHand item={item} />
+                    <OnHand left={left(item)} low={item.low} />
                     <Count of={picked(item)} />
                 </Button>
             ))}
@@ -55,12 +59,12 @@ export default function ItemCards({
     );
 }
 
-function OnHand({ item }: { item: CounterItem }) {
-    if (item.on_hand === null) {
+function OnHand({ left, low }: { left: number | null; low: boolean | null }) {
+    if (left === null) {
         return null;
     }
 
-    if (item.on_hand <= 0) {
+    if (left <= 0) {
         return (
             <span className="text-sm font-semibold text-warning">
                 None on hand
@@ -68,14 +72,12 @@ function OnHand({ item }: { item: CounterItem }) {
         );
     }
 
-    return item.low ? (
+    return low ? (
         <span className="text-sm font-semibold text-warning">
-            {`Low · ${item.on_hand} left`}
+            {`Low · ${left} left`}
         </span>
     ) : (
-        <span className="text-sm text-muted-foreground">
-            {item.on_hand} on hand
-        </span>
+        <span className="text-sm text-muted-foreground">{left} on hand</span>
     );
 }
 

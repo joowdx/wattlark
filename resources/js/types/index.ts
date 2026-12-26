@@ -239,8 +239,22 @@ export type Asked = {
     tracked: boolean;
 };
 
-/** How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). */
-export type SoldAs = 'alone' | 'add_on' | 'choice';
+/**
+ * How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). A product
+ * that is not sold is only for the shop, and has no price (027).
+ */
+export type SoldAs = 'alone' | 'add_on' | 'choice' | 'not_sold';
+
+/** How much of a product goes into one of an item (027). */
+export type Use = { item_id: string; amount: number };
+/** A part or pick of a package that does not use this product there. */
+export type LeftOut = { part: string; item_id: string };
+/** What a product comes in, such as a jug of 4,000 ml. */
+export type Pack = { name: string; units: number };
+/** A product that an item uses, as the owner's form and Prices show it. */
+export type NamedUse = Use & { name: string; unit: string | null };
+/** An item that uses a product, with how much. */
+export type UsedBy = Use & { name: string };
 
 /** An add-on of an item, and the values of a variant that do not have it (025). */
 export type OfferedAddOn = { id: string; not_for: string[] };
@@ -263,15 +277,22 @@ export type CatalogueItem = Asked &
         icon: string | null;
         colour: number | null;
         active: boolean;
-        price: Money;
+        /** Null for a product that is not sold. */
+        price: Money | null;
         price_from_ms: number;
         /** Products only (010 US2). */
         unit: string | null;
         on_hand: number | null;
         low_stock: number | null;
         low: boolean;
+        pack?: Pack | null;
+        /** The items that use this product. */
+        used_by?: UsedBy[];
+        /** What a service, a wash or a dry uses, in the owner's order. */
+        uses?: NamedUse[];
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
+        left_out?: LeftOut[];
     };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */
@@ -604,6 +625,17 @@ export type Sale = SalePayment & {
     payments: PaymentInfo[];
     /** The changes of its photos, the last one first (021). */
     photo_changes: SalePhotoChange[];
+    /** What it used beside what it sold; for the owner only (027). */
+    used?: SaleUse[];
+};
+
+export type SaleUse = {
+    product_id: string;
+    name: string;
+    unit: string | null;
+    units: number;
+    /** The name of the item that used it, as it was sold. */
+    by: string;
 };
 
 /** A photo added, replaced or removed after the sale (021 AS5-5). */
@@ -763,7 +795,8 @@ export type CounterItem = Asked &
         id: string;
         name: string;
         kind: ItemKind;
-        price: Money;
+        /** Null for a product that is not sold: it is here only for what a sale uses of it (027). */
+        price: Money | null;
         /** Services and products only. */
         icon: string | null;
         colour: number | null;
@@ -771,9 +804,15 @@ export type CounterItem = Asked &
         unit: string | null;
         on_hand: number | null;
         low: boolean | null;
+        uses?: Use[];
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
+        left_out?: LeftOut[];
     };
+
+/** An item that the Counter offers. */
+export type ForSale = CounterItem & { price: Money };
+
 export type * from './reconciliation';
 export type * from './held';
 
@@ -781,6 +820,7 @@ export type StockEntryType =
     | 'opening'
     | 'stock_in'
     | 'sold'
+    | 'used'
     | 'voided_back'
     | 'write_off'
     | 'count'
@@ -802,13 +842,16 @@ export type StockRow = {
         low: boolean;
         below_zero: boolean;
         last_count_ms: number | null;
+        sold?: SoldAs;
+        pack?: Pack | null;
     };
     /** Off the price list, with units left. */
     retired: boolean;
     missing: number;
-    missing_value: Money;
+    /** Null for a product that is not sold: it has no price. */
+    missing_value: Money | null;
     surplus: number;
-    surplus_value: Money;
+    surplus_value: Money | null;
 };
 
 export type StockReport = {
@@ -816,9 +859,19 @@ export type StockReport = {
     closing: number;
     by_type: Partial<Record<StockEntryType, number>>;
     missing: number;
-    missing_value: Money;
+    missing_value: Money | null;
     surplus: number;
-    surplus_value: Money;
+    surplus_value: Money | null;
+};
+
+/** What one item used of a product over the days (027 US5). */
+export type StockUse = {
+    /** The item that used it. */
+    item_id: string;
+    name: string;
+    units: number;
+    /** Units that voids put back. */
+    put_back: number;
 };
 
 export type StockEntryRow = {
@@ -834,6 +887,9 @@ export type StockEntryRow = {
         reverses_id: string | null;
         sale_id: string | null;
         void_decision_id: string | null;
+        /** The item that used it; null for any other entry (027). */
+        used_by_id?: string | null;
+        used_by_name?: string | null;
         ts_ms: number;
     };
     arrived_ms: number;

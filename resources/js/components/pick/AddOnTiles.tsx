@@ -5,7 +5,7 @@ import type { At, Limits, Refusal } from '@/lib/addOns';
 import { eachHas } from '@/lib/saleLines';
 import type { CounterLine } from '@/lib/saleLines';
 import { onHand, tooFew } from '@/lib/unitsLeft';
-import type { CounterItem } from '@/types';
+import type { ForSale } from '@/types';
 
 /** A tile for each add-on that is offered, for one single item of the line or for all (024 R14). */
 export default function AddOnTiles({
@@ -16,11 +16,11 @@ export default function AddOnTiles({
 }: {
     line: CounterLine;
     at: At;
-    limits: (addOn: CounterItem) => Limits;
+    limits: (addOn: ForSale) => Limits;
     /** `has` is how many each single item of the line then has. */
-    onChange: (addOn: CounterItem, has: number[]) => void;
+    onChange: (addOn: ForSale, has: number[]) => void;
 }) {
-    const tileFor = (addOn: CounterItem): CountedTile => {
+    const tileFor = (addOn: ForSale): CountedTile => {
         const has = eachHas(line, addOn);
         const { on, have } = tileOf(has, at);
         const { says } = tap(has, at, limits(addOn));
@@ -71,5 +71,5 @@ export default function AddOnTiles({
     );
 }
 
-const why = (says: Refusal, addOn: CounterItem) =>
+const why = (says: Refusal, addOn: ForSale) =>
     says === 'limit' ? `${MOST_ROWS} add-ons is the most` : tooFew(addOn);

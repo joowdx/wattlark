@@ -1,9 +1,8 @@
+import type { LeftOut, Use } from '@/types';
+
 // What a sale uses beside what it sells (027 research R5, R6). What is sold can never be more than
 // is on hand; what is used only warns.
 
-export type Use = { item_id: string; amount: number };
-/** A part or pick of a package that does not use this product there. */
-export type LeftOut = { part: string; item_id: string };
 export type User = { id: string; uses?: Use[]; left_out?: LeftOut[] };
 
 type Taken = { item_id: string; quantity: number };
