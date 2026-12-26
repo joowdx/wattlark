@@ -310,7 +310,7 @@ async fn f015_as8_9_a_sale_of_somebody_else_shows_no_photo(app: Application) {
     let shift = Shift::open_in(kit.pos.shop.id).await.unwrap().unwrap();
     let sale = f013_common::owner_sells(&kit, Some(&shift)).await;
     let bytes = photo(1).into();
-    receipt_photos::keep(&(&sale).into(), bytes, sale.ts_ms)
+    receipt_photos::keep(&(&sale).into(), bytes, None, sale.ts_ms)
         .await
         .unwrap();
     let response = app.get(address(&sale)).acting_as(&kit.pos.owner).await;

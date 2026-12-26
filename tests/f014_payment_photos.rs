@@ -38,7 +38,7 @@ async fn paid_with_a_photo(f: &Floor<'_>) -> LaterPayment {
         });
     }
     let payment = f.takes(&f.p.ana, &shift, &order, gcash).await.unwrap();
-    receipt_photos::keep(&Receipt::from(&payment), PICTURE.into(), f.now())
+    receipt_photos::keep(&Receipt::from(&payment), PICTURE.into(), None, f.now())
         .await
         .unwrap();
     payment
