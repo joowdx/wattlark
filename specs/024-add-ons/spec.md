@@ -534,7 +534,7 @@ The first sale is as it was, and there is one more sale of the add-on alone.
 - Rush Service is only an add-on with a name. Seeing it in the Queue is what makes the order go first.
 - The mock-ups of picking, the lines of the sale, adding to an order and setting the add-ons in Prices are drawn, for the
   owner to accept. Those of the rest of the form (One only, how an item is sold) and the Queue's list are drawn first
-  planning.
+  when it is built, and accepted before those screens are made.
 - An order that is still open is where something is added, because someone still works on it. After the release, or
   for a sale without an order, it is a new sale.
 - This feature is built before 025. The look is built for choices and add-ons here, and 025 uses it for variants. What

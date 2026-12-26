@@ -1,0 +1,49 @@
+# Contract: Owner's site
+
+No new page. Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate). All controls are shadcn components.
+
+## Routes
+
+| Route | Change |
+|---|---|
+| `GET /shops/{shop}/prices` | items have `uses`, `used_by`, `left_out`, `pack`, `sold` with `not_sold` |
+| `POST /shops/{shop}/prices`, `PATCH /items/{catalogue_item}`, `PUT /items/{catalogue_item}/variants` | optional `uses[]` (`item_id`, `amount`, or `amounts` by variant), `left_out[]` (`part`, `item_id`), `pack` (`name`, `units`) |
+| `GET /shops/{shop}/stock`, `GET /items/{catalogue_item}/stock` | `used`, and by service on the page of a product |
+| stock entries: stock-in, count, write-off | as today, units only |
+
+## The form
+
+| Item | Has |
+|---|---|
+| wash, dry, service | `Uses`: a list to search and add products, each with an amount, its unit and a button to remove it. With variants: `Same for all`, or one amount for each |
+| product | `Sold` also has `Not sold`, which hides the price; `Comes in`: name and units; `Used by`: the services with their amounts |
+| package | `Uses`: for each part and pick what it uses, with a checkbox, ticked |
+
+- Before saving, in the form: `Full also has a detergent. Leave Ariel out there?` with a link to that package; and for a
+  retired product `Wash and Hot wash use it. They will use it no more.`
+
+## Prices
+
+What an item uses is under its name: `Uses 1 sachet Ariel`. Products that are Not sold are together at the end under
+`Not sold`, each with `Used by 3 services` or `Nothing uses it yet`.
+
+## Stock
+
+- A column `Used` between Sold and Written off. On the page of a product it opens to each service with its units, and
+  each leads to the entries and from there to the sale (SC-004).
+- Below zero is marked, with `Below zero`.
+- A count difference of a product that is Not sold: units, and `–` for the value.
+- Packs in the forms of stock-in, count and write-off, as in the app.
+
+## A sale
+
+Its card has `Used`, closed at first: `1 sachet Ariel, by Wash`. In a voided sale: `Put back`.
+
+## Counter
+
+The warning of the app contract, above the total.
+
+## Change history
+
+`Uses: Shoe Cleaner 20 ml → 30 ml`, `Uses: added Ariel, 1 sachet`, `Full: leaves out Ariel of Wash`, `Sold: Not sold`,
+`Comes in: jug of 4,000 ml`.

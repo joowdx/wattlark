@@ -356,6 +356,7 @@ its entries are as if it had been online.
 - What the shop's washes use, and which packages leave it out, is for the owner to enter. The amounts here are examples.
 - Built after 024 and 025. Without them, User Stories 1, 2, 4 and 5 still work for items without variants and add-ons; Not
   sold needs the Sold setting of 024.
-- Mock-ups of Uses in the form, of the package and of the stock are drawn before planning, for the owner to accept.
+- Mock-ups of Uses in the form, of the package and of the stock are drawn first when it is built, and accepted before
+  those screens are made.
 - The system is deployed: the update carries over what a shop has recorded (FR-021).
 - Builds on 003, 010, 013, 018, 024 and 025.
