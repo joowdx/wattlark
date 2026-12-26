@@ -170,8 +170,11 @@ the tick. The stock moves by the pick alone, or by the pick and the sachet.
 2. **AS4-2** **Given** a package, **When** it is sold, **Then** what its parts and picks use leaves the stock, except what
    is unticked.
 3. **AS4-3** **Given** a package with a product in it or in a choice, **When** one of its parts starts to use a product,
-   **Then** the form of that part names the package before the owner saves, so that they can untick it there.
+   **Then** the form of that part names the package before the owner saves, so that they can untick it there. One button
+   saves the part and opens that package.
 4. **AS4-4** **Given** a changed tick, **When** the owner saves it, **Then** AS1-5 applies.
+5. **AS4-5** **Given** a package that leaves something out, **When** the owner views Prices, **Then** what it leaves out,
+   and of which part, is shown with it, such as "Leaves out Ariel of Wash".
 
 ---
 
@@ -217,7 +220,7 @@ and then 5,500.
 2. **AS6-2** **Given** a product with a pack, **When** a delivery, a count or a write-off is recorded, **Then** packs and
    single units can be typed, and what they make together is shown before saving.
 3. **AS6-3** **Given** a product with a pack, **When** its stock is shown, **Then** it is in units and in packs, such as
-   "5,500 ml, 1 jug and 1,500 ml".
+   "5,500 ml, 1 jug and 1,500 ml". The owner's page of the product also says what it comes in.
 4. **AS6-4** **Given** a pack whose size changes, **When** the owner saves it, **Then** it counts for what is typed from
    then on, and the units on hand stay as they are.
 
@@ -273,12 +276,13 @@ its entries are as if it had been online.
   at least one above 0. For a product with variants, one variant MUST be picked.
 - **FR-003**: Packages MUST use what their parts and picks use. The owner MUST be able to leave out any of it for one
   package. When a part of a package starts to use something, the form MUST name the packages it is in that also hold a
-  product.
+  product, and MUST offer to save and open such a package.
 - **FR-004**: Only the owner MUST be able to change what an item uses. Each change MUST be in the permanent change history
   and MUST apply only to sales made after it.
 - **FR-005**: Retiring a product that is used MUST name the services that use it, and MUST stop them from using it until
   it is put back.
-- **FR-006**: Prices MUST show what each item uses, and the form of a product MUST show which items use it.
+- **FR-006**: Prices MUST show what each item uses and what each package leaves out, and the form of a product MUST show
+  which items use it.
 
 **Not sold**
 
@@ -357,7 +361,8 @@ its entries are as if it had been online.
 - What the shop's washes use, and which packages leave it out, is for the owner to enter. The amounts here are examples.
 - Built after 024 and 025. Without them, User Stories 1, 2, 4 and 5 still work for items without variants and add-ons; Not
   sold needs the Sold setting of 024.
-- Mock-ups of Uses in the form, of the package and of the stock are drawn first when it is built, and accepted before
-  those screens are made.
+- The mock-ups in `mockups/` were drawn first. The owner accepted them on 2026-12-27, with three things that this spec
+  did not have before: saving and opening a package from the form of its part, what a package leaves out on Prices, and
+  what a product comes in on its page.
 - The system is deployed: the update carries over what a shop has recorded (FR-021).
 - Builds on 003, 010, 013, 018, 024 and 025.

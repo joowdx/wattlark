@@ -24,7 +24,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw in `specs/027-service-supplies/mockups/`: Uses in the form of a wash and of a service with
+- [X] T001 **Gate**: draw in `specs/027-service-supplies/mockups/`: Uses in the form of a wash and of a service with
   variants, Used by and Comes in in the form of a product, Uses in the form of a package, Not sold on Prices, the
   warning on Sell and the Counter, the stock with packs and below zero on the web and in the app, Used on the page of a
   product and on a sale. At 360 px and wide. The owner accepts them; write the date in
@@ -142,8 +142,9 @@ data and ports for check servers, no setting of a device changed, one commit for
   called by the save of a package, `left_out` in requests, resources, the app's answer, the Counter and the history, and
   its check in `sales_ledger/uses.rs`. A test saves a package while a product that it leaves out is paused. Needs T012,
   T016
-- [ ] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`; then `resources/js/components/uses/PackageUses.tsx` in
-  `PackageFields.tsx`, and the question of owner-web "The form" in `UsesField.tsx`. Needs T001, T014, T025
+- [ ] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`, `f027 AS4-5`; then `resources/js/components/uses/PackageUses.tsx`
+  in `PackageFields.tsx`, the question of owner-web "The form" with `Save and open Full` in `UsesField.tsx`, and what a
+  package leaves out in `ItemRows.tsx`. Needs T001, T014, T025
 
 **Checkpoint**: quickstart, the scenarios of US4.
 
@@ -176,8 +177,8 @@ data and ports for check servers, no setting of a device changed, one commit for
   10,000,000 units; a test receives and counts 5,000,000, on the web and as a record. Needs T006, T013
 - [ ] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
   vitest `f027 AS6-1`. Needs T001, T008, T031
-- [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, and units with
-  packs in `pages/Stock/`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
+- [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
+  in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
 - [ ] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
 - [ ] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
   `f027_as6_2_…`, `f027_as6_3_…`. Needs T001, T018, T031, T034
