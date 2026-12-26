@@ -205,7 +205,7 @@ add-on.
 
 ## Phase 10: Polish
 
-- [ ] T041 [P] `tests/browser_variants.rs`: the form, Prices, Counter with keyboard and search, Stock and Item totals at
+- [X] T041 [P] `tests/browser_variants.rs`: the form, Prices, Counter with keyboard and search, Stock and Item totals at
   360, 768 and 1280 px with axe. Bundle size by `build/check-bundle.mjs`
 - [ ] T042 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R13); `README.md`
   and `PRODUCT.md` where they name the price list
