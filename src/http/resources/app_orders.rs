@@ -7,6 +7,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::Named;
+use super::app_order_sales::{AppAddition, AppOrderSale};
 use super::orders::FOUND_MS;
 use super::photo_changes::WaitingChanges;
 use super::sold_items::{AppSoldItem, BoughtPhotos};
@@ -34,6 +35,9 @@ pub struct AppOrder {
     pub items: Vec<AppSoldItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owed_minor: Option<i64>,
+    pub sales: Vec<AppOrderSale>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub additions: Vec<AppAddition>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub void: Option<AppVoid>,
     /// In the order of the replay.
@@ -164,6 +168,8 @@ impl AppOrder {
                 sold_ms: state.sale.ts_ms,
                 items: AppSoldItem::list(state, &mut photos, &waiting),
                 owed_minor: state.owed_minor,
+                sales: AppOrderSale::list(state, reader.phone),
+                additions: AppAddition::list(state),
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),
                 machines: status.map(|status| loads(state, view, status)),

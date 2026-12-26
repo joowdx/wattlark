@@ -217,7 +217,7 @@ sealed interface PackageChange {
 fun Catalogue.lineOf(item: CatalogueItem) = DraftLine(item, 1, partsOf(item), addOns = addOnsOf(item), variant = variantOf(item))
 
 /** What [item] is offered, with none taken. */
-private fun Catalogue.addOnsOf(item: CatalogueItem): LineAddOns {
+internal fun Catalogue.addOnsOf(item: CatalogueItem): LineAddOns {
     val (offered, refused) = item.addOns.mapNotNull { offer -> items.firstOrNull { it.id == offer.id }?.let { it to offer.notFor } }
         .partition { (_, notFor) -> notFor.isEmpty() }
     return LineAddOns(offered.map { it.first }, refused = refused.map { (addOn, notFor) -> RefusedAddOn(addOn, valueNames(item, notFor)) })

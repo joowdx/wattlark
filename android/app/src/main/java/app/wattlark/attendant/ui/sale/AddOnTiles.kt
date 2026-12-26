@@ -57,12 +57,16 @@ fun AddOnTiles(line: DraftLine, piece: Int?, currency: String, ownUnits: Boolean
         ownUnits,
         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin, vertical = 8.dp),
     )
-    val whose = if (items > 1) stringResource(R.string.add_ons_for_all, items) else stringResource(R.string.add_ons)
-    TilesFoot(whose, formatMoney(line.addOns.totalMinor, currency), actions.onDone)
+    TilesFoot(
+        if (items > 1) stringResource(R.string.add_ons_for_all, items) else stringResource(R.string.add_ons),
+        formatMoney(line.addOns.totalMinor, currency),
+        stringResource(R.string.add_ons_done),
+        actions.onDone,
+    )
 }
 
 @Composable
-private fun refusedTile(addOn: RefusedAddOn) =
+internal fun refusedTile(addOn: RefusedAddOn) =
     Tile(addOn.item, onTap = {}, reason = stringResource(R.string.not_with, addOn.values.joinToString(", ")))
 
 @Composable
@@ -89,14 +93,14 @@ private fun stepsOf(item: CatalogueItem, each: EachHas, piece: Int, room: AddOnR
 }
 
 @Composable
-private fun reasonText(noRoom: NoRoom, item: CatalogueItem): String = when (noRoom) {
+internal fun reasonText(noRoom: NoRoom, item: CatalogueItem): String = when (noRoom) {
     NoRoom.OnHand -> tooFewText(item.onHand ?: 0)
     NoRoom.Limit -> stringResource(R.string.add_ons_limit, MOST_ADD_ONS)
 }
 
 /** Opened at [piece], with the one before it in sight. */
 @Composable
-private fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Unit) {
+internal fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Unit) {
     val spoken = stringResource(R.string.add_ons_for_which)
     LazyRow(
         state = rememberLazyListState(initialFirstVisibleItemIndex = ((piece ?: 0) - 1).coerceAtLeast(0)),

@@ -58,6 +58,9 @@ enum class ErrorCode(val wire: String) {
     ShiftOpen("shift_open"),
     NoOpenShift("no_open_shift"),
     PriceChanged("price_changed"),
+
+    /** Nothing is added to an order that went back (024 US8). */
+    Released("released"),
     ReferenceUsed("reference_used"),
     SaleUnknown("sale_unknown"),
     PhotoDiffers("photo_differs"),

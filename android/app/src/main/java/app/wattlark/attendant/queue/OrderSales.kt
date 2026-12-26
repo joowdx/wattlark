@@ -26,6 +26,12 @@ val Order.salesToPay: List<Which>
         return if (owed == everySale.take(1)) emptyList() else owed.map { it.which }
     }
 
+/** Whether its first sale is paid, whatever was added to it later. */
+val Order.isFirstPaid: Boolean get() = everySale.first().paid
+
+/** What was added later and still counts: a void of the first sale takes it along (research R10). */
+val Order.laterMinor: Long get() = sales.drop(1).filterNot { it.voided }.sumOf { it.totalMinor }
+
 private val OrderSale.isOwed: Boolean get() = !paid && !voided
 
 private val OrderSale.which: Which get() = if (id == key) Which(key = key) else Which(id = id)

@@ -60,7 +60,8 @@ impl OrderState {
         sold(&self.items, &self.bought, &self.sale)
     }
 
-    fn counted(&self) -> Vec<Addition> {
+    /// What was added to it later and that it still has.
+    pub fn counted(&self) -> Vec<Addition> {
         additions::counted(self.voided_ms, &self.added)
     }
 

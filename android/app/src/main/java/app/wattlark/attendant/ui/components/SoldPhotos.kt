@@ -51,9 +51,9 @@ private val NoPhoto.words: Int
 /** What can be done with the photos of one single item of an order while they can change. */
 class PhotoChange(val onTake: () -> Unit, val onTakeAgain: (ItemPhoto) -> Unit, val onRemove: (ItemPhoto) -> Unit)
 
-/** The row of [one]: its photos, small, and what became of those that are gone; a tap opens one large. Without [change] they are only shown. */
+/** The row of [one]: its photos, small, and what became of those that are gone; a tap opens one large. Without [change] they are only shown. Its [addOns] are above them. */
 @Composable
-fun SoldPhotos(one: SoldOne, from: ShownPhotos, change: PhotoChange? = null) {
+fun SoldPhotos(one: SoldOne, from: ShownPhotos, change: PhotoChange? = null, addOns: RowAddOns? = null) {
     val (gone, standing) = one.photos.partition { it.isGone }
     val size = photoSize()
     val now = standing.map { rememberSmallPhoto(it, from, atLeast = size) }
@@ -64,6 +64,7 @@ fun SoldPhotos(one: SoldOne, from: ShownPhotos, change: PhotoChange? = null) {
             onOpen = { open = it },
             onTake = change?.onTake?.takeUnless { one.areAll },
             onRemove = null,
+            addOns = addOns,
         ) { at, _ -> SmallSoldPhoto(now[at]) }
         val away = standing.filterIndexed { at, _ -> now[at] == PhotoNow.NotHere }
         (gone + away).map { it.whyNotShown }.distinct().forEach { PhotoWords(it) }

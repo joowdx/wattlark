@@ -39,6 +39,7 @@
     <string name="queue_void_requested">Void requested</string>
     <string name="queue_voided">Voided</string>
     <string name="queue_order_changed">This order was just changed.</string>
+    <string name="queue_order_voided">The sale of this order was voided.</string>
     <string name="queue_not_recorded">Not recorded. Try again.</string>
 
     <string name="span_minutes">%1$d min</string>
@@ -92,6 +93,8 @@
     <string name="order_name_of">Name on bag %1$d</string>
     <string name="order_save">Save</string>
     <string name="order_back">Back</string>
+    <string name="order_add_to">Add to order %1$d</string>
+    <string name="order_add_pay_later">Add, pay later</string>
     <string name="order_bought">Bought</string>
     <string name="order_in_package">In %1$s</string>
     <string name="order_load">Load %1$d · %2$s</string>

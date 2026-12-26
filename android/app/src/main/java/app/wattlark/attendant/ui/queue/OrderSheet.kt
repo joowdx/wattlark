@@ -35,8 +35,8 @@ import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Shop
-import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.queue.Bag
+import app.wattlark.attendant.queue.Extended
 import app.wattlark.attendant.queue.OrderPart
 import app.wattlark.attendant.queue.RunNow
 import app.wattlark.attendant.queue.RunState
@@ -45,25 +45,24 @@ import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.bags
 import app.wattlark.attendant.queue.boughtTogether
 import app.wattlark.attendant.queue.canChangePhotos
+import app.wattlark.attendant.queue.laterMinor
 import app.wattlark.attendant.queue.nameApart
 import app.wattlark.attendant.queue.nameOf
-import app.wattlark.attendant.queue.onesOf
 import app.wattlark.attendant.queue.orderPart
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.OutlinedPill
-import app.wattlark.attendant.ui.components.PhotoChange
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.PillButton
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
-import app.wattlark.attendant.ui.components.SoldPhotos
 import app.wattlark.attendant.ui.components.WideButton
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.sale.LONGEST_NAME
 import app.wattlark.attendant.ui.sale.MachineStates
 import app.wattlark.attendant.ui.sale.usedReferenceText
 import app.wattlark.attendant.ui.shift.VoidRequestSheet
+import app.wattlark.attendant.ui.shift.voidsLaterText
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.ItemPicture
 import app.wattlark.attendant.ui.theme.PriceListPictures
@@ -75,7 +74,9 @@ fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, sho
     val problem = state.problem?.let { queueProblemText(it, nowMs, shop) }
     val back = { viewModel.show(QueueSheet.Steps(order.which)) }
     when (val sheet = state.sheet) {
-        is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, state.pictures, viewModel)
+        is QueueSheet.Steps -> OrderSheet(order, state.mayAskVoid(order), state.busy, problem, nowMs, shop, state.pictures, viewModel) { of ->
+            state.draftOf(order, of)?.let { { piece -> viewModel.adding.open(order, of, piece) } }
+        }
         is QueueSheet.WhichOne -> WhichOne(order, viewModel)
         is QueueSheet.PickMachine -> MachinePicker(sheet, order.label, state, states, problem, viewModel)
         is QueueSheet.NotDone -> WhyNotDone(order.order.nameApart(sheet.run), state.busy, problem, viewModel::notDone, back)
@@ -83,11 +84,17 @@ fun QueueSheets(state: QueueScreenState, states: MachineStates, nowMs: Long, sho
         is QueueSheet.Rename -> NameSheet(order, state.busy, problem, viewModel::rename, back)
         is QueueSheet.Release -> ReleaseSheet(order, state.busy, problem, viewModel::releaseEarly, back)
         is QueueSheet.PutBack -> PutBackSheet(state.busy, problem, viewModel::putBack, back)
-        is QueueSheet.Void -> VoidRequestSheet(stringResource(R.string.order_void_message), state.busy, problem, viewModel::requestVoid, back)
+        is QueueSheet.Void -> VoidRequestSheet(orderVoidMessage(order, shop.currency), state.busy, problem, viewModel::requestVoid, back)
+        is QueueSheet.AddOns -> AddOnsToOrder(sheet, shop.currency, state.ownUnits, problem, viewModel.adding, viewModel::payAddOns, back)
         // In place of the tabs, not over the queue.
-        is QueueSheet.Payment, null -> Unit
+        is QueueSheet.Paying, null -> Unit
     }
 }
+
+/** What was added later goes with the first sale, so it is named (024 AS8-9). */
+@Composable
+private fun orderVoidMessage(order: ShownOrder, currency: String): String =
+    listOfNotNull(stringResource(R.string.order_void_message), voidsLaterText(order.order.laterMinor, currency)).joinToString(" ")
 
 /** One order: where its clothes are and what can be done next, the next step first. */
 @Composable
@@ -100,6 +107,7 @@ private fun OrderSheet(
     shop: Shop,
     pictures: PriceListPictures,
     viewModel: QueueViewModel,
+    addOnsOf: (Extended) -> OpenAddOns,
 ) = AppSheet(viewModel::close) {
     val enabled = !busy
     val released = order.now.stage == Stage.Released
@@ -113,7 +121,7 @@ private fun OrderSheet(
             if (released) Text(stringResource(Stage.Released.label), style = MaterialTheme.typography.titleSmall) else PartsNow(order, nowMs, shop.timeZone)
             moneyLines(order, shop.currency).forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
         }
-        BoughtItems(order, pictures, viewModel.photos)
+        BoughtItems(order, pictures, viewModel.photos, addOnsOf)
         order.now.runs.filter { order.loadOf(it)?.again == true }
             .forEach { StartedAgain(it, enabled, viewModel) }
         if (released) {
@@ -126,46 +134,20 @@ private fun OrderSheet(
     if (!released) NextSteps(order, enabled, viewModel)
 }
 
-/** All that was sold with it, each with its photos and without amounts: what is owed is said above. */
+/** All that was sold with it, each with its photos and add-ons and without amounts: what is owed is said above. */
 @Composable
-private fun BoughtItems(order: ShownOrder, pictures: PriceListPictures, photos: OrderPhotos) = Column {
+private fun BoughtItems(order: ShownOrder, pictures: PriceListPictures, photos: OrderPhotos, addOnsOf: (Extended) -> OpenAddOns) = Column {
     val problem = photos.state.collectAsStateWithLifecycle().value.problem
     Text(stringResource(R.string.order_bought), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
-    order.order.items.boughtTogether.forEach { (inPackage, things) ->
+    order.order.items.boughtTogether.forEach { bought ->
+        val inPackage = bought.inPackage
         inPackage?.let { BoughtRow(it.name, it.quantity, pictures.of(it.itemId.orEmpty(), ItemKind.Package)) }
-        things.forEach {
+        bought.items.forEach {
             BoughtRow(it.name, it.quantity, pictures.of(it.itemId.orEmpty(), it.kind), small = inPackage != null)
-            PhotosOf(it, order, photos, problem, Modifier.padding(start = if (inPackage != null) 24.dp else 0.dp))
+            SingleItems(it, order, photos, problem, pictures, if (inPackage == null) addOnsOf(Extended(it.kind, it.name)) else null)
         }
+        inPackage?.let { PackageAddOns(bought, pictures, addOnsOf(Extended(ItemKind.Package, it.name))) }
     }
-}
-
-/** A row for each single one of [item] that has photos, or can get them. */
-@Composable
-private fun PhotosOf(item: SoldItem, order: ShownOrder, photos: OrderPhotos, problem: OrderPhotoProblem?, modifier: Modifier) {
-    val isOpen = order.canChangePhotos(item)
-    val ones = order.order.onesOf(item).filter { it.saysAnything || it.place != null && (isOpen || it.place == problem?.place) }
-    if (ones.isEmpty() && !item.changeWaiting) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier.padding(vertical = 4.dp)) {
-        ones.forEach { one ->
-            Column {
-                val change = PhotoChange({ photos.take(order, one) }, { photos.take(order, one, replacing = it) }, { photos.remove(order, one, it) })
-                SoldPhotos(one, photos.shown, change.takeIf { isOpen && one.place != null })
-                problem?.takeIf { it.place == one.place }?.let { ProblemText(photoProblemText(it.why)) }
-            }
-        }
-        if (item.changeWaiting) Text(stringResource(R.string.order_photo_waiting), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning)
-    }
-}
-
-@Composable
-private fun photoProblemText(why: OrderPhotoProblem.Why): String = when (why) {
-    OrderPhotoProblem.Why.Closed -> stringResource(R.string.order_photo_started)
-    OrderPhotoProblem.Why.ChangedElsewhere -> stringResource(R.string.order_photo_changed)
-    OrderPhotoProblem.Why.AreAll -> stringResource(R.string.order_photo_most)
-    OrderPhotoProblem.Why.Needed -> stringResource(R.string.order_photo_needed)
-    OrderPhotoProblem.Why.TabletFull -> stringResource(R.string.problem_tablet_full)
-    is OrderPhotoProblem.Why.Refused -> why.message ?: stringResource(R.string.queue_not_recorded)
 }
 
 /** [small] for an item of the package above it, whose name it is right under. */
@@ -173,8 +155,8 @@ private fun photoProblemText(why: OrderPhotoProblem.Why): String = when (why) {
 private fun BoughtRow(name: String, quantity: Long?, picture: ItemPicture, small: Boolean = false) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
-    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
-        .padding(start = if (small) 24.dp else 0.dp).padding(vertical = if (small) 3.dp else 4.dp),
+    modifier = (if (small) Modifier.underBought() else Modifier.fillMaxWidth()).semantics(mergeDescendants = true) {}
+        .padding(vertical = if (small) 3.dp else 4.dp),
 ) {
     if (!largeFont()) Picture(picture, Modifier.size(if (small) 28.dp else 52.dp))
     Text(
@@ -392,6 +374,7 @@ private fun NameSheet(order: ShownOrder, busy: Boolean, problem: String?, onSave
 fun queueProblemText(problem: QueueProblem, nowMs: Long, shop: Shop): String = when (problem) {
     QueueProblem.OrderChanged -> stringResource(R.string.queue_order_changed)
     QueueProblem.AlreadyPaid -> stringResource(R.string.payment_already)
+    QueueProblem.Voided -> stringResource(R.string.queue_order_voided)
     QueueProblem.PhotoLost -> stringResource(R.string.photo_not_saved)
     is QueueProblem.AndPhotoLost -> "${queueProblemText(problem.problem, nowMs, shop)} ${stringResource(R.string.photo_not_saved)}"
     is QueueProblem.ReferenceUsed -> usedReferenceText(problem.used, shop)

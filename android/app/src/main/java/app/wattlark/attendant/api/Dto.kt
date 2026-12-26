@@ -404,7 +404,12 @@ data class Sale(
 
 /** A sale that added to an order later. */
 @Serializable
-data class ExtraSale(val id: String, @SerialName("ts_ms") val tsMs: Long, @SerialName("total_minor") val totalMinor: Long)
+data class ExtraSale(
+    val id: String,
+    @SerialName("ts_ms") val tsMs: Long,
+    @SerialName("total_minor") val totalMinor: Long,
+    val voided: Boolean = false,
+)
 
 /** The order [id], and the first sale of it. */
 @Serializable
