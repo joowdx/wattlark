@@ -6,13 +6,14 @@ mod browser_common;
 use app::models::{Cycle, CycleClosing, IncompleteReason};
 use app::services::DriverError;
 use app::support::fake::Behaviour;
-use app::support::fake::channel_of;
 use browser_common::*;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 const FIT: &str = "Fit a meter";
+/// The way to that form from a machine without a meter.
+const ADD: &str = "Add a meter";
 const SAVE: &str = "Fit the meter";
 const SECOND_MAC: &str = "AA:BB:CC:DD:EE:02";
 const SECOND_IP: &str = "192.168.1.51";
@@ -37,11 +38,13 @@ async fn a_morning(t: &Api) -> Morning {
 }
 
 async fn a_meter(t: &Api, f: &Fixture, ip: &str, mac: &str, machine: Option<Uuid>) -> Uuid {
-    t.add_meter(ip, mac);
-    t.scan(f.shop, f.account).await.assert_ok();
-    let meter = t.register(f.shop, f.account, mac, machine).await;
-    meter.assert_status(201);
-    id(&meter)
+    t.meter_in(f.shop, f.account, (ip, mac), machine).await
+}
+
+/// A meter on no machine, told from the others by its 73 W.
+async fn a_third_meter(t: &Api, f: &Fixture) -> Uuid {
+    t.add_meter(THIRD_IP, THIRD_MAC).set(|p| p.power_w = 73.0);
+    a_meter(t, f, THIRD_IP, THIRD_MAC, None).await
 }
 
 fn row_of(section: &str, id: Uuid) -> String {
@@ -76,8 +79,8 @@ async fn fitted(tab: &Tab, machine: &str) {
 }
 
 #[laravel::test(app = browser_common::create)]
-async fn f019_as4_2_scan_the_network_opens_meters_with_the_form_open(app: Application) {
-    let test = "f019_as4_2_scan_the_network_opens_meters_with_the_form_open";
+async fn f019_as4_2_find_meter_opens_meters_with_the_form_open(app: Application) {
+    let test = "f019_as4_2_find_meter_opens_meters_with_the_form_open";
     let Some(chrome) = chrome(test).await else {
         return;
     };
@@ -89,10 +92,11 @@ async fn f019_as4_2_scan_the_network_opens_meters_with_the_form_open(app: Applic
 
     f.meter
         .set(|p| p.behaviour = Behaviour::Fail(DriverError::Unreachable("unplugged".into())));
-    let scan = q(&format!("{LOOK} a[data-slot=button]"));
-    let there = tab.wait_for(format!("{scan} !== null"), GAP_WITHIN).await;
+    let find = q(&format!("{LOOK} a[data-slot=button]"));
+    let there = tab.wait_for(format!("{find} !== null"), GAP_WITHIN).await;
     assert!(there.is_some(), "no button in the row");
-    tab.open_form(&scan, "Scan the network").await;
+    assert_eq!(tab.js(format!("{find}.textContent")).await, "Find meter");
+    tab.open_form(&find, ADD_METER).await;
     assert_eq!(
         tab.js("location.pathname").await,
         format!("/shops/{}/meters", f.shop)
@@ -113,14 +117,14 @@ async fn f019_as4_4_a_meter_is_fitted_from_the_machine_without_one(app: Applicat
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
 
-    tab.tab_to(&button(LOOK, FIT)).await;
+    tab.tab_to(&button(LOOK, ADD)).await;
     tab.enter().await;
     tab.must(format!("{} !== null", q(OVERLAY)), "no form")
         .await;
     tab.still().await;
     let meter = chosen("fit-meter");
     tab.must(
-        format!("/^P110M · EE:02 · \\d+ W$/.test({meter})"),
+        format!("/^Simulated P110M · \\d+ W$/.test({meter})"),
         "the meter is not told by its power",
     )
     .await;
@@ -147,7 +151,7 @@ async fn f019_as4_7_a_meter_is_fitted_from_its_own_row_to_a_machine_that_has_one
     };
     let t = Api::with_owner(&app).await;
     let m = a_morning(&t).await;
-    let third = a_meter(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
+    let third = a_third_meter(&t, &m.f).await;
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
     let tab = open_status(&chrome, &server, &m.f).await;
@@ -156,7 +160,10 @@ async fn f019_as4_7_a_meter_is_fitted_from_its_own_row_to_a_machine_that_has_one
     tab.open_form(&button(&row, "Choose machine"), FIT).await;
     let meter = tab.js(chosen("fit-meter")).await;
     assert!(
-        meter.as_str().unwrap().starts_with("P110M · EE:03 · "),
+        meter
+            .as_str()
+            .unwrap()
+            .starts_with("Simulated P110M · 73 W"),
         "{meter}"
     );
     let hint = "document.getElementById('fit-machine-hint')?.textContent ?? null";
@@ -172,7 +179,7 @@ async fn f019_as4_7_a_meter_is_fitted_from_its_own_row_to_a_machine_that_has_one
     tab.choose("fit-machine", "Washer 1").await;
     assert_eq!(
         tab.js(hint).await,
-        "The meter on Washer 1 now comes off and is listed as unassigned."
+        "Washer 1 is on Simulated P110M now, which comes off."
     );
     tab.click(&button(OVERLAY, SAVE)).await;
 
@@ -195,7 +202,7 @@ async fn a_meter_that_is_taken_meanwhile_leaves_the_list(app: Application) {
     };
     let t = Api::with_owner(&app).await;
     let m = a_morning(&t).await;
-    a_meter(&t, &m.f, THIRD_IP, THIRD_MAC, None).await;
+    a_third_meter(&t, &m.f).await;
     let washer = t.create_machine(m.f.shop, "Washer 9").await;
     let _clock = pump(&t.clock);
     let server = serve(&app).await;
@@ -214,7 +221,7 @@ async fn a_meter_that_is_taken_meanwhile_leaves_the_list(app: Application) {
     let meters = options(&tab, "fit-meter").await;
     let left = meters.as_array().unwrap();
     assert_eq!(left.len(), 1, "{meters}");
-    assert!(left[0].as_str().unwrap().contains("EE:03"), "{meters}");
+    assert!(left[0].as_str().unwrap().contains(" 73 W"), "{meters}");
     tab.escape().await;
     tab.must("document.querySelector('[role=listbox]') === null", "open")
         .await;
@@ -345,7 +352,7 @@ async fn longest_status(t: &Api) -> Fixture {
     for (meter, machine) in runs {
         t.recorder
             .live()
-            .cycle(channel_of(meter, 1), machine, started)
+            .cycle(channel_at(meter, 1).await, machine, started)
             .await;
     }
     let refused = t.lan.meter_at("192.168.1.104").expect("the last meter");
@@ -410,7 +417,7 @@ async fn f019_sc009_a_meter_is_on_a_machine_after_two_presses_or_four(app: Appli
         window.addEventListener('pointerdown', () => { window.__presses += 1; }, true)";
     tab.js(count).await;
 
-    tab.open_form(&button(LOOK, FIT), FIT).await;
+    tab.open_form(&button(LOOK, ADD), FIT).await;
     tab.click(&button(OVERLAY, SAVE)).await;
     fitted(&tab, "Dryer 2").await;
     assert_eq!(tab.js(presses).await, 2, "the machine offered first");

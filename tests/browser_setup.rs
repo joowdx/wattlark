@@ -137,23 +137,11 @@ async fn f005_sc002_setup_to_a_recording_meter_with_the_screens_only(app: Applic
         .id;
 
     tab.open(&format!("/shops/{shop}/meters")).await;
-    tab.open_form(&button("main", "Add account"), "Add account")
-        .await;
-    tab.fill("#account-username", TAPO_USERNAME).await;
-    tab.fill("#account-password", TAPO_PASSWORD).await;
-    tab.click(&button(OVERLAY, "Add the account")).await;
-    tab.must(
-        "document.querySelector('li[id^=account-]') !== null",
-        "account not added",
-    )
-    .await;
-
-    tab.open(&format!("/shops/{shop}/meters")).await;
-    tab.open_form(&button("main", "Scan the network"), "Scan the network")
-        .await;
-    tab.click(&button(OVERLAY, "Scan the network")).await;
-    let add = format!("li[data-mac='{METER_MAC}'] button[type=submit]");
-    tab.click(&q(&add)).await;
+    tab.look_for_meters("1 meter found, 1 to add.").await;
+    tab.choose_found(METER_MAC, "Simulated P110M").await;
+    tab.fill("#meter-login", TAPO_USERNAME).await;
+    tab.fill("#meter-password", TAPO_PASSWORD).await;
+    tab.save_new_meter().await;
     let device_sql = format!("SELECT count(*) FROM meters WHERE mac = '{METER_MAC}'");
     assert_eq!(eventually(&device_sql, 1).await, 1, "meter not registered");
     let device = Meter::query()
@@ -167,12 +155,11 @@ async fn f005_sc002_setup_to_a_recording_meter_with_the_screens_only(app: Applic
     tab.open(&format!("/shops/{shop}/machines")).await;
     tab.open_form(&button("main", "Edit Washer 1"), "Edit Washer 1")
         .await;
-    tab.choose(&format!("machine-{machine}-meter"), METER_MAC)
+    tab.choose(&format!("machine-{machine}-meter"), "Simulated P110M")
         .await;
     tab.click(&button(OVERLAY, "Put this meter on")).await;
-    let assigned = format!(
-        "document.getElementById('machine-{machine}').textContent.includes('Meter assigned')"
-    );
+    let assigned =
+        format!("document.getElementById('machine-{machine}').textContent.includes('Has a meter')");
     tab.must(assigned, "meter not put on the machine").await;
 
     tab.open(&format!("/shops/{shop}/status")).await;
@@ -249,30 +236,17 @@ async fn f005_fr019_keyboard_only_us1(app: Application) {
     tab.enter().await;
     tab.must("location.pathname.endsWith('/meters')", "no meters page")
         .await;
-    tab.tab_to(&button("main", "Add account")).await;
+    tab.tab_to(&button("main", ADD_METER)).await;
     tab.enter().await;
-    tab.still().await;
-    tab.tab_to(&q("#account-username")).await;
+    tab.titled(ADD_METER).await;
+    tab.summary("1 meter found, 1 to add.").await;
+    tab.tab_to(&button(&found(METER_MAC), "Add")).await;
+    tab.enter().await;
+    tab.titled("Simulated P110M").await;
+    tab.tab_to(&q("#meter-login")).await;
     tab.type_keys(TAPO_USERNAME).await;
-    tab.tab_to(&q("#account-password")).await;
+    tab.tab_to(&q("#meter-password")).await;
     tab.type_keys(TAPO_PASSWORD).await;
-    tab.enter().await;
-    tab.must(
-        "document.querySelector('li[id^=account-]') !== null",
-        "account not added",
-    )
-    .await;
-    tab.form_closed().await;
-
-    tab.tab_to(&button("main", "Scan the network")).await;
-    tab.enter().await;
-    tab.still().await;
-    tab.tab_to(&button(OVERLAY, "Scan the network")).await;
-    tab.enter().await;
-    let add = q(&format!("li[data-mac='{METER_MAC}'] button[type=submit]"));
-    tab.must(format!("{add} !== null"), "meter not found by the scan")
-        .await;
-    tab.tab_to(&add).await;
     tab.enter().await;
     let registered = format!("SELECT count(*) FROM meters WHERE mac = '{METER_MAC}'");
     assert_eq!(eventually(&registered, 1).await, 1, "meter not registered");

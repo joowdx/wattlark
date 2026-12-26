@@ -144,20 +144,7 @@ async fn status_page_of_20_machines(app: &Application, test: &str) -> Option<Dur
     let chrome = chrome(test).await?;
     let t = Api::with_owner(app).await;
     let shop = t.create_shop("Main").await;
-    let account = t.create_account(shop, TAPO_USERNAME, TAPO_PASSWORD).await;
-    let macs: Vec<String> = (1..=20)
-        .map(|i| format!("AA:BB:CC:DD:EF:{i:02X}"))
-        .collect();
-    for (i, mac) in macs.iter().enumerate() {
-        t.add_meter(&format!("192.168.1.{}", 101 + i), mac);
-    }
-    t.scan(shop, account).await.assert_ok();
-    for (i, mac) in macs.iter().enumerate() {
-        let machine = t.create_machine(shop, &format!("Washer {}", i + 1)).await;
-        t.register(shop, account, mac, Some(machine))
-            .await
-            .assert_status(201);
-    }
+    washers(&t, shop, 20).await;
     let _clock = pump(&t.clock);
     let server = serve(app).await;
     let tab = chrome.tab(&server, DESKTOP).await;

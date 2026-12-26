@@ -7,7 +7,6 @@ use app::models::{
     CatalogueItem, Cycle, CycleStatus, ItemKind, LineSpec, Machine, Sale, Shift, Shop, User,
 };
 use app::services::Clock;
-use app::support::fake::channel_of;
 use browser_common::*;
 use laravel::db;
 use laravel::model::create;
@@ -71,7 +70,7 @@ async fn reconciled(shop: Uuid, machine: Uuid, device: Uuid, now_ms: i64) -> Vec
     create!(Cycle {
         shop_id: shop.id,
         machine_id: machine.id,
-        channel_id: channel_of(device, 1),
+        channel_id: channel_at(device, 1).await,
         profile_id: machine.profile_id,
         started_ms: opened + 20 * MINUTE,
         ended_ms: Some(opened + 60 * MINUTE),

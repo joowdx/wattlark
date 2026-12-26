@@ -1,8 +1,9 @@
-//! The owner's forms of 016 FR-020 beside the Price list's, for the tests that hold for each.
+//! The owner's forms of 016 FR-020 beside the Price list's, for the tests that hold for each. Add
+//! meter looks for meters as soon as it opens, so it has its own tests (browser_f022_add_meter.rs).
 
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, Shop, StockEntry, User};
 
-use super::{Fixture, TAPO_USERNAME, button, records};
+use super::{Fixture, button, records};
 
 pub struct OwnerForm {
     pub path: String,
@@ -59,7 +60,6 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
         names.iter().map(|name| format!("{of}-{name}")).collect()
     };
     let machine = format!("machine-{}", f.machine);
-    let account = format!("account-{}", f.account);
     let ana = format!("attendant-{}", r.ana.id);
     let method = format!("method-{bpi}");
     vec![
@@ -81,49 +81,6 @@ pub async fn owner_forms(f: &Fixture) -> Vec<OwnerForm> {
                 button("main", "Edit Washer 1"),
                 "Edit Washer 1",
                 &ids(&machine, &["name", "active", "kind", "profile", "meter"]),
-            )
-        },
-        OwnerForm {
-            needs: "#account-username".to_owned(),
-            save: "Add the account",
-            says: "The email the Tapo app signs in with.",
-            ..form(
-                path("meters"),
-                button("main", "Add account"),
-                "Add account",
-                &ids("account", &["vendor", "username", "password"]),
-            )
-        },
-        OwnerForm {
-            save: "Save the password",
-            says: "The one set in the Tapo app for this account.",
-            ..form(
-                path("meters"),
-                button(&format!("[id=\"{account}\"]"), "New password"),
-                &format!("New password for {}", TAPO_USERNAME),
-                &ids(&account, &["password"]),
-            )
-        },
-        OwnerForm {
-            typed: "192.168.1.50",
-            mistake: "192.168.1",
-            save: "Scan the network",
-            says: "Leave empty to scan the whole shop network.",
-            ..form(
-                path("meters"),
-                button("main", "Scan the network"),
-                "Scan the network",
-                &ids("scan", &["target"]),
-            )
-        },
-        OwnerForm {
-            save: "Add the meter",
-            says: "Printed on the meter and shown in the Tapo app.",
-            ..form(
-                path("meters"),
-                button("main", "Add by hand"),
-                "Add a meter by hand",
-                &ids("meter", &["mac", "ip", "driver", "account", "machine"]),
             )
         },
         OwnerForm {
