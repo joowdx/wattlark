@@ -17,7 +17,7 @@ export default function LeaveOutThere({
     uses: DraftUse[];
     /** The whole price list. */
     items: CatalogueItem[];
-    /** Told which package to open, just before the button submits the form around it. */
+    /** Told which package to open, just before it submits the form around it. */
     onSaveAndOpen: (box: CatalogueItem) => void;
 }) {
     return (
@@ -36,10 +36,14 @@ export default function LeaveOutThere({
                                 there?
                             </span>
                             <Button
-                                type="submit"
+                                // Not a submit button: Enter in a field would press it.
+                                type="button"
                                 variant="outline"
                                 className="h-auto min-h-11 text-left whitespace-normal"
-                                onClick={() => onSaveAndOpen(box)}
+                                onClick={(e) => {
+                                    onSaveAndOpen(box);
+                                    e.currentTarget.form!.requestSubmit();
+                                }}
                             >
                                 Save and open {box.name}
                             </Button>

@@ -452,6 +452,7 @@ describe('f027 AS4-3 a part that starts to use a product', () => {
         expect(text).toContain(
             'Full also has a detergent. Leave Ariel out there?',
         );
+        expect(document.querySelector('form [type=submit]')).toBeNull();
         press('Save and open Full');
         expect(calls).toEqual(['Full', 'saved']);
     });
