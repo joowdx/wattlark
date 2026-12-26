@@ -57,10 +57,10 @@ async fn f015_as8_4_a_corrected_number_shows_what_was_read(app: Application) {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia()
-        .equals("sales.0.reference", NUMBER)
-        .equals("sales.0.ref_source", "corrected")
-        .equals("sales.0.ref_read", "0012345678907")
-        .equals("sales.0.photo", "waiting");
+        .equals("sales.0.payments.0.reference", NUMBER)
+        .equals("sales.0.payments.0.ref_source", "corrected")
+        .equals("sales.0.payments.0.ref_read", "0012345678907")
+        .equals("sales.0.payments.0.photo", "waiting");
 }
 
 #[laravel::test]
@@ -80,13 +80,16 @@ async fn f015_as8_5_the_owner_sees_another_amount_than_the_total(app: Applicatio
         .assert_inertia();
     let sales = page.prop("sales");
     let of = |number: &str| {
-        let sales = sales.unwrap().as_array().unwrap();
-        sales.iter().find(|s| s["reference"] == number).unwrap()
+        let mut sales = sales.unwrap().as_array().unwrap().iter();
+        let payment =
+            sales.find_map(|s| Some(&s["payments"][0]).filter(|p| p["reference"] == number));
+        payment.unwrap()
     };
     let differs = of("0012345678902");
-    assert_eq!(differs["total"]["minor"], 3_000);
-    assert_eq!(differs["receipt_amount"]["minor"], 10_400);
-    assert!(of(NUMBER)["receipt_amount"].is_null());
+    assert_eq!(differs["amount"]["minor"], 3_000);
+    assert_eq!(differs["receipt"]["amount"]["minor"], 10_400);
+    assert_eq!(differs["doubts"][0]["short"], "Receipt says ₱104.00");
+    assert_eq!(of(NUMBER)["doubts"], json!([]));
 }
 
 #[laravel::test]

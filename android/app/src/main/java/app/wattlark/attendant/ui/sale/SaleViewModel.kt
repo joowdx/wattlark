@@ -174,7 +174,14 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     fun referenceChanged(text: String) = pay { copy(reference = text) }
 
     /** Replaces an earlier photo. */
-    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) = pay { with(TakenReceipt(photo, read)) }
+    fun photographed(photo: ReceiptPhoto, read: ReadReceipt) {
+        val receipt = TakenReceipt(photo, read)
+        pay { with(receipt) }
+        viewModelScope.launch {
+            val background = container.backgroundOf(receipt)
+            _state.update { it.copy(payment = it.payment.knowing(photo, background)) }
+        }
+    }
 
     fun pickNumber(number: String) = pay { picking(number) }
 

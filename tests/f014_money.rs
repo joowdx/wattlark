@@ -141,17 +141,18 @@ async fn f014_fr033_a_methods_total_and_its_list_have_the_later_payment(app: App
     assert_eq!(taken_by(methods, "GCash"), 6_000);
     let of = |shift: &Shift| {
         let (method, shift) = (f.p.gcash.method_id, shift.id);
-        format!("/methods/{method}/sales?shift={shift}")
+        f.p.path(&format!("/payments/taken?method={method}&shift={shift}"))
     };
     f.owner_opens(&of(&anas))
         .await
-        .equals("total.minor", 6_000)
-        .equals("sales.0.id", json!(order.sale_id))
-        .equals("sales.0.taken.id", json!(paid.id))
-        .equals("sales.0.taken.reference", "GC4444")
-        .equals("sales.0.taken.by", "ana");
+        .equals("totals.methods.0.total.minor", 6_000)
+        .equals("payments.data.0.sale_id", json!(order.sale_id))
+        .equals("payments.data.0.id", json!(paid.id))
+        .equals("payments.data.0.reference", "GC4444")
+        .equals("payments.data.0.by", "ana");
     let page = f.owner_opens(&of(&bens)).await;
-    page.equals("total.minor", 0).equals("sales", json!([]));
+    page.equals("totals.methods", json!([]))
+        .equals("payments.data", json!([]));
 }
 
 #[laravel::test]
@@ -185,10 +186,9 @@ async fn f014_fr031_the_page_of_an_order_says_paid_or_not(app: Application) {
         .await
         .equals("order.owed", json!(null))
         .equals("sale.owed", false)
-        .equals("sale.payment", "later")
         .equals("sale.payments.0.ts_ms", t.payment.ts_ms)
-        .equals("sale.payments.0.state", "counts")
-        .equals("sale.payments.0.payment", "cash")
+        .equals("sale.payments.0.state", "counted")
+        .equals("sale.payments.0.method", json!(null))
         .equals("sale.payments.0.by", "ana");
 }
 

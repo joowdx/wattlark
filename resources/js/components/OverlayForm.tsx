@@ -33,6 +33,8 @@ type Props = {
     replaced?: number;
     /** Nothing is left to fill in: the save button has the focus when the form appears. */
     ready?: boolean;
+    /** The props that the page is sent again; all when not given. */
+    only?: string[];
     onSaved?: SentTo['onSuccess'];
     /** Told why the server refused it, for a refusal that asks for more than a message. */
     onRefused?: (errors: FormErrors) => void;
@@ -164,6 +166,7 @@ function SentForm({
     unchanged = false,
     replaced,
     ready = false,
+    only,
     onSaved,
     onRefused,
     className,
@@ -192,7 +195,7 @@ function SentForm({
             noValidate
             disableWhileProcessing
             resetOnError={passwords}
-            options={{ preserveScroll: true }}
+            options={{ preserveScroll: true, only }}
             className={className}
             onBefore={() => {
                 // Enter in a field submits past the button that asks.

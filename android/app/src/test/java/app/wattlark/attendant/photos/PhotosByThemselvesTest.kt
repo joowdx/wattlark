@@ -18,6 +18,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.RecordedRequest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -62,6 +63,18 @@ class PhotosByThemselvesTest {
         val body = photo.body!!.utf8()
         assertTrue(body, "name=\"key\"\r\n\r\nk1\r\n" in body)
         assertTrue(body, """name="photo"; filename="receipt.jpg"""" in body && "Content-Type: image/jpeg" in body && "the picture" in body)
+        assertFalse("without a text there is no such part", "name=\"text\"" in body)
+    }
+
+    @Test
+    fun f026_as5_7_the_text_of_a_photo_goes_in_the_same_call() = runBlocking {
+        photographed(text = "Amount ₱140.00\nRef No. 111222")
+
+        shop.container.sendInBackground()
+
+        val body = calls().single { it.name == "receipt-photos" }.body!!.utf8()
+        assertTrue(body, "name=\"text\"\r\n" in body && "\r\n\r\nAmount ₱140.00\nRef No. 111222\r\n" in body)
+        assertTrue(shop.records.photos.first().isEmpty())
     }
 
     @Test
@@ -86,7 +99,7 @@ class PhotosByThemselvesTest {
         assertEquals(listOf("p2"), shop.records.enrolments().map { it.phoneId })
     }
 
-    private suspend fun photographed() = ReceiptPhoto("the picture".toByteArray()).let { photo ->
+    private suspend fun photographed(text: String? = null) = ReceiptPhoto("the picture".toByteArray(), text).let { photo ->
         shop.container.photos.keep("k1", photo)
         shop.records.add(shop.records.enrolments().last(), newRecord("k1"), RecordState.Waiting, photo.sha256)
     }

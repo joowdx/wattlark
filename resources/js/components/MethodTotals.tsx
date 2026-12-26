@@ -1,22 +1,43 @@
-import { Link } from '@inertiajs/react';
-import { methodSales, withFilters } from '@/lib/routes';
-import type { MethodSalesFilters, MethodTotal, Money } from '@/types';
+import { Link, usePage } from '@inertiajs/react';
+import { paymentsTaken, withFilters } from '@/lib/routes';
+import type { MethodTotal, Money, PaymentFilters, SharedProps } from '@/types';
 
-/** What one method took, opening the sales it adds up, or a dash where it took nothing. */
+/** What cash or one method took, opening the payments it adds up (026 AS1-6). */
+export function TakenFigure({
+    method,
+    total,
+    within,
+}: {
+    /** `cash`, or the id of a method. */
+    method: string;
+    total: Money;
+    within: Partial<PaymentFilters>;
+}) {
+    const shop = usePage<SharedProps>().props.currentShop!;
+
+    return (
+        <Link
+            href={withFilters(paymentsTaken.index.url(shop.id), {
+                method,
+                ...within,
+            })}
+            className="inline-flex min-h-11 items-center underline underline-offset-4"
+        >
+            {total.text}
+        </Link>
+    );
+}
+
+/** What one method took, or a dash where it took nothing. */
 export function MethodFigure({
     total,
     within,
 }: {
     total: MethodTotal | undefined;
-    within: Partial<MethodSalesFilters>;
+    within: Partial<PaymentFilters>;
 }) {
     return total ? (
-        <Link
-            href={withFilters(methodSales.index.url(total.id), within)}
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-        >
-            {total.total.text}
-        </Link>
+        <TakenFigure method={total.id} total={total.total} within={within} />
     ) : (
         <span className="text-muted-foreground">—</span>
     );

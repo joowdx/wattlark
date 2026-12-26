@@ -3,12 +3,13 @@
 
 use laravel::str::Uuid;
 
+use super::receipt_details::{self, Checked, NewReceipt};
 use super::{Made, Refusal};
 use crate::models::{
     HeldReason, LaterPayment, Payment, PaymentMethodVersion, RefSource, Sale, SaleState, Shop,
     UndoHistory, VoidHistory,
 };
-use crate::support::{Money, shop_time};
+use crate::support::{Money, reference, shop_time};
 
 #[derive(Clone)]
 pub enum NewPayment {
@@ -29,11 +30,29 @@ pub struct NewReference {
     pub read: Option<String>,
 }
 
+impl NewReference {
+    /// A number that was only spaced or written in other capitals than `read` is not corrected.
+    pub fn new(number: String, source: RefSource, read: Option<String>) -> Self {
+        let same = read.as_deref().map(reference::key) == Some(reference::key(&number));
+        let (source, read) = match source {
+            RefSource::Corrected if same => (RefSource::Read, None),
+            _ => (source, read),
+        };
+        Self {
+            number,
+            source,
+            read,
+        }
+    }
+}
+
 /// The photo of a receipt, which arrives after its sale.
 #[derive(Clone)]
 pub struct NewPhoto {
     pub sha256: String,
     pub amount_minor: Option<i64>,
+    /// What else was read from it.
+    pub receipt: Option<Box<NewReceipt>>,
 }
 
 /// A payment that passed the checks, as the sale stores it.
@@ -45,6 +64,7 @@ pub struct Paid {
     pub ref_read: Option<String>,
     pub photo_sha256: Option<String>,
     pub amount_read_minor: Option<i64>,
+    pub receipt: Option<Checked>,
 }
 
 impl Paid {
@@ -58,6 +78,7 @@ impl Paid {
             ref_read: None,
             photo_sha256: None,
             amount_read_minor: None,
+            receipt: None,
         }
     }
 }
@@ -86,6 +107,10 @@ pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Resul
     {
         refuse_used_reference(shop, number, made.arrived_ms).await?;
     }
+    let receipt = match photo.as_ref().and_then(|p| p.receipt.clone()) {
+        Some(receipt) => receipt_details::check(*receipt, shop, &version, made).await?,
+        None => None,
+    };
     Ok(Paid {
         payment: Payment::Method,
         version_id: Some(version.id),
@@ -94,6 +119,7 @@ pub async fn check(shop: &Shop, new: &NewPayment, made: &Made) -> laravel::Resul
         ref_read: reference.as_ref().and_then(|r| r.read.clone()),
         photo_sha256: photo.as_ref().map(|p| p.sha256.clone()),
         amount_read_minor: photo.as_ref().and_then(|p| p.amount_minor),
+        receipt,
     })
 }
 
@@ -113,11 +139,10 @@ fn number_for(
     if !version.asks_reference {
         return refuse("This payment method takes no reference number.");
     }
-    let number = reference.number.trim();
-    if !(6..=32).contains(&number.len()) || !number.bytes().all(|b| b.is_ascii_alphanumeric()) {
-        return refuse("A reference number is 6 to 32 letters and digits.");
+    match reference::valid(&reference.number) {
+        Some(number) => Ok(Some(number.to_owned())),
+        None => refuse("A reference number is 6 to 32 letters and digits."),
     }
-    Ok(Some(number.to_owned()))
 }
 
 /// Only a photo can have been read, and only a receipt with a number is photographed.
@@ -156,12 +181,13 @@ async fn refuse_used_reference(shop: &Shop, reference: &str, now_ms: i64) -> lar
     ))
 }
 
-/// The live sale of `shop` with this reference, whatever method it was paid by, at once or later.
-pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result<Option<Sale>> {
-    let number = Some(reference.to_owned());
+/// The live sale of `shop` with this reference, however it is spaced and whatever method it was paid
+/// by, at once or later.
+pub async fn live_with_reference(shop: Uuid, number: &str) -> laravel::Result<Option<Sale>> {
+    let same = || reference::key_of("payment_ref").eq(reference::key(number));
     let later = LaterPayment::query()
         .filter(LaterPayment::shop_id.eq(shop))
-        .filter(LaterPayment::payment_ref.eq(number.clone()))
+        .filter(same())
         .get()
         .await?;
     let undos = UndoHistory::of(later.iter().map(|p| p.id)).await?;
@@ -169,7 +195,7 @@ pub async fn live_with_reference(shop: Uuid, reference: &str) -> laravel::Result
     let paid_later = later.iter().filter(|p| !undone(p)).map(|p| p.sale_id);
     let sales = Sale::query()
         .filter(Sale::shop_id.eq(shop))
-        .filter(Sale::payment_ref.eq(number) | Sale::id.is_in(paid_later))
+        .filter(same() | Sale::id.is_in(paid_later))
         .get()
         .await?;
     let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();

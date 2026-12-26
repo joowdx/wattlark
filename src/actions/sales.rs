@@ -14,7 +14,7 @@ use super::sale_payments::{self, NewPayment};
 use super::sale_photos::{self, Taken};
 use super::sale_pricing::price_lines;
 use super::sale_stock;
-use super::{Made, Refusal, order_names, orders};
+use super::{Made, Refusal, order_names, orders, receipt_details};
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop,
     SoldItem, StockEntry, StockType, User,
@@ -112,6 +112,12 @@ async fn store(
         phone_id: phone,
     })
     .await?;
+    let kept = receipt_details::Paid {
+        shop: shop.id,
+        sale: sale.id,
+        later: None,
+    };
+    let receipt = receipt_details::keep(kept, paid.receipt).await?;
     let mut lines = Vec::with_capacity(priced.len());
     let (mut parts, mut photos) = (Vec::new(), Vec::new());
     for (no, sold) in (1..).zip(&priced) {
@@ -145,6 +151,9 @@ async fn store(
     let stock = stock_of(&sale, &sold).await?;
     data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
+    if let Some(receipt) = &receipt {
+        data["receipt"] = sales_ledger::receipt_data(receipt);
+    }
     made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(made.actor(actor.id)),

@@ -7,6 +7,8 @@
 **Status**: Approved 2026-12-24. Changed 2026-12-25: US6 (name and number) and US9 (delete) are new, tasks
 T106 to T136, built 2026-12-25; the hand checks with the owner are open.
 
+> Changed by 026: a method's total opens the page Payments with that filter in place of a list of its own (AS4-5), and what a receipt says is read and saved with its photo.
+
 **Input**: User description: "why are we limited to gcash? [...] can you keep open? like can we add anytime?
 like let's say, BPI, Gcash, Maya. But it should not be hardcoded. We can have option to display QR. Inorder
 to display qr, we should validate it. Then we style it our OWN. We do not do bare QR upload. It looks ugly.

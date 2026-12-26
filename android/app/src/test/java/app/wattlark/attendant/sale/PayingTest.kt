@@ -7,6 +7,8 @@ import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.PaymentMethods
+import app.wattlark.attendant.api.ReceiptDetails
+import app.wattlark.attendant.api.ReceiptStanding
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.pay.FoundNumber
 import app.wattlark.attendant.pay.PaymentExamples
@@ -110,7 +112,7 @@ class PayingTest {
     @Test
     fun f015_as2_6_no_sale_exists_until_it_is_recorded_with_its_reference() = runTest(timeout = 20.seconds) {
         val sale = payingByBpi()
-        listOf("", "12345", "7012-345678", "7".repeat(33)).forEach {
+        listOf("", "12345", "7012_345678", "7".repeat(33)).forEach {
             sale.referenceChanged(it)
             assertFalse(it, sale.state.value.canConfirm)
         }
@@ -120,7 +122,7 @@ class PayingTest {
 
         val data = sale.recordedData()
         assertEquals("\"v1\"", data["version_id"].toString())
-        assertEquals("""{"number":"7012345678901","source":"typed"}""", data["reference"].toString())
+        assertEquals("""{"number":"7012 345 678901","source":"typed"}""", data["reference"].toString())
     }
 
     @Test
@@ -190,12 +192,11 @@ class PayingTest {
         val payment = sale.state.value.payment
         assertEquals("7012345678901", payment.reference)
         assertTrue(sale.state.value.canConfirm)
-        assertNull(payment.receipt!!.otherAmount(14_000))
         assertTrue(shop.records.records.first().isEmpty())
 
         val data = sale.recordedData()
         assertEquals("""{"number":"7012345678901","source":"read"}""", data["reference"].toString())
-        assertEquals("""{"sha256":"${PHOTO.sha256}","amount_minor":14000}""", data["photo"].toString())
+        assertEquals("""{"sha256":"${PHOTO.sha256}","amount_minor":14000,"receipt":{"reference":"7012345678901"}}""", data["photo"].toString())
         assertNull("the next sale has its own receipt", sale.state.value.payment.receipt)
     }
 
@@ -253,7 +254,7 @@ class PayingTest {
 
         sale.photographed(PHOTO, receipt("7012345678901", amountMinor = 10_400))
 
-        assertEquals(10_400L, sale.state.value.payment.receipt!!.otherAmount(sale.state.value.totalMinor))
+        assertEquals(10_400L, sale.state.value.payment.receipt!!.read.amountMinor)
         assertTrue(sale.state.value.canConfirm)
     }
 
@@ -285,7 +286,7 @@ class PayingTest {
 
         val data = shop.taken("/records").record()["data"]!!.jsonObject
         assertEquals("""{"number":"222222","source":"read"}""", data["reference"].toString())
-        assertEquals("""{"sha256":"${second.sha256}"}""", data["photo"].toString())
+        assertEquals("""{"sha256":"${second.sha256}","receipt":{"reference":"222222"}}""", data["photo"].toString())
         assertEquals(listOf(second.sha256), photos())
     }
 
@@ -488,6 +489,60 @@ class PayingTest {
         assertEquals(RecordedSale(14_000, kept = false, photoLost = true), sale.state.mapNotNull { it.recorded }.first())
     }
 
+    @Test
+    fun f026_as5_7_all_that_was_read_goes_with_the_photo() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+
+        sale.photographed(PHOTO, ReadReceipt(listOf(FoundNumber("7AD1 40EC B92F", "Reference ID")), 14_000, DETAILS))
+
+        val data = sale.recordedData()
+        assertEquals("""{"number":"7AD1 40EC B92F","source":"read"}""", data["reference"].toString())
+        assertEquals(
+            """{"sha256":"${PHOTO.sha256}","amount_minor":14000,"receipt":{"reference":"7AD1 40EC B92F","instapay":"305917","day":"2026-12-27",""" +
+                """"time":"10:32","account":"******4471","account_name":"L*** S.","fee_minor":1500,"state":"complete"}}""",
+            data["photo"].toString(),
+        )
+    }
+
+    @Test
+    fun f026_as5_3_an_instapay_number_used_as_the_reference_is_no_reference_of_the_receipt() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+
+        sale.photographed(PHOTO, ReadReceipt(listOf(FoundNumber("305917", "InstaPay Ref. No.", isInstaPay = true)), null, ReceiptDetails(instapay = "305917")))
+
+        val data = sale.recordedData()
+        assertEquals("""{"number":"305917","source":"read"}""", data["reference"].toString())
+        assertEquals("""{"sha256":"${PHOTO.sha256}","receipt":{"instapay":"305917"}}""", data["photo"].toString())
+    }
+
+    @Test
+    fun f026_as6_7_a_number_typed_with_other_spaces_or_capitals_is_the_one_read() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        sale.photographed(PHOTO, receipt("7AD1 40EC B92F"))
+
+        sale.referenceChanged("7ad140ec-b92f")
+
+        assertEquals("""{"number":"7ad140ec-b92f","source":"read"}""", sale.recordedData()["reference"].toString())
+    }
+
+    @Test
+    fun f026_as6_5_a_payment_waiting_here_with_the_same_instapay_number_is_found_without_the_server() = runTest(timeout = 20.seconds) {
+        val sale = payingByBpi()
+        shop.server.close()
+        sale.photographed(PHOTO, ReadReceipt(listOf(FoundNumber("111111", "Ref No.")), null, DETAILS))
+        assertNull("none waits yet", sale.lookedUp().sameInstaPay)
+        sale.confirm()
+        sale.state.first { it.recorded != null }
+
+        sale.payAgain("bpi")
+        sale.photographed(ReceiptPhoto("another".toByteArray()), ReadReceipt(listOf(FoundNumber("222222", "Ref No.")), null, DETAILS))
+
+        assertEquals(14_000L, sale.lookedUp().sameInstaPay?.totalMinor)
+        assertTrue("the attendant decides", sale.state.value.canConfirm)
+    }
+
+    private suspend fun SaleViewModel.lookedUp() = state.mapNotNull { it.payment.receipt?.background }.first()
+
     /** One item of 140 pesos, paid by the method that asks for a reference. */
     private suspend fun payingByBpi(): SaleViewModel {
         shop.hasOpenShift()
@@ -531,6 +586,7 @@ class PayingTest {
         ReadReceipt(numbers.map { FoundNumber(it, words = "Ref. No.") }, amountMinor)
 
     private companion object {
+        val DETAILS = ReceiptDetails(null, "305917", "2026-12-27", "10:32", "******4471", "L*** S.", 1_500, ReceiptStanding.Complete)
         val PHOTO = ReceiptPhoto("the picture".toByteArray())
         const val USED = "This reference is already on the ₱140.00 sale of 14:05."
         val CODE = PaymentExamples.personal

@@ -87,7 +87,7 @@ pub(super) async fn read_payment(
     };
     let clash = match &payment.reference {
         Some(number) if record.held_reason == Some(HeldReason::ReferenceUsed) => {
-            sale_payments::live_with_reference(shop.id, number.trim()).await?
+            sale_payments::live_with_reference(shop.id, number).await?
         }
         _ => None,
     };

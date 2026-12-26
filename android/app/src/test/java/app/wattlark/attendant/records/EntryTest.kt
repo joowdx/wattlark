@@ -4,7 +4,10 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.PhotoNote
 import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.ReceiptDetails
+import app.wattlark.attendant.api.ReceiptStanding
 import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
@@ -213,6 +216,38 @@ class EntryTest {
             sale,
         )
         assertEquals(sale, ApiJson.decodeFromString(Entry.serializer(), ApiJson.encodeToString(Entry.serializer(), sale)))
+    }
+
+    /** What an app of version 9 kept has no details, and is sent as it was. */
+    @Test
+    fun f026_as5_7_record_with_a_photo_from_before_the_update_is_sent_unchanged() {
+        val by = """{"type":"method","method":{"id":"maya","name":"Maya"},"versionId":"v1","reference":{"number":"7012345678901","source":"read"},
+            "photo":{"sha256":"ab12","amount_minor":14000}}"""
+        val sent = """"payment":"method","version_id":"v1","reference":{"number":"7012345678901","source":"read"},"photo":{"sha256":"ab12","amount_minor":14000}"""
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[],$sent}""",
+            ApiJson.decodeFromString(Entry.serializer(), """{"type":"sale_made","shift":{"id":"shift1"},"paid":$by,"lines":[]}"""),
+        )
+        assertSends(
+            RecordKind.Payment,
+            """{"order":{"id":"o1"},"shift":{"id":"shift1"},$sent,"amount_minor":14000}""",
+            ApiJson.decodeFromString(Entry.serializer(), """{"type":"order_paid","order":{"id":"o1"},"number":27,"shift":{"id":"shift1"},"paid":$by,"amountMinor":14000}"""),
+        )
+    }
+
+    @Test
+    fun f026_as5_7_record_of_a_payment_keeps_and_sends_the_details() {
+        val receipt = ReceiptDetails(reference = "7AD1 40EC B92F", feeMinor = 1_500, state = ReceiptStanding.Processing)
+        val by = Paid.By(Ref("maya", "Maya"), "v1", photo = PhotoNote("ab12", receipt = receipt))
+
+        assertSends(
+            RecordKind.Payment,
+            """{"order":{"id":"o1"},"shift":{"id":"shift1"},"payment":"method","version_id":"v1","amount_minor":14000,
+                "photo":{"sha256":"ab12","receipt":{"reference":"7AD1 40EC B92F","fee_minor":1500,"state":"processing"}}}""",
+            Entry.OrderPaid(Which(id = "o1"), 27, Which(id = "shift1"), by, 14_000),
+        )
     }
 
     private fun assertSends(kind: RecordKind, data: String, entry: Entry) {

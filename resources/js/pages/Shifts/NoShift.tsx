@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { MethodFigure } from '@/components/MethodTotals';
+import { MethodFigure, TakenFigure } from '@/components/MethodTotals';
 import OfflineNotice from '@/components/OfflineNotice';
 import SaleList from '@/components/SaleList';
 import { EarlierOrders } from '@/components/ShiftOrders';
@@ -43,11 +43,12 @@ export default function NoShiftSales({
     voided: Money;
 }) {
     const tz = usePage<SharedProps>().props.currentShop!.time_zone;
+    const within = { day: date, owner: owner_id };
     const amounts: [string, ReactNode][] = [
-        ['Cash', cash.text],
+        ['Cash', <TakenFigure method="cash" total={cash} within={within} />],
         ...methods.map((m): [string, ReactNode] => [
             m.name,
-            <MethodFigure total={m} within={{ day: date, owner: owner_id }} />,
+            <MethodFigure total={m} within={within} />,
         ]),
         ['Voided', voided.text],
     ];

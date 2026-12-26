@@ -50,3 +50,40 @@ cd android && ./gradlew lint testDebugUnitTest
 
 M1 needs the owner's receipts. It is run twice: for SC-005 when the details are read, and for SC-006 when the checks are
 built. M3 needs the owner.
+
+## Results
+
+Of 2026-12-27, on branch `026-payments`.
+
+**Before this feature (T001)**: which tests were red on `master` was not written down before the work began. Nothing can be said
+about it afterwards.
+
+**Every check (T087)**: one full `cargo test` gave 1903 passed, 11 failed, 1 ignored. The 11 failures were in 8 test files. The
+causes were corrected, and those files, all of 026, the parity check and the structure check were run again and passed. The full
+run was not repeated after that.
+
+- Faults of the page: row buttons without a name when a sale has no lines, small tap targets, a header line cut off on a phone.
+- Tests that knew the old shape: `f015_shapes`, `f016_generated`, `f022_figures`, and the list of page headers in `browser_look`.
+  `f022_figures` still compares every figure: both answers are put in one form by `tests/f022_common/moved.rs`.
+- `f014_as8_11` read the count of waiting requests from a page that names no shop. The test has two shops, made in the same
+  millisecond, so the page sometimes showed the other one. It now reads the count from the page of the shop.
+- `cargo clippy --all-targets` has no warnings; `cargo fmt --check`, types, lint, format and build pass; 753 web tests pass; Android
+  lint passes and 678 unit tests pass.
+
+**M2, 20,000 payments, release build (SC-007)**: each address three times, the slowest is given. This is the server's answer, without
+the drawing in the browser.
+
+| | Took | Limit |
+|---|---|---|
+| Page | 0.28 s | 2 s |
+| All days | 0.45 s | 2 s |
+| Needs a look | 0.46 s | 2 s |
+| Search | 0.26 s | 2 s |
+| Next page while scrolling | 0.46 s | 1 s |
+
+**By hand (T089)**: seen in the browser at 1280 and 375 px with the 20,000 payments: list, view, filters and marks. Steps 3
+(server stopped) and 5 were not done by hand, because the made-up payments break the history check and changes are then refused;
+browser tests cover them. On the owner's tablet the 41 device tests of the check build passed, before the last one-line change to
+`ReceiptCheck.kt`. Steps 1, 2, 4, 6, 7, 8 and 9 were not gone through one by one by hand.
+
+**Open**: M1 (SC-005, SC-006) needs 30 real receipts of 4 apps. M3 and step 6 (SC-001, SC-002) need the owner.

@@ -33,6 +33,8 @@ import app.wattlark.attendant.ui.pay.PayActions
 import app.wattlark.attendant.ui.pay.PayModel
 import app.wattlark.attendant.ui.pay.PayScreen
 import app.wattlark.attendant.ui.pay.TakePhoto
+import app.wattlark.attendant.ui.pay.doubts
+import app.wattlark.attendant.ui.pay.facts
 import app.wattlark.attendant.ui.theme.AppColors
 
 /** Takes what the [order] owes, in place of the tabs: how it is paid, then as at a sale (014 US8). */
@@ -92,14 +94,15 @@ fun TakePaymentScreen(
                 canRecord = !state.busy && payment.isComplete,
                 problem = problem,
                 receipt = payment.receipt,
-                otherAmount = payment.receipt?.otherAmount(owed)?.let { formatMoney(it, shop.currency) },
+                facts = payment.receipt?.facts(shop).orEmpty(),
+                doubts = payment.receipt?.doubts(owed, method, shop).orEmpty(),
             ),
             PayActions(
                 onBack = { viewModel.pay { cash() } },
                 onCodeNotAccepted = { viewModel.pay { codeRefused() } },
                 onReference = { viewModel.pay { copy(reference = it) } },
                 onRecord = viewModel::take,
-                onReceipt = { viewModel.pay { with(it) } },
+                onReceipt = viewModel::photographed,
                 onPick = { viewModel.pay { picking(it) } },
                 onUseNumber = { viewModel.pay { compared() } },
                 onDropReceipt = { viewModel.pay { withoutReceipt() } },

@@ -13,6 +13,11 @@ fn disk() -> laravel::Result<Disk> {
     storage::disk("receipts")
 }
 
+/// Where the text of the photo at `path` is.
+fn text_path(path: &str) -> String {
+    format!("{}.txt", path.trim_end_matches(".jpg"))
+}
+
 async fn of(receipt: &Receipt<'_>) -> laravel::Result<Option<ReceiptPhoto>> {
     ReceiptPhoto::query()
         .filter(ReceiptPhoto::sale_id.eq(receipt.sale_id))
@@ -22,10 +27,21 @@ async fn of(receipt: &Receipt<'_>) -> laravel::Result<Option<ReceiptPhoto>> {
 }
 
 /// Stores the photo of `receipt`: the file first, so that a row always had one. False when it was
-/// here already, also when it arrives twice at once.
-pub async fn keep(receipt: &Receipt<'_>, photo: Bytes, now_ms: i64) -> laravel::Result<bool> {
+/// here already, also when it arrives twice at once. `text` is what the app read from it; a photo that
+/// was here keeps the one it had.
+pub async fn keep(
+    receipt: &Receipt<'_>,
+    photo: Bytes,
+    text: Option<&str>,
+    now_ms: i64,
+) -> laravel::Result<bool> {
     let path = format!("{}/{}.jpg", receipt.shop_id, receipt.id());
     let bytes = photo.len() as i64;
+    if let Some(text) = text
+        && of(receipt).await?.is_none()
+    {
+        disk()?.put(&text_path(&path), text.to_owned()).await?;
+    }
     disk()?.put(&path, photo).await?;
     transaction::write(async || {
         if of(receipt).await?.is_some() {
@@ -60,8 +76,9 @@ pub async fn shown(receipt: &Receipt<'_>, now_ms: i64) -> laravel::Result<Option
     }
 }
 
-/// Erases the file of `photo` and notes when.
+/// Erases the file of `photo` and its text, and notes when.
 pub async fn erase(photo: &ReceiptPhoto, now_ms: i64) -> laravel::Result<()> {
+    disk()?.delete(&text_path(&photo.path)).await?;
     disk()?.delete(&photo.path).await?;
     let row = ReceiptPhoto::query().filter(ReceiptPhoto::id.eq(photo.id));
     update!(row {

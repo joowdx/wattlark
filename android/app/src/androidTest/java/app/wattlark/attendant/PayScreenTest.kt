@@ -6,13 +6,16 @@ import android.view.inspector.WindowInspector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
@@ -194,6 +197,87 @@ class PayScreenTest : ScreenTest() {
         tap(button("Record"))
         see("This reference is already on the ₱ 15.00 sale of ")
         see(button("Record")).assertIsEnabled()
+    }
+
+    @Test
+    fun f026_as5_6_what_was_read_stands_under_the_reference_and_cannot_be_changed() {
+        photographed("Paid to", "LIZA MADEUP", "******4471", "Amount PHP 15.00", "Fee PHP 10.00", "InstaPay Ref. No. 305917", "Ref No. 7012345678901", "Dec 20, 2020 4:15 PM")
+
+        val reference = see(field("Reference number")).assertTextEquals("7012345678901").getUnclippedBoundsInRoot()
+        listOf("Amount" to "₱ 15.00", "Date" to "Dec 20, 2020", "InstaPay" to "305917", "Paid to" to "ends in 4471, LIZA MADEUP").forEach { (label, value) ->
+            val fact = see(hasText(label) and hasText(value, substring = true)).performScrollTo()
+            fact.assert(hasClickAction().not())
+            assertTrue(label, fact.getUnclippedBoundsInRoot().top >= reference.top)
+        }
+        gone(hasText("10.00", substring = true))
+    }
+
+    @Test
+    fun f026_as5_6_what_was_not_read_is_not_listed() {
+        photographed("Ref No. 7012345678901")
+
+        see(field("Reference number"))
+        listOf("Amount", "Date", "InstaPay", "Paid to").forEach { gone(hasText(it)) }
+    }
+
+    @Test
+    fun f026_as6_1_another_amount_is_told_but_not_when_it_is_the_fee() {
+        photographed("Amount PHP 25.00", "Fee PHP 10.00", "Ref No. 7012345678901", again = listOf("Amount PHP 26.00", "Fee PHP 10.00", "Ref No. 7012345678901"))
+        see(field("Reference number"))
+        gone(hasText("The receipt says", substring = true))
+
+        tap(button("Take again"))
+        see("The receipt says ₱ 26.00. The payment is ₱ 15.00.")
+    }
+
+    @Test
+    fun f026_as6_2_an_old_receipt_is_told() {
+        photographed("Ref No. 7012345678901", "Dec 20, 2020 4:15 PM")
+
+        see("The receipt is from Dec 20, 2020, 4:15")
+    }
+
+    @Test
+    fun f026_as6_3_another_account_is_told_with_that_of_the_shop() {
+        photographed("Paid to", "0917 *** 7719", "Ref No. 7012345678901")
+
+        see("The receipt was paid to an account that ends in 7719. GCash of the shop is 0917 555 0142.")
+    }
+
+    @Test
+    fun f026_as6_4_a_payment_that_failed_or_is_processing_is_told() {
+        photographed("Payment failed", "Ref No. 7012345678901", again = listOf("Your transfer is processing", "Ref No. 7012345678901"))
+        see("The receipt says that the payment failed.")
+
+        tap(button("Take again"))
+        see("The receipt says that the payment is still processing.")
+    }
+
+    @Test
+    fun f026_as6_6_all_that_does_not_fit_stands_above_the_reference_and_the_attendant_decides() {
+        photographed("Payment failed", "Amount PHP 26.00", "Paid to", "0917 *** 7719", "Ref No. 7012345678901", "Dec 20, 2020 4:15 PM")
+
+        val tops = listOf("The receipt says that the payment failed.", "The receipt says ₱ 26.00.", "The receipt was paid to", "The receipt is from")
+            .map { see(hasText(it, substring = true)).getUnclippedBoundsInRoot().top }
+        assertEquals("the most important first", tops.sorted(), tops)
+        assertTrue(tops.last() < see(field("Reference number")).getUnclippedBoundsInRoot().top)
+
+        tap(button("Use this number"))
+        see("The receipt says that the payment failed.")
+        tap(readyButton("Record"))
+        sent("POST records/sale")
+    }
+
+    /** At "Check the number" for ₱ 15.00 by GCash; [again] is the receipt of the next photo. */
+    private fun photographed(vararg lines: String, again: List<String>? = null) {
+        shop.container.clock.heard(System.currentTimeMillis())
+        shop.answer("GET payment-methods", TestShop.METHODS.replace(""""name":"GCash"""", """"name":"GCash","account":"0917 555 0142""""))
+        shop.answer("POST records/sale", TestShop.SALE)
+        val receipts = listOfNotNull(lines.toList(), again).map { madeUpReceipt(*it.toTypedArray()) }
+        show { HomeScreen(shop.container, inTurn(*receipts.toTypedArray())) }
+        payBy("GCash")
+        tap(button("Take photo"))
+        see("Check the number")
     }
 
     private fun numbered(numbers: List<String>) = numbers.mapIndexed { i, number ->

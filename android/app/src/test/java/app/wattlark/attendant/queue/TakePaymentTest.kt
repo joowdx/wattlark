@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.OrderVoid
 import app.wattlark.attendant.api.PaymentReference
 import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.ReceiptDetails
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReferenceSource
 import app.wattlark.attendant.api.Run
@@ -25,6 +26,7 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.records.data
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.ui.queue.QueueProblem
 import app.wattlark.attendant.ui.queue.QueueScreenState
@@ -224,6 +226,26 @@ class TakePaymentTest {
         assertEquals(photo.sha256, by.photo?.sha256)
         assertEquals("7012345678901", by.reference?.number)
         assertEquals(1, shop.container.photos.kept.first().size)
+    }
+
+    @Test
+    fun f026_as5_7_all_that_was_read_goes_with_an_orders_payment_too() = test {
+        shop.server.close()
+        queue.show(QueueSheet.Steps(washing.which))
+        queue.takePayment()
+        queue.pay { by("maya") }
+        val photo = ReceiptPhoto("the picture".toByteArray())
+        val read = ReadReceipt(listOf(FoundNumber("7AD1 40EC B92F", "Reference ID")), 14_000, ReceiptDetails(instapay = "305917", day = "2026-12-27"))
+
+        queue.photographed(TakenReceipt(photo, read))
+        queue.state.first { (it.sheet as QueueSheet.Payment).payment.receipt?.background != null }
+        queue.take()
+        settled()
+
+        assertEquals(
+            """{"sha256":"${photo.sha256}","amount_minor":14000,"receipt":{"reference":"7AD1 40EC B92F","instapay":"305917","day":"2026-12-27"}}""",
+            kept().single().data()["photo"].toString(),
+        )
     }
 
     @Test

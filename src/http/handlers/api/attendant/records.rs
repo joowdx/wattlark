@@ -211,13 +211,13 @@ async fn paid(
 ) -> laravel::Result<Option<AppPayment>> {
     let payment = LaterPayment::recorded_on(phone.id, key).await?;
     let payment = payment.or_abort(500)?;
-    let currency = &reader.shop.currency;
-    let taken = EarlierPayment::one(&payment, user, currency).await?;
+    let shop = reader.shop;
+    let taken = EarlierPayment::one(&payment, user, shop).await?;
     let sale = Sale::find_or_fail(payment.sale_id).await?;
     let sale = if sale.shift_id == payment.shift_id {
         None
     } else {
-        let sales = SaleResource::many(vec![sale], &[], user, currency).await?;
+        let sales = SaleResource::many(vec![sale], &[], user, shop).await?;
         sales.into_iter().next().map(AppSale::from)
     };
     Ok(taken.map(|taken| AppPayment::from(taken).for_sale(sale)))
