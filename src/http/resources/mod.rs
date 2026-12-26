@@ -14,6 +14,7 @@ mod cycles;
 mod event_rows;
 mod frame;
 mod held_contents;
+mod held_misfits;
 mod held_orders;
 mod held_records;
 mod held_sales;

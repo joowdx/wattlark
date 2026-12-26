@@ -220,7 +220,7 @@ with a screen reader.
 
 **Independent test**: a package with a choice of two services; sell each.
 
-- [ ] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
+- [X] T044 [US4] Tests in `tests/f024_service_choice.rs`: `f024_as4_1_…` to `f024_as4_3_…`; then
   `src/actions/package_parts.rs` and the texts of `src/http/requests/catalogue.rs` (research R12), with the refusal of a
   pick that is Add-on only, on saving and on putting a package back, and its test. Needs T019
 - [X] T045 [P] [US4] `resources/js/components/PackageFields.tsx` with services in a choice; vitest `f024 AS4-1`,
@@ -236,7 +236,7 @@ with a screen reader.
 
 **Independent test**: with the server stopped, sell with add-ons, change them on the web, and connect.
 
-- [ ] T047 [US6] Tests in `tests/f024_offline.rs`: `f024_as6_2_…`, `f024_as6_3_…`, SC-006 as `f024_sc006_…`; then
+- [X] T047 [US6] Tests in `tests/f024_offline.rs`: `f024_as6_2_…`, `f024_as6_3_…`, SC-006 as `f024_sc006_…`; then
   `src/actions/phone_records/apply.rs` and `held.rs` with the words for `unknown_parts` and `unknown_price`. Needs T032
 - [X] T048 [P] [US6] `$APP/records/ShownFigures.kt`, `ShopCache.kt`, `WaitingSales.kt`: units and totals of waiting
   sales with add-ons; `$UNIT` `f024_as6_1_…`. Needs T035
