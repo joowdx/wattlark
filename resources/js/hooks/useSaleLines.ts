@@ -5,13 +5,14 @@ import { isMissing, photoFields, pieceName } from '@/lib/linePhotos';
 import type { Piece } from '@/lib/linePhotos';
 import {
     choiceNames,
+    isChoice,
     lineLike,
     partsSold,
     presentPicks,
     times,
-    usualPicks,
 } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
+import { has, hasAll, picksFrom, shortage, unitsLeft } from '@/lib/unitsLeft';
 import type { CounterItem } from '@/types';
 
 /** The most that the server takes in one line. */
@@ -102,6 +103,9 @@ export function useSaleLines(items: CounterItem[]) {
         )
         .flatMap(({ item_id }) => byId.get(item_id) ?? []);
 
+    const taken = lines.flatMap((l) => itemsIn(l, l.count));
+    const left = unitsLeft(items, taken);
+
     const change = (key: number, to: Partial<Draft>) =>
         setDrafts(drafts.map((d) => (d.key === key ? { ...d, ...to } : d)));
     /** `count` numbers that no line or unit has yet. */
@@ -119,7 +123,12 @@ export function useSaleLines(items: CounterItem[]) {
         });
     };
     const add = (item: CounterItem) => {
-        const picks = usualPicks(item.parts ?? []);
+        const picks = picksFrom(left, item);
+
+        if (!picks) {
+            return;
+        }
+
         const line = lineLike(lines, item, picks);
 
         if (line) {
@@ -264,6 +273,21 @@ export function useSaleLines(items: CounterItem[]) {
         asksName: strictest(sold.map((item) => item.asks_name)),
         /** Every choice has its pick. */
         picked: lines.every((l) => !l.picks.includes('')),
+        /** Whether one more of `item` can be sold. */
+        canAdd: (item: CounterItem) => picksFrom(left, item) !== null,
+        /** Whether the line can have one more. */
+        hasMore: (line: CounterLine) => hasAll(left, itemsIn(line, 1)),
+        /** Whether there is enough of `product` for the choice at `at` in every package of the line. */
+        canPick: (line: CounterLine, at: number, product: string) => {
+            const each = line.item?.parts?.filter(isChoice)[at]?.quantity ?? 1;
+
+            return (
+                line.picks[at] === product ||
+                has(left, { item_id: product, quantity: each * line.count })
+            );
+        },
+        /** What there is not enough of; null when all is on hand. */
+        shortage: shortage(items, taken),
         /** Which single item still needs its photo; null for none. */
         missing: missing?.name() ?? null,
         /** A photo is on its way. */
@@ -290,6 +314,12 @@ export function useSaleLines(items: CounterItem[]) {
         sent,
     };
 }
+
+/** The items in `count` of the line. */
+const itemsIn = (line: CounterLine, count: number): PartSold[] =>
+    line.parts.length > 0
+        ? line.parts.map((p) => ({ ...p, quantity: p.quantity * count }))
+        : [{ item_id: line.item_id, quantity: count }];
 
 /** "Helmet cleaning 2", or for more of them or for a package how many. */
 const goneName = (item: CounterItem, at: number, units: number) =>

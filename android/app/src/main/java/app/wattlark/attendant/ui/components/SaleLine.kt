@@ -54,7 +54,7 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SwipeableLine(line: DraftLine, currency: String, photos: LinePhotos, actions: SaleSheetActions) {
+fun SwipeableLine(line: DraftLine, currency: String, canAdd: Boolean, photos: LinePhotos, actions: SaleSheetActions) {
     val threshold = SwipeToDismissBoxDefaults.positionalThreshold
     // Not saved, so a line that Undo brings back is not still swiped away.
     val swipe = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
@@ -65,7 +65,7 @@ fun SwipeableLine(line: DraftLine, currency: String, photos: LinePhotos, actions
         backgroundContent = { if (swipe.dismissDirection == SwipeToDismissBoxValue.EndToStart) Uncovered(swipe) },
     ) {
         Column {
-            LineRow(line, currency, actions)
+            LineRow(line, currency, canAdd, actions)
             val asked = line.singleItems
             when {
                 line.parts.isEmpty() -> if (asked.isNotEmpty()) PhotoRows(asked, photos, Modifier.underLine(36.dp))
@@ -100,7 +100,7 @@ private fun RowScope.Uncovered(swipe: SwipeToDismissBoxState) {
 }
 
 @Composable
-private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions) {
+private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions: SaleSheetActions) {
     val item = line.item
     val total = formatMoney(line.totalMinor, currency)
     Row(
@@ -122,6 +122,7 @@ private fun LineRow(line: DraftLine, currency: String, actions: SaleSheetActions
             item.name,
             onLess = { actions.onLess(line) },
             onMore = { actions.onMore(line) },
+            canAdd = canAdd,
         ) {
             Text(
                 line.quantity.toString(),
@@ -182,7 +183,7 @@ private fun Changes(changes: List<PackageChange>, currency: String) {
     }
 }
 
-/** The picked product, or an outline that asks for one when it is gone. */
+/** The picked product, or an outline that asks for one when there is none. */
 @Composable
 private fun PickChip(choice: DraftPart, onClick: () -> Unit) {
     val picked = choice.item?.let { quantityOf(choice.quantity, it.name) }

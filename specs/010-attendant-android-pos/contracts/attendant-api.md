@@ -20,6 +20,7 @@ carries `X-Wattlark-Api: 1`.
 | 404 | `not_found` | outside the attendant's reach (003 R12) |
 | 409 | `shift_open`, `no_open_shift`, `price_changed`, `reference_used` (015), `void_live`, `code_used`, `code_expired` | conflicts |
 | 422 | `invalid` | field errors |
+| 422 | `out_of_stock` | a sale takes more of a product than is on hand (FR-006); `errors` names the first such line, `message` how many are left |
 | 426 | `app_outdated` | `X-Wattlark-App` below minimum |
 | 429 | `throttled` | sign-in or enrolment throttle (`Retry-After`) |
 | 503 | `audit_broken` | history verification failed: shifts, sales, void requests and stock entries refused (spec, Edge Cases) |

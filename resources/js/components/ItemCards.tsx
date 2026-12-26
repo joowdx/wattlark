@@ -3,14 +3,16 @@ import { Button } from '@/components/ui/button';
 import { partsSold, shortContents, usualPicks } from '@/lib/packages';
 import type { CounterItem } from '@/types';
 
-/** What the shop sells, each a card to tap; `picked` counts the units already in the sale. */
+/** What the shop sells, each a card to tap, unless no more of it `canAdd`; `picked` counts the units already in the sale. */
 export default function ItemCards({
     items,
     picked,
+    canAdd,
     onPick,
 }: {
     items: CounterItem[];
     picked: (item: CounterItem) => number;
+    canAdd: (item: CounterItem) => boolean;
     onPick: (item: CounterItem) => void;
 }) {
     return (
@@ -23,6 +25,7 @@ export default function ItemCards({
                     key={item.id}
                     type="button"
                     variant="ghost"
+                    disabled={!canAdd(item)}
                     onClick={() => onPick(item)}
                     className="relative flex-col items-start justify-start gap-0 rounded-lg p-3 text-left font-normal whitespace-normal hover:bg-muted active:bg-accent phone:p-2"
                 >
@@ -55,6 +58,14 @@ export default function ItemCards({
 function OnHand({ item }: { item: CounterItem }) {
     if (item.on_hand === null) {
         return null;
+    }
+
+    if (item.on_hand <= 0) {
+        return (
+            <span className="text-sm font-semibold text-warning">
+                None on hand
+            </span>
+        );
     }
 
     return item.low ? (

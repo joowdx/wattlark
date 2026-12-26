@@ -84,6 +84,7 @@ export default function SearchList({
                                     key={String(o.value)}
                                     value={String(o.value)}
                                     keywords={[textOf(o)]}
+                                    disabled={o.disabled}
                                     onSelect={(picked) => {
                                         onChange(picked);
                                         setOpen(false);

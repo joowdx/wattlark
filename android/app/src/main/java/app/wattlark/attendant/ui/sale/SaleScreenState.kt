@@ -12,15 +12,22 @@ import app.wattlark.attendant.sale.AskingItem
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.Lack
 import app.wattlark.attendant.sale.PhotoPlace
+import app.wattlark.attendant.sale.Shortage
 import app.wattlark.attendant.sale.SingleItem
+import app.wattlark.attendant.sale.UnitsLeft
 import app.wattlark.attendant.sale.askingItems
 import app.wattlark.attendant.sale.asksName
+import app.wattlark.attendant.sale.has
+import app.wattlark.attendant.sale.haveOneOf
 import app.wattlark.attendant.sale.lacking
+import app.wattlark.attendant.sale.lineFrom
 import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.missingPick
 import app.wattlark.attendant.sale.packagesChanged
 import app.wattlark.attendant.sale.pricedBy
+import app.wattlark.attendant.sale.shortage
 import app.wattlark.attendant.sale.singleItems
+import app.wattlark.attendant.sale.unitsLeft
 import app.wattlark.attendant.ui.components.Status
 
 /** The kind chips: All · Wash · Dry · Packages · Services · Products. */
@@ -44,6 +51,9 @@ sealed interface SaleProblem {
 
     /** As [NameNeeded], to the single item that [item] names. */
     class PhotoNeeded(val place: PhotoPlace, val item: String) : SaleProblem
+
+    /** The sale takes more of a product than there is, because others sold it meanwhile. */
+    data class NotEnough(val of: Shortage) : SaleProblem
 
     data class ReferenceUsed(val used: UsedReference) : SaleProblem
 
@@ -99,7 +109,7 @@ data class SaleScreenState(
     val code: ShownCode? get() = payment.code(totalMinor)
     val canConfirm: Boolean get() = !busy && lines.isNotEmpty() && missingPick == null && payment.isComplete
 
-    /** A choice whose product is gone: another must be picked before the sale is recorded. */
+    /** A choice without a product: one must be picked before the sale is recorded. */
     val missingPick: String? get() = lines.missingPick
 
     /** Washes, dries and tracked services make an order (014 FR-001, 021 FR-013), also those in a package. */
@@ -108,8 +118,10 @@ data class SaleScreenState(
     /** Whether the bag needs a name, by the strictest of what is sold (021 FR-011). */
     val asksName: Asks get() = askingItems.map { it.asking }.asksName
 
-    /** The first of what the items ask for and the sale does not have. */
-    val lack: SaleProblem?
+    /** What there is not enough of, then the first of what the items ask for and the sale does not have. */
+    val lack: SaleProblem? get() = shortage?.let { SaleProblem.NotEnough(it) } ?: asked
+    internal val shortage: Shortage? get() = catalogue?.shortage(lines)
+    private val asked: SaleProblem?
         get() = when (val first = askingItems.map { it.asking }.lacking(name).firstOrNull()) {
             is Lack.Photo -> askingItems[first.at].singleItems[first.piece - 1].let { SaleProblem.PhotoNeeded(it.place, it.label) }
             Lack.Name -> SaleProblem.NameNeeded()
@@ -133,6 +145,19 @@ data class SaleScreenState(
     /** An order needs its number before the sale is recorded. */
     fun canAdd(item: CatalogueItem): Boolean = nextNumber != null || catalogue?.lineOf(item)?.makesOrder != true
 
+    private val unitsLeft: UnitsLeft by lazy { catalogue?.unitsLeft(lines).orEmpty() }
+
+    /** One more of [item] as a tap adds it, or null when there is not enough on hand (010 FR-006). */
+    fun oneOf(item: CatalogueItem): DraftLine? = catalogue?.lineFrom(unitsLeft, item)
+
+    fun hasOneMoreOf(line: DraftLine): Boolean = unitsLeft.haveOneOf(line)
+
+    /** Whether every package of [line] can have [itemId] in the choice at [place]. */
+    fun canPick(line: DraftLine, place: Int, itemId: String): Boolean {
+        val part = line.parts.getOrNull(place) ?: return false
+        return part.pickedId == itemId || unitsLeft.has(itemId, part.quantity * line.quantity)
+    }
+
     fun machinesFor(item: CatalogueItem): List<Machine> = catalogue?.machines.orEmpty().filter { it.kind == item.kind.machine }
 }
 
@@ -145,6 +170,12 @@ internal fun SaleScreenState.withPricesOfNow() = if (payment.method == null && p
 private fun List<DraftLine>.stillLack(needed: SaleProblem.PhotoNeeded) =
     any { line -> line.singleItems.any { it.place == needed.place && it.label == needed.item && it.lacksPhoto } }
 
+private fun SaleScreenState.hasSolved(problem: SaleProblem?) = when (problem) {
+    is SaleProblem.PhotoNeeded -> !lines.stillLack(problem)
+    is SaleProblem.NotEnough -> problem.of != shortage
+    else -> false
+}
+
 /** Undo goes when its line changes in another way. A sale that no longer makes an order cannot be paid later. The banner stands while a package differs from what was shown. */
 internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
     val settled = now.isEmpty() || lines.packagesChanged
@@ -153,6 +184,6 @@ internal fun SaleScreenState.withLines(now: List<DraftLine>): SaleScreenState {
         removed = removed?.takeIf { gone -> lines.firstOrNull { it.id == gone.line.id } == now.firstOrNull { it.id == gone.line.id } },
         banner = if (now.packagesChanged) Status.PricesChanged else banner.takeUnless { it == Status.PricesChanged && settled },
     )
-    val said = changed.copy(problem = problem.takeUnless { it is SaleProblem.PhotoNeeded && !now.stillLack(it) })
+    val said = changed.copy(problem = problem.takeUnless { changed.hasSolved(it) })
     return if (payment.isLater && !changed.makesOrder) said.copy(payment = payment.cash()) else said
 }

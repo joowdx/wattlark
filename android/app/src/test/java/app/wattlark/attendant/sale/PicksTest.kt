@@ -12,6 +12,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -91,18 +92,45 @@ class PicksTest {
     }
 
     @Test
-    fun f018_as3_7_a_product_with_none_on_hand_is_picked_and_sold() = runTest(timeout = 20.seconds) {
+    fun f018_as3_7_a_product_with_none_on_hand_is_not_picked() = runTest(timeout = 20.seconds) {
         val sale = shop.selling()
-        shop.server.close()
+        sale.tap("full")
+        val state = sale.state.value
+
+        assertEquals(listOf(true, true, false), listOf("ariel", "surf", "tide").map { state.canPick(sale.line(), 2, it) })
+        sale.pick(sale.line(), "Detergent", "tide")
+
+        assertEquals("Ariel", sale.line().picks["Detergent"])
+    }
+
+    @Test
+    fun f018_as3_7_a_choice_whose_usual_product_ran_out_asks_for_another() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(PackageShop.NO_ARIEL)
         sale.tap("full")
 
-        sale.pick(sale.line(), "Detergent", "tide")
-        sale.confirm()
-        sale.state.first { it.recorded != null }
+        assertEquals("Detergent", sale.state.value.missingPick)
+        assertFalse(sale.state.value.canConfirm)
+        assertNull("nothing changed in the price list", sale.state.value.banner)
 
-        val kept = shop.records.records.first().single().entry() as Entry.SaleMade
-        assertEquals(listOf("Wash" to null, "Dry" to null, "Tide" to "Detergent", "Downy" to "Fabcon"), kept.lines.single().parts.map { it.item.name to it.choice })
-        assertEquals(-1L, sale.state.first { it.unitsAreOwn && it.item("tide").onHand != 0L }.item("tide").onHand)
+        sale.pick(sale.line(), "Detergent", "surf")
+        assertTrue(sale.state.value.canConfirm)
+    }
+
+    @Test
+    fun f018_as3_7_no_more_packages_than_there_is_fabcon_for() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling()
+        repeat(4) { sale.tap("full") }
+        assertFalse("Downy is all in the sale", sale.state.value.hasOneMoreOf(sale.line()))
+        assertFalse("Del has 2", sale.state.value.canPick(sale.line(), 3, "del"))
+        sale.oneMore(sale.line())
+        assertEquals(4L, sale.line().quantity)
+
+        sale.tap("full")
+
+        assertEquals("the fifth has no usual fabcon", "Fabcon", sale.state.value.missingPick)
+        sale.pick(sale.state.value.lines.last(), "Fabcon", "del")
+        assertTrue(sale.state.value.canConfirm)
+        assertFalse("and a sachet by itself counts too", sale.state.value.oneOf(sale.state.value.item("downy")) != null)
     }
 
     @Test
@@ -130,9 +158,9 @@ class PicksTest {
         assertFalse(state.canConfirm)
         assertEquals("the chip says it", emptyList<PackageChange>(), state.lines.single().changes)
 
-        sale.pick(sale.line(), "Detergent", "tide")
+        sale.pick(sale.line(), "Detergent", "ariel")
         assertTrue(sale.state.value.canConfirm)
-        assertEquals(mapOf("Detergent" to "Tide", "Fabcon" to "Downy"), sale.line().picks)
+        assertEquals(mapOf("Detergent" to "Ariel", "Fabcon" to "Downy"), sale.line().picks)
     }
 
     @Test

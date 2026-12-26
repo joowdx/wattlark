@@ -197,6 +197,11 @@ async fn f011_sc008_the_sales_pages_work(app: Application) {
     assert_eq!(eventually(entries, 2).await, 2, "not reversed");
     tab.form_closed().await;
 
+    tab.click(&go("Stock")).await;
+    tab.fill("#stock-units", "10").await;
+    tab.click(&button("main", "Record")).await;
+    assert_eq!(eventually(entries, 3).await, 3, "no stock to sell");
+
     tab.click(&go("Counter")).await;
     tab.click("[...document.querySelectorAll('[aria-label=Items] button')].find(b => b.textContent.includes('Soap'))")
         .await;

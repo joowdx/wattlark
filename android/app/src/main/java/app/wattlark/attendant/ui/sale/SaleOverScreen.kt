@@ -17,6 +17,7 @@ import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ServicePhoto
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.Shortage
 import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.components.LargePhoto
 import app.wattlark.attendant.ui.components.LinePhotos
@@ -66,6 +67,7 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
                 choice,
                 line.item.name,
                 state.unitsAreOwn,
+                canPick = { state.canPick(line, line.parts.indexOf(choice), it) },
                 onPick = {
                     opened?.let { (_, place) -> viewModel.pick(line, place, it) }
                     opened = null
@@ -107,6 +109,7 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
 @Composable
 private fun SaleScreenState.sheetModel(shop: Shop, photos: LinePhotos) = SaleSheetModel(
     lines = lines,
+    fullLines = lines.filterNot { hasOneMoreOf(it) }.map { it.id }.toSet(),
     payment = payment,
     totalMinor = totalMinor,
     currency = shop.currency,
@@ -139,6 +142,10 @@ private fun SaleScreenState.payModel(method: PaymentMethod, shop: Shop, icon: Sh
     changes = lines.flatMap { line -> line.changes.map { stringResource(R.string.package_changed, line.item.name, changeText(it, shop.currency)) } },
 )
 
+@Composable
+private fun notEnoughText(of: Shortage) =
+    if (of.onHand > 0) stringResource(R.string.sale_only_left, of.onHand, of.name) else stringResource(R.string.sale_none_left, of.name)
+
 /** What is wrong with the sale; else the banner on Sell, which the sale hides. */
 @Composable
 private fun SaleScreenState.problemText(shop: Shop): String? =
@@ -148,6 +155,7 @@ private fun SaleScreenState.problemText(shop: Shop): String? =
             SaleProblem.TabletFull -> stringResource(R.string.problem_tablet_full)
             is SaleProblem.NameNeeded -> stringResource(R.string.sale_name_needed)
             is SaleProblem.PhotoNeeded -> stringResource(R.string.sale_photo_needed, it.item)
+            is SaleProblem.NotEnough -> notEnoughText(it.of)
             is SaleProblem.ReferenceUsed -> usedReferenceText(it.used, shop)
             is SaleProblem.Refused -> it.message ?: stringResource(R.string.problem_refused)
         }

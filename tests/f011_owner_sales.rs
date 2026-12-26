@@ -345,3 +345,37 @@ async fn f011_as1_8_an_attendant_still_needs_their_own_shift(app: Application) {
     refused(&app, &ana, "sale", sale, "no_open_shift").await;
     assert_eq!(count("sales").await, 0);
 }
+
+#[laravel::test]
+async fn f010_as3_3_the_counter_sells_no_more_than_is_on_hand(app: Application) {
+    let k = kit().await;
+    let p = &k.pos;
+    let form = |key: &str, quantity: i64| {
+        json!({
+            "shift_id": null, "submit_key": key, "payment": "cash",
+            "lines": [{ "item_id": k.product.id, "quantity": quantity, "shown_minor": 1_500 }],
+        })
+    };
+    let send = async |body: Value| {
+        app.post(p.path("/sales"))
+            .acting_as(&p.owner)
+            .from(&p.counter())
+            .json(body)
+            .follow_redirects()
+            .await
+            .assert_inertia()
+    };
+    send(form("draft-0001-0001-0001", 25)).await.equals(
+        "errors",
+        json!({
+            "_code": "out_of_stock",
+            "lines.0.item_id": "Only 24 Detergent sachet left.",
+        }),
+    );
+    assert_eq!(count("sales").await, 0);
+
+    send(form("draft-0002-0002-0002", 24)).await;
+    assert_eq!(count("sales").await, 1);
+    send(form("draft-0003-0003-0003", 1)).await;
+    assert_eq!(count("sales").await, 1);
+}

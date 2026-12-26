@@ -200,3 +200,24 @@ async fn f013_with_nothing_late_the_units_are_the_plain_sum(app: Application) {
         .unwrap();
     same().await;
 }
+
+#[laravel::test]
+async fn f010_as3_5_a_sale_made_without_the_server_may_take_units_below_zero(app: Application) {
+    let (kit, ana, ben, from) = hour_of_two(&app, "ben").await;
+    let counted = [ben.record(101, "stock", from + 5 * MINUTE, count(&kit, 1))];
+    assert_eq!(
+        outcomes_from(&app, SECOND_TOKEN, &counted).await,
+        ["stored"]
+    );
+    let late = [
+        ana.record(1, "shift_open", from, opening()),
+        ana.record(2, "sale", from + 6 * MINUTE, sachets(&kit, 1)),
+    ];
+    assert_eq!(outcomes(&app, &late).await, ["stored", "stored"]);
+    assert_eq!(on_hand(&kit).await, -1);
+    let page = list_page(&app, &kit).await;
+    let rows = page.prop("rows").unwrap().as_array().unwrap().clone();
+    let named = |row: &&Value| row["item"]["id"] == json!(kit.product.id);
+    let row = rows.iter().find(named).unwrap();
+    assert_eq!(row["item"]["below_zero"], json!(true), "{row}");
+}

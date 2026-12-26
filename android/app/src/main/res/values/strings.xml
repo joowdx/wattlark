@@ -173,6 +173,8 @@
     <string name="sale_name">Name on the bag</string>
     <string name="sale_name_needed">Type the name on the bag</string>
     <string name="sale_photo_needed">%1$s needs a photo</string>
+    <string name="sale_none_left">No %1$s left.</string>
+    <string name="sale_only_left">Only %1$d %2$s left.</string>
     <string name="sale_undo">Undo</string>
     <string name="sale_recorded">Sale recorded · %1$s</string>
     <string name="sale_problem_no_open_shift">There is no open shift. Open one on the Shift tab.</string>

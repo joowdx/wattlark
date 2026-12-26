@@ -44,7 +44,7 @@ not show a refusal that has a field.
 
 - Packages come after washing and drying, in the same grid, with their contents under the price.
 - A line has its contents under the name: fixed parts as text, each choice as a `Select` labelled `Detergent in Full`,
-  its options with units on hand: `Surf · 12 on hand`, `Tide · none on hand`.
+  its options with units on hand: `Surf · 12 on hand`, `Tide · none on hand`, which cannot be picked.
 - Lines are found by item and picks, as in the app.
 - A wash or a dry in a package counts as one sold alone: the customer's name and Pay later are offered (AS2-6).
 - `price_changed` for parts is shown under the line with the server's text; the page has the new parts by then. A pick

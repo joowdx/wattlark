@@ -10,7 +10,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 
-export type ChoiceOption = { value: string | number; label: ReactNode };
+export type ChoiceOption = {
+    value: string | number;
+    label: ReactNode;
+    disabled?: boolean;
+};
 
 /** Radix gives the empty value to its placeholder, so an option of '' goes by this instead. */
 const EMPTY = '__empty__';
@@ -103,6 +107,7 @@ export default function Choice({
                         <SelectItem
                             key={String(o.value)}
                             value={toItem(String(o.value))}
+                            disabled={o.disabled}
                         >
                             {o.label}
                         </SelectItem>

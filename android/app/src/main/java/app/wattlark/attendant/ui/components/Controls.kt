@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -36,6 +37,11 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.PillShape
+
+private const val DISABLED_ALPHA = 0.4f
+
+/** Faint when it cannot be used now. */
+fun Modifier.dimmedUnless(enabled: Boolean): Modifier = if (enabled) this else alpha(DISABLED_ALPHA)
 
 /** One of a row of choices, drawn 36 dp high (44 on a tablet) inside its 48 dp to touch. */
 @Composable

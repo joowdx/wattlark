@@ -121,7 +121,7 @@ today.
 | `AccountSheet`, changed by 013 | `Lock` and `Change PIN` stand above Sign out. |
 | `KindChips` | All · Wash · Dry · Services · Products (in this order since 014), wrapping to a second line. One selected at a time. Filters without a server call. |
 | `MachineServiceCard` | Washer and dryer services, two side by side, at least 116 dp high (170 on a tablet): name, price, the picture half out of the corner, count badge, and a state line. Opens `MachineSheet`. |
-| `ItemCard` | Products and services: square picture, name on one line, price, and for a product "22 on hand · sachet" with the unit as stored. When flagged, that line is "Low · 4 left" in the warning colour or "Below zero · −2" in the problem colour. One tap adds one. |
+| `ItemCard` | Products and services: square picture, name on one line, price, and for a product "22 on hand · sachet" with the unit as stored. When flagged, that line is "Low · 4 left" in the warning colour or "Below zero · −2" in the problem colour, and "None on hand" at zero. One tap adds one; the card is dimmed and off when no more can be sold (FR-006), as is the plus of its line. |
 | Count badge | Units of that item in the sale, in the highlight colour, on the picture or card. Absent at 0. |
 | `MachineSheet` | Item picture, name, "Choose a washer" or "Choose a dryer", then one 56 dp row per active machine of that kind: picture, name, state word. Choosing one adds the line and closes the sheet. |
 | `SaleBar` | Only while the draft has lines, above the tabs, in the dark colour of the last line: its picture, "5 items · ₱ 247.50", the item names on one line, and a Pay pill. The bar and Pay both open the sale. |

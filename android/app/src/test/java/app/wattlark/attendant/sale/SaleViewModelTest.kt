@@ -126,6 +126,47 @@ class SaleViewModelTest {
     }
 
     @Test
+    fun f010_as3_3_a_product_is_sold_until_none_is_left() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(CATALOGUE.replace("\"on_hand\":22", "\"on_hand\":2"))
+        repeat(3) { sale.tap("soap") }
+
+        val line = sale.state.value.lines.single()
+        assertEquals(2L, line.quantity)
+        assertNull("its card is off", sale.state.value.oneOf(line.item))
+        assertFalse("and so is its plus", sale.state.value.hasOneMoreOf(line))
+        sale.oneMore(line)
+        assertEquals(2L, sale.state.value.lines.single().quantity)
+    }
+
+    @Test
+    fun f010_as3_3_a_product_that_ran_out_meanwhile_is_not_recorded() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(CATALOGUE)
+        repeat(3) { sale.tap("soap") }
+        shop.pricesAre(CATALOGUE.replace("\"on_hand\":22", "\"on_hand\":2"))
+        sale.state.first { it.item("soap").onHand == 2L }
+
+        sale.confirm()
+
+        assertEquals(SaleProblem.NotEnough(Shortage("Detergent", 2)), sale.state.value.problem)
+        assertTrue(shop.records.records.first().isEmpty())
+        sale.oneLess(sale.state.value.lines.single())
+        assertNull("said until it is enough", sale.state.value.problem)
+    }
+
+    @Test
+    fun f010_as3_3_the_servers_refusal_brings_the_units_of_now() = runTest(timeout = 20.seconds) {
+        val sale = drafted()
+        shop.answerRecords("""{"message":"No Detergent left.","code":"out_of_stock"}""", outcome = "refused")
+        server.enqueue(apiResponse(200, CATALOGUE.replace("\"on_hand\":22", "\"on_hand\":0")))
+
+        sale.confirm()
+        val state = sale.state.first { it.problem != null }
+
+        assertEquals(SaleProblem.Refused("No Detergent left."), state.problem)
+        assertEquals(0L, sale.state.first { it.item("soap").onHand != 22L }.item("soap").onHand)
+    }
+
+    @Test
     fun f013_a_refused_sale_keeps_the_draft_and_nothing_else() = runTest(timeout = 20.seconds) {
         val sale = drafted()
         val lines = sale.state.value.lines

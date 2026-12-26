@@ -144,24 +144,25 @@ async fn f018_as3_6_two_lines_of_one_package_have_their_own_picks(app: Applicati
 }
 
 #[laravel::test]
-async fn f018_as3_7_one_with_none_on_hand_is_sold_and_flagged(app: Application) {
+async fn f018_as3_7_one_with_none_on_hand_is_not_sold(app: Application) {
     let (kit, shelf, token) = counter(&app).await;
     let full = full(&kit, &shelf).await;
-    let all = in_cash(&[line(&shelf.surf, ON_HAND, 1_000, &[])]);
-    stored(&app, &token, "sale", all).await;
-    assert_eq!(on_hand(&kit, &shelf.surf).await, 0);
+    let all_but_one = in_cash(&[line(&shelf.surf, ON_HAND - 1, 1_000, &[])]);
+    stored(&app, &token, "sale", all_but_one).await;
 
-    let lines = [fulls(&kit, &full, 1, [&shelf.surf, &shelf.downy])];
-    stored(&app, &token, "sale", in_cash(&lines)).await;
-    assert_eq!(on_hand(&kit, &shelf.surf).await, -1);
-    let page = app
-        .get(kit.pos.path("/stock"))
-        .acting_as(&kit.pos.owner)
-        .await
-        .assert_inertia();
-    let rows = page.prop("rows").unwrap().as_array().unwrap().clone();
-    let surf = rows.iter().find(|r| r["item"]["name"] == "Surf").unwrap();
-    assert_eq!(surf["item"]["below_zero"], json!(true), "{surf}");
+    let one = fulls(&kit, &full, 1, [&shelf.surf, &shelf.downy]);
+    let both = in_cash(&[line(&shelf.surf, 1, 1_000, &[]), one.clone()]);
+    refused(&app, &token, "sale", both, "out_of_stock").await;
+    let two = in_cash(&[fulls(&kit, &full, 2, [&shelf.surf, &shelf.downy])]);
+    refused(&app, &token, "sale", two, "out_of_stock").await;
+    assert_eq!(on_hand(&kit, &shelf.surf).await, 1);
+
+    let last = in_cash(std::slice::from_ref(&one));
+    stored(&app, &token, "sale", last).await;
+    assert_eq!(on_hand(&kit, &shelf.surf).await, 0);
+    let body = refused(&app, &token, "sale", in_cash(&[one]), "out_of_stock").await;
+    assert_eq!(body["errors"]["lines.0.item_id"], json!(["No Surf left."]));
+    assert_eq!(on_hand(&kit, &shelf.surf).await, 0);
 }
 
 #[laravel::test]

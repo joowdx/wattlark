@@ -159,11 +159,15 @@ record shows 24 → 22 → 24, each entry naming the sale or the void.
 2. **AS3-2** **Given** that sale, **When** a void request for it is pending, **Then** stock is not
    changed; **When** the owner approves the void, **Then** a stock-in entry of 2 naming the void
    is added and units on hand show 24.
-3. **AS3-3** **Given** detergent with 1 on hand, **When** the attendant sells 2, **Then** the sale
-   is recorded (the customer has the goods in hand), units on hand show −1, and the product is
-   flagged on the owner's stock screen as sold below zero.
+3. **AS3-3** **Given** detergent with 1 on hand, **When** 2 are sold, in the app or at the owner's
+   Counter, **Then** the second cannot be added, a sale that has it is refused with how many are left,
+   and units on hand stay 1. With none on hand the product cannot be sold. *(Changed 2026-12-26, by the
+   owner: such a sale was recorded before, and units on hand went to −1.)*
 4. **AS3-4** **Given** a sale of a service or a washer or dryer service, **When** it is recorded,
    **Then** no stock entry is made.
+5. **AS3-5** **Given** detergent with 1 on hand and a sale of 2 that a tablet recorded without the
+   server, **When** the server gets it, **Then** the sale is kept (the customer has the goods), units on
+   hand show −1, and the product is flagged on the owner's stock screen as sold below zero.
 
 ---
 
@@ -353,8 +357,9 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
   time the count is recorded; sales recorded after it come off the counted figure.
 - A product is retired with units on hand: units stay on the stock screen and can still be
   written off or counted by the owner.
-- Units on hand go below zero repeatedly: each sale is still recorded; the product stays flagged
-  until a stock in or count brings it to zero or above.
+- Sales that tablets made without the server take units on hand below zero, more than once: each is kept;
+  the product stays flagged, and is not sold, until a stock in or count brings it above zero.
+- A product that was never stocked in or counted has none on hand, so it is not sold until it is.
 - An app older than the server's supported version: the app is refused with a message to update
   it, and nothing is recorded.
 - Two enrolled phones in one shop: both can be used by attendants of that shop; sales from either
@@ -391,8 +396,10 @@ with the mock-up and the list of actions in [contracts/app-ui.md](contracts/app-
 - **FR-005**: Recording a sale with product lines MUST add one sold entry per product line naming
   the sale, in the same step as storing the sale; approving a void MUST add a voided-back entry per
   product line naming the void. A pending or rejected void MUST NOT move stock.
-- **FR-006**: A sale MUST be recorded even when it takes units on hand below zero, and the product
-  MUST be flagged as sold below zero until units on hand are zero or more again.
+- **FR-006**: A sale MUST NOT take more of a product than is on hand, counted over all its lines and
+  packages: the app and the Counter do not offer it, and the server refuses it. Only a sale that a tablet
+  recorded without the server is kept when it takes units on hand below zero, and the product MUST then be
+  flagged as sold below zero until units on hand are zero or more again.
 - **FR-007**: Stock-in entries MUST carry a positive whole quantity and MAY carry a note; attendants
   (from the app) and the owner (from the browser) MAY record them.
 - **FR-008**: Write-offs MUST carry a positive whole quantity and a reason from a fixed list

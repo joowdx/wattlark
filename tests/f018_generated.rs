@@ -5,7 +5,9 @@ mod f018_common;
 
 use std::collections::HashMap;
 
+use app::actions::Made;
 use app::actions::catalogue_items::ItemChanges;
+use app::actions::stock::{self, NewStock, NewStockLine, Submission};
 use app::models::{CatalogueItem, ItemTotal, ItemTotals, Sale, StockEntry};
 use app::services::{sales_ledger, stock_ledger};
 use app::support::Money;
@@ -74,6 +76,27 @@ struct Counter {
     products: Vec<CatalogueItem>,
 }
 
+/// More of each product than all the sales of a test take.
+const DELIVERED: i64 = 1_000;
+
+async fn delivery(kit: &Kit, products: &[CatalogueItem]) {
+    let of = |item: &CatalogueItem| NewStockLine {
+        item_id: item.id,
+        quantity: Some(DELIVERED),
+        counted: None,
+        reason: None,
+        note: None,
+    };
+    let new = NewStock {
+        submit_key: "delivery-of-products".to_owned(),
+        kind: Submission::StockIn,
+        lines: products.iter().map(of).collect(),
+    };
+    stock::record(&kit.pos.owner, &kit.pos.shop, new, None, &Made::now())
+        .await
+        .unwrap();
+}
+
 async fn counter(app: &Application) -> Counter {
     let kit = kit().await;
     audit_catalogue(&kit.pos.owner, &kit.pos.shop).await;
@@ -88,7 +111,8 @@ async fn counter(app: &Application) -> Counter {
         &shelf.downy,
         &shelf.del,
     ];
-    let products = products.into_iter().cloned().collect();
+    let products: Vec<_> = products.into_iter().cloned().collect();
+    delivery(&kit, &products).await;
     Counter {
         kit,
         shelf,
@@ -149,7 +173,8 @@ async fn f018_sc003_units_on_hand_are_what_was_sold_and_not_voided(app: Applicat
     let c = counter(&app).await;
     let p = &c.kit.pos;
     let mut dice = Dice(0x5eed_2026_1225);
-    let mut left: HashMap<Uuid, i64> = c.products.iter().map(|i| (i.id, ON_HAND)).collect();
+    let full = |i: &CatalogueItem| (i.id, ON_HAND + DELIVERED);
+    let mut left: HashMap<Uuid, i64> = c.products.iter().map(full).collect();
     let mut voids = 0;
     for no in 0..5 {
         let packed = c.packed(&mut dice, no).await;

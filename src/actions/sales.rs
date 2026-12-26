@@ -13,6 +13,7 @@ use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment};
 use super::sale_photos::{self, Taken};
 use super::sale_pricing::price_lines;
+use super::sale_stock;
 use super::{Made, Refusal, order_names, orders};
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, Sale, SaleLine, Shop,
@@ -86,6 +87,7 @@ async fn store(
     let priced = price_lines(&shop, &new.lines, made).await?;
     let name = order_names::checked(new.name.clone())?;
     sale_asks::check(&priced, name.as_deref(), made)?;
+    sale_stock::check(&shop, &priced, made).await?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let total = priced
         .iter()
@@ -160,7 +162,7 @@ async fn store(
     Ok(sale)
 }
 
-/// One `sold` entry for each product sold (010 AS3-1); stock may go below zero (AS3-3).
+/// One `sold` entry for each product sold (010 AS3-1).
 async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEntry>> {
     let mut entries = Vec::new();
     for item in sold.iter().filter(|i| i.kind.stocked()) {

@@ -21,6 +21,8 @@ export default function SaleLineFields({
     amount,
     error,
     photoLimit,
+    hasMore,
+    canPick,
     onQuantity,
     onQuantityDone,
     onTakeOff,
@@ -36,6 +38,10 @@ export default function SaleLineFields({
     /** What the server said about the line, or about a field in it. */
     error: (...field: (string | number)[]) => string | undefined;
     photoLimit: PictureLimit;
+    /** One more of it can be sold. */
+    hasMore: boolean;
+    /** There is enough of `product` for the choice at `at`. */
+    canPick: (at: number, product: string) => boolean;
     onQuantity: (quantity: string) => void;
     /** The quantity is typed. */
     onQuantityDone: () => void;
@@ -78,6 +84,7 @@ export default function SaleLineFields({
                     onDone={onQuantityDone}
                     onLess={() => onTakeOff(line.count - 1)}
                     onRemove={onRemove}
+                    hasMore={hasMore}
                     invalid={quantityError !== undefined}
                 />
             </div>
@@ -88,6 +95,7 @@ export default function SaleLineFields({
                     parts={item.parts}
                     picks={line.picks}
                     items={items}
+                    canPick={canPick}
                     onPick={onPick}
                 />
             )}
@@ -148,6 +156,7 @@ function InPackage({
     parts,
     picks,
     items,
+    canPick,
     onPick,
 }: {
     id: string;
@@ -155,6 +164,7 @@ function InPackage({
     parts: PackagePart[];
     picks: string[];
     items: CounterItem[];
+    canPick: (at: number, product: string) => boolean;
     onPick: (at: number, product: string) => void;
 }) {
     const fixed = parts.filter((part) => !isChoice(part));
@@ -183,6 +193,7 @@ function InPackage({
                             .map((item) => ({
                                 value: item.id,
                                 label: `${item.name} · ${onHand(item)}`,
+                                disabled: !canPick(at, item.id),
                             }))}
                         aria-invalid={picks[at] === '' || undefined}
                     />
@@ -207,6 +218,7 @@ export function QuantityField({
     onDone,
     onLess,
     onRemove,
+    hasMore,
     invalid,
 }: {
     id: string;
@@ -217,6 +229,7 @@ export function QuantityField({
     onDone: () => void;
     onLess: () => void;
     onRemove: () => void;
+    hasMore: boolean;
     invalid: boolean;
 }) {
     const n = Number.parseInt(value, 10) || 0;
@@ -251,6 +264,7 @@ export function QuantityField({
                 size="icon"
                 className={ROUND}
                 aria-label="One more"
+                disabled={!hasMore}
                 onClick={() => onChange(String(n + 1))}
             >
                 <Plus />

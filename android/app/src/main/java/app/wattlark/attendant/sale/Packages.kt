@@ -17,7 +17,7 @@ data class DraftPart(
     val pickedId: String?,
     val photos: NumberedPhotos = NumberedPhotos(),
 ) {
-    /** Null when the owner took the picked product out of the choice. */
+    /** Null when the owner took the picked product out of the choice, or when the usual one ran out. */
     val item: CatalogueItem? get() = options.firstOrNull { it.id == pickedId }
     val name: String get() = choice ?: item?.name.orEmpty()
 
@@ -47,8 +47,11 @@ data class DraftLine(
     val totalMinor: Long get() = item.priceMinor * quantity
     val makesOrder: Boolean get() = item.makesOrder || parts.any { it.item?.makesOrder == true }
 
-    /** The first choice whose product is gone. */
+    /** The first choice without a product. */
     val missingPick: String? get() = parts.firstOrNull { it.item == null }?.name
+
+    /** Whether the owner took a picked product out of its choice. */
+    internal val pickIsGone: Boolean get() = parts.any { it.pickedId != null && it.item == null }
 
     /** Since it was added. A pick is the attendant's own change, and a pick that is gone is said by its chip. */
     val changes: List<PackageChange> get() = if (item.kind == ItemKind.Package) priceChange() + partChanges() else emptyList()
@@ -155,7 +158,7 @@ fun List<DraftLine>.pricedBy(catalogue: Catalogue?): List<DraftLine> =
 val List<DraftLine>.missingPick: String? get() = firstNotNullOfOrNull { it.missingPick }
 
 /** Something about a package that the attendant has to see before it is sold. */
-val List<DraftLine>.packagesChanged: Boolean get() = any { it.changes.isNotEmpty() || it.missingPick != null }
+val List<DraftLine>.packagesChanged: Boolean get() = any { it.changes.isNotEmpty() || it.pickIsGone }
 
 /** As recorded at [nowMs] on the tablet's running clock. */
 fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(

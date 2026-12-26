@@ -32,6 +32,7 @@ import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SheetHead
 import app.wattlark.attendant.ui.components.StockLine
+import app.wattlark.attendant.ui.components.dimmedUnless
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.components.spokenStock
 import app.wattlark.attendant.ui.theme.AppColors
@@ -39,15 +40,15 @@ import app.wattlark.attendant.ui.theme.picture
 
 /** The products of one choice. A tap picks and closes; the price of the package stays, so no prices here. */
 @Composable
-fun PickSheet(choice: DraftPart, packageName: String, ownUnits: Boolean, onPick: (String) -> Unit, onDismiss: () -> Unit) = AppSheet(onDismiss) {
+fun PickSheet(choice: DraftPart, packageName: String, ownUnits: Boolean, canPick: (String) -> Boolean, onPick: (String) -> Unit, onDismiss: () -> Unit) = AppSheet(onDismiss) {
     SheetHead(choice.name, stringResource(R.string.order_in_package, packageName))
     Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
-        choice.options.forEach { product -> ProductRow(product, picked = product == choice.item, ownUnits, onPick = { onPick(product.id) }) }
+        choice.options.forEach { product -> ProductRow(product, picked = product == choice.item, ownUnits, canPick(product.id), onPick = { onPick(product.id) }) }
     }
 }
 
 @Composable
-private fun ProductRow(product: CatalogueItem, picked: Boolean, ownUnits: Boolean, onPick: () -> Unit) {
+private fun ProductRow(product: CatalogueItem, picked: Boolean, ownUnits: Boolean, enabled: Boolean, onPick: () -> Unit) {
     val none = stringResource(R.string.pick_none_on_hand)
     val stock = product.onHand?.let { if (it == 0L) none else spokenStock(it, product.unit.orEmpty(), product.low, product.belowZero, ownUnits) }
     val spoken = listOfNotNull(product.name, stock).joinToString(", ")
@@ -56,7 +57,8 @@ private fun ProductRow(product: CatalogueItem, picked: Boolean, ownUnits: Boolea
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(picked, role = Role.RadioButton, onClick = onPick)
+            .dimmedUnless(enabled)
+            .selectable(picked, enabled = enabled, role = Role.RadioButton, onClick = onPick)
             .semantics { contentDescription = spoken }
             .heightIn(min = 64.dp)
             .padding(horizontal = ScreenMargin, vertical = 6.dp),

@@ -1,24 +1,37 @@
 //! A price list long enough to scroll, for the tests of the pages and forms that show one.
 
-use app::models::{CatalogueItem, Shop};
+use app::models::{CatalogueItem, Shop, StockEntry, User};
 use laravel::str::Uuid;
 
-/// `count` items called "Item 01" and on, every third a product, each at 60.00.
+/// `count` items called "Item 01" and on, every third a product with 24 on hand, each at 60.00.
 pub async fn price_list(shop: Uuid, by: Uuid, count: usize) -> Vec<CatalogueItem> {
     let shop = Shop::find(shop).await.unwrap().expect("the shop");
+    let by = User::find(by).await.unwrap().expect("the user");
     let mut items = Vec::new();
     for i in 1..=count {
         let name = format!("Item {i:02}");
         let item = CatalogueItem::factory()
             .recycle(&shop)
             .state(move |item, _| item.name(name.clone()))
-            .priced(6_000, by);
-        let item = if i % 3 == 0 {
+            .priced(6_000, by.id);
+        let product = i % 3 == 0;
+        let item = if product {
             item.product("sachet")
         } else {
             item
         };
-        items.push(item.create().await.unwrap());
+        let item = item.create().await.unwrap();
+        if product {
+            StockEntry::factory()
+                .recycle(&shop)
+                .recycle(&item)
+                .recycle(&by)
+                .opening(24)
+                .create()
+                .await
+                .unwrap();
+        }
+        items.push(item);
     }
     items
 }

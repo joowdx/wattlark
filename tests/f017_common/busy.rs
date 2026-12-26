@@ -5,11 +5,12 @@ use app::actions::item_asks::AskedChanges;
 use app::actions::payment_codes::NewCode;
 use app::actions::payment_methods::{self, MethodChanges, NewMethod};
 use app::actions::sales::NewLine;
-use app::actions::{enrolments, payment_undos, phones, void_decisions};
+use app::actions::stock::{self, NewStock, NewStockLine, Submission};
+use app::actions::{Made, enrolments, payment_undos, phones, void_decisions};
 use app::models::{
     Account, ApplianceProfile, CatalogueItem, Event, EventKind, Fitting, ItemKind, Machine,
     MachineKind, Meter, Outcome, PaymentMethod, PaymentUndoRequest, Phone, PhoneRecord,
-    PhoneStretch, Shift, Shop, User, VoidRequest,
+    PhoneStretch, Shift, Shop, User, VoidRequest, WriteOffReason,
 };
 use app::services::{Secret, SecretBox};
 use app::support::fake::channel_of;
@@ -309,8 +310,9 @@ async fn decide(app: &Application, kit: &Kit) {
         .form([("outcome", "refuse"), ("reason", "Sold twice")])
         .await
         .assert_redirect();
-    let bleach = NewLine {
-        item_id: product(owner, &kit.pos.shop, "Bleach", 1).await.id,
+    let bleach = product(owner, &kit.pos.shop, "Bleach", 3).await.id;
+    let all_of_it = NewLine {
+        item_id: bleach,
         quantity: 3,
         shown_minor: 1_000,
         parts: Vec::new(),
@@ -318,7 +320,21 @@ async fn decide(app: &Application, kit: &Kit) {
         taken: Default::default(),
     };
     let open = Shift::open_in(kit.pos.shop.id).await.unwrap();
-    owner_sells_line(kit, open.as_ref(), bleach).await;
+    owner_sells_line(kit, open.as_ref(), all_of_it).await;
+    let spilled = NewStock {
+        submit_key: "spilled-bleach-0001".to_owned(),
+        kind: Submission::WriteOff,
+        lines: vec![NewStockLine {
+            item_id: bleach,
+            quantity: Some(2),
+            counted: None,
+            reason: Some(WriteOffReason::Damaged),
+            note: None,
+        }],
+    };
+    stock::record(owner, &kit.pos.shop, spilled, None, &Made::at(now))
+        .await
+        .unwrap();
 }
 
 /// The tablets say how they stand, one is removed, and a new one has a code but did not use it.

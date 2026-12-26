@@ -83,6 +83,7 @@ enum class ErrorCode(val wire: String) {
     PhotoChanged("photo_changed"),
     PhotosFull("photos_full"),
     PhotoNeeded("photo_needed"),
+    OutOfStock("out_of_stock"),
     Unknown(""),
     ;
 

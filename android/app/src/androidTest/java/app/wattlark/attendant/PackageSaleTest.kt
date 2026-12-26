@@ -99,7 +99,7 @@ class PackageSaleTest : ScreenTest() {
         see("In Full")
         see(spoken("Ariel, 9 on hand, sachet")).assertIsSelected()
         see(spoken("Surf, 5 on hand")).assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.RadioButton))
-        see(spoken("Tide, None on hand")).assertIsEnabled()
+        see(spoken("Tide, None on hand")).assertIsNotEnabled()
         tap(spoken("Surf, 5 on hand"))
 
         gone(spoken("Tide, None on hand"))

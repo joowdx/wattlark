@@ -43,8 +43,14 @@ object PackageShop {
     /** The package of [WITHOUT_MACHINES] with a folding that needs a photo and a name and is followed in the queue. */
     val FOLDING_ASKS = WITHOUT_MACHINES.replace("\"service\",\"price_minor\":3000", "\"service\",\"price_minor\":3000,\"asks_photo\":\"required\",\"asks_name\":\"required\",\"tracked\":true")
 
+    /** With Tide on the shelf. */
+    val WITH_TIDE = CATALOGUE.replace("\"on_hand\":0,\"low\":true", "\"on_hand\":3,\"low\":false")
+
+    /** Ariel, the usual detergent, ran out. */
+    val NO_ARIEL = CATALOGUE.replace("\"on_hand\":9", "\"on_hand\":0")
+
     /** Full with two detergents, one of them Surf as usual. */
-    val TWO_DETERGENTS = CATALOGUE.replace("\"Fabcon\",\"items\":[\"del\",\"downy\"],\"usual\":\"downy\"", "\"Detergent\",\"items\":[\"ariel\",\"surf\"],\"usual\":\"surf\"")
+    val TWO_DETERGENTS = WITH_TIDE.replace("\"Fabcon\",\"items\":[\"del\",\"downy\"],\"usual\":\"downy\"", "\"Detergent\",\"items\":[\"ariel\",\"surf\"],\"usual\":\"surf\"")
 
     /** Full's detergent is called soap. */
     val RENAMED = CATALOGUE.replace("\"Detergent\"", "\"Soap\"")

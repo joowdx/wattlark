@@ -20,7 +20,6 @@ import app.wattlark.attendant.records.Shown
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.PhotoPlace
 import app.wattlark.attendant.sale.asksName
-import app.wattlark.attendant.sale.lineOf
 import app.wattlark.attendant.sale.merged
 import app.wattlark.attendant.sale.pricedBy
 import app.wattlark.attendant.sale.sold
@@ -124,15 +123,16 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     /** One tap adds one, and opens the camera for an item that asks for a photo. */
     fun tap(item: CatalogueItem) = _state.update {
+        val one = it.oneOf(item)
         when {
-            it.photographing != null -> it
-            it.canAdd(item) -> it.with(item)
+            it.photographing != null || one == null -> it
+            it.canAdd(item) -> it.with(one)
             else -> it.copy(banner = Status.NoNumbers)
         }
     }
 
     /** One more of a line: the same as a tap on its item. */
-    fun oneMore(line: DraftLine) = _state.update { if (it.busy || it.photographing != null) it else it.withOneMore(line) }
+    fun oneMore(line: DraftLine) = _state.update { if (it.busy || it.photographing != null || !it.hasOneMoreOf(line)) it else it.withOneMore(line) }
 
     /** One less, or the line itself. */
     fun oneLess(line: DraftLine) = _state.update { it.withOneLess(line) }
@@ -142,7 +142,7 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Another product of a choice, for every package of the line. */
     fun pick(line: DraftLine, place: Int, itemId: String) = _state.update { state ->
-        if (state.busy) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
+        if (state.busy || !state.canPick(line, place, itemId)) state else state.withLines(state.lines.map { if (it.key == line.key) it.picking(place, itemId) else it }.merged())
     }
 
     fun remove(line: DraftLine) = _state.update { it.without(line) }
@@ -208,7 +208,11 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
                 is Recorded.Refused -> when (result.why.code) {
                     ErrorCode.PriceChanged -> pricesRefused()
                     ErrorCode.NoOpenShift -> problem(SaleProblem.NoOpenShift)
-                    else -> problem(SaleProblem.Refused(result.why.errors.values.flatten().firstOrNull() ?: result.why.message))
+                    ErrorCode.OutOfStock -> {
+                        loadCatalogue().join()
+                        problem(result.why.said())
+                    }
+                    else -> problem(result.why.said())
                 }
             }
         }
@@ -222,6 +226,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     private fun problem(problem: SaleProblem) = _state.update { it.copy(busy = false, problem = problem) }
+
+    private fun ApiResult.Refused.said() = SaleProblem.Refused(errors.values.flatten().firstOrNull() ?: message)
 
     /** Whether this sale lacks something that its items ask for, which is then said and led to. */
     private fun SaleScreenState.saidLacking(): Boolean {
@@ -249,8 +255,8 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
         NewOrder(it, name, totalMinor.takeIf { paid == Paid.Later }, laundry = soldItems.any { sold -> sold.kind.machine != null })
     }
 
-    private fun SaleScreenState.with(item: CatalogueItem): SaleScreenState {
-        val one = catalogue?.lineOf(item)?.copy(id = lines.maxOfOrNull { it.id }?.inc() ?: 0) ?: return this
+    private fun SaleScreenState.with(line: DraftLine): SaleScreenState {
+        val one = line.copy(id = lines.maxOfOrNull { it.id }?.inc() ?: 0)
         val sale = if (lines.isEmpty()) copy(payment = payment.forNextSale(), name = "") else this
         return sale.withOneMore(one).copy(recorded = null)
     }

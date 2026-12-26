@@ -47,6 +47,8 @@ private const val METHODS_IN_PLACE = 3
 /** What the sale needs; the view model owns all of it. */
 data class SaleSheetModel(
     val lines: List<DraftLine>,
+    /** By id: those with no more units on hand. */
+    val fullLines: Set<Int>,
     val payment: SalePayment,
     val totalMinor: Long,
     val currency: String,
@@ -96,7 +98,7 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
-                items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, model.photos, actions) }
+                items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, canAdd = line.id !in model.fullLines, model.photos, actions) }
                 if (model.asksName != Asks.No) {
                     item { NameOnBag(model, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
                 }

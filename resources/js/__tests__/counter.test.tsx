@@ -162,8 +162,43 @@ function sale(methods: CounterMethod[] = [debit, gcash]) {
     );
 }
 
+/** The Counter with 40 Soap, 2 Bleach and no Starch on hand. */
+function renderProducts() {
+    const product = (id: string, name: string, on_hand: number) => ({
+        ...items[2],
+        kind: 'product' as const,
+        icon: 'sachet',
+        colour: 0,
+        id,
+        name,
+        on_hand,
+        low: on_hand < 5,
+    });
+
+    return render(
+        <SaleForm
+            shopId="shop-1"
+            shiftId={null}
+            items={[
+                product('a', 'Soap', 40),
+                product('b', 'Bleach', 2),
+                product('c', 'Starch', 0),
+            ]}
+            currency="PHP"
+            methods={[]}
+            names={[]}
+            photoLimit={{ bytes: 10, message: 'Too large.' }}
+            submitKey="k1"
+        />,
+    );
+}
+
+const recordButton = () =>
+    screen.getByRole<HTMLButtonElement>('button', { name: 'Record sale' });
 const card = (name: string) =>
-    within(screen.getByRole('region', { name: 'Items' })).getByRole('button', {
+    within(
+        screen.getByRole('region', { name: 'Items' }),
+    ).getByRole<HTMLButtonElement>('button', {
         name: new RegExp(`^${name}`),
     });
 const add = (name: string) => fireEvent.click(card(name));
@@ -378,41 +413,34 @@ describe('SaleForm', () => {
     });
 
     it('f011 AS4-1 says how many of a product are left, and when that is low', () => {
-        const product = {
-            ...items[2],
-            kind: 'product' as const,
-            icon: 'sachet',
-            colour: 0,
-        };
-        render(
-            <SaleForm
-                shopId="shop-1"
-                shiftId={null}
-                items={[
-                    {
-                        ...product,
-                        id: 'a',
-                        name: 'Soap',
-                        on_hand: 40,
-                        low: false,
-                    },
-                    {
-                        ...product,
-                        id: 'b',
-                        name: 'Bleach',
-                        on_hand: 2,
-                        low: true,
-                    },
-                ]}
-                currency="PHP"
-                methods={[]}
-                names={[]}
-                photoLimit={{ bytes: 10, message: 'Too large.' }}
-                submitKey="k1"
-            />,
-        );
+        renderProducts();
         expect(card('Soap').textContent).toContain('40 on hand');
         expect(card('Bleach').textContent).toContain('Low · 2 left');
+        expect(card('Starch').textContent).toContain('None on hand');
+    });
+
+    it('f010 AS3-3 a product is sold until none is left', () => {
+        renderProducts();
+        expect(card('Starch').disabled).toBe(true);
+        add('Bleach');
+        add('Bleach');
+        expect(card('Bleach').disabled).toBe(true);
+
+        const more = screen.getByRole('button', {
+            name: 'One more',
+        }) as HTMLButtonElement;
+        expect(more.disabled).toBe(true);
+        expect(recordButton().disabled).toBe(false);
+    });
+
+    it('f010 AS3-3 more than there is can be typed but not recorded', () => {
+        renderProducts();
+        add('Bleach');
+        fireEvent.change(screen.getByLabelText('Quantity'), {
+            target: { value: '3' },
+        });
+        expect(screen.getByText('Only 2 Bleach left')).toBeTruthy();
+        expect(recordButton().disabled).toBe(true);
     });
 
     it('disables the button while the sale is on its way', () => {

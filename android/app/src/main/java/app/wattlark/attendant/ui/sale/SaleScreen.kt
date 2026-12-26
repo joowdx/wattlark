@@ -117,7 +117,7 @@ private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenS
     val items = state.items.filter { it.kind == kind }
     if (items.isEmpty()) return
     wide(kind.name) { SectionTitle(title) }
-    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, onClick = { viewModel.tap(item) }) }
+    items(items, key = { it.id }) { item -> ItemCard(item, currency, state.inSale(item), state.unitsAreOwn, enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) }) }
 }
 
 @Composable
@@ -170,7 +170,7 @@ private fun PackageCards(state: SaleScreenState, viewModel: SaleViewModel, curre
     SectionTitle(R.string.kind_packages)
     TwoInARow(packages) { item, modifier ->
         val parts = remember(state.catalogue, item) { state.catalogue?.lineOf(item)?.parts.orEmpty() }
-        PackageCard(item, parts, currency, state.inSale(item), onClick = { viewModel.tap(item) }, modifier)
+        PackageCard(item, parts, currency, state.inSale(item), enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) }, modifier)
     }
 }
 

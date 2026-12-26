@@ -9,7 +9,8 @@ use app::models::{
     VoidRequest,
 };
 use app::services::stock_ledger;
-use common::{Kit, kit, sign_in, stored};
+use common::f003::count;
+use common::{Kit, kit, refused, sign_in, stored};
 use laravel::db;
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
@@ -144,27 +145,28 @@ async fn f010_as3_2_an_approved_void_puts_the_units_back(app: Application) {
 }
 
 #[laravel::test]
-async fn f010_as3_3_a_sale_may_take_stock_below_zero(app: Application) {
+async fn f010_as3_3_a_sale_takes_no_more_than_is_on_hand(app: Application) {
     let kit = kit().await;
     let token = selling(&app, &kit).await;
-    stored(
-        &app,
-        &token,
-        "sale",
-        products(&kit, "sale-0001-0001-0001", 30),
-    )
-    .await;
-    assert_eq!(on_hand(&kit).await, -6);
+    let more = products(&kit, "sale-0001-0001-0001", 25);
+    let body = refused(&app, &token, "sale", more, "out_of_stock").await;
+    let said = format!("Only 24 {} left.", kit.product.name);
+    assert_eq!(body["errors"]["lines.0.item_id"], json!([said]));
+    assert_eq!((count("sales").await, on_hand(&kit).await), (0, 24));
 
-    let catalogue = common::api_get(&app, "/catalogue", &token).await.json();
-    let product = catalogue["items"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|i| i["id"] == json!(kit.product.id))
-        .cloned()
-        .unwrap();
-    assert_eq!(product["below_zero"], true);
+    let mut twice = products(&kit, "sale-0002-0002-0002", 24);
+    let again = json!({ "item_id": kit.product.id, "quantity": 1, "shown_minor": 1_500 });
+    twice["lines"].as_array_mut().unwrap().push(again);
+    refused(&app, &token, "sale", twice, "out_of_stock").await;
+    assert_eq!((count("sales").await, on_hand(&kit).await), (0, 24));
+
+    let last = products(&kit, "sale-0003-0003-0003", 24);
+    stored(&app, &token, "sale", last).await;
+    assert_eq!(on_hand(&kit).await, 0);
+    let none = products(&kit, "sale-0004-0004-0004", 1);
+    let body = refused(&app, &token, "sale", none, "out_of_stock").await;
+    let said = format!("No {} left.", kit.product.name);
+    assert_eq!(body["errors"]["lines.0.item_id"], json!([said]));
 }
 
 #[laravel::test]

@@ -103,7 +103,7 @@ async fn f016_as1_9_one_row_for_each_item_in_a_narrow_window(app: Application) {
         product.id
     );
     let text = tab.js(&text).await;
-    for part in ["Item 03", "Product · 0 on hand", "60.00", "per sachet"] {
+    for part in ["Item 03", "Product · 24 on hand", "60.00", "per sachet"] {
         assert!(
             text.as_str().unwrap().contains(part),
             "no {part:?} in {text}"

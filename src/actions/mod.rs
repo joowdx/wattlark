@@ -50,6 +50,7 @@ pub mod sale_packages;
 pub mod sale_payments;
 pub mod sale_photos;
 mod sale_pricing;
+mod sale_stock;
 pub mod sales;
 pub mod server_runs;
 pub mod service_photos;

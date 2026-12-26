@@ -36,9 +36,9 @@ import app.wattlark.attendant.ui.theme.picture
 import app.wattlark.attendant.ui.theme.pressEffect
 import java.util.Locale
 
-/** A product or service: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. */
+/** A product or service: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. Not [enabled] when no more can be sold. */
 @Composable
-fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val price = formatMoney(item.priceMinor, currency)
     // Reads as one item, e.g. "Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock".
@@ -53,7 +53,8 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Bool
         modifier = modifier
             .fillMaxWidth()
             .pressEffect(interactions)
-            .clickable(interactions, indication = null, role = Role.Button, onClick = onClick)
+            .dimmedUnless(enabled)
+            .clickable(interactions, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken },
     ) {
         Box {
@@ -74,10 +75,11 @@ fun ItemCard(item: CatalogueItem, currency: String, inSale: Long, ownUnits: Bool
 @Composable
 fun StockLine(onHand: Long, item: CatalogueItem, ownUnits: Boolean) {
     val flag = stockFlag(item.low, item.belowZero)
-    val text = when (flag) {
-        null -> stringResource(R.string.item_on_hand, onHand, item.unit.orEmpty())
-        StockFlag.Low -> stringResource(R.string.item_low_left, onHand)
-        StockFlag.BelowZero -> stringResource(R.string.item_below_zero_by, formatUnits(onHand))
+    val text = when {
+        onHand == 0L -> stringResource(R.string.pick_none_on_hand)
+        flag == null -> stringResource(R.string.item_on_hand, onHand, item.unit.orEmpty())
+        flag == StockFlag.Low -> stringResource(R.string.item_low_left, onHand)
+        else -> stringResource(R.string.item_below_zero_by, formatUnits(onHand))
     }
     Text(
         unitsOf(text, ownUnits),

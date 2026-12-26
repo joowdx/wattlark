@@ -490,12 +490,31 @@ describe('a choice at the Counter', () => {
         expect(sentItems()).toEqual([[3, 'wash', 'surf', 'dry', 'downy']]);
     });
 
-    it('f018 AS3-7 a product with none on hand can be picked and sold', () => {
+    it('f018 AS3-7 a product with none on hand cannot be picked', () => {
         render(form());
         tap();
-        choose(select('Detergent'), 'Tide');
-        expect(text(select('Detergent'))).toBe('Tide · none on hand');
-        expect(sentItems()).toEqual([[1, 'wash', 'tide', 'dry', 'downy']]);
+        fireEvent.click(select('Detergent'));
+        const isOff = (name: RegExp) =>
+            screen
+                .getByRole('option', { name })
+                .getAttribute('aria-disabled') === 'true';
+        expect(isOff(/^Tide/)).toBe(true);
+        expect(isOff(/^Surf/)).toBe(false);
+    });
+
+    it('f018 AS3-7 a choice whose usual product ran out asks for another', () => {
+        render(form({ ...FULL, parts: [{ ...DETERGENT, usual: 'tide' }] }));
+        tap();
+        expect(text(select('Detergent'))).toBe('Choose detergent');
+        expect(record().disabled).toBe(true);
+        choose(select('Detergent'), 'Surf');
+        expect(record().disabled).toBe(false);
+    });
+
+    it('f018 AS3-7 a package of which nothing is left cannot be added', () => {
+        render(form({ ...FULL, parts: [one('wash'), one('tide')] }));
+        tap();
+        expect(screen.queryByLabelText('Quantity')).toBeNull();
     });
 
     it('f018 AS3-4 a pick that is gone leaves its list empty, and Record off until another', () => {
@@ -509,9 +528,9 @@ describe('a choice at the Counter', () => {
 
         expect(text(select('Detergent'))).toBe('Choose detergent');
         expect(record().disabled).toBe(true);
-        choose(select('Detergent'), 'Tide');
+        choose(select('Detergent'), 'Ariel');
         expect(record().disabled).toBe(false);
-        expect(sentItems()).toEqual([[1, 'wash', 'tide', 'dry']]);
+        expect(sentItems()).toEqual([[1, 'wash', 'ariel', 'dry']]);
     });
 
     it('f018 AS2-10 a pick stays in its own choice when another one is removed', () => {
@@ -520,9 +539,9 @@ describe('a choice at the Counter', () => {
             form({ ...FULL, parts: [one('wash'), DETERGENT, extra] }),
         );
         tap();
-        choose(select('Extra'), 'Tide');
+        choose(select('Extra'), 'Surf');
         rerender(form({ ...FULL, parts: [one('wash'), extra] }));
 
-        expect(sentItems()).toEqual([[1, 'wash', 'tide']]);
+        expect(sentItems()).toEqual([[1, 'wash', 'surf']]);
     });
 });

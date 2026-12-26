@@ -56,6 +56,8 @@ export default function SaleForm({
         name: '',
     });
     const sale = useSaleLines(items);
+    const lack =
+        sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
     const { data, processing } = form;
     const errors: Partial<Record<string, string>> = form.errors;
     // Without an order there is nothing to find the money by later (014 AS8-2).
@@ -126,6 +128,7 @@ export default function SaleForm({
                 <ItemCards
                     items={items}
                     picked={sale.count}
+                    canAdd={sale.canAdd}
                     onPick={sale.add}
                 />
                 {/* On a phone this box is only its parts, so that the total can stay in view. */}
@@ -153,6 +156,10 @@ export default function SaleForm({
                                             ]
                                         }
                                         photoLimit={photoLimit}
+                                        hasMore={sale.hasMore(line)}
+                                        canPick={(at, product) =>
+                                            sale.canPick(line, at, product)
+                                        }
                                         onTake={sale.take}
                                         onQuantity={(quantity) =>
                                             sale.setQuantity(line, quantity)
@@ -224,10 +231,8 @@ export default function SaleForm({
                             aria-live="polite"
                             className="w-full text-sm font-semibold wrap-anywhere empty:sr-only min-[821px]:mt-3"
                         >
-                            {sale.missing && (
-                                <span className="text-warning">
-                                    {`${sale.missing} needs a photo`}
-                                </span>
+                            {lack && (
+                                <span className="text-warning">{lack}</span>
                             )}
                         </p>
                         <p
@@ -251,7 +256,7 @@ export default function SaleForm({
                                 stopped ||
                                 sale.lines.length === 0 ||
                                 !sale.picked ||
-                                sale.missing !== null ||
+                                lack !== null ||
                                 sale.adding ||
                                 !(method || payBy === CASH || payBy === LATER)
                             }

@@ -40,7 +40,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -55,6 +54,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.components.NoticeText
 import app.wattlark.attendant.ui.components.ScreenMargin
+import app.wattlark.attendant.ui.components.dimmedUnless
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
@@ -64,7 +64,6 @@ import kotlinx.coroutines.withContext
 
 /** About 8 megapixels: small print can be read, and the picture fits in the app's memory. */
 private val LARGEST = Size(3264, 2448)
-private const val DISABLED_ALPHA = 0.4f
 
 /** What the back camera sees, with a button that takes a photo. The photo stays in memory (015 research R11); [onTaking] says while one is on its way. */
 @Composable
@@ -145,7 +144,7 @@ private fun Shutter(enabled: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .padding(16.dp)
             .size(76.dp)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .dimmedUnless(enabled)
             .border(4.dp, Color.White, CircleShape)
             .padding(8.dp)
             .clip(CircleShape)

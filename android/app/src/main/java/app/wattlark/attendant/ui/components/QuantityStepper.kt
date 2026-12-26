@@ -21,6 +21,7 @@ fun QuantityStepper(
     gap: Dp = 4.dp,
     enabled: Boolean = true,
     canLessen: Boolean = true,
+    canAdd: Boolean = true,
     number: @Composable () -> Unit,
 ) {
     Row(
@@ -30,6 +31,6 @@ fun QuantityStepper(
     ) {
         RoundButton(R.drawable.ic_less, stringResource(R.string.sale_quantity_less, name), onLess, drawn = drawn, enabled = enabled && canLessen)
         number()
-        RoundButton(R.drawable.ic_more, stringResource(R.string.sale_quantity_more, name), onMore, drawn = drawn, enabled = enabled)
+        RoundButton(R.drawable.ic_more, stringResource(R.string.sale_quantity_more, name), onMore, Modifier.dimmedUnless(canAdd), drawn = drawn, enabled = enabled && canAdd)
     }
 }

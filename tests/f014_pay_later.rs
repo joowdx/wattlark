@@ -42,6 +42,13 @@ async fn f014_as8_1_a_sale_paid_later_is_stored_as_any_sale(app: Application) {
         .create()
         .await
         .unwrap();
+    StockEntry::factory()
+        .recycle(&f.p.shop)
+        .recycle(&soap)
+        .recycle(&f.p.owner)
+        .create()
+        .await
+        .unwrap();
     let sachets = f.p.line(&soap, 2).await;
     let left = StockEntry::on_hand_all(f.p.shop.id).await.unwrap();
     let line = |l: f003::Line| json!({ "item_id": l.item, "quantity": l.quantity, "shown_minor": l.shown_minor });

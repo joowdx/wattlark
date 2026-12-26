@@ -177,8 +177,10 @@ picked product is one lower, and both sales have the same price.
    Ariel does, and the stock entry names the sale.
 6. **AS3-6** **Given** Full × 2 in the sale, **When** one customer load takes Ariel and the other Surf, **Then**
    the attendant can have both: two lines of Full, each with its own picks.
-7. **AS3-7** **Given** a product with none on hand, **When** it is picked, **Then** the attendant sees that there
-   are none, the sale can still be recorded, and the product is flagged as sold below zero, as today.
+7. **AS3-7** **Given** a product with none on hand, **When** the products of the choice are shown, **Then**
+   the attendant sees that there are none, and it cannot be picked. When it is the usual one, the choice starts
+   without a pick, and the sale is recorded once another is picked. A package cannot be added when a choice or a
+   fixed product of it has none left. *(Changed 2026-12-26 with 010 FR-006.)*
 8. **AS3-8** **Given** a sale that names a product that is not in the choice, **When** the server gets it,
    **Then** it is refused.
 9. **AS3-9** **Given** a plain Wash sold alone, **When** it is recorded, **Then** no product leaves the stock.
@@ -375,8 +377,8 @@ order before it is put in a washer.
 
 - **FR-017**: Recording a sale MUST take every product in its packages, fixed or picked, out of the stock in the
   same step, by its quantity times the number of packages, with an entry that names the sale and the package.
-- **FR-018**: An approved void MUST put all of them back. The rules for low stock and sold below zero MUST
-  apply to them as to any product sold.
+- **FR-018**: An approved void MUST put all of them back. The rules for low stock and for not selling more
+  than is on hand (010 FR-006) MUST apply to them as to any product sold.
 - **FR-019**: A wash, dry or service sold alone MUST NOT move the stock.
 
 **What was in a sale**

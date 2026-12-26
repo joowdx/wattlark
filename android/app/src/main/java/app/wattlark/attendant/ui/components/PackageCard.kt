@@ -37,9 +37,9 @@ import app.wattlark.attendant.ui.theme.pressEffect
 /** Its width for its height, above the words on a phone. */
 private const val WIDE_PICTURE = 1.7f
 
-/** A package with what is [in][parts] it as it comes. Only the contents may be cut, never the name or the price. */
+/** A package with what is [in][parts] it as it comes. Only the contents may be cut, never the name or the price. Not [enabled] when no more can be sold. */
 @Composable
-fun PackageCard(item: CatalogueItem, parts: List<DraftPart>, currency: String, inSale: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun PackageCard(item: CatalogueItem, parts: List<DraftPart>, currency: String, inSale: Long, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val price = formatMoney(item.priceMinor, currency)
     val contents = contentsText(parts)
@@ -48,11 +48,12 @@ fun PackageCard(item: CatalogueItem, parts: List<DraftPart>, currency: String, i
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .dimmedUnless(enabled)
             .pressEffect(interactions)
             .clip(MaterialTheme.shapes.medium)
             .background(AppColors.Sheet)
             .heightIn(min = 92.dp)
-            .clickable(interactions, ripple(), role = Role.Button, onClick = onClick)
+            .clickable(interactions, ripple(), enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = spoken },
     ) {
         if (LocalTablet.current) {
