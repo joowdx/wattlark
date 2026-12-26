@@ -15,12 +15,15 @@ pub mod rediscovery;
 pub mod rules;
 mod witness;
 
+use futures::future::join_all;
 use laravel::str::Uuid;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
 
 use tokio::sync::watch;
 use tokio::task::JoinHandle;
+use tokio::time::timeout;
 
 pub use channels::SIGN_FROM_W;
 pub use conf::{ChannelConf, Deps, MeterConf, POLL_MS, REQUEST_TIMEOUT, STOPPED_MIN_MS};
@@ -33,6 +36,21 @@ use crate::services::live_feed::LiveFeed;
 struct Running {
     conf: watch::Sender<MeterConf>,
     task: JoinHandle<()>,
+}
+
+/// How long a poller that is stopped may finish its tick.
+const FINISH: Duration = Duration::from_secs(2);
+
+impl Running {
+    /// Lets the poller finish what it saves; one that still waits for its meter is cut off.
+    async fn end(self) {
+        let Self { conf, mut task } = self;
+        drop(conf);
+        if timeout(FINISH, &mut task).await.is_err() {
+            task.abort();
+            let _ = task.await;
+        }
+    }
 }
 
 /// The current server run id and its heartbeat task.
@@ -170,8 +188,7 @@ impl Recorder {
         let _serial = self.reloading.lock().await;
         let r = self.lock().remove(&meter);
         if let Some(r) = r {
-            r.task.abort();
-            let _ = r.task.await;
+            r.end().await;
         }
         self.deps.live.remove(meter);
     }
@@ -184,11 +201,8 @@ impl Recorder {
     /// Shutdown: stops every poller and the heartbeat, then writes a last heartbeat so the next
     /// start knows when this run ended.
     pub async fn stop_all(&self) {
-        let tasks: Vec<_> = self.lock().drain().map(|(_, r)| r.task).collect();
-        for t in tasks {
-            t.abort();
-            let _ = t.await;
-        }
+        let pollers: Vec<_> = self.lock().drain().map(|(_, r)| r.end()).collect();
+        join_all(pollers).await;
         let run = self.lock_run().take();
         if let Some((id, task)) = run {
             task.abort();
