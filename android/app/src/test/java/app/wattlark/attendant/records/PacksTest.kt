@@ -7,11 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * Units as packs and back, over the examples that the web's tests read too (027 research R8).
- *
- * Not run yet: written before 024 and 025 were in this branch.
- */
+/** Units as packs and back, over the examples that the web's tests read too (027 research R8). */
 class PacksTest {
     @Serializable
     private data class Examples(val typed: List<Typed>, val shown: List<Shown>)

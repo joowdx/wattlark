@@ -179,7 +179,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   vitest `f027 AS6-1`. Needs T001, T008, T031
 - [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
   in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
-- [ ] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
+- [X] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
 - [ ] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
   `f027_as6_2_…`, `f027_as6_3_…`. Needs T001, T018, T031, T034
 
