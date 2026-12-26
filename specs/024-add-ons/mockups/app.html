@@ -209,6 +209,8 @@ figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
 .note2{color:#e2e2e2;padding:0 20px 12px}
 @container (max-width:599px){.tiles{grid-template-columns:repeat(3,1fr);gap:18px 14px}.tiles.wide{grid-template-columns:repeat(2,1fr)}.vals{grid-template-columns:1fr 1fr}.vals.three{grid-template-columns:repeat(3,1fr);gap:10px}.vals.three .val{padding:12px 10px}.vals.three .disc{display:none}.vals.three .val b{font-size:18px}.val .p.from,.val .p{font-size:14px}.tile b{font-size:15px}}
 @container (min-width:600px){.pays.three{grid-template-columns:repeat(3,1fr)}.full .row b{font-size:18px}}
+
+.got .for{display:flex;flex-direction:column;line-height:1.2}.got .for small{font-size:14px;font-weight:400;color:#B8B8B8}
 </style>
 </head>
 <body class="tablets">
@@ -278,7 +280,7 @@ function App(el,s){
  const extraRows=o=>Object.entries(o).map(([a,n])=>`<div class="extra">${cov(by(a))}<span class="t">${n>1?n+' × ':''}${by(a).n}</span><span class="amt">${peso(by(a).p*n)}</span></div>`).join('');
  const under=(l,j)=>{const i=by(l.id);
   if(i.parts)return `<div class="parts"><span class="fixed">${i.parts.filter(p=>!p.name).map(p=>by(p.of).n).join(', ')}</span>${i.parts.map(p=>{if(!p.name)return'';const of=pickOf(l,p);
-   return of?`<button class="got press" data-a="choice:${j}:${p.name}" aria-label="${p.name}: ${by(of).n}, change">${cov(by(of))}${by(of).n}${icon('down')}</button>`:`<button class="got need" data-a="choice:${j}:${p.name}">Choose ${p.name.toLowerCase()}${icon('down')}</button>`}).join('')}</div>`;
+   return of?`<button class="got press" data-a="choice:${j}:${p.name}" aria-label="${p.name}: ${by(of).n}, change">${cov(by(of))}<span class="for"><small>${p.name}</small>${by(of).n}</span>${icon('down')}</button>`:`<button class="got need" data-a="choice:${j}:${p.name}">Choose ${p.name.toLowerCase()}${icon('down')}</button>`}).join('')}</div>`;
   if(!i.addons)return'';
   return `<ul class="ones">${l.ones.map((o,k)=>`<li>${l.ones.length>1?`<span class="num">${k+1}</span>`:''}<div class="body">${extraRows(o)}<div class="btns"><button class="line-btn">${icon('cam')}Take photo</button><button class="line-btn" data-a="addons:${j}:${k}">${icon('plus')}Add-ons</button></div></div>${l.ones.length>1?`<button class="away" aria-label="Remove ${i.n} ${k+1}" data-a="less:${j}:${k}">${icon('x')}</button>`:''}</li>`).join('')}</ul>`};
  const saleLine=(l,j)=>{const i=by(l.id);return `<div class="row wrap">${cov(i)}<span class="t">${i.opts?`<button class="name" data-a="change:${j}" aria-label="${named(l)}, change"><b>${i.n}</b><span class="what">${l.vals.join(', ')}${icon('down')}</span></button>`:`<b>${i.n}</b>`}<span class="mut" style="color:#d2d2d2">${peso(priceOf(l)*l.ones.length)}</span></span><span class="st"><button class="rb" aria-label="One less ${i.n}" data-a="less:${j}:${l.ones.length-1}">−</button><i>${l.ones.length}</i><button class="rb" aria-label="One more ${i.n}" data-a="more:${j}">+</button></span></div>${under(l,j)}`};

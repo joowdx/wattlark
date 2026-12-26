@@ -289,7 +289,8 @@ look as in the mock-ups, and what is picked and what cannot be picked is clear w
 4. **AS7-4** **Given** something that cannot be picked, **When** it is shown, **Then** its tile is dimmed, stays in its
    place among the choices and variants, and says why in words, such as "None on hand".
 5. **AS7-5** **Given** a package in the sale, **When** the attendant looks at its line, **Then** each choice is a button
-   with the picture and the name of the pick. A tap on it opens that choice alone, and a tap on a tile picks and closes.
+   that says what the choice is for, such as Detergent, and has the picture and the name of the pick, such as Ariel. A
+   tap on it opens that choice alone, and a tap on a tile picks and closes.
 6. **AS7-6** **Given** a pick that is gone (018 AS2-10), **When** the line is shown, **Then** its button says what to
    choose, such as "Choose detergent", in the warning colour, and the sale cannot be recorded until one is picked.
 7. **AS7-7** **Given** the add-ons, **When** they are open, **Then** what they cost together and Done stay in sight
@@ -441,8 +442,8 @@ The first sale is as it was, and there is one more sale of the add-on alone.
   mock-ups. It replaces the chip, the sheet with rows and the plain list of 018.
 - **FR-030**: Each thing to pick MUST be a tile. For a choice and an add-on it MUST have the picture; for a variant, the
   value. What is picked MUST be marked by more than a colour, and what cannot be picked MUST be dimmed and say why.
-- **FR-031**: The line of a package MUST show each pick with its picture and name on a button that opens that choice
-  alone. A pick or a variant that completes the choice MUST close the tiles; add-ons MUST stay open until Done, with
+- **FR-031**: The line of a package MUST show each pick on a button with the name of the choice, the picture and the
+  name of the pick, that opens that choice alone. A pick or a variant that completes the choice MUST close the tiles; add-ons MUST stay open until Done, with
   their total in sight.
 
 **Adding to an open order**

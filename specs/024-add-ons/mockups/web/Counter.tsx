@@ -114,10 +114,13 @@ export default function Counter() {
                                         <p className="text-sm text-muted-foreground">{t.parts.filter((p) => !p.name).map((p) => thing(p.items[0]).name).join(', ')}</p>
                                         <div className="flex flex-wrap gap-2">
                                             {t.parts.filter((p) => p.name).map((p, at) => (
-                                                <Button key={p.name} type="button" variant="secondary" aria-label={`${p.name}: ${thing(l.picks[at]).name}, change`} className="h-12 gap-2.5 rounded-lg bg-white/10 pr-3 pl-1.5 hover:bg-white/15" onClick={() => setOpen({ what: 'choice', line: l.key, at })}>
+                                                <Button key={p.name} type="button" variant="secondary" aria-label={`${p.name}: ${thing(l.picks[at]).name}, change`} className="h-13 w-full justify-start gap-2.5 rounded-lg bg-white/10 pr-3 pl-1.5 hover:bg-white/15" onClick={() => setOpen({ what: 'choice', line: l.key, at })}>
                                                     <ThingPicture of={thing(l.picks[at])} size={36} />
-                                                    {thing(l.picks[at]).name}
-                                                    <ChevronDown />
+                                                    <span className="flex flex-col items-start leading-tight">
+                                                        <span className="text-sm font-normal text-muted-foreground">{p.name}</span>
+                                                        {thing(l.picks[at]).name}
+                                                    </span>
+                                                    <ChevronDown className="ml-auto" />
                                                 </Button>
                                             ))}
                                         </div>
