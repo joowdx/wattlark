@@ -18,6 +18,10 @@ const DAYS: i64 = 7;
 
 const SHORT: &str = "Type at least 4 characters.";
 
+/// Longer than any receipt's number; a much longer one fails in the database.
+const LONGEST: usize = 100;
+const LONG: &str = "Type at most 100 characters.";
+
 #[laravel::query]
 #[derive(serde::Serialize)]
 pub struct PaymentsFilter {
@@ -47,9 +51,11 @@ impl PaymentsFilter {
         today: Date,
     ) -> laravel::Result<Option<Result<Of, Refused>>> {
         if let Some(number) = given(&self.number) {
+            let refused = |why: &str| Err(Refused::from([("number".to_owned(), why.to_owned())]));
             return Ok(Some(match Number::parse(number) {
+                _ if number.len() > LONGEST => refused(LONG),
                 Some(number) => Ok(Of::Number(number)),
-                None => Err(Refused::from([("number".to_owned(), SHORT.to_owned())])),
+                None => refused(SHORT),
             }));
         }
         if let Some(shift) = given(&self.shift) {

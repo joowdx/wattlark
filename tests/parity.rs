@@ -198,6 +198,7 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
         "    it('AS3-2 no spec, so no ID', () => {",
         "    it.skip('f008 AS3-3 skipped', () => {",
         "    it('plain title', () => {",
+        "    ])('f008 AS3-4 each of: %s', (one) => {",
     ]
     .join("\n");
     let names = js_test_names(&source);
@@ -207,10 +208,11 @@ fn parity_vitest_titles_carry_their_spec_and_id() {
             "f008_as3_1_zooming in keeps the anchor",
             "f008_us1_as2_double quotes",
             "f008_sc005_1,000 sequences",
+            "f008_as3_4_each of: %s",
         ]
     );
     let ids: Vec<_> = names.iter().filter_map(|n| id_of(n)).collect();
-    assert_eq!(ids, ["008/AS3-1", "008/US1-AS2", "008/SC-005"]);
+    assert_eq!(ids, ["008/AS3-1", "008/US1-AS2", "008/SC-005", "008/AS3-4"]);
 }
 
 #[test]

@@ -30,7 +30,10 @@ pub fn js_test_names(source: &str) -> Vec<String> {
         .lines()
         .filter_map(|line| {
             let line = line.trim_start();
-            let rest = line.strip_prefix("it(").or(line.strip_prefix("test("))?;
+            // The last begins the title of `it.each([…])`.
+            let rest = ["it(", "test(", "])("]
+                .iter()
+                .find_map(|start| line.strip_prefix(start))?;
             let quote = rest.chars().next().filter(|q| "'\"`".contains(*q))?;
             let title = rest[1..].split(quote).next()?;
             let (spec, title) = title.strip_prefix('f')?.split_once(' ')?;

@@ -193,6 +193,7 @@ async fn f026_as1_3_what_cannot_be_is_refused(app: Application) {
         ("to=tomorrow", "to"),
         ("from=2026-02-02&to=2026-02-01", "to"),
         ("number=ab1", "number"),
+        (&format!("number={}", "1".repeat(101)), "number"),
     ] {
         let page = app.get(address(&f, query)).acting_as(&f.p.owner).await;
         page.assert_status(400);

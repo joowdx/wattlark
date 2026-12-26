@@ -293,7 +293,7 @@ describe('an open payment', () => {
         expect(sheet().getByText(words)).toBeTruthy();
     });
 
-    it('f026 AS2-5, f015 AS8-4 says that the number was typed, or what was read', () => {
+    it('f026 AS2-5 says that the number was typed, or what was read', () => {
         show([
             taken({ ref_source: 'typed' }),
             taken({
@@ -366,9 +366,14 @@ describe('the tick for received', () => {
         ).toBeTruthy();
     });
 
-    it.each(['onError', 'onHttpException', 'onNetworkError'] as const)(
-        'f026 AS3-7 goes back when it was not saved, and says so: %s',
-        (failure) => {
+    it('f026 AS3-7 goes back when it was not saved, and says so', () => {
+        const failures = ['onError', 'onHttpException', 'onNetworkError'];
+
+        for (const failure of failures as (
+            'onError' | 'onHttpException' | 'onNetworkError'
+        )[]) {
+            cleanup();
+            resetWeb();
             show([taken()]);
             fireEvent.click(tick());
             act(() => {
@@ -384,8 +389,8 @@ describe('the tick for received', () => {
             fireEvent.click(tick());
             expect(web.sent).toHaveLength(2);
             expect(screen.queryByRole('alert')).toBeNull();
-        },
-    );
+        }
+    });
 
     it('f026 AS3-8 leaves the row where it is, and asks only for the totals', () => {
         show(

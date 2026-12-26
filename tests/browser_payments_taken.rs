@@ -176,6 +176,35 @@ async fn f026_as2_2_next_goes_on_past_the_last_loaded(app: Application) {
 }
 
 #[laravel::test(app = browser_common::create)]
+async fn f026_as2_7_an_open_payment_takes_the_whole_small_screen(app: Application) {
+    let Some(chrome) = chrome("f026_as2_7").await else {
+        return;
+    };
+    let f = floor(&app).await;
+    paid(&f, 2).await;
+    let page = f.p.path("/payments/taken");
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, (375, 812)).await;
+    tab.sign_in_as_factory_owner(&page).await;
+    tab.must(format!("{ROWS} === 2"), "no payments").await;
+    tab.click("document.querySelector('[id^=payment-0]')").await;
+    sheet_says(&tab, "1 of 2").await;
+    let whole = format!(
+        "(r => r.left === 0 && r.top === 0 && r.width === 375 && r.height === 812)(
+            {}.getBoundingClientRect())",
+        q(SHEET)
+    );
+    tab.must(whole, "not the whole screen").await;
+    tab.click(&button(SHEET, "Next")).await;
+    sheet_says(&tab, "GCASH001").await;
+    let tick = format!("{}.querySelector('[role=checkbox]')", q(SHEET));
+    tab.click(&tick).await;
+    let ticked = "SELECT count(*) FROM received_entries WHERE received = 1";
+    assert_eq!(eventually(ticked, 1).await, 1);
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
 async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Application) {
     let Some(chrome) = chrome("f026_sc008").await else {
         return;
@@ -206,8 +235,6 @@ async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Applicat
     ))
     .await;
     sheet_says(&tab, "GCASH0012345678").await;
-    let wide = format!("{}.getBoundingClientRect().width === 375", q(SHEET));
-    tab.must(wide, "not the whole screen").await;
     tab.axe_clean(&page, &axe).await;
     let list = f.p.path("/payments/taken");
     tab.open(&list).await;

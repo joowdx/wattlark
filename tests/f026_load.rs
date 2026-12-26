@@ -110,6 +110,20 @@ async fn within<T>(
     given
 }
 
+/// For quickstart steps 3 and M2: writes the made-up payments into a new database for a check
+/// server, whose owner has the factory's name and password.
+///
+/// `WATTLARK_CHECK_DB=/…/wattlark.db cargo test --test f026_load -- --ignored`
+#[laravel::test(app = old_shop::on_its_own_file)]
+#[ignore = "makes the database of a check server"]
+async fn f026_fill_a_check_server(app: Application) {
+    let file = std::env::var("WATTLARK_CHECK_DB").expect("name the new database");
+    app.command("migrate --force").await.assert_successful();
+    fill(&floor(&app).await).await;
+    // Refuses a file that is there already.
+    accepted(&format!("VACUUM INTO '{file}'")).await;
+}
+
 #[laravel::test(app = old_shop::on_its_own_file)]
 async fn f026_sc007_twenty_thousand_payments_are_shown_in_time(app: Application) {
     app.command("migrate --force").await.assert_successful();
