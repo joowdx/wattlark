@@ -1,6 +1,19 @@
+import ChoicePick from '@/components/pick/ChoicePick';
 import { moneyText } from '@/lib/money';
-import { contents, separately, soldContents } from '@/lib/packages';
-import type { CatalogueItem, PackagePart, SalePart } from '@/types';
+import {
+    contents,
+    isChoice,
+    partsSold,
+    separately,
+    shortContents,
+    soldContents,
+} from '@/lib/packages';
+import type {
+    CatalogueItem,
+    CounterItem,
+    PackagePart,
+    SalePart,
+} from '@/types';
 
 /** What is in a package and what that costs separately, under its name on Prices. */
 export default function PackageContents({
@@ -35,5 +48,45 @@ export function SoldContents({
                 {soldContents(parts)}
             </span>
         )
+    );
+}
+
+/** What is in one package of a sale being rung up: its fixed parts as text, and a button for each choice. */
+export function PickedContents({
+    of,
+    parts,
+    picks,
+    items,
+    canPick,
+    onPick,
+}: {
+    /** The package. */
+    of: CounterItem;
+    parts: PackagePart[];
+    /** The pick of each choice, in their order. */
+    picks: string[];
+    items: CounterItem[];
+    canPick: (at: number, item: string) => boolean;
+    onPick: (at: number, item: string) => void;
+}) {
+    const fixed = parts.filter((part) => !isChoice(part));
+
+    return (
+        <>
+            <p className="text-sm wrap-anywhere text-muted-foreground empty:hidden">
+                {shortContents(partsSold(fixed, []), items)}
+            </p>
+            {parts.filter(isChoice).map((choice, at) => (
+                <ChoicePick
+                    key={at}
+                    within={of}
+                    name={choice.name}
+                    items={items.filter(({ id }) => choice.items.includes(id))}
+                    picked={picks[at]}
+                    canPick={(item) => canPick(at, item)}
+                    onPick={(item) => onPick(at, item)}
+                />
+            ))}
+        </>
     );
 }

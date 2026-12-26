@@ -428,9 +428,23 @@ describe('a choice at the Counter', () => {
             'listitem',
         );
     const select = (choice: string, line = 0) =>
-        within(lines()[line]).getByRole('combobox', {
-            name: `${choice} in Full`,
+        within(lines()[line]).getByRole('button', {
+            name: new RegExp(`^(${choice}: |Choose ${choice.toLowerCase()}$)`),
         });
+    /** Opens a choice and taps the tile that starts with `name`. */
+    const choose = (choice: Element, name: string) => {
+        fireEvent.click(choice);
+        fireEvent.click(
+            screen.getByRole('radio', { name: new RegExp(`^${name}`) }),
+        );
+    };
+    const offered = (choice: Element) => {
+        fireEvent.click(choice);
+        const tiles = screen.getAllByRole('radio').map(text);
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+        return tiles;
+    };
     const quantity = (line = 0) =>
         within(lines()[line]).getByRole<HTMLInputElement>('textbox', {
             name: 'Quantity',
@@ -450,8 +464,8 @@ describe('a choice at the Counter', () => {
         render(form());
         tap();
         expect(within(lines()[0]).getByText(/Wash, Dry$/)).toBeTruthy();
-        expect(text(select('Detergent'))).toBe('Ariel · 34 on hand');
-        expect(text(select('Fabcon'))).toBe('Downy · 21 on hand');
+        expect(text(select('Detergent'))).toBe('DetergentAriel');
+        expect(text(select('Fabcon'))).toBe('FabconDowny');
         expect(sentItems()).toEqual([[1, 'wash', 'ariel', 'dry', 'downy']]);
     });
 
@@ -460,15 +474,15 @@ describe('a choice at the Counter', () => {
         tap();
         tap();
         expect(offered(select('Detergent'))).toEqual([
-            'Ariel · 34 on hand',
-            'Surf · 12 on hand',
-            'Tide · none on hand',
+            'Ariel34 on hand',
+            'Surf12 on hand',
+            'TideNone on hand',
         ]);
         choose(select('Detergent'), 'Surf');
 
         expect(lines()).toHaveLength(1);
         expect(text(lines()[0])).toContain('Full₱360.00');
-        expect(text(select('Detergent'))).toBe('Surf · 12 on hand');
+        expect(text(select('Detergent'))).toBe('DetergentSurf');
         expect(sentItems()).toEqual([[2, 'wash', 'surf', 'dry', 'downy']]);
     });
 
@@ -495,9 +509,7 @@ describe('a choice at the Counter', () => {
         tap();
         fireEvent.click(select('Detergent'));
         const isOff = (name: RegExp) =>
-            screen
-                .getByRole('option', { name })
-                .getAttribute('aria-disabled') === 'true';
+            screen.getByRole<HTMLButtonElement>('radio', { name }).disabled;
         expect(isOff(/^Tide/)).toBe(true);
         expect(isOff(/^Surf/)).toBe(false);
     });
@@ -517,7 +529,7 @@ describe('a choice at the Counter', () => {
         expect(screen.queryByLabelText('Quantity')).toBeNull();
     });
 
-    it('f018 AS3-4 a pick that is gone leaves its list empty, and Record off until another', () => {
+    it('f018 AS3-4 a pick that is gone leaves its button without one, and Record off until another', () => {
         const { rerender } = render(form());
         tap();
         choose(select('Detergent'), 'Surf');

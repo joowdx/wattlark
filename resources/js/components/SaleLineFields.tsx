@@ -1,15 +1,13 @@
 import { Minus, Plus, Trash2 } from 'lucide-react';
-import Choice from '@/components/Choice';
 import ItemPhotos from '@/components/ItemPhotos';
+import { PickedContents } from '@/components/PackageContents';
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
-import { FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import type { CounterLine } from '@/hooks/useSaleLines';
 import type { PictureLimit, Taken } from '@/lib/linePhotos';
-import { isChoice, partsSold, shortContents, times } from '@/lib/packages';
-import { cn } from '@/lib/utils';
-import type { CounterItem, PackagePart } from '@/types';
+import { times } from '@/lib/packages';
+import type { CounterItem } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
 
@@ -60,7 +58,7 @@ export default function SaleLineFields({
 
     return (
         <li className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-start gap-2.5">
                 {item && (
                     <Picture
                         kind={item.kind}
@@ -88,50 +86,46 @@ export default function SaleLineFields({
                     invalid={quantityError !== undefined}
                 />
             </div>
-            {item?.parts && (
-                <InPackage
-                    id={id}
-                    name={name}
-                    parts={item.parts}
-                    picks={line.picks}
-                    items={items}
-                    canPick={canPick}
-                    onPick={onPick}
-                />
-            )}
-            {line.askers.map(({ item, pieces, part }) => {
-                const at = part === null ? [] : ['parts', part];
+            {/* All that is under a line has this one indent (024 AS7-11). */}
+            <div className="flex flex-col gap-2 pl-5 empty:hidden">
+                {item?.parts && (
+                    <PickedContents
+                        of={item}
+                        parts={item.parts}
+                        picks={line.picks}
+                        items={items}
+                        canPick={canPick}
+                        onPick={onPick}
+                    />
+                )}
+                {line.askers.map(({ item, pieces, part }) => {
+                    const at = part === null ? [] : ['parts', part];
 
-                return (
-                    <div
-                        key={item.id}
-                        className={cn(
-                            'flex flex-col gap-1 phone:pl-0 tablet:pl-0',
-                            part === null ? 'pl-5' : 'pl-13.5',
-                        )}
-                    >
-                        {part !== null && (
-                            <p className="text-sm font-semibold wrap-anywhere">
-                                {pieces.length > 1
-                                    ? times(pieces.length, item.name)
-                                    : item.name}
-                            </p>
-                        )}
-                        <ItemPhotos
-                            shopId={shopId}
-                            id={`${id}-photos`}
-                            name={item.name}
-                            within={part === null ? undefined : name}
-                            asks={item.asks_photo}
-                            pieces={pieces}
-                            limit={photoLimit}
-                            error={error(...at) ?? error(...at, 'photos')}
-                            onTake={onTake}
-                            onRemove={part === null ? onTakeOff : undefined}
-                        />
-                    </div>
-                );
-            })}
+                    return (
+                        <div key={item.id} className="flex flex-col gap-1">
+                            {part !== null && (
+                                <p className="text-sm font-semibold wrap-anywhere">
+                                    {pieces.length > 1
+                                        ? times(pieces.length, item.name)
+                                        : item.name}
+                                </p>
+                            )}
+                            <ItemPhotos
+                                shopId={shopId}
+                                id={`${id}-photos`}
+                                name={item.name}
+                                within={part === null ? undefined : name}
+                                asks={item.asks_photo}
+                                pieces={pieces}
+                                limit={photoLimit}
+                                error={error(...at) ?? error(...at, 'photos')}
+                                onTake={onTake}
+                                onRemove={part === null ? onTakeOff : undefined}
+                            />
+                        </div>
+                    );
+                })}
+            </div>
             {[error('item_id'), error('parts'), quantityError].map(
                 (message, i) =>
                     message && (
@@ -148,66 +142,6 @@ export default function SaleLineFields({
         </li>
     );
 }
-
-/** What is in one package: its fixed parts as text, and a list for each choice. */
-function InPackage({
-    id,
-    name,
-    parts,
-    picks,
-    items,
-    canPick,
-    onPick,
-}: {
-    id: string;
-    name: string;
-    parts: PackagePart[];
-    picks: string[];
-    items: CounterItem[];
-    canPick: (at: number, product: string) => boolean;
-    onPick: (at: number, product: string) => void;
-}) {
-    const fixed = parts.filter((part) => !isChoice(part));
-
-    return (
-        <div className="flex flex-col gap-2 pl-13.5 phone:pl-0 tablet:pl-0">
-            <p className="text-sm wrap-anywhere text-muted-foreground empty:hidden">
-                {shortContents(partsSold(fixed, []), items)}
-            </p>
-            {parts.filter(isChoice).map((choice, at) => (
-                <div key={at}>
-                    <FieldLabel
-                        htmlFor={`${id}-pick-${at}`}
-                        className="sr-only"
-                    >
-                        {choice.name} in {name}
-                    </FieldLabel>
-                    <Choice
-                        id={`${id}-pick-${at}`}
-                        className="w-full"
-                        value={picks[at]}
-                        onValueChange={(product) => onPick(at, product)}
-                        placeholder={`Choose ${startingSmall(choice.name)}`}
-                        options={items
-                            .filter((item) => choice.items.includes(item.id))
-                            .map((item) => ({
-                                value: item.id,
-                                label: `${item.name} · ${onHand(item)}`,
-                                disabled: !canPick(at, item.id),
-                            }))}
-                        aria-invalid={picks[at] === '' || undefined}
-                    />
-                </div>
-            ))}
-        </div>
-    );
-}
-
-const startingSmall = (name: string) =>
-    name.charAt(0).toLowerCase() + name.slice(1);
-
-const onHand = ({ on_hand }: CounterItem) =>
-    on_hand !== null && on_hand > 0 ? `${on_hand} on hand` : 'none on hand';
 
 /** How many, by typing or one at a time; one less than one takes the item out of the sale. */
 export function QuantityField({

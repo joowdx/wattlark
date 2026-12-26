@@ -1,15 +1,17 @@
-import { useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
-const WIDE = '(min-width: 821px)';
+/** Whether the window is wide enough for tables and pop-ups: 821 px, the frame's own limit, or `from`. */
+export function useWide(from = 821): boolean {
+    const wide = `(min-width: ${from}px)`;
+    const subscribe = useCallback(
+        (changed: () => void) => {
+            const query = matchMedia(wide);
+            query.addEventListener('change', changed);
 
-function subscribe(changed: () => void) {
-    const query = matchMedia(WIDE);
-    query.addEventListener('change', changed);
+            return () => query.removeEventListener('change', changed);
+        },
+        [wide],
+    );
 
-    return () => query.removeEventListener('change', changed);
-}
-
-/** Whether the window is wide enough for tables and pop-ups (821 px, the frame's own limit). */
-export function useWide(): boolean {
-    return useSyncExternalStore(subscribe, () => matchMedia(WIDE).matches);
+    return useSyncExternalStore(subscribe, () => matchMedia(wide).matches);
 }

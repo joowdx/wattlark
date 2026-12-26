@@ -145,7 +145,7 @@ with a screen reader.
 - [X] T023 [US7] `$APP/ui/sale/ChoiceTiles.kt` and the button of a choice with its name in `$APP/ui/sale/SaleLines.kt`,
   the indents and the picture level with the name; `PickSheet.kt` goes. Tests `f024_as7_5_…`, `f024_as7_6_…`,
   `f024_as7_11_…`. Needs T022
-- [ ] T024 [P] [US7] Vitest `f024 AS7-1`, `f024 AS7-3` to `f024 AS7-6`, `f024 AS7-9` to `f024 AS7-12` in
+- [X] T024 [P] [US7] Vitest `f024 AS7-1`, `f024 AS7-3` to `f024 AS7-6`, `f024 AS7-9` to `f024 AS7-12` in
   `resources/js/__tests__/pick-tiles.test.tsx`; then `resources/js/components/pick/PickTile.tsx`, `PickTiles.tsx`,
   `PickDialog.tsx`, `ChoicePick.tsx`, and `PackageContents.tsx`; `Choice.tsx` goes
 - [ ] T025 [US7] `tests/browser_add_ons.rs`: choices at 360, 768 and 1280 px with axe, keyboard and a font of 200 %.
