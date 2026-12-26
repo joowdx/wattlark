@@ -5,6 +5,8 @@
 //! again; there was no export then.
 
 mod f014_common;
+#[path = "f022_common/moved.rs"]
+mod moved;
 #[path = "f022_common/past.rs"]
 mod past;
 
@@ -40,7 +42,7 @@ const NAMES: [(&str, &str); 19] = [
 ];
 
 /// What a page tells beside the figures of before.
-const NEW: [&str; 1] = ["channel_id"];
+const NEW: [&str; 2] = ["channel_id", "paymentsToCheck"];
 
 /// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
 /// as the program stores it (contracts/http.md). By the place it stands in, and its keys.
@@ -103,7 +105,7 @@ async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
         std::fs::write(FIGURES, text + "\n").unwrap();
         return;
     }
-    assert_same("", &before(), &now);
+    assert_same("", &moved::before(before()), &moved::now(now));
 }
 
 #[laravel::test]
@@ -245,6 +247,12 @@ impl Ids {
             Value::String(text) => self.text(text).into(),
             Value::Array(list) => list.iter().map(|v| self.plain(v)).collect(),
             Value::Object(map) => {
+                // A payment's sale was listed before it.
+                if let (Some(Value::String(sale)), true) =
+                    (map.get("sale_id"), map.contains_key("later"))
+                {
+                    self.text(sale);
+                }
                 let mut plain = Map::new();
                 for (key, value) in map {
                     let value = match (key.as_str(), value) {

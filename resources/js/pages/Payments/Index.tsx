@@ -75,7 +75,7 @@ export default function PaymentsIndex({
                 title="Payments"
                 picture={<SalesPicture page="payments" />}
                 now={`${paymentsToCheck ?? 0} ${paymentsToCheck === 1 ? 'needs' : 'need'} a look`}
-                about="What came in, and what you have seen in your accounts."
+                about="What came in, and what you have received."
             />
             <Tiles totals={totals} />
             <PaymentFilters
@@ -183,11 +183,13 @@ function Show({
             onValueChange={(v) => v && onPick(v === 'all' ? null : v)}
             className="flex-wrap"
         >
-            <ToggleGroupItem value="all">All</ToggleGroupItem>
-            <ToggleGroupItem value="look">
+            <ToggleGroupItem value="all" className="h-11 px-4">
+                All
+            </ToggleGroupItem>
+            <ToggleGroupItem value="look" className="h-11 px-4">
                 Needs a look ({look})
             </ToggleGroupItem>
-            <ToggleGroupItem value="open">
+            <ToggleGroupItem value="open" className="h-11 px-4">
                 Not received ({open.count})
             </ToggleGroupItem>
         </ToggleGroup>

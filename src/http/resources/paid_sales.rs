@@ -36,7 +36,7 @@ impl PaidSale {
             .map(|p| (p.sale.id, p.sale.shift_id))
             .collect();
         let about = |sale: Sale| {
-            let sold = sold.remove(&sale.id).unwrap_or_default();
+            let sold = sold.remove(&sale.id).unwrap_or_else(|| "Sale".into());
             let order = orders.get(&sale.id);
             let customer = customers.get(&sale.id);
             let name = match (order, customer) {

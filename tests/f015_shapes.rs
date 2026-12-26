@@ -84,8 +84,8 @@ async fn f015_the_web_is_told_methods_wherever_it_was_told_gcash(app: Applicatio
         .satisfies("shift.methods", both)
         .satisfies("sales", |sales: Value| {
             let named = |n: &str| {
-                let of = |s: &&Value| s["method"]["name"] == n;
-                sales.as_array().unwrap().iter().find(of).cloned().unwrap()
+                let paid = sales.as_array().unwrap().iter().map(|s| &s["payments"][0]);
+                paid.cloned().find(|p| p["method"]["name"] == n).unwrap()
             };
             named("BPI")["reference"] == "BPI0001" && named("GCash")["ref_source"] == "typed"
         });
