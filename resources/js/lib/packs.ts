@@ -49,3 +49,42 @@ export function together(
 
     return Number(typed[0]) * pack.units + Number(typed[1]);
 }
+
+/** What is typed for a product, of which `packs` counts only when it has a pack. */
+export type TypedUnits = { packs: string; units: string };
+
+export const NOTHING_TYPED: TypedUnits = { packs: '', units: '' };
+
+/** The units to send. Null when nothing is typed, or something that is not a whole number. */
+export const typedUnits = (pack: Pack | null, typed: TypedUnits) =>
+    pack
+        ? together(pack, typed.packs, typed.units)
+        : together({ units: 1 }, '', typed.units);
+
+/** The pack in the form of a product, as typed. */
+export type DraftPack = { name: string; units: string };
+
+export const draftPack = (pack: Pack | null | undefined): DraftPack => ({
+    name: pack?.name ?? '',
+    units: pack ? String(pack.units) : '',
+});
+
+/** Null for a product without a pack. What is half typed is sent, and refused. */
+export function sentPack({ name, units }: DraftPack): Pack | null {
+    const typed = units.trim();
+
+    return name.trim() === '' && typed === ''
+        ? null
+        : {
+              name: name.trim(),
+              units: /^\d{1,9}$/.test(typed) ? Number(typed) : 0,
+          };
+}
+
+/** `Comes in: jug of 4,000 ml`. */
+export const comesInText = ({ name, units }: Pack, unit: string | null) =>
+    `Comes in: ${name} of ${amountText(units, unit)}`;
+
+/** `1 jug is 4,000 ml`. */
+export const packIsText = ({ name, units }: Pack, unit: string | null) =>
+    `1 ${name} is ${amountText(units, unit)}`;
