@@ -6,7 +6,7 @@ use laravel::str::Uuid;
 
 use super::shares::shares;
 use super::{SaleLine, SaleLinePart};
-use crate::models::{ItemKind, MachineKind, NoPhoto};
+use crate::models::{Asks, ItemKind, MachineKind, NoPhoto};
 
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -18,15 +18,26 @@ pub struct SoldItem {
     pub quantity: i64,
     /// The line's amount, or its share of the package's.
     pub amount_minor: i64,
-    /// The name of the package it was in.
-    pub package: Option<String>,
+    pub package: Option<SoldPackage>,
     pub line_id: Uuid,
+    pub line_no: i64,
     /// The part of the sale's line that it was.
     pub part_id: Option<Uuid>,
+    pub part_no: Option<i64>,
     /// Whether it was a service followed in the queue (021).
     pub tracked: bool,
+    /// As it was when it was sold (021).
+    pub asks_photo: Asks,
     /// Why it has no photo although one was required (021).
     pub no_photo: Option<NoPhoto>,
+}
+
+/// The package that an item was in: a line of the sale.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SoldPackage {
+    pub item_id: Uuid,
+    pub name: String,
+    pub quantity: i64,
 }
 
 impl SoldItem {
@@ -95,6 +106,12 @@ impl SoldItem {
         items.iter().any(|i| i.tracked)
     }
 
+    /// The item itself and the package it was in.
+    pub fn item_ids(&self) -> impl Iterator<Item = Uuid> {
+        let package = self.package.as_ref().map(|p| p.item_id);
+        [self.item_id].into_iter().chain(package)
+    }
+
     /// The line itself, a package too.
     pub(super) fn alone(line: SaleLine) -> Self {
         Self {
@@ -105,8 +122,11 @@ impl SoldItem {
             amount_minor: line.line_total_minor,
             package: None,
             line_id: line.id,
+            line_no: line.line_no,
             part_id: None,
+            part_no: None,
             tracked: line.tracked,
+            asks_photo: line.asks_photo,
             no_photo: line.no_photo,
         }
     }
@@ -118,10 +138,17 @@ impl SoldItem {
             kind: part.item_kind,
             quantity: line.quantity * part.quantity,
             amount_minor,
-            package: Some(line.item_name.clone()),
+            package: Some(SoldPackage {
+                item_id: line.item_id,
+                name: line.item_name.clone(),
+                quantity: line.quantity,
+            }),
             line_id: line.id,
+            line_no: line.line_no,
             part_id: Some(part.id),
+            part_no: Some(part.part_no),
             tracked: part.tracked,
+            asks_photo: part.asks_photo,
             no_photo: part.no_photo,
         }
     }

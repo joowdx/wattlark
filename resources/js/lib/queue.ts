@@ -9,15 +9,20 @@ import {
     timeOfDay,
 } from '@/lib/time';
 import type {
+    Asks,
     Labels,
+    NoPhoto,
     OrderRow,
     PartNow,
     QueueMachine,
     RunKind,
     RunRow,
     RunSent,
+    SaleLine,
+    SalePart,
     ServicePhoto,
     SoldItem,
+    SoldPackage,
     Stage,
 } from '@/types';
 
@@ -138,27 +143,154 @@ export function runName({ item, no }: RunRow, runs: RunRow[]): string {
         : item;
 }
 
-/** What was bought, a package's things together; the same thing is one of them, with how many. */
-export function boughtTogether(items: SoldItem[]): SoldItem[][] {
-    const groups: SoldItem[][] = [];
+/** One of what was sold, with its own photos. */
+export type Single = {
+    key: string;
+    line: number;
+    part: number | null;
+    piece: number;
+    asks: Asks;
+    /** Whether its photos can still be changed. */
+    open: boolean;
+    photos: ServicePhoto[];
+    /** Why it has none although one was required. */
+    no_photo: NoPhoto | null;
+};
+
+/** The same thing sold on one line or several, and each single one of it in the order sold. */
+export type SoldThing = SoldItem & { singles: Single[] };
+
+/** What the rows of its single items need. */
+export type SoldSingles = Pick<SoldThing, 'name' | 'singles'> & {
+    package: Pick<SoldPackage, 'name'> | null;
+};
+
+/** What was bought in a package, or outside one. */
+export type Bought = { package: SoldPackage | null; items: SoldThing[] };
+
+/**
+ * What was bought, a package's things together: two lines of one package are one with how many there
+ * were, and the same thing is one of them.
+ */
+export function boughtTogether(items: SoldItem[]): Bought[] {
+    const names = [...new Set(items.map((item) => item.package?.name))];
+
+    return names.map((name) => {
+        const inIt = items.filter((item) => item.package?.name === name);
+
+        return { package: allOf(inIt), items: added(inIt) };
+    });
+}
+
+function allOf(items: SoldItem[]): SoldPackage | null {
+    const lines = new Map(
+        items.flatMap((i) =>
+            i.package ? [[i.package.line_no, i.package]] : [],
+        ),
+    );
+    const [first, ...rest] = lines.values();
+
+    return first
+        ? {
+              ...first,
+              quantity: rest.reduce((n, l) => n + l.quantity, first.quantity),
+          }
+        : null;
+}
+
+function added(items: SoldItem[]): SoldThing[] {
+    const things = new Map<string, SoldThing>();
 
     for (const item of items) {
-        const group = groups.find((g) => g[0].package === item.package);
-        const same = group?.find(
-            (i) => i.kind === item.kind && i.name === item.name,
-        );
-
-        if (same) {
-            same.quantity += item.quantity;
-            same.photos = [...same.photos, ...item.photos];
-        } else if (group) {
-            group.push({ ...item });
-        } else {
-            groups.push([{ ...item }]);
-        }
+        const key = `${item.kind} ${item.name}`;
+        const same = things.get(key);
+        things.set(key, {
+            ...(same ?? item),
+            quantity: (same?.quantity ?? 0) + item.quantity,
+            singles: [...(same?.singles ?? []), ...singlesOf(item)],
+        });
     }
 
-    return groups;
+    return [...things.values()];
+}
+
+const singlesOf = (item: SoldItem): Single[] =>
+    Array.from({ length: item.quantity }, (_, i) => {
+        const { line, part } = item;
+        const piece = i + 1;
+
+        return {
+            key: `${line}-${part ?? 0}-${piece}`,
+            line,
+            part,
+            piece,
+            asks: item.asks_photo,
+            open: item.photos_open,
+            photos: item.photos.filter((photo) => photo.piece === piece),
+            no_photo: item.no_photo,
+        };
+    });
+
+/** The line of a sale and what is in its package, each with its single items, only to look at. */
+export function soldSingles(line: SaleLine): SoldSingles[] {
+    const singles = (
+        { photos, no_photo }: SaleLine | SalePart,
+        part: number | null,
+        quantity: number,
+    ): Single[] =>
+        Array.from({ length: photos.length && quantity }, (_, i) => ({
+            key: `${part ?? 0}-${i + 1}`,
+            line: 0,
+            part,
+            piece: i + 1,
+            asks: 'no',
+            open: false,
+            photos: photos.filter((photo) => photo.piece === i + 1),
+            no_photo,
+        }));
+
+    return [
+        {
+            name: line.item_name,
+            package: null,
+            singles: singles(line, null, line.quantity),
+        },
+        ...line.parts.map((part, i) => ({
+            name: part.item_name,
+            package: { name: line.item_name },
+            singles: singles(part, i + 1, line.quantity * part.quantity),
+        })),
+    ];
+}
+
+/** Until when the photos of an order can change, for each part that has any; empty without them. */
+export function photosUntil({
+    items,
+    released,
+    void: voided,
+}: Pick<OrderRow, 'items' | 'released' | 'void'>): string[] {
+    const isLaundry = ({ kind }: SoldItem) =>
+        kind === 'washer' || kind === 'dryer';
+    const asking = items.filter(
+        (i) => i.asks_photo !== 'no' && (i.tracked || isLaundry(i)),
+    );
+
+    if (asking.length === 0 || released || voided) {
+        return [];
+    }
+
+    const open = asking.filter((i) => i.photos_open);
+    const until = [
+        open.some((i) => !isLaundry(i)) && 'you press Start',
+        open.some(isLaundry) && 'the first load is in a machine',
+    ].filter((when) => when !== false);
+
+    return until.length === 0
+        ? ['Started. The photos can no longer be changed.']
+        : until.map(
+              (when) =>
+                  `Up to 5 photos each. They can be changed until ${when}.`,
+          );
 }
 
 /** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */

@@ -7,7 +7,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::labels;
+use super::{labels, photo_changes};
 use crate::models::{Asks, AuditEntry, Shop, item_picture};
 use crate::support::Money;
 
@@ -31,33 +31,34 @@ pub struct HistoryRow {
 
 impl HistoryRow {
     /// `shops` gives each entry its zone and currency; an entry of no shop takes the first shop's.
-    pub fn list(
+    pub async fn list(
         entries: Vec<AuditEntry>,
         shops: &[Shop],
         names: &HashMap<Uuid, String>,
-    ) -> Vec<Self> {
-        entries
-            .into_iter()
-            .map(|e| {
-                let shop = shops
-                    .iter()
-                    .find(|s| Some(s.id) == e.shop_id)
-                    .or(shops.first());
-                Self {
-                    id: e.id,
-                    ts_ms: e.ts_ms,
-                    time_zone: shop.map_or("UTC", |s| &s.time_zone).to_owned(),
-                    who: match e.actor_user_id {
-                        None => "Server".to_owned(),
-                        Some(id) => names
-                            .get(&id)
-                            .cloned()
-                            .unwrap_or_else(|| format!("User #{}", short(id))),
-                    },
-                    what: what(&e, shop.map_or("PHP", |s| &s.currency)),
-                }
-            })
-            .collect()
+    ) -> laravel::Result<Vec<Self>> {
+        let mut of_photos = photo_changes::in_words(&entries).await?;
+        let rows = entries.into_iter().map(|e| {
+            let shop = shops
+                .iter()
+                .find(|s| Some(s.id) == e.shop_id)
+                .or(shops.first());
+            Self {
+                id: e.id,
+                ts_ms: e.ts_ms,
+                time_zone: shop.map_or("UTC", |s| &s.time_zone).to_owned(),
+                who: match e.actor_user_id {
+                    None => "Server".to_owned(),
+                    Some(id) => names
+                        .get(&id)
+                        .cloned()
+                        .unwrap_or_else(|| format!("User #{}", short(id))),
+                },
+                what: of_photos
+                    .remove(&e.entity_id)
+                    .unwrap_or_else(|| what(&e, shop.map_or("PHP", |s| &s.currency))),
+            }
+        });
+        Ok(rows.collect())
     }
 }
 

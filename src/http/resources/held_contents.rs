@@ -13,7 +13,7 @@ use super::{MoneyResource, SalePaymentResource};
 use crate::actions::phone_records::{Reference, Work};
 use crate::actions::stock::{NewStock, Submission};
 use crate::http::requests::records::read_back;
-use crate::models::{CatalogueItem, PhoneRecord, Sale, Shop, WriteOffReason};
+use crate::models::{CatalogueItem, PhoneRecord, PhotoChange, Sale, Shop, WriteOffReason};
 use crate::support::shop_time;
 
 #[derive(Debug, Serialize)]
@@ -67,6 +67,17 @@ pub enum HeldContent {
         order: Option<HeldOrder>,
         /// None while the payment itself is held.
         amount: Option<MoneyResource>,
+    },
+    Photos {
+        /// None while the sale that makes it is held.
+        order: Option<HeldOrder>,
+        change: PhotoChange,
+        /// The single item, by its number where the order has more than one.
+        item: Option<String>,
+        /// The rule that refused it, or `sale_voided`.
+        why: Option<&'static str>,
+        /// The work has started, so it cannot be accepted now.
+        undo_first: bool,
     },
 }
 
@@ -129,6 +140,7 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
         Work::PaymentUndo { payment, reason } => {
             held_orders::read_undo(shop, record, &payment, reason).await?
         }
+        Work::Photos { order, change } => held_orders::read_photos(record, &order, &change).await?,
     };
     Ok(Read {
         content: Some(content),

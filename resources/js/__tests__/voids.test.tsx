@@ -119,6 +119,7 @@ const sale: Sale = {
     can_request_void: true,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 const request = (decided: boolean): VoidRequestRow => ({

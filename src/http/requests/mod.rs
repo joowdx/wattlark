@@ -9,6 +9,7 @@ pub mod held_records;
 pub mod later_payments;
 pub mod machine_channels;
 pub mod meters;
+pub mod order_photos;
 pub mod orders;
 pub mod payment_codes;
 pub mod payment_methods;

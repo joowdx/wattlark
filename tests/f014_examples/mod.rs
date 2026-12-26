@@ -11,6 +11,28 @@ use serde_json::{Value, json};
 #[derive(Deserialize)]
 pub struct Examples {
     pub orders: Vec<Example>,
+    /// When their photos can change (021 AS4-15).
+    #[serde(default)]
+    pub photos: Vec<PhotoExample>,
+}
+
+#[derive(Deserialize)]
+pub struct PhotoExample {
+    pub what: String,
+    pub washes: i64,
+    pub dries: i64,
+    pub tracked: bool,
+    pub sold_ms: i64,
+    pub entries: Value,
+    pub at: Vec<PhotosAt>,
+}
+
+/// Whether the photos of each part could change at a time.
+#[derive(Deserialize)]
+pub struct PhotosAt {
+    pub ms: i64,
+    pub laundry: bool,
+    pub services: bool,
 }
 
 #[derive(Deserialize)]

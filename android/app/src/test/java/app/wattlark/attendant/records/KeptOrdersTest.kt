@@ -91,7 +91,8 @@ class KeptOrdersTest {
 
         val record = include(sold, unpaid)
 
-        val bought = listOf(SoldItem(ItemKind.Washer, "Washer", 2), SoldItem(ItemKind.Dryer, "Dryer", 2), SoldItem(ItemKind.Product, "Product", 1))
+        val bought = listOf(ItemKind.Washer to 2L, ItemKind.Dryer to 2L, ItemKind.Product to 1L)
+            .mapIndexed { at, (kind, quantity) -> SoldItem(kind, "$kind", quantity, itemId = "i-$kind", line = at + 1) }
         assertEquals(
             Order("o1", key = record.made.key, number = 27, name = "Ana", soldMs = 1_000, items = bought, owedMinor = 7_000, machines = emptyList()),
             queue().single(),

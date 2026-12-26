@@ -20,7 +20,8 @@ const merge = (lines: Line[]) =>
     }, []);
 
 export default function Counter({ packages }: { packages: Thing[] }) {
-    const all = [...packages, ...ITEMS];
+    const machine = (t: Thing) => t.kind === 'washer' || t.kind === 'dryer';
+    const all = [...ITEMS.filter(machine), ...packages, ...ITEMS.filter((t) => !machine(t))];
     const [lines, setLines] = useState<Line[]>([]);
     const [payBy, setPayBy] = useState('cash');
     const [next, setNext] = useState(1);

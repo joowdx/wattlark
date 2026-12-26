@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
 import type { OrderRow, RunRow, StepSent } from '@/types';
-import { bought, laundryOnly } from './queueRows';
+import { bought, laundryOnly, PHOTO_LIMIT } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // Releasing an order and finding it again (014 US3, contracts/owner-web.md and app-ui.md
@@ -72,7 +72,6 @@ const order = (number: number, more: Partial<LaundryRow> = {}): OrderRow =>
         stage: 'to_dry',
         since_ms: NOW,
         sold_ms: NOW - DAY,
-        time_certain: true,
         last_entry: 'e9',
         undoes_next: 'e9',
         items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
@@ -100,6 +99,7 @@ const queue = (orders: OrderRow[], back?: OrderRow[]) => (
         released_today={[]}
         has_services={false}
         to_check={[]}
+        photo_limit={PHOTO_LIMIT}
         orders={orders}
         released={back}
         machines={[]}

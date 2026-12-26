@@ -1,8 +1,10 @@
 package app.wattlark.attendant.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -26,24 +28,43 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.ui.lock.WindowUse
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** The photos of what was sold as [name] over the sheet that they are in, one at a time; a swipe goes to the next. */
+/** The [photos] of [one] over the sheet that they are in, one at a time; a swipe goes to the next. */
 @Composable
-fun LargeSoldPhotos(name: String, photos: List<ItemPhoto>, first: Int, from: ShownPhotos, onClose: () -> Unit) =
+fun LargeSoldPhotos(one: SoldOne, photos: List<ItemPhoto>, first: Int, from: ShownPhotos, change: PhotoChange?, onClose: () -> Unit) =
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         WindowUse()
         val pager = rememberPagerState(first) { photos.size }
         Column(modifier = Modifier.fillMaxSize().background(Color.Black).topInset().navigationBarsPadding()) {
-            BackBar(stringResource(R.string.service_photo_title, name), stringResource(R.string.service_photo_close), onClose)
+            BackBar(stringResource(R.string.service_photo_title, one.label), stringResource(R.string.service_photo_close), onClose)
             HorizontalPager(pager, modifier = Modifier.weight(1f)) { at ->
-                photos.getOrNull(at)?.let { LargeSoldPhoto(it, stringResource(R.string.service_photo_spoken, at + 1, photos.size, name), from) }
+                photos.getOrNull(at)?.let { LargeSoldPhoto(it, stringResource(R.string.service_photo_spoken, at + 1, photos.size, one.label), from) }
             }
+            change?.let { ChangePhoto(it, one.needsItsPhoto, { photos.getOrNull(pager.currentPage) }, onClose) }
             OfflineBar()
         }
     }
+
+/** For the photo on screen; the only one of an item that [needsIt] can only be replaced. */
+@Composable
+private fun ChangePhoto(change: PhotoChange, needsIt: Boolean, photo: () -> ItemPhoto?, onClose: () -> Unit) {
+    val closing = { does: (ItemPhoto) -> Unit ->
+        val shown = photo()
+        onClose()
+        shown?.let(does) ?: Unit
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) {
+        if (needsIt) Text(stringResource(R.string.order_photo_needed), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedPill(stringResource(R.string.pay_take_again), { closing(change.onTakeAgain) }, Modifier.weight(1f))
+            OutlinedPill(stringResource(R.string.sale_remove), { closing(change.onRemove) }, Modifier.weight(1f), enabled = !needsIt)
+        }
+    }
+}
 
 /** [isLarge] is false for the small one, which is shown until the large one is here. */
 private class Shown(val jpeg: ByteArray, val isLarge: Boolean)

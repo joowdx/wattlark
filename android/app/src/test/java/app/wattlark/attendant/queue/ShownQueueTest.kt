@@ -204,7 +204,7 @@ class ShownQueueTest {
         made(sold(number = 30))
 
         assertEquals(listOf(hot), order(27).order.items)
-        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1)), order(30).order.items)
+        assertEquals(listOf(SoldItem(ItemKind.Washer, "Wash", 1, itemId = "wash", line = 1)), order(30).order.items)
     }
 
     @Test
@@ -362,12 +362,12 @@ class ShownQueueTest {
     @Test
     fun f021_as4_5_a_sale_on_this_tablet_has_its_photos_and_pictures_at_once() = runTest {
         away.value = true
-        made(sold(number = 30, lines = listOf(shoes.copy(photos = listOf(SoldPhoto("left", 5_000), SoldPhoto("right", 3_000))))))
+        made(sold(number = 30, lines = listOf(shoes.copy(photos = listOf(SoldPhoto(1, "left", 5_000), SoldPhoto(2, "right", 3_000))))))
 
         val item = order(30).order.items.single()
 
-        assertEquals(listOf(ItemPhoto(null, "left", PhotoState.Waiting), ItemPhoto(null, "right", PhotoState.Waiting)), item.photos)
-        assertEquals("sneaker" to 7, item.icon to item.colour)
+        assertEquals(listOf(ItemPhoto(null, "left", PhotoState.Waiting), ItemPhoto(null, "right", PhotoState.Waiting, piece = 2)), item.photos)
+        assertEquals("the price list has its picture", "shoes", item.itemId)
     }
 
     @Test
@@ -408,7 +408,7 @@ class ShownQueueTest {
     private fun marked(order: Which, mark: Mark) = Entry.OrderMarked(order, after = null, steps = listOf(mark))
 
     private val washed = Entry.SaleMade.Line(Ref("wash", "Wash"), ItemKind.Washer, 1, 6_000)
-    private val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 15_000, tracked = true, icon = "sneaker", colour = 7)
+    private val shoes = Entry.SaleMade.Line(Ref("shoes", "Shoe cleaning"), ItemKind.Service, 1, 15_000, tracked = true)
     private val ironing = Entry.SaleMade.Line(Ref("iron", "Ironing"), ItemKind.Service, 1, 5_000)
 
     private fun sold(number: Long, name: String? = null, paid: Paid = Paid.Cash, lines: List<Entry.SaleMade.Line> = listOf(washed)) =

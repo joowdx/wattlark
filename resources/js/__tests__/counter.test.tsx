@@ -485,6 +485,7 @@ const owners: Sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 describe('Counter', () => {

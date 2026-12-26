@@ -22,6 +22,8 @@ pub enum RecordKind {
     Queue,
     Payment,
     PaymentUndo,
+    /// A photo of an order that was added, replaced or removed (spec 021).
+    Photos,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]

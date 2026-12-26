@@ -694,6 +694,7 @@ const sale: Sale = {
     can_request_void: false,
     owed: false,
     payments: [],
+    photo_changes: [],
 };
 
 describe('a shift', () => {

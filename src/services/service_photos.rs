@@ -8,14 +8,16 @@ use laravel::str::Uuid;
 use laravel::stream::TryStreamExt;
 use tokio::sync::RwLock;
 
-use crate::models::{Phone, Sale, ServicePhoto, ServicePhotoFile, ServicePhotoState};
+use crate::models::{
+    Phone, Sale, ServicePhoto, ServicePhotoChange, ServicePhotoFile, ServicePhotoState,
+};
 use crate::services::queue_news;
 use crate::support::{sha256_hex, transaction};
 
 /// Held to write files, and alone to remove a folder: a photo that arrives then would go with it.
 static FOLDERS: RwLock<()> = RwLock::const_new(());
 
-fn disk() -> laravel::Result<Disk> {
+pub(super) fn disk() -> laravel::Result<Disk> {
     storage::disk("service-photos")
 }
 
@@ -84,12 +86,25 @@ pub struct Listed {
     pub photo: ServicePhoto,
     pub state: ServicePhotoState,
     pub erased_ms: Option<i64>,
+    /// Whether the time of its sale, or of the change that it came with, is sure.
+    pub time_certain: bool,
 }
 
-/// The photos of `sales`, in the order taken. The files are looked for but not read: only [`large`]
+/// The photos of `sales` that stand, in the order taken. The files are looked for but not read: only [`large`]
 /// finds one that was changed.
 pub async fn listed(sales: &[Sale]) -> laravel::Result<Vec<Listed>> {
-    let photos = ServicePhoto::of_sales(sales.iter().map(|sale| sale.id)).await?;
+    with_states(
+        ServicePhoto::standing_of(sales.iter().map(|sale| sale.id)).await?,
+        sales,
+    )
+    .await
+}
+
+/// `photos`, of `sales`, as [`listed`] gives them.
+pub async fn with_states(
+    photos: Vec<ServicePhoto>,
+    sales: &[Sale],
+) -> laravel::Result<Vec<Listed>> {
     if photos.is_empty() {
         return Ok(Vec::new());
     }
@@ -97,24 +112,36 @@ pub async fn listed(sales: &[Sale]) -> laravel::Result<Vec<Listed>> {
         .filter(ServicePhotoFile::photo_id.is_in(photos.iter().map(|photo| photo.id)));
     let files = files.get().await?.into_iter().map(|f| (f.photo_id, f));
     let files: HashMap<Uuid, ServicePhotoFile> = files.collect();
-    let revoked = Phone::revoked(sales.iter().filter_map(|sale| sale.phone_id)).await?;
-    let on_tablet = |sale: &&Sale| sale.phone_id.is_some_and(|id| !revoked.contains(&id));
-    let on_tablet: HashSet<Uuid> = sales.iter().filter(on_tablet).map(|s| s.id).collect();
+    let changes = photos.iter().filter_map(|photo| photo.change_id);
+    let changes = ServicePhotoChange::query().filter(ServicePhotoChange::id.is_in(changes));
+    let changes = changes
+        .get()
+        .await?
+        .into_iter()
+        .map(|c| (c.id, (c.phone_id, c.time_certain)));
+    // What a photo came with, a sale or a change: the tablet that has it, and whether its time is sure.
+    let mut came_with: HashMap<Uuid, (Option<Uuid>, bool)> = changes.collect();
+    came_with.extend(sales.iter().map(|s| (s.id, (s.phone_id, s.time_certain))));
+    let revoked = Phone::revoked(came_with.values().filter_map(|(phone, _)| *phone)).await?;
 
     let mut listed = Vec::with_capacity(photos.len());
     for photo in photos {
         let file = files.get(&photo.id);
+        let came_with = came_with.get(&photo.change_id.unwrap_or(photo.sale_id));
+        let (phone, time_certain) = came_with.copied().unwrap_or_default();
+        let on_tablet = phone.is_some_and(|id| !revoked.contains(&id));
         let found = file.is_some() && disk()?.exists(&photo.path()).await?;
         listed.push(Listed {
-            state: state(file, found, on_tablet.contains(&photo.sale_id)),
+            state: state(file, found, on_tablet),
             erased_ms: file.and_then(|file| file.erased_ms),
+            time_certain,
             photo,
         });
     }
     Ok(listed)
 }
 
-/// `found`: the file is on the disk. `on_tablet`: the tablet of the sale can still send it.
+/// `found`: the file is on the disk. `on_tablet`: the tablet that took it can still send it.
 fn state(file: Option<&ServicePhotoFile>, found: bool, on_tablet: bool) -> ServicePhotoState {
     match file {
         None if on_tablet => ServicePhotoState::Waiting,
@@ -143,7 +170,7 @@ pub async fn small(photo: &ServicePhoto) -> laravel::Result<Option<Bytes>> {
     read(&photo.small_path()).await
 }
 
-async fn read(path: &str) -> laravel::Result<Option<Bytes>> {
+pub(super) async fn read(path: &str) -> laravel::Result<Option<Bytes>> {
     match disk()?.get(path).await {
         Ok(picture) => Ok(Some(picture)),
         Err(error) if error.is::<NotFound>() => Ok(None),

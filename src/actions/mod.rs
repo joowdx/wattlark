@@ -35,6 +35,7 @@ pub mod payment_undos;
 pub mod phone_records;
 pub mod phone_sessions;
 pub mod phones;
+pub mod photo_changes;
 pub mod places;
 mod queue_entries;
 pub mod queue_steps;

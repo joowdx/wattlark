@@ -1,4 +1,6 @@
+import type { PictureLimit } from '@/lib/linePhotos';
 import type {
+    Asks,
     ItemKind,
     MachineStatus,
     Money,
@@ -42,20 +44,36 @@ export type RunRow = {
 
 /** Something bought with an order; the parts of a package stand for it. */
 export type SoldItem = {
+    /** Its place in the sale, from 1. */
+    line: number;
+    /** Its place in the package of that line. */
+    part: number | null;
     kind: ItemKind;
     /** As it was sold. */
     name: string;
-    quantity: number;
-    /** The name of the package it was in. */
-    package: string | null;
-    /** A service that the queue follows. */
-    tracked: boolean;
     icon: string | null;
     colour: number | null;
+    quantity: number;
+    package: SoldPackage | null;
+    /** A service that the queue follows. */
+    tracked: boolean;
+    /** As it was when it was sold. */
+    asks_photo: Asks;
+    /** Whether its photos can still be changed. */
+    photos_open: boolean;
     /** In the order taken. */
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
     no_photo: NoPhoto | null;
+};
+
+/** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
+export type SoldPackage = {
+    line_no: number;
+    name: string;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
 };
 
 /** How far the laundry or the services of an order are (021 research R13). */
@@ -74,7 +92,6 @@ export type OrderRow = {
     stage: Stage;
     since_ms: number;
     sold_ms: number;
-    time_certain: boolean;
     last_entry: string | null;
     /** Null when it has no wash and no dry. */
     laundry: PartNow | null;
@@ -116,6 +133,7 @@ export type QueuePage = {
     machines: QueueMachine[];
     server_now_ms: number;
     till: Till;
+    photo_limit: PictureLimit;
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];

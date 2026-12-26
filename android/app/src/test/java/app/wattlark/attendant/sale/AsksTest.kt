@@ -6,6 +6,8 @@ import app.wattlark.attendant.api.NoPhoto
 import java.io.File
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -17,13 +19,13 @@ class AsksTest {
     private data class Examples(val sales: List<Example>)
 
     @Serializable
-    private data class Example(val what: String, val sold: List<Sold>, val name: String?, @SerialName("asks_name") val asksName: Asks, val lacks: List<JsonPrimitive>)
+    private data class Example(val what: String, val sold: List<Sold>, val name: String?, @SerialName("asks_name") val asksName: Asks, val lacks: List<JsonElement>)
 
     @Serializable
     private data class Sold(
         @SerialName("asks_photo") val asksPhoto: Asks,
         @SerialName("asks_name") val asksName: Asks,
-        val photos: Int,
+        val photos: List<Int>,
         @SerialName("no_photo") val noPhoto: NoPhoto?,
     )
 
@@ -43,7 +45,7 @@ class AsksTest {
     }
 
     private fun Lack.written() = when (this) {
-        is Lack.Photo -> JsonPrimitive(at)
+        is Lack.Photo -> JsonArray(listOf(JsonPrimitive(at), JsonPrimitive(piece)))
         Lack.Name -> JsonPrimitive("name")
     }
 }

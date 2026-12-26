@@ -63,9 +63,10 @@ pub async fn set_before(
     Ok(sets.find(|set| set.from_ms() <= ms && fits(set, parts)))
 }
 
-/// What is sold with a line of `item`: nothing more, or the parts of a package.
+/// What is sold with a line of `quantity` of `item`: nothing more, or the parts of a package.
 pub async fn check(
     item: &CatalogueItem,
+    quantity: i64,
     parts: &[NewLinePart],
     made: &Made,
 ) -> laravel::Result<Result<Vec<PricedPart>, Misfit>> {
@@ -104,8 +105,9 @@ pub async fn check(
         if let Some((_, message)) = item_asks::misfit(asked, item.kind) {
             return invalid(message.to_owned());
         }
-        let taken = sold.taken.for_asked(asked);
-        if let Some((_, message)) = taken.misfit(asked, &item.name) {
+        let pieces = quantity * sold.quantity;
+        let taken = sold.taken.for_asked(asked, pieces);
+        if let Some((_, message)) = taken.misfit(asked, pieces, &item.name) {
             return invalid(message);
         }
         priced.push(PricedPart {
@@ -153,6 +155,7 @@ pub async fn save(line: &SaleLine, parts: &[PricedPart]) -> laravel::Result<Vec<
                 unit_price_minor: part.unit_price_minor,
                 choice_name: part.choice.clone(),
                 tracked: part.asked.tracked,
+                asks_photo: part.asked.photo,
                 no_photo: part.taken.no_photo,
             })
             .await?,

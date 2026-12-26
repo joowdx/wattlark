@@ -9,6 +9,8 @@ use crate::models::ServicePhotoState;
 #[derive(Debug, Serialize)]
 pub struct AppPhoto {
     pub id: Uuid,
+    /// The single item that it shows, from 1.
+    pub piece: i64,
     /// By it the tablet that took the photo finds its own copy.
     pub sha256: String,
     pub state: AppPhotoState,
@@ -28,6 +30,7 @@ impl From<ServicePhotoResource> for AppPhoto {
     fn from(photo: ServicePhotoResource) -> Self {
         Self {
             id: photo.id,
+            piece: photo.piece,
             sha256: photo.sha256,
             state: photo.state.into(),
         }

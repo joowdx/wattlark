@@ -53,9 +53,9 @@ class PackageSaleTest {
     fun tearDown() = shop.close()
 
     @Test
-    fun f018_as2_1_the_packages_have_a_chip_after_all_only_when_there_are_some() = runTest(timeout = 20.seconds) {
+    fun f018_as2_1_the_packages_have_a_chip_after_wash_and_dry_only_when_there_are_some() = runTest(timeout = 20.seconds) {
         val sale = shop.selling()
-        assertEquals(listOf(KindFilter.All, KindFilter.Packages, KindFilter.Wash), sale.state.value.filters.take(3))
+        assertEquals(listOf(KindFilter.All, KindFilter.Wash, KindFilter.Dry, KindFilter.Packages), sale.state.value.filters.take(4))
 
         sale.filter(KindFilter.Packages)
         assertEquals(listOf("Full", "Standard"), sale.state.value.items.map { it.name })

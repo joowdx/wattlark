@@ -6,8 +6,8 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::sold_items::{Bought, SoldItemResource};
-use super::{MoneyResource, ServicePhotoResource};
+use super::MoneyResource;
+use super::sold_items::{BoughtPhotos, Pictures, SoldItemResource};
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{CatalogueItem, Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
@@ -23,7 +23,7 @@ pub(super) const FOUND_MS: i64 = 30 * 86_400_000;
 #[derive(Debug, Serialize)]
 pub struct QueuePage {
     pub orders: Vec<OrderRow>,
-    /// Those released since the shop's midnight, the last one first (021 FR-032).
+    /// Those released since the shop's midnight, the last one first (021 FR-023).
     pub released_today: Vec<OrderRow>,
     /// Whether there is a choice between laundry and services (021 AS4-9).
     pub has_services: bool,
@@ -41,13 +41,12 @@ pub struct OrderRow {
     /// When it came to its stage.
     pub since_ms: i64,
     pub sold_ms: i64,
-    pub time_certain: bool,
     /// What a step sends as `after`.
     pub last_entry: Option<Uuid>,
     /// Each part has its own stage and its own last step to take back (021 research R13).
     pub laundry: Option<PartNow>,
     pub services: Option<PartNow>,
-    pub items: Vec<SoldItemResource<ServicePhotoResource>>,
+    pub items: Vec<SoldItemResource>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
     /// What the customer still has to pay (014 FR-031).
@@ -171,7 +170,8 @@ impl OrderRow {
     /// Every order of `view`, in its order.
     pub async fn many(shop: &Shop, view: &QueueView) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
-        let mut bought = Bought::of(&view.orders).await?;
+        let mut photos = BoughtPhotos::of(&view.orders).await?;
+        let pictures = Pictures::of(&view.orders).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let releases = orders.clone().filter_map(OrderState::release);
         let people = User::names(releases.clone().map(|e| e.user_id)).await?;
@@ -187,11 +187,10 @@ impl OrderRow {
             stage: state.now.stage,
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,
-            time_certain: state.sale.time_certain,
             last_entry: state.entries.last().map(|e| e.id),
             laundry: state.now.laundry.clone(),
             services: state.now.services.clone(),
-            items: bought.take(state),
+            items: SoldItemResource::list(state, &pictures, &mut photos),
             runs: state
                 .now
                 .runs

@@ -1,16 +1,26 @@
 import type { OrderRow, SoldItem } from '@/types';
 
+/** What the server says of a file for a photo. */
+export const PHOTO_LIMIT = {
+    bytes: 1_000,
+    message: 'That photo is too large.',
+};
+
 /** Something sold with an order, that the queue does not follow by itself. */
 export const bought = (
     kind: SoldItem['kind'],
     name: string,
     more: Partial<SoldItem> = {},
 ): SoldItem => ({
+    line: 1,
+    part: null,
     kind,
     name,
     quantity: 1,
     package: null,
     tracked: false,
+    asks_photo: 'no',
+    photos_open: false,
     icon: null,
     colour: null,
     photos: [],

@@ -1,3 +1,5 @@
+import type { PhotoChange } from './held';
+
 // Shared props of every page (contracts/ui-pages.md "Shared props"), set by
 // src/http/middleware/handle_inertia_requests.rs.
 
@@ -468,8 +470,12 @@ export type SalePart = {
     item_id: string;
     item_name: string;
     item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
     /** In one package. */
     quantity: number;
+    /** What one costs by itself. */
+    unit_price: Money;
     /** The name of the choice it was picked in. */
     choice: string | null;
     no_photo: NoPhoto | null;
@@ -484,10 +490,17 @@ export type ServicePhotoState =
 /** A photo of what the customer left (021). It is never replaced. */
 export type ServicePhoto = {
     id: string;
-    /** As certain as the time of its sale. */
+    /** Which one of the line's quantity it shows, from 1. */
+    piece: number;
+    /** The fingerprint of its file. */
+    sha256: string;
     taken_ms: number;
+    /** As that of its sale, or of the change that it came with. */
+    time_certain: boolean;
     state: ServicePhotoState;
     erased_ms: number | null;
+    /** It came with a change after the sale. */
+    with_change?: boolean;
 };
 
 /** Why a sold item has no photo although it asked for one, as in src/models/asks.rs. */
@@ -556,6 +569,28 @@ export type Sale = SalePayment & {
     owed: boolean;
     /** Of a sale to be paid later, the first made first. */
     payments: PaymentInfo[];
+    /** The changes of its photos, the last one first (021). */
+    photo_changes: SalePhotoChange[];
+};
+
+/** A photo added, replaced or removed after the sale (021 AS5-5). */
+export type SalePhotoChange = {
+    id: string;
+    change: PhotoChange;
+    /** The single item, by its number where there are several. */
+    item: string;
+    /** The one that went, or the one added. */
+    photo: ServicePhoto;
+    by: string;
+    /** The device it was made on; null on the web. */
+    phone: string | null;
+    ts_ms: number;
+    arrived_ms: number;
+    /** It reached the server more than a minute after it was made. */
+    late: boolean;
+    time_certain: boolean;
+    /** By the steps known now, the work had started. */
+    after_start: boolean;
 };
 
 /** A payment of a sale that was to be paid later (014 US8). */
@@ -734,6 +769,8 @@ export type StockRow = {
         below_zero: boolean;
         last_count_ms: number | null;
     };
+    /** Off the price list, with units left. */
+    retired: boolean;
     missing: number;
     missing_value: Money;
     surplus: number;

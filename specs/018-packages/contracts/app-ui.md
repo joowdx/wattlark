@@ -4,8 +4,8 @@ Changes to 010, 013 and 014. Drawn in [app.html](../mockups/app.html). Words are
 
 ## Sell
 
-- Heading `Packages`, first, then the cards of washing and drying, then services and products. Chip `Packages` after
-  `All`. Both are missing when the shop has none.
+- The cards of washing and drying, then heading `Packages` and its cards, then services and products. Chips in the same
+  order: `Packages` after `Dry`. Heading and chip are missing when the shop has no package.
 - Card: name, price, contents in at most two lines (`Wash, Dry, Ariel, Downy`), picture, count in the sale. Two in a
   row; one from 150 % font size. The name and the price are never cut.
 - Contents name the usual product. A quantity above 1 comes first: `2 × Wash`.
@@ -55,8 +55,12 @@ there without a connection; `Order 28` when the tablet has no name. TalkBack rea
 1. Time and state: `Today, 2:41 PM`, with `Waiting to send`, `Void requested`, `Voided` or `Void rejected`;
    `about` before the time as in the row when it is not certain, and the state of an undo of the payment, as in the
    row.
-2. One row for each line: picture, name, `2 × ₱ 12.00`, amount at the end. For a package its contents under it, one
-   line each, `1 × Surf`, without amounts.
+2. One row for each line: picture, name, `2 × ₱ 12.00`, amount at the end. Under a package a smaller row for each
+   thing in it, its name under the package's: picture, name, `2 × ~~₱ 15.00~~ ₱ 13.50`, and its share of the
+   package's amount in grey and not bold. The quantity is of all the packages of the line. The struck price is what
+   it costs alone, left out when it is not higher. TalkBack: `2 × ₱ 13.50, ₱ 15.00 on its own`. A sale kept from
+   before the tablet had those prices has `× 2` and no amounts. These rows have 13 and 12 sp text, the only text
+   under 14 sp.
 3. `Total` and the amount.
 4. How it was paid, `Cash` or `GCash · 1234567`, or `Not paid`; `Order 28 · Ana`, the name from the tablet's
    queue and released orders (`container.queue.orders`), left out when neither has the order; `Sold by Rosa (owner)`.
@@ -73,8 +77,8 @@ Without the lines: `This needs the connection. The sale was made in an earlier s
 two lines, then `+3 more`. In a machine: `Hot wash in Washer 1 · running` or `· finished 6 min ago`, only
 `Hot wash in Washer 1` when the state is not known, and 014's question `Taken out of Washer 1, or still in it?` stays.
 
-**An order** gets `Bought` above its steps: one line each, `1 × Hot wash`, and for things in a package `In Full`
-above them. No amounts; what is owed is where it was.
+**An order** gets `Bought` above its steps: a row each with picture, name and `× 1`. Under a package a smaller row for
+each thing in it, its name under the package's. No amounts; what is owed is where it was.
 
 **Loads**: `Load 1 · Hot wash, Dry`, then where it is. Buttons are read with it:
 `Put in a washer, Hot wash, load 1`; without the load's number when there is only one. Questions of `Packed` and

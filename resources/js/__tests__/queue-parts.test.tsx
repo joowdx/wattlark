@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
 import Unpaid from '@/pages/Queue/Unpaid';
 import type { OrderRow, RunRow, ServicePhoto, StepSent } from '@/types';
-import { bought } from './queueRows';
+import { bought, PHOTO_LIMIT } from './queueRows';
 
 // Laundry and services beside each other in the owner's queue (021 US4, contracts/owner-web.md).
 
@@ -65,7 +65,10 @@ const run = (kind: RunRow['kind'], state: RunRow['state']): RunRow => ({
 });
 const photo = (id: string): ServicePhoto => ({
     id,
+    piece: 1,
+    sha256: 'a'.repeat(64),
     taken_ms: NOW - 60 * MIN,
+    time_certain: true,
     state: 'here',
     erased_ms: null,
 });
@@ -80,7 +83,6 @@ const base = {
     name: null,
     since_ms: NOW - 25 * MIN,
     sold_ms: NOW - 60 * MIN,
-    time_certain: true,
     last_entry: 'e1',
     runs: [],
     void: null,
@@ -154,6 +156,7 @@ const queue = (
         has_services={hasServices}
         released={back}
         to_check={[]}
+        photo_limit={PHOTO_LIMIT}
         machines={[]}
         till={{ open_shift: null, methods: [] }}
         server_now_ms={NOW}
@@ -282,9 +285,9 @@ describe('laundry and services', () => {
     });
 
     it('f021 AS5-1 a photo of a sale whose time is not certain says so in the order too', () => {
+        const uncertain = { ...photo('p1'), time_certain: false };
         const order = services(27, 'to_do', {
-            time_certain: false,
-            items: [shoes([photo('p1')])],
+            items: [shoes([uncertain])],
         });
         render(queue([order]));
         choose(/^Services/);
@@ -512,7 +515,7 @@ describe('released', () => {
 });
 
 describe('the search', () => {
-    it('f021 FR-033 looks in both parts and in Released, and says which', () => {
+    it('f021 FR-022 looks in both parts and in Released, and says which', () => {
         render(
             queue(
                 [

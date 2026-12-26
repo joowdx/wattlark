@@ -2,6 +2,7 @@
 //! same from the same entries, and both are tested over `tests/fixtures/queue_orders.json`.
 
 mod applying;
+mod photos;
 mod services;
 
 use std::collections::HashMap;
@@ -11,6 +12,8 @@ use serde::Serialize;
 
 use crate::models::{MachineKind, Others, Running};
 use applying::Replay;
+
+pub use photos::OrderPart;
 
 /// One wash or one dry of an order, by its number among those sold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]

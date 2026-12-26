@@ -70,3 +70,31 @@ async fn broken_chain_refuses_writes_now_and_after_restart(app: Application) {
     t.get("/api/audit").await.assert_ok();
     assert_eq!(count("audit_log").await, before);
 }
+
+#[laravel::test]
+async fn a_meter_is_not_switched_while_the_chain_is_broken(app: Application) {
+    let t = Api::with_owner(&app).await;
+    let f = t.register_meter().await;
+    let enabled = format!("SELECT enabled FROM meters WHERE id = '{}'", f.device);
+    let before = count("audit_log").await;
+    app.swap(AuditGate::new(false));
+
+    let meters = format!("/shops/{}/meters", f.shop);
+    for action in ["disable", "enable"] {
+        let r = t
+            .post(&format!("/api/meters/{}/{action}", f.device), json!({}))
+            .await;
+        r.assert_status(503);
+        assert_eq!(r.json()["error"], "audit_broken");
+
+        app.post(format!("/meters/{}/{action}", f.device))
+            .acting_as(t.owner())
+            .from(&meters)
+            .follow_redirects()
+            .await
+            .assert_inertia()
+            .equals("errors._code", "audit_broken");
+    }
+    assert_eq!(scalar(&enabled).await, 1);
+    assert_eq!(count("audit_log").await, before);
+}

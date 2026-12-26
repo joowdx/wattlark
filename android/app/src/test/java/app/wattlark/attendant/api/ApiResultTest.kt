@@ -311,7 +311,7 @@ class ApiResultTest {
                 orders = listOf(
                     Order(
                         id = "o1", saleId = "s9", key = "k1", number = 27, name = "Ana", soldMs = 1_000,
-                        items = listOf(SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full")),
+                        items = listOf(SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1, inPackage = "Full", itemId = "dry", packageLine = PackageLine(1, "full", 2))),
                         owedMinor = 14_000, void = OrderVoid.Requested,
                         entries = listOf(OrderEntry("e1", "k2", QueueStep.PutIn, washer, Ref("w2", "Washer 2"), tsMs = 2_000)),
                         machines = listOf(Load(washer, "w2", LoadState.Finished, sinceMs = 3_000, again = false), Load(Run(MachineKind.Dryer, 1), "d3", sinceMs = 2_000, again = true)),
@@ -390,7 +390,7 @@ class ApiResultTest {
                 "code":{"content":"0002","kind":"business","account_name":"ANA R.","full_name":"Ana Reyes","takes_amount":true}}]}"""
         const val QUEUE = """{"revision":12,"orders":[
             {"id":"o1","sale_id":"s9","key":"k1","number":27,"name":"Ana","sold_ms":1000,
-                "items":[{"kind":"washer","name":"Hot wash","quantity":1},{"kind":"dryer","name":"Dry","quantity":1,"package":"Full"}],"owed_minor":14000,"void":"requested",
+                "items":[{"kind":"washer","name":"Hot wash","quantity":1},{"kind":"dryer","name":"Dry","quantity":1,"package":"Full","item_id":"dry","package_line":{"line_no":1,"item_id":"full","quantity":2}}],"owed_minor":14000,"void":"requested",
                 "entries":[{"id":"e1","key":"k2","step":"put_in","run":{"kind":"washer","no":1},"machine":{"id":"w2","name":"Washer 2"},"ts_ms":2000}],
                 "machines":[{"run":{"kind":"washer","no":1},"id":"w2","state":"finished","since_ms":3000,"again":false},{"run":{"kind":"dryer","no":1},"id":"d3","since_ms":2000,"again":true}]},
             {"id":"o2","number":28,"sold_ms":1500,"items":[{"kind":"dryer","name":"Dry","quantity":1}],"entries":[]}]}"""

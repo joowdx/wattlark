@@ -159,6 +159,7 @@
     <string name="sale_remove">Remove</string>
     <string name="sale_quantity_less">One less %1$s</string>
     <string name="sale_quantity_more">One more %1$s</string>
+    <string name="sale_remove_one">Remove %1$s</string>
     <string name="sale_removed">%1$s removed</string>
     <string name="package_now_price">Now %1$s, was %2$s</string>
     <string name="package_now_with">Now with %1$s</string>
@@ -185,6 +186,8 @@
     <string name="sold_show">Show what was sold</string>
     <string name="sold_today">Today, %1$s</string>
     <string name="sold_quantity">%1$d × %2$s</string>
+    <string name="sold_quantity_lower">%1$d × %2$s, %3$s on its own</string>
+    <string name="times">× %1$d</string>
     <string name="sold_by_owner">Sold by %1$s (owner)</string>
     <string name="sold_needs_connection">This needs the connection. The sale was made in an earlier shift.</string>
 
@@ -219,14 +222,18 @@
     <string name="service_photo_title">Photo of %1$s</string>
     <string name="service_photo_back">Back to the sale</string>
     <string name="service_photo_done">Done</string>
+    <string name="service_photo_next">Next</string>
     <string name="service_photo_skip">Skip</string>
     <string name="service_photo_no_camera">The camera does not work</string>
     <string name="service_photo_record_without">Record without a photo?</string>
     <string name="service_photo_owner_sees">The owner sees this.</string>
     <string name="service_photo_without">Without a photo</string>
     <string name="service_photo_needed">Needs a photo</string>
+    <string name="service_photo_take_one">Take a photo</string>
     <string name="service_photo_take">Take a photo of %1$s</string>
     <string name="service_photo_take_more">Take one more photo of %1$s</string>
+    <string name="service_photo_more">+%1$d</string>
+    <string name="service_photo_at">Photo %1$d of %2$d</string>
     <string name="service_photo_spoken">Photo %1$d of %2$d, %3$s</string>
     <string name="service_photo_close">Close the photo</string>
     <string name="service_photo_connect">Connect to see it</string>
@@ -238,7 +245,6 @@
     <string name="service_photo_none_space">No photo: the tablet was full</string>
     <string name="service_photo_none_skipped">No photo: skipped</string>
     <string name="service_photo_all">There is no room for more photos of this item.</string>
-    <string name="service_photo_sale_full">This sale has as many photos as it can hold.</string>
     <string name="service_photo_camera_refused">This app may not use the camera. Allow it in the settings of the device.</string>
     <string name="service_photo_camera_missing">The camera of this device is missing or does not start.</string>
     <string name="service_photo_tablet_full">Recorded without its photos. The tablet is full.</string>

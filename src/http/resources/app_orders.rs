@@ -6,9 +6,10 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::Named;
 use super::orders::FOUND_MS;
-use super::sold_items::{Bought, SoldItemResource};
-use super::{AppPhoto, Named};
+use super::photo_changes::WaitingChanges;
+use super::sold_items::{AppSoldItem, BoughtPhotos};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{
@@ -30,7 +31,7 @@ pub struct AppOrder {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
     pub sold_ms: i64,
-    pub items: Vec<SoldItemResource<AppPhoto>>,
+    pub items: Vec<AppSoldItem>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owed_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -136,7 +137,8 @@ impl AppOrder {
         status: Option<&HashMap<Uuid, MachineStatus>>,
     ) -> laravel::Result<Vec<Self>> {
         let orders = view.orders.iter();
-        let mut bought = Bought::of(&view.orders).await?;
+        let mut photos = BoughtPhotos::of(&view.orders).await?;
+        let waiting = WaitingChanges::of(reader.shop.id).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
         let released = orders.clone().flat_map(|o| &o.entries);
         let released = released.filter(|e| e.step == QueueStep::Released);
@@ -160,7 +162,7 @@ impl AppOrder {
                 number: state.order.number,
                 name: names.remove(&state.sale.id),
                 sold_ms: state.sale.ts_ms,
-                items: bought.take(state),
+                items: AppSoldItem::list(state, &mut photos, &waiting),
                 owed_minor: state.owed_minor,
                 void: AppVoid::of(state.void),
                 entries: state.entries.iter().map(|e| known.entry(e)).collect(),

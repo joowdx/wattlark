@@ -23,7 +23,7 @@ use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
     AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SystemClock,
 };
-use crate::services::{name_retention, photo_retention, retention};
+use crate::services::{name_retention, photo_drafts, photo_retention, retention};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
@@ -175,6 +175,7 @@ async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
     let readings = retention::run(clock.wall_ms()).await;
     let receipts = photo_retention::of_receipts(clock.wall_ms()).await;
     let photos = photo_retention::of_services(clock.wall_ms()).await;
+    let drafts = photo_drafts::remove_old(clock.wall_ms()).await;
     let names = name_retention::run(clock.wall_ms()).await;
     let r = readings?;
     if r.deleted > 0 {
@@ -188,6 +189,7 @@ async fn retention_tick(clock: Inject<dyn Clock>) -> laravel::Result<()> {
     if erased > 0 {
         tracing::info!(erased, "service photos");
     }
+    drafts?;
     let deleted = names?;
     if deleted > 0 {
         tracing::info!(deleted, "customer names");

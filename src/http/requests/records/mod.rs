@@ -3,6 +3,7 @@
 //! action to hold, so one bad record cannot stop the ones behind it.
 
 mod payments;
+mod photos;
 mod queue;
 mod sales;
 mod shifts;
@@ -18,6 +19,7 @@ use crate::actions::phone_records::{Reference, Sent, Work};
 use crate::actions::{Refusal, order_names};
 use crate::models::RecordKind;
 use payments::{PaymentData, PaymentUndoData};
+use photos::PhotosData;
 use queue::QueueData;
 use sales::SaleData;
 use shifts::{ShiftCloseData, ShiftOpenData};
@@ -152,6 +154,7 @@ async fn work(kind: Option<RecordKind>, key: &str, data: Value) -> laravel::Resu
         RecordKind::Queue => checked::<QueueData>(data).await?.work(key).await,
         RecordKind::Payment => checked::<PaymentData>(data).await?.work(key),
         RecordKind::PaymentUndo => checked::<PaymentUndoData>(data).await?.work(),
+        RecordKind::Photos => checked::<PhotosData>(data).await?.work(key),
     }
 }
 

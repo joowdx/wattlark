@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use laravel::db;
 
 use super::Places;
+use crate::services::photo_drafts;
 use crate::support::{data_file, shop_time};
 
 /// The database in a copy.
@@ -52,10 +53,14 @@ pub fn photos_in(folder: &Path, photos: &Path) -> PathBuf {
     folder.join(photos.file_name().unwrap_or_default())
 }
 
+/// All but what the owner chose for a sale that was not made (021 research R9).
 fn copy_folder(from: &Path, to: &Path) -> laravel::Result<()> {
     fs::create_dir(to)?;
     for entry in fs::read_dir(from)? {
         let entry = entry?;
+        if entry.file_name() == photo_drafts::FOLDER {
+            continue;
+        }
         let (from, to) = (entry.path(), to.join(entry.file_name()));
         if entry.file_type()?.is_dir() {
             copy_folder(&from, &to)?;

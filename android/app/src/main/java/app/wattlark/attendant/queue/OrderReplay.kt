@@ -54,6 +54,15 @@ data class OrderNow(
     val outcomes: Map<String, Outcome>,
 )
 
+/** A part of an order whose work starts on its own; [Services] are the tracked ones. */
+enum class OrderPart { Laundry, Services }
+
+/** Whether the photos of what is in [part] can still be changed: until its work starts (021 AS4-15). */
+fun OrderNow.photosOpen(part: OrderPart): Boolean = when (part) {
+    OrderPart.Laundry -> laundry != null && laundry.stage != Stage.Released && runs.all { it.putInMs == null }
+    OrderPart.Services -> services?.stage == Stage.ToDo
+}
+
 val Order.now: OrderNow
     get() = replay(Sold(items.runNames(MachineKind.Washer).size, items.runNames(MachineKind.Dryer).size, items.any { it.tracked }, soldMs), entries)
 

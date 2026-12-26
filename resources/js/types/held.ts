@@ -19,7 +19,8 @@ export type RecordKind =
     | 'stock'
     | 'queue'
     | 'payment'
-    | 'payment_undo';
+    | 'payment_undo'
+    | 'photos';
 
 export type HeldReason =
     | 'made_after_revoke'
@@ -112,7 +113,26 @@ export type HeldContent =
           reason: string;
           order: HeldOrder | null;
           amount: Money | null;
+      }
+    /** `item` is null when nothing in the sale is what it names. */
+    | {
+          type: 'photos';
+          order: HeldOrder | null;
+          change: PhotoChange;
+          item: string | null;
+          /** What the order as it is now refuses it for, when that is known. */
+          why?:
+              | 'photos_locked'
+              | 'photo_changed'
+              | 'photos_full'
+              | 'photo_needed'
+              | 'sale_voided'
+              | null;
+          /** The work has started, so it cannot be accepted now. */
+          undo_first?: boolean;
       };
+
+export type PhotoChange = 'added' | 'replaced' | 'removed';
 
 export type HeldRecordRow = {
     id: string;

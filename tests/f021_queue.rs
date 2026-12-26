@@ -1,11 +1,13 @@
 //! 021 US4: a tracked service goes from To do to Released, alone or beside the laundry of its sale.
 
+mod f014_examples;
 mod f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::models::{Order, QueueStep, Sale};
-use app::services::order_replay::{PartNow, Stage};
+use app::services::order_replay::{OrderPart, PartNow, Sold, Stage, replay};
 use app::services::order_states::OrderState;
+use f014_examples::{Examples, steps};
 use f021_common::asking;
 use f021_common::f018::f014::*;
 use f021_common::f018::{change, holds, line};
@@ -131,7 +133,7 @@ async fn f021_as4_1_a_tracked_item_in_a_package_makes_the_order(app: Application
         .unwrap()
         .iter()
         .find(|i| i["tracked"] == true);
-    assert_eq!(shoes.unwrap()["package"], "Fresh pair");
+    assert_eq!(shoes.unwrap()["package"]["name"], "Fresh pair");
 }
 
 #[laravel::test]
@@ -393,4 +395,32 @@ async fn f021_as4_1_services_are_never_in_sold_against_counted(app: Application)
         .assert_inertia();
     page.equals("loads.waiting", json!({ "washes": 0, "dries": 0 }))
         .equals("loads.not_done", json!([]));
+}
+
+#[test]
+fn f021_as4_15_photos_can_change_until_the_work_of_their_part_starts() {
+    let text = include_str!("fixtures/queue_orders.json");
+    let examples: Examples = serde_json::from_str(text).unwrap();
+    assert!(examples.photos.len() > 20);
+    for example in &examples.photos {
+        let sold = Sold {
+            washes: example.washes,
+            dries: example.dries,
+            tracked: example.tracked,
+            ms: example.sold_ms,
+        };
+        for at in &example.at {
+            let mut by_then = steps(&example.entries);
+            by_then.retain(|step| step.ts_ms <= at.ms);
+            let now = replay(sold, &by_then);
+            let open = [OrderPart::Laundry, OrderPart::Services].map(|part| now.photos_open(part));
+            assert_eq!(
+                open,
+                [at.laundry, at.services],
+                "{}, at {}",
+                example.what,
+                at.ms
+            );
+        }
+    }
 }

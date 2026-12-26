@@ -30,6 +30,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -42,6 +43,7 @@ import app.wattlark.attendant.ui.camera.PhotoFinder
 import app.wattlark.attendant.ui.home.HomeScreen
 import java.util.Random
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -66,7 +68,7 @@ class ServicePhotoTest : ScreenTest() {
     fun f021_as2_1_a_sale_with_two_photos_from_the_tap_to_the_record() {
         shop.keepContact()
         sell("Shoe cleaning")
-        see("Photo of Shoe cleaning").assertIsDisplayed()
+        see(hasText("Shoe cleaning")).assertIsDisplayed()
         see(button("The camera does not work"))
 
         tap(button(TAKE))
@@ -84,6 +86,7 @@ class ServicePhotoTest : ScreenTest() {
         sent("POST service-photos", times = 2)
         val photos = soldLine()["photos"]!!.jsonArray.map { it.jsonObject }
         assertEquals(2, photos.map { it["sha256"]!!.jsonPrimitive.content }.toSet().size)
+        assertEquals(listOf(1, 1), pieces())
         assertTrue(photos.all { it["before_ms"]!!.jsonPrimitive.content.toLong() in 0..86_400_000 })
         assertNull(soldLine()["no_photo"])
         compose.waitUntil(WAIT_MS) { kept.keys.isEmpty() }
@@ -94,13 +97,13 @@ class ServicePhotoTest : ScreenTest() {
         sell("Shoe cleaning")
         tap(hasContentDescription("Back to the sale"))
         tap(button("Pay"))
-        see(hasText("Needs a photo", substring = true) or NEEDED)
+        see(NEEDED).assert(IS_BUTTON).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Needs a photo"))
 
         tap(button("Confirm ₱ 250.00"))
         see(hasText("Shoe cleaning needs a photo")).assertIsDisplayed()
         assertEquals(0, shop.count("POST records/sale"))
 
-        tap(NEEDED and IS_BUTTON)
+        tap(NEEDED)
         tap(button(TAKE))
         tap(button("Done"))
         see(photo(1, of = 1)).assert(IS_BUTTON)
@@ -140,6 +143,107 @@ class ServicePhotoTest : ScreenTest() {
 
         see(photo(1, of = 1))
         gone(button("Take again"))
+    }
+
+    @Test
+    fun f021_as2_5_three_items_by_one_tap_and_two_more_have_their_own_photos() {
+        shop.keepContact()
+        sell("Shoe cleaning")
+        photograph(item = "Shoe cleaning")
+        tap(button("Pay"))
+        tap(MORE_SHOES)
+        see(hasText("Shoe cleaning 2")).assertIsDisplayed()
+        photograph(times = 2, item = "Shoe cleaning 2")
+        tap(MORE_SHOES)
+        tap(hasContentDescription("Back to the sale"))
+
+        tap(button("Confirm ₱ 750.00"))
+        see(hasText("Shoe cleaning 3 needs a photo")).assertIsDisplayed()
+        tap(hasContentDescription("Take a photo of Shoe cleaning 3"))
+        photograph(item = "Shoe cleaning 3")
+        see(photo(1, of = 1, "Shoe cleaning 1"))
+        see(photo(2, of = 2, "Shoe cleaning 2"))
+        tap(button("Confirm ₱ 750.00"))
+
+        // The camera of the tests takes two pictures in turn, and a picture that is on two items is sent once.
+        sent("POST service-photos", times = 2)
+        assertEquals(3, soldLine()["quantity"]!!.jsonPrimitive.int)
+        assertEquals(listOf(1, 2, 2, 3), pieces())
+    }
+
+    @Test
+    fun f021_as2_10_a_removed_item_comes_back_with_its_photos() {
+        sell("Shoe cleaning")
+        photograph(item = "Shoe cleaning")
+        tap(button("Pay"))
+        gone(spoken("Remove Shoe cleaning"))
+        tap(MORE_SHOES)
+        photograph(times = 2, item = "Shoe cleaning 2")
+        tap(MORE_SHOES)
+        photograph(times = 3, item = "Shoe cleaning 3")
+
+        tap(hasContentDescription("Remove Shoe cleaning 2"))
+        see("Shoe cleaning 2 removed")
+        see(photo(3, of = 3, "Shoe cleaning 2"))
+        gone(photo(1, of = 3, "Shoe cleaning 3"))
+        tap(button("Undo"))
+        see(photo(2, of = 2, "Shoe cleaning 2"))
+        see(photo(3, of = 3, "Shoe cleaning 3"))
+
+        tap(hasContentDescription("One less Shoe cleaning"))
+        see("Shoe cleaning 3 removed")
+        gone(photo(1, of = 3, "Shoe cleaning 3"))
+        see(photo(2, of = 2, "Shoe cleaning 2"))
+    }
+
+    @Test
+    fun f021_as2_11_the_items_of_two_packages_are_photographed_one_after_the_other() {
+        sell("Rider set")
+        see(hasText("Helmet cleaning 1, Rider set")).assertIsDisplayed()
+        photograph(item = "Helmet cleaning 1, Rider set", then = "Next")
+        photograph(item = "Helmet cleaning 2, Rider set")
+        tap(button("Pay"))
+        see("× 2")
+        gone(spoken("Remove Helmet cleaning"))
+
+        tap(hasContentDescription("One more Rider set"))
+        photograph(item = "Helmet cleaning 3, Rider set", then = "Next")
+        tap(hasContentDescription("Back to the sale"))
+        see("× 4")
+        tap(button("Confirm ₱ 560.00"))
+        see(hasText("Helmet cleaning 4, Rider set needs a photo")).assertIsDisplayed()
+        tap(hasContentDescription("Take a photo of Helmet cleaning 4, Rider set"))
+        photograph(item = "Helmet cleaning 4, Rider set")
+        tap(button("Confirm ₱ 560.00"))
+
+        sent("POST records/sale")
+        val part = soldLine()["parts"]!!.jsonArray.single().jsonObject
+        assertEquals(listOf(1, 2, 3, 4), part["photos"]!!.jsonArray.map { it.jsonObject["piece"]!!.jsonPrimitive.int })
+    }
+
+    @Test
+    fun f021_as2_12_what_does_not_fit_is_counted_and_seen_in_the_large_view() {
+        showAt(DpSize(400.dp, 800.dp)) { HomeScreen(shop.container, finder = inPlaceOfCamera()) }
+        find(spoken("Shoe cleaning"))
+        tap(spoken("Shoe cleaning"))
+        photograph(item = "Shoe cleaning")
+        tap(button("Pay"))
+        tap(MORE_SHOES)
+        photograph(times = 5, item = "Shoe cleaning 2")
+
+        see(hasText("+2"))
+        see(photo(3, of = 5, "Shoe cleaning 2"))
+        gone(photo(4, of = 5, "Shoe cleaning 2"))
+        gone(hasContentDescription("Take one more photo of Shoe cleaning 2"))
+        tap(photo(3, of = 5, "Shoe cleaning 2"))
+        see(hasText("Shoe cleaning 2")).assertIsDisplayed()
+        see(hasText("Photo 3 of 5")).assertIsDisplayed()
+        tap(photo(5, of = 5, "Shoe cleaning 2"))
+        see(hasText("Photo 5 of 5")).assertIsDisplayed()
+        gone(photo(1, of = 1, "Shoe cleaning 1"))
+
+        tap(button("Remove"))
+        see(photo(1, of = 4, "Shoe cleaning 2"))
     }
 
     @Test
@@ -231,7 +335,19 @@ class ServicePhotoTest : ScreenTest() {
         tap(spoken(item))
     }
 
-    private fun photo(at: Int, of: Int) = hasContentDescription("Photo $at of $of, Shoe cleaning")
+    private fun photo(at: Int, of: Int, item: String = "Shoe cleaning") = hasContentDescription("Photo $at of $of, $item")
+
+    /** With so many photos for the item that the camera is open for. */
+    private fun photograph(times: Int = 1, item: String, then: String = "Done") {
+        repeat(times) {
+            tap(button(TAKE))
+            see(photo(it + 1, of = it + 1, item))
+        }
+        tap(button(then))
+    }
+
+    /** The number of the single item of each photo that was sent. */
+    private fun pieces() = soldLine()["photos"]!!.jsonArray.map { it.jsonObject["piece"]!!.jsonPrimitive.int }
 
     private fun soldLine(): JsonObject = shop.sent("POST records/sale")["lines"]!!.jsonArray.single().jsonObject
 
@@ -262,13 +378,17 @@ class ServicePhotoTest : ScreenTest() {
 
     companion object {
         const val TAKE = "Take one"
-        private val NEEDED = hasContentDescription("Shoe cleaning needs a photo")
+        private val NEEDED = hasContentDescription("Take a photo of Shoe cleaning")
+        private val MORE_SHOES = hasContentDescription("One more Shoe cleaning")
         private val IS_BUTTON = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
 
         val CATALOGUE = TestShop.CATALOGUE.replace(
             """"kind":"service","price_minor":25000}""",
             """"kind":"service","price_minor":25000,"asks_photo":"required"},
-            {"id":"curtain","name":"Curtains","kind":"service","price_minor":9000,"asks_photo":"optional"}""",
+            {"id":"curtain","name":"Curtains","kind":"service","price_minor":9000,"asks_photo":"optional"},
+            {"id":"helmet","name":"Helmet cleaning","kind":"service","price_minor":15000,"asks_photo":"required"},
+            {"id":"riders","name":"Rider set","kind":"package","price_minor":28000,"parts":[
+                {"quantity":2,"name":null,"items":["helmet"],"usual":"helmet"}]}""",
         )
 
         /** Gives another picture at each tap. */

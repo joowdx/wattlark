@@ -4,7 +4,7 @@
 #[path = "f010_common/mod.rs"]
 mod common;
 
-use app::models::{Machine, Sale, SaleLine, Shift, StockEntry, VoidRequest};
+use app::models::{CatalogueItem, Machine, Sale, SaleLine, Shift, StockEntry, VoidRequest};
 use app::services::AuditGate;
 use common::{Kit, api_get, kit, record, refused, sign_in, stored};
 use laravel::http::client;
@@ -135,11 +135,30 @@ async fn f010_as1_4_the_catalogue_lists_kinds_machines_and_product_stock(app: Ap
     assert_eq!(product["on_hand"], 24);
     assert_eq!(product["unit"], "sachet");
     assert_eq!(product["below_zero"], false);
+    assert!(product.get("low_stock").is_none(), "it has no level");
     let wash = item(kit.pos.wash.id);
     assert_eq!(wash["price_minor"], 6_000);
     assert!(wash.get("on_hand").is_none());
     let machines = body["machines"].as_array().unwrap();
     assert_eq!(machines.len(), 2);
+}
+
+/// The app marks a product low by its own count while it is offline.
+#[laravel::test]
+async fn f010_as2_4_the_app_is_told_the_level_at_which_a_product_is_low(app: Application) {
+    let kit = kit().await;
+    let token = sign_in(&app, "ana").await;
+    let product = CatalogueItem::query().filter(CatalogueItem::id.eq(kit.product.id));
+    laravel::model::update!(product { low_stock: Some(5) })
+        .await
+        .unwrap();
+
+    for path in ["/catalogue", "/stock"] {
+        let body = api_get(&app, path, &token).await.json();
+        let items = body["items"].as_array().unwrap();
+        let product = items.iter().find(|i| i["id"] == json!(kit.product.id));
+        assert_eq!(product.unwrap()["low_stock"], 5, "{path}");
+    }
 }
 
 #[laravel::test]

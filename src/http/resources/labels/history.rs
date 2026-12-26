@@ -23,6 +23,7 @@ pub fn audit_entity(e: &str) -> &'static str {
         "queue_entry" => "Order step",
         "payment" => "Payment",
         "payment_undo" => "Payment undo",
+        "service_photo" => "Photos",
         _ => "Record",
     }
 }

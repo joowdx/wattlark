@@ -1,10 +1,12 @@
 package app.wattlark.attendant.queue
 
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.PackageLine
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldItem
@@ -36,7 +38,7 @@ class SoldItemsTest {
     @Test
     fun f018_as7_5_the_lines_of_a_waiting_sale_are_what_was_sold() {
         assertTrue(examples.any { example -> example.lines.any { it.kind == ItemKind.Package } })
-        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems) }
+        examples.forEach { assertEquals(it.name, it.sold, sale(it.lines).soldItems.map { sold -> sold.copy(itemId = null, packageLine = null, line = null, part = null) }) }
     }
 
     @Test
@@ -70,8 +72,22 @@ class SoldItemsTest {
 
         assertEquals(
             listOf("Full" to listOf("Wash" to 2L, "Surf" to 1L, "Ariel" to 1L), null to listOf("Wash" to 1L)),
-            bought.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } },
+            bought.map { (inPackage, items) -> inPackage?.name to items.map { it.name to it.quantity } },
         )
+        assertEquals("an order kept before it had them", BoughtPackage("Full", itemId = null, quantity = null), bought.first().inPackage)
+    }
+
+    @Test
+    fun f018_as7_2_a_package_says_how_many_of_it_were_bought() {
+        val full = { quantity: Long, picked: String ->
+            Line("Full", ItemKind.Package, quantity, listOf(Part("Wash", ItemKind.Washer, 1), Part(picked, ItemKind.Product, 2, "Detergent")))
+        }
+
+        val items = sale(listOf(full(2, "Surf"), Line("Wash", ItemKind.Washer, 1), full(1, "Ariel"))).soldItems
+
+        assertEquals(listOf(PackageLine(1, "i-Full", 2), null, PackageLine(3, "i-Full", 1)), items.map { it.packageLine }.distinct())
+        assertEquals(listOf(BoughtPackage("Full", "i-Full", 3), null), items.boughtTogether.map { it.inPackage })
+        assertEquals(listOf("i-Wash" to 3L, "i-Surf" to 4L, "i-Ariel" to 2L), items.boughtTogether.first().items.map { it.itemId to it.quantity })
     }
 
     @Test
@@ -92,6 +108,39 @@ class SoldItemsTest {
     }
 
     @Test
+    fun f021_as2_11_what_was_sold_says_its_place_in_the_sale_and_what_it_asked() {
+        val cleaning = Ref("i1", "Shoe cleaning")
+        val lines = listOf(
+            Entry.SaleMade.Line(cleaning, ItemKind.Service, 1, priceMinor = 100, asksPhoto = Asks.Optional),
+            Entry.SaleMade.Line(
+                Ref("i2", "Full care"), ItemKind.Package, 1, priceMinor = 100,
+                parts = listOf(
+                    Entry.SaleMade.Part(Ref("i3", "Ironing"), ItemKind.Service, 1),
+                    Entry.SaleMade.Part(cleaning, ItemKind.Service, 1, asksPhoto = Asks.Required),
+                ),
+            ),
+        )
+
+        val sold = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, lines, number = 27, name = null).soldItems
+
+        assertEquals(
+            listOf(Triple(1, null, Asks.Optional), Triple(2, 1, Asks.No), Triple(2, 2, Asks.Required)),
+            sold.map { Triple(it.line, it.part, it.asksPhoto) },
+        )
+    }
+
+    @Test
+    fun f021_as2_11_the_answer_says_the_place_and_the_single_item_of_each_photo() {
+        val sold = ApiJson.decodeFromString<SoldItem>(
+            """{"kind":"service","name":"Helmet cleaning","quantity":4,"line":2,"part":1,"asks_photo":"required",
+                "photos":[{"id":"p1","piece":3,"sha256":"a","state":"here"}]}""",
+        )
+
+        assertEquals(Triple(2, 1, Asks.Required), Triple(sold.line, sold.part, sold.asksPhoto))
+        assertEquals(3, sold.photos.single().piece)
+    }
+
+    @Test
     fun f021_as2_8_every_reason_of_the_server_is_understood() {
         val reasons = listOf("camera" to NoPhoto.Camera, "space" to NoPhoto.Space, "skipped" to NoPhoto.Skipped)
         reasons.forEach { (sent, reason) ->
@@ -104,7 +153,7 @@ class SoldItemsTest {
         Which(id = "shift1"),
         Paid.Cash,
         lines.map { line ->
-            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice, it.tracked) }
+            val parts = line.parts.map { Entry.SaleMade.Part(Ref("i-${it.name}", it.name), it.kind, it.quantity, it.choice, tracked = it.tracked) }
             Entry.SaleMade.Line(Ref("i-${line.name}", line.name), line.kind, line.quantity, priceMinor = 100, parts, line.tracked)
         },
         number = 27,

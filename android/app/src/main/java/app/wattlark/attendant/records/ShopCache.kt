@@ -20,6 +20,7 @@ import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntries
 import app.wattlark.attendant.queue.change
 import app.wattlark.attendant.queue.order
+import app.wattlark.attendant.queue.waitingForOwner
 import app.wattlark.attendant.queue.with
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -149,6 +150,10 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
                 changeUnits(stored.onHand, record.seq, counted = stored.entries.filter { it.counted != null }.associate { it.itemId to it.tsMs })
             }
             RecordKind.Queue -> body.read<Order>()?.let { changeQueue(it, record.seq) }
+            RecordKind.Photos -> {
+                body.read<Order>()?.let { changeQueue(it, record.seq) }
+                (record.entry() as? Entry.PhotoChanged)?.let { made -> change(ownShift, record.seq) { it.with(made) } }
+            }
             RecordKind.Payment -> body.read<LaterPayment>()?.let { taken ->
                 change(ownShift, record.seq) { it.withPayment(taken) }
                 changeOrder(Which(id = taken.order.id), record.seq) { it.copy(owedMinor = null) }
@@ -161,7 +166,14 @@ class ShopCache(private val store: RecordStore, private val clock: MadeClock) {
     }
 
     /** The owner decides about [record]. The number of a held sale is on a bag, so no other order gets it. */
-    suspend fun held(record: KeptRecord) = turn.withLock { useNumber(record) }
+    suspend fun held(record: KeptRecord) = turn.withLock {
+        useNumber(record)
+        (record.entry() as? Entry.PhotoChanged)?.let { asked ->
+            changeOrder(asked.order, record.seq) { it.waitingForOwner(asked) }
+            change(Answer.OpenShift(record.made.attendant.id), record.seq) { it }
+        }
+        Unit
+    }
 
     /**
      * A step was [refused] because the order had changed, with how it is now. The list is asked for again

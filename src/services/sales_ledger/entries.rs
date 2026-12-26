@@ -24,6 +24,8 @@ pub(super) enum Slot {
     Payment(Uuid),
     PaymentUndoRequest(Uuid),
     PaymentUndoDecision(Uuid),
+    /// A photo changed after the sale, with the photo that came.
+    PhotoChange(Uuid),
 }
 
 pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
@@ -47,6 +49,7 @@ pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
         ("payment", "record") => Slot::Payment(id),
         ("payment_undo", "request") => Slot::PaymentUndoRequest(id),
         ("payment_undo", "approve" | "reject") => Slot::PaymentUndoDecision(id),
+        ("service_photo", "record") => Slot::PhotoChange(id),
         _ => return None,
     })
 }

@@ -109,7 +109,8 @@ private fun RowOf(order: ShownOrder, state: QueueScreenState, shop: Shop, nowMs:
     state.part.takeUnless { state.seeks },
     shop,
     nowMs,
-    viewModel.photos,
+    state.pictures,
+    viewModel.photos.shown,
     saysWhere = state.seeks && state.hasChoice,
     onOpen = { viewModel.show(QueueSheet.Steps(order.which)) },
     onServe = { viewModel.serve(order) },
@@ -139,7 +140,12 @@ fun StageHead(stage: Stage, name: String, count: Int) {
 @Composable
 private fun StepRecorded(done: StepDone?, viewModel: QueueViewModel, snackbar: SnackbarHostState) {
     val text = done?.let {
-        if (it.photoLost) "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}" else stepText(it)
+        when {
+            it.photoLost -> "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}"
+            it.closedPhotos && it.step == QueueStep.Started -> stringResource(R.string.order_started_photos)
+            it.closedPhotos -> "${stepText(it)}. ${stringResource(R.string.order_photos_closed)}"
+            else -> stepText(it)
+        }
     }
     val undo = stringResource(R.string.sale_undo)
     LaunchedEffect(done) {

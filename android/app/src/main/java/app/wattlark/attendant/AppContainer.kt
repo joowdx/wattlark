@@ -28,6 +28,7 @@ import app.wattlark.attendant.lock.OfflineSignIn
 import app.wattlark.attendant.lock.PinKey
 import app.wattlark.attendant.lock.PinStore
 import app.wattlark.attendant.pay.PaymentMethodList
+import app.wattlark.attendant.photos.PhotoChanges
 import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.photos.PhotoList
 import app.wattlark.attendant.photos.PhotoSender
@@ -170,6 +171,10 @@ class AppContainer(
 
     private val receiptRecorder = ReceiptRecorder(photos, scope, recorder::record)
     private val servicePhotoRecorder = ServicePhotoRecorder(servicePhotos, scope)
+
+    val photoChanges = PhotoChanges(servicePhotos, scope, tablet::elapsedMs) { change, key ->
+        seller()?.let { recorder.record(it, change, key) } ?: nobodySignedIn()
+    }
 
     private val sender = Sender(records, clock, cache) { enrolment, request ->
         apiCall { sendingApi(enrolment.server).sendRecords(enrolment.token, request) }

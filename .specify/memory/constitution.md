@@ -116,7 +116,11 @@ hardware really varies.
 - APIs MUST NEVER return stored secrets. Environment configuration is limited to bootstrap
   values (database path, bind address, master key location, first-run admin).
 - Every user has an individual login and a role (owner, attendant). Write endpoints require
-  authentication; the server listens on localhost only until an owner account exists.
+  authentication; first-time setup is the only exception.
+- Until an owner account exists, the server MUST give other machines nothing but first-time setup.
+  It MUST make the owner account only for a request that carries the one-time setup code, which it
+  shows only in its own output. The server runs on a machine without a display, reached over SSH,
+  so being able to read that output, and not being at the machine, proves who installs it.
 - Storage is SQLite via Laravel migrations; SQL MUST stay portable to PostgreSQL.
 
 ## Development Workflow
@@ -139,4 +143,4 @@ hardware really varies.
 - Where agent guidance files (such as a project `CLAUDE.md`) conflict with this document,
   this document wins.
 
-**Version**: 4.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-26
+**Version**: 5.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-26

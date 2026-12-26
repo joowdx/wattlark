@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SaleList from '@/components/SaleList';
-import type { Sale, ServicePhoto } from '@/types';
+import type { Sale, SalePhotoChange, ServicePhoto } from '@/types';
 
 // What the owner sees of the photos of a sale (021 US5, contracts/owner-web.md "Order and sale pages").
 
@@ -64,7 +64,10 @@ const TAKEN = Date.UTC(2026, 11, 25, 2);
 
 const photo = (id: string, of: Partial<ServicePhoto> = {}): ServicePhoto => ({
     id,
+    piece: 1,
+    sha256: 'a'.repeat(64),
     taken_ms: TAKEN,
+    time_certain: true,
     state: 'here',
     erased_ms: null,
     ...of,
@@ -84,14 +87,14 @@ const line = (item_name: string, of: object) => ({
     ...of,
 });
 
-const show = (lines: object[], time_certain = true) => {
+const show = (lines: object[], photo_changes: SalePhotoChange[] = []) => {
     const sale = {
         id: 'sale1',
         order: null,
         name: null,
         ts_ms: TAKEN,
         arrived_ms: TAKEN,
-        time_certain,
+        time_certain: true,
         recorded_by: 'ana',
         by_owner: false,
         place: null,
@@ -106,6 +109,7 @@ const show = (lines: object[], time_certain = true) => {
         can_request_void: false,
         owed: false,
         payments: [],
+        photo_changes,
     } as unknown as Sale;
 
     return render(<SaleList sales={[sale]} tz="Asia/Manila" />);
@@ -114,9 +118,12 @@ const show = (lines: object[], time_certain = true) => {
 const shoes = (...photos: ServicePhoto[]) => line('Shoe cleaning', { photos });
 
 describe('the photos of a sale', () => {
-    it('f021 AS5-1 are small beside their line, and large with their time', async () => {
+    it('f021 AS5-1 are small in the row of their item, and large with their time', async () => {
         show([shoes(photo('a'), photo('b')), line('Ironing', {})]);
-        const [first, second] = screen.getAllByRole('listitem').slice(1);
+        const first = screen.getByRole('list', {
+            name: 'Photos of Shoe cleaning',
+        });
+        const second = screen.getByText(/× Ironing/);
         const small = within(first).getAllByRole('button');
         expect(small.map((b) => b.getAttribute('aria-label'))).toEqual([
             'Open photo 1 of 2, Shoe cleaning',
@@ -141,12 +148,35 @@ describe('the photos of a sale', () => {
         expect(sheet.queryByText('Time not certain')).toBeNull();
     });
 
-    it('f021 AS5-1 say when the time of the sale is not certain', async () => {
-        show([shoes(photo('a'))], false);
+    it('f021 AS5-1 say when their time is not certain', async () => {
+        show([shoes(photo('a', { time_certain: false }))]);
         fireEvent.click(screen.getByRole('button', { name: /^Open photo/ }));
         const sheet = within(screen.getByRole('dialog'));
         await sheet.findByRole('img');
         sheet.getByText('Time not certain');
+    });
+
+    it('f021 AS5-1 are in numbered rows where there are several, and say which has none', () => {
+        const helmets = line('Helmet cleaning', {
+            quantity: 3,
+            no_photo: 'camera',
+            photos: [photo('a'), photo('b', { piece: 3 })],
+        });
+        show([helmets]);
+        const rows = within(
+            screen.getByRole('list', { name: 'Photos of Helmet cleaning' }),
+        ).getAllByRole('listitem');
+        expect(rows).toHaveLength(3);
+        within(rows[0]).getByRole('button', {
+            name: 'Open photo 1 of 1, Helmet cleaning 1',
+        });
+        within(rows[1]).getByText('No photo: camera did not work');
+        within(rows[2]).getByRole('button', {
+            name: 'Open photo 1 of 1, Helmet cleaning 3',
+        });
+        expect(
+            screen.getAllByText('No photo: camera did not work'),
+        ).toHaveLength(1);
     });
 
     it('f021 AS5-1 are with the item of a package that they show', () => {
@@ -163,7 +193,7 @@ describe('the photos of a sale', () => {
         }));
         show([line('Fresh pair', { item_kind: 'package', parts })]);
         screen.getByRole('button', {
-            name: 'Open photo 1 of 1, Shoe cleaning',
+            name: 'Open photo 1 of 1, Shoe cleaning, Fresh pair',
         });
     });
 
@@ -233,5 +263,79 @@ describe('the photos of a sale', () => {
         show([shoes(photo('a', erased), photo('b', erased))]);
         screen.getByText('2 photos, erased on 24 January');
         expect(screen.queryByRole('button')).toBeNull();
+    });
+});
+
+describe('the photos that changed after the sale', () => {
+    const change = (of: Partial<SalePhotoChange>): SalePhotoChange => ({
+        id: 'c1',
+        change: 'replaced',
+        item: 'Helmet cleaning 1',
+        photo: photo('old'),
+        by: 'ana',
+        phone: 'Counter tablet',
+        ts_ms: TAKEN + 60 * 60_000,
+        arrived_ms: TAKEN + 60 * 60_000,
+        late: false,
+        time_certain: true,
+        after_start: false,
+        ...of,
+    });
+    const rows = () =>
+        within(
+            screen.getByRole('list', { name: 'Changed after the sale' }),
+        ).getAllByRole('listitem');
+
+    it('f021 AS5-5 are listed in the order given, with what, who, where and when', () => {
+        show(
+            [shoes(photo('a'))],
+            [
+                change({
+                    id: 'c3',
+                    change: 'removed',
+                    after_start: true,
+                    late: true,
+                    arrived_ms: TAKEN + 3 * 60 * 60_000,
+                }),
+                change({ id: 'c2' }),
+                change({ change: 'added', by: 'maria', phone: null }),
+            ],
+        );
+        const [removed, replaced, added] = rows();
+        within(removed).getByText('Photo removed');
+        within(removed).getByText('Helmet cleaning 1');
+        within(removed).getByText('The work had already started.');
+        expect(removed.textContent).toContain('ana · Counter tablet, ');
+        expect(removed.textContent).toContain('11:00 AM');
+        expect(removed.textContent).toMatch(/Arrived later, at .*1:00 PM/);
+
+        within(replaced).getByText('Photo replaced');
+        expect(replaced.textContent).not.toMatch(/started|Arrived later/);
+
+        within(added).getByText('Photo added');
+        expect(added.textContent).toContain('maria, ');
+    });
+
+    it('f021 AS5-5 have the old picture, which opens large', async () => {
+        show([shoes(photo('a'))], [change({})]);
+        const [row] = rows();
+        fireEvent.click(within(row).getByRole('button'));
+        const sheet = within(screen.getByRole('dialog'));
+        await sheet.findByRole('img');
+        expect(asked).toEqual(['/photos/old']);
+        sheet.getByText('The photo taken for this sale');
+    });
+
+    it('f021 AS5-5 say it of a picture that came with a change', async () => {
+        const later = photo('new', { with_change: true });
+        show([shoes()], [change({ change: 'added', photo: later })]);
+        fireEvent.click(within(rows()[0]).getByRole('button'));
+        const sheet = within(screen.getByRole('dialog'));
+        await sheet.findByText('The photo taken for this change');
+    });
+
+    it('f021 AS5-5 are not mentioned when there are none', () => {
+        show([shoes(photo('a'))]);
+        expect(screen.queryByText('Changed after the sale')).toBeNull();
     });
 });

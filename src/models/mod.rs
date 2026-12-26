@@ -95,7 +95,10 @@ pub use sale::{
 };
 pub use sale_name::SaleName;
 pub use server_run::ServerRun;
-pub use service_photo::{ServicePhoto, ServicePhotoFile, ServicePhotoPolicy, ServicePhotoState};
+pub use service_photo::{
+    PhotoChange, ServicePhoto, ServicePhotoChange, ServicePhotoFile, ServicePhotoPolicy,
+    ServicePhotoState,
+};
 pub use shift::{Adjustment, AfterClosing, Shift, ShiftFactory, ShiftPolicy, ShiftTotals};
 pub use shift_method_total::ShiftMethodTotal;
 pub use shop::{Shop, ShopFactory};

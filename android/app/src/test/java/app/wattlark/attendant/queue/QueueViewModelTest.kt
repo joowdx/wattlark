@@ -324,7 +324,7 @@ class QueueViewModelTest {
 
         val shown = queue.state.mapNotNull { it.find(carla.which) }.first()
 
-        val bought = shown.order.items.boughtTogether.map { (inPackage, items) -> inPackage to items.map { it.name to it.quantity } }
+        val bought = shown.order.items.boughtTogether.map { (inPackage, items) -> inPackage?.name to items.map { it.name to it.quantity } }
         assertEquals(listOf("Full" to listOf("Wash" to 1L, "Dry" to 1L, "Surf" to 1L), null to listOf("Hot wash" to 1L, "Folding" to 2L)), bought)
     }
 

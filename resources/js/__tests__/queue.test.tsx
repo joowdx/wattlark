@@ -16,7 +16,7 @@ import type {
     RunRow,
     StepSent,
 } from '@/types';
-import { bought, laundryOnly } from './queueRows';
+import { bought, laundryOnly, PHOTO_LIMIT } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // The owner's queue (014 US2, contracts/owner-web.md and app-ui.md "Queue").
@@ -105,7 +105,6 @@ const order = (number: number, more: Partial<LaundryRow> = {}): OrderRow =>
         stage: 'to_wash',
         since_ms: NOW - 25 * MIN,
         sold_ms: NOW - 60 * MIN,
-        time_certain: true,
         last_entry: null,
         undoes_next: null,
         items: [bought('washer', 'Wash'), bought('dryer', 'Dry')],
@@ -141,6 +140,7 @@ const show = (orders: OrderRow[], machines = MACHINES) =>
             released_today={[]}
             has_services={false}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             orders={orders}
             machines={machines}
             till={{ open_shift: null, methods: [] }}
@@ -505,6 +505,7 @@ describe('an order in the queue', () => {
                 released_today={[]}
                 has_services={false}
                 to_check={[]}
+                photo_limit={PHOTO_LIMIT}
                 orders={[changed]}
                 machines={MACHINES}
                 till={{ open_shift: null, methods: [] }}
@@ -728,6 +729,7 @@ describe('a machine that runs', () => {
             released_today={[]}
             has_services={false}
             to_check={[]}
+            photo_limit={PHOTO_LIMIT}
             orders={[order(27)]}
             machines={machines}
             till={{ open_shift: null, methods: [] }}
@@ -825,6 +827,7 @@ describe('after a step', () => {
                 released_today={[]}
                 has_services={false}
                 to_check={[]}
+                photo_limit={PHOTO_LIMIT}
                 orders={[]}
                 machines={MACHINES}
                 till={{ open_shift: null, methods: [] }}

@@ -8,6 +8,7 @@
 mod check;
 mod data;
 mod entries;
+mod photo_changes;
 
 pub use check::check;
 pub use data::{
@@ -15,3 +16,4 @@ pub use data::{
     payment_undo_request_data, price_data, sale_data, shift_close_data, shift_open_data,
     void_decision_data, void_request_data,
 };
+pub use photo_changes::photo_change_data;

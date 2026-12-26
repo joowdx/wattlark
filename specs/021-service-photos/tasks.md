@@ -2,8 +2,8 @@
 
 **Input**: [plan.md](plan.md), [spec.md](spec.md), [research.md](research.md), [data-model.md](data-model.md),
 [contracts/attendant-api.md](contracts/attendant-api.md), [contracts/app-ui.md](contracts/app-ui.md),
-[contracts/owner-web.md](contracts/owner-web.md), [quickstart.md](quickstart.md), and the mock-up of
-[the Queue](mockups/queue.html).
+[contracts/owner-web.md](contracts/owner-web.md), [quickstart.md](quickstart.md), and the mock-ups of
+[the Queue](mockups/queue.html) and [the items](mockups/items.html).
 
 **Tests**: required (constitution V). Write each test first and see it fail.
 
@@ -33,7 +33,8 @@
   `adb devices` does not list it, ask the owner to connect it.
 - The shop's own app stays on the tablet as it is: it may hold records that were not sent. Everything here runs in a
   build beside it with the id `app.wattlark.attendant.check`. T001 sees to that build type. Never run
-  `connectedDebugAndroidTest`, which removes the shop's app. Never change a setting of the tablet, and never use `adb shell monkey`.
+  `connectedDebugAndroidTest`, which removes the shop's app. Never change a setting of the tablet, and never use `adb
+  shell monkey`.
 - **Expected red**: after T002 the parity check lists the 021 IDs that are not built yet, besides what T001 wrote down.
   Nothing else may be red at a checkpoint.
 - Commit at the end of each phase, or sooner at a green point.
@@ -152,7 +153,8 @@ when the item is opened again.
 - [X] T018 [US1] `resources/js/lib/asks.ts`, `resources/js/components/AsksFields.tsx` (shadcn `ToggleGroup` and
   `Switch`, each with its help text) in `resources/js/components/ItemForm.tsx`, and the fields in
   `resources/js/types/index.ts`. Needs T016, T017
-- [X] T019 [US1] `resources/js/components/AsksSigns.tsx` in `ItemRows.tsx` and `ItemTable.tsx` of `resources/js/components/`. Needs T018
+- [X] T019 [US1] `resources/js/components/AsksSigns.tsx` in `ItemRows.tsx` and `ItemTable.tsx` of
+  `resources/js/components/`. Needs T018
 - [X] T020 [US1] A browser test in `tests/browser_asks.rs` for `resources/js/pages/Catalogue.tsx`: add Shoe cleaning,
   reopen it, axe finds nothing, 44 pixel targets, at 360 pixels too. Needs T019
 
@@ -429,15 +431,247 @@ Services, start it, finish it and release it, and see it on top of Released.
   text in `$WORDS`, `resources/js/` and `src/` against the contracts. Then run every automated check of
   `specs/021-service-photos/quickstart.md`, the whole suites included, and have a fresh reader review the change against
   constitution II, III, VI and VII and the contracts, once. Needs all before
-- [ ] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
+- [X] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
   owner's tablet, all but what needs the shop's own app and real shoes, compare the Queue with the mock-up, and
-  write the results into that file. Needs T077
+  write the results into that file. Needs T077, T115
 - [ ] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 8 over
   the old one. Write what was compared into `specs/021-service-photos/quickstart.md`. Needs T078
 - [ ] T080 With the owner, on the shop's tablet: SC-001, SC-002, SC-005, SC-008 with 20 real photos of shoes, SC-009
   with 50 orders on a check server, and SC-010; write the results into `specs/021-service-photos/quickstart.md`. Needs
   T079
+
+The next five phases were added on 2026-12-26, after the owner had tried the build: [the mock-up of the
+items](mockups/items.html), research R21 to R26. T078 to T080 above come after them.
+
+## Phase 9: Base for Single Items
+
+**Purpose**: the last changes of 018, and the tables. No screen changes.
+
+- [X] T081 Merge `master` into `021-service-photos` (research R26). Both sides changed how sold items are shown: keep
+  018's look of a package and its counts, with 021's photos in it. Conflicts are expected in `$APP/api/Orders.kt`,
+  `$APP/queue/SoldItems.kt`, `$APP/records/Entry.kt`, `$APP/records/ShownFigures.kt`, `$APP/sale/Packages.kt`,
+  `$APP/ui/queue/OrderSheet.kt`, `$APP/ui/queue/QueueScreenState.kt`, `$APP/ui/queue/QueueViewModel.kt`,
+  `$APP/ui/sale/SaleViewModel.kt`, `$APP/ui/shift/SoldSheet.kt`, `resources/js/components/Bought.tsx`,
+  `resources/js/components/SaleList.tsx`, `resources/js/lib/queue.ts`, `resources/js/types/queue.ts`,
+  `src/http/resources/{app_orders,orders,sale_lines,sold_items}.rs`, `src/models/sale/sold_items.rs` and the tests of
+  these. Run every automated check of `specs/021-service-photos/quickstart.md`, and correct the paths below in
+  `specs/021-service-photos/tasks.md` where a file moved
+- [X] T082 [P] Tests in `tests/f021_schema.rs`: a `piece` past the quantity is refused, for a line and for a part; the
+  same place or picture twice among the photos of one item that stand is refused, and is free again after a change took
+  the first one out; a sixth is refused; a change is refused when its photo is of another item, already gone, or missing
+  for `replaced`; neither table can be changed or emptied; `asks_photo` of a line and of a part takes only its three
+  values, and only `no` for a product and for a package line. Needs T081
+- [X] T083 The tables in `database/migrations/2026_12_26_000015_create_service_photo_tables.rs` and
+  `src/models/service_photo.rs`, and `asks_photo` as sold in
+  `database/migrations/2026_12_06_000009_create_pos_tables.rs` and `src/models/sale.rs`, per `data-model.md`
+  `sale_lines.asks_photo`, `sale_line_parts.asks_photo`, `service_photos.piece`, `service_photos.position`,
+  `service_photos.taken_ms`, `service_photos.change_id`, and `service_photo_changes.id`,
+  `service_photo_changes.shop_id`, `service_photo_changes.order_id`, `service_photo_changes.sale_id`,
+  `service_photo_changes.sale_line_id`, `service_photo_changes.sale_part_id`, `service_photo_changes.piece`,
+  `service_photo_changes.change`, `service_photo_changes.removed_photo_id`, `service_photo_changes.user_id`,
+  `service_photo_changes.phone_id`, `service_photo_changes.ts_ms`, `service_photo_changes.arrived_ms`,
+  `service_photo_changes.time_certain` and `service_photo_changes.submit_key`. A photo that stands is one scope of the
+  model, used everywhere. `src/actions/rebuild/` leaves the new table out, with a test in `tests/f021_rebuild.rs`. Until
+  T085 every photo is saved with `piece` 1. Needs T082
+
+**Checkpoint**: all green, except the parity check for AS2-10 to AS2-13, AS4-13 to AS4-16 and AS5-5.
+
+## Phase 10: US2 - Photos of Each Single Item (P1)
+
+**Goal**: the same item is one line, and each single one has its own numbered row with its own photos, in the app and at
+the owner's Counter.
+
+**Independent test**: sell three helmet cleanings by tapping once and pressing + twice, each with its photos; remove the
+second and undo it. Do the same at the Counter. The server keeps each photo with the right number.
+
+### Server
+
+- [X] T084 [P] [US2] Tests first. Cases with single items in `tests/fixtures/sale_asks.json` (read by Rust and Kotlin):
+  one of three lacks its photo, a package twice with two in it, optional and skipped. In `tests/f021_records.rs`:
+  `f021_as2_1_…` each item needs one, and the answer names line, part and piece; `f021_as2_4_…` 5 on each item, and more
+  than 20 in a sale; `f021_as2_5_…` one line with two items keeps their photos apart; `f021_as2_11_…` those in a package
+  are numbered over all packages; a `piece` that is not there is refused. In `tests/f021_shapes.rs`: the answers say
+  `line`, `part`, `asks_photo` and `piece`, and `asks_photo` stays as sold after the setting changed. Rewrite the tests
+  there that say "two lines of one item". Needs T083
+- [X] T085 [US2] The single item in the record of a sale: `src/http/requests/records/sales.rs`,
+  `src/actions/sale_asks.rs`, `src/actions/sale_photos.rs` and the history entry of the sale, per `data-model.md`
+  `service_photos.piece`, `sale_lines.asks_photo`, `sale_line_parts.asks_photo`, `sale_lines.no_photo` and
+  `sale_line_parts.no_photo`, with `asks_photo` in the check of the history; the new fields of
+  `contracts/attendant-api.md` in `src/http/resources/app_orders.rs`, `src/http/resources/app_photos.rs` and
+  `src/http/resources/sale_lines.rs`. Needs T084
+
+### Tablet
+
+- [X] T086 [P] [US2] Unit tests first, in `$UNIT/sale/AsksTest.kt` (the cases of T084),
+  `$UNIT/photos/DraftPhotosTest.kt`
+  and `$UNIT/sale/SalePhotosTest.kt`: `f021_as2_1_…` Confirm names the item and its number, and leads to it;
+  `f021_as2_4_…` 5 on an item and none too many in a sale; `f021_as2_5_…` a tap on the item and + do the same: one line,
+  one more, and the camera for it; `f021_as2_10_…` × on the second closes the gap, the photos stay with theirs, Undo
+  brings it back, and − takes the last; `f021_as2_11_…` a package asks for one after the other, and a second package
+  goes on counting. Replace the tests "each tap makes a new line" and "twenty photos of a sale". Needs T085
+- [X] T087 [US2] The number of the item in what is kept and sent: `$APP/sale/Asks.kt`, `$APP/photos/DraftPhotos.kt`,
+  `$APP/records/Entry.kt`, `$APP/records/ShopDb.kt` (version 8 is not in the shop, so its table changes in place),
+  `$APP/queue/SoldItems.kt` and `$APP/api/Orders.kt`. Needs T086
+- [X] T088 [US2] One line for the same item in `$APP/ui/sale/SaleViewModel.kt` and `$APP/ui/sale/SalePhotos.kt`: +, −, ×
+  with Undo, and the camera for each new item; no limit for a sale in `$APP/ui/sale/SaleScreenState.kt`. Items that ask
+  for nothing take the taps of today (SC-003). Needs T087
+- [X] T089 [US2] The numbered rows in a new `$APP/ui/components/ItemPhotos.kt`, as in `contracts/app-ui.md` "The
+  numbered items" and screen 1 of `specs/021-service-photos/mockups/items.html`: `f021_as2_12_…` in
+  `$DEVICE/ServicePhotoTest.kt` first, for "+2" and the large view with the others of that item; then in
+  `$APP/ui/components/SaleLine.kt` and `$APP/ui/components/SaleSheet.kt`, the titles and Next of
+  `$APP/ui/camera/ServicePhotoCamera.kt`, and the words in `$WORDS`. Needs T088
+- [X] T090 [US2] Device tests in `$DEVICE/ServicePhotoTest.kt` and `$DEVICE/AccessibilityTest.kt`: three items by one
+  tap and + twice up to the record; a package; × and Undo; 48 dp, large text and the texts for TalkBack; on the tablet,
+  in the check build. Needs T089
+
+### The owner's Counter
+
+- [X] T091 [P] [US2] Tests first in `tests/f021_counter_photos.rs`: a smaller picture is kept as a draft and its
+  fingerprint is in `ETag`; `f021_as2_13_…` a sale that names drafts for three items and a package has each photo with
+  its item, more than 20 too; `skip_photo` with one item without; a draft that is gone or of another shop gives
+  `photo_gone` on its item and saves nothing; a fingerprint that is none is refused; a sale sent twice keeps its photos
+  once. In `tests/f021_retention.rs`: drafts older than 24 hours go, younger ones stay. In `tests/f021_rebuild.rs`: the
+  drafts are not copied. Needs T085
+- [X] T092 [US2] Drafts in a new `src/services/photo_drafts.rs` (keep, take, remove old ones; `data-model.md`
+  "Keeping"), used by `src/http/handlers/smaller_photos.rs`, `src/actions/service_photos.rs` and
+  `src/services/photo_retention.rs`; the fingerprints with their piece in `src/http/requests/sales.rs`, a plain form
+  without files (research R9). Needs T091
+- [X] T093 [P] [US2] Vitest first in `resources/js/__tests__/counter-photos.test.tsx`: `f021 AS2-13` numbered rows with
+  Add photo and Skip photo on each, also in a package; `f021 AS2-10` × and Undo; `f021 AS2-12` "+2"; `f021 AS2-1` what
+  Confirm waits for; several files at once, up to 5; "Choose this photo again."; no limit for a sale
+- [X] T094 [US2] `resources/js/components/ItemPhotos.tsx`, the numbered rows for every page, and in it
+  `resources/js/components/LinePhotos.tsx`; `resources/js/components/SaleLineFields.tsx`,
+  `resources/js/components/SaleForm.tsx` and `resources/js/lib/linePhotos.ts`, as screen 5 of
+  `specs/021-service-photos/mockups/items.html`. Shadcn components only. Needs T092, T093
+- [X] T095 [US2] The browser test of the Counter in `tests/browser_counter.rs`: three items with photos from files, one
+  skipped, the sale recorded; axe finds nothing, at 360 pixels too. Needs T094
+
+**Checkpoint**: quickstart "US2, photos" and "The Counter" work with single items. The Queue and the owner's pages still
+show the photos of a line together.
+
+## Phase 11: US4 - Change Photos Until the Work Starts (P2)
+
+**Goal**: in the opened order, attendants in the app and the owner in the Queue add, replace and remove photos until the
+work starts.
+
+**Independent test**: sell two helmet cleanings, replace the photo of the second in the app and add one to the first in
+the owner's Queue. Press Start: no button is left. Undo it: they are back.
+
+### Server
+
+- [X] T096 [P] [US4] Cases in `tests/fixtures/queue_orders.json`, read by `tests/f021_queue.rs` and
+  `$UNIT/queue/OrderReplayTest.kt`: `f021_as4_15_…` whether photos can change, for each row of `data-model.md` "When
+  photos can change", with both parts in one order, after an undo, after Not released, and as it was at an earlier time.
+  Needs T083
+- [X] T097 [US4] Work it out in `src/services/order_replay/` and `$APP/queue/OrderReplay.kt`, a pure function of the
+  steps and the kind of thing in both. Needs T096
+- [X] T098 [P] [US4] Tests first in a new `tests/f021_changes.rs`, by `POST /records`: `f021_as4_13_…` add, replace and
+  remove, the place each one gets, by an attendant who did not sell it, and the order in the answer; `f021_as4_14_…` the
+  last one of a required one; `f021_as4_15_…` and `f021_sc011_…` every case of T096 is refused or done; `f021_as4_16_…`
+  offline and in time is done, too late is held with `cannot_store`, refused on Accept while the start stands, done on
+  Accept after the start was undone, and dropped on refusal; a start made earlier that arrives after a change leaves the
+  change as it is; the last one of a required one is judged as sold, also after the setting changed; `f021_as5_2_…` a
+  sale without an order; the same record twice; two devices that replace the same photo; a sixth; another shop; each
+  answer of `contracts/attendant-api.md` "Kind `photos`"; the sale itself is unchanged, and the check of the history
+  finds a changed row. Needs T085, T097
+- [X] T099 [US4] One change in a new `src/actions/photo_changes.rs`, in one transaction with its history entry, per
+  `data-model.md` "Rules on save", "When photos can change", `sale_lines.asks_photo`, `sale_line_parts.asks_photo`,
+  `service_photo_changes.change` and `service_photos.position`. The kind `photos` in
+  `src/http/requests/records/photos.rs`, `src/actions/phone_records/` and the list of kinds in
+  `database/migrations/2026_12_24_000011_create_phone_record_tables.rs`; the check of the history. Only photos that
+  stand in `src/http/resources/app_photos.rs`. Needs T098
+- [X] T100 [US4] The file of a changed photo: tests in `tests/f021_sending.rs` first, that `key` can be that of the
+  change, and that a file that comes after its photo was replaced is still kept; then `src/actions/service_photos.rs`
+  and `src/http/handlers/api/attendant/service_photos.rs`. An attendant gets `404` for a photo that no longer stands.
+  Needs T099
+
+### The owner's Queue
+
+- [X] T101 [US4] `POST /orders/{order}/photos`: tests in `tests/f021_changes.rs` first, `f021_as4_13_…` the owner adds,
+  replaces and removes with a draft, and the photo has the time of the change; `f021_as4_15_…` refused after Start; the
+  same `submit_key` twice is one change; a draft that is gone gives `photo_gone` and changes nothing; an attendant,
+  another shop and a history that does not match are refused; then `src/http/handlers/order_photos.rs`,
+  `src/http/requests/order_photos.rs` and `src/routes/web.rs`, with the action of T099, per `data-model.md`
+  `service_photo_changes.submit_key`. Needs T092, T100
+- [X] T102 [P] [US4] Vitest first in a new `resources/js/__tests__/queue-photos.test.tsx`: `f021 AS4-13` add, Replace
+  and Remove photo in the opened order; `f021 AS4-14` Remove photo is off, with its words; `f021 AS4-15` no button and
+  the words after Start, and back after Undo; laundry has its own words; each refused change says why in the words of
+  `contracts/owner-web.md` "The Queue", `photo_needed` and `photo_gone` too, and shows the order as it is now; "No
+  photo" goes from an item that got one; a double click sends one `submit_key`
+- [X] T103 [US4] The numbered rows with their buttons in `resources/js/components/OrderSheet.tsx`, with `ItemPhotos.tsx`
+  and `LinePhotos.tsx` of T094, `resources/js/types/queue.ts` and `src/http/resources/orders.rs`, as screen 6 of
+  `specs/021-service-photos/mockups/items.html`. Needs T101, T102
+- [X] T104 [US4] A browser test in `tests/browser_service_photos.rs`: replace a photo in the Queue, start, and nothing
+  can be changed; axe finds nothing, at 360 pixels too. Needs T103
+
+### Tablet
+
+- [X] T105 [P] [US4] Unit tests first in a new `$UNIT/queue/OrderPhotosTest.kt`, and in
+  `$UNIT/photos/PhotoSenderTest.kt`:
+  `f021_as4_13_…` add, take again and remove, each one record; `f021_as4_14_…` the last one of a required one;
+  `f021_as4_15_…` closed after Start, also one that waits on this tablet, and open after Undo; `f021_as4_16_…` shown at
+  once without a connection, also for a sale not sent yet, sent in order with its file after it; a refused one is taken
+  back with its words, `photo_needed` too, and one that waits for the owner is taken back with "The owner decides about
+  this change."; "No photo" goes from an item that got one. Needs T097, T099
+- [X] T106 [US4] The change on the tablet in a new `$APP/photos/PhotoChanges.kt`, with `$APP/records/Entry.kt`,
+  `$APP/records/ShopDb.kt`, `$APP/queue/ShownQueue.kt` and `$APP/photos/ServicePhotoStore.kt`. The files of a change
+  follow the erasing of the others on the tablet (`data-model.md` "On the tablet"). Needs T100, T105
+- [X] T107 [US4] The opened order: what it does in a new `$APP/ui/queue/OrderPhotos.kt` beside
+  `$APP/ui/queue/QueueViewModel.kt`, which must not grow; the rows of T089 in `$APP/ui/queue/OrderSheet.kt`, the camera,
+  and the words of `contracts/app-ui.md` "Changing photos in the opened order" in `$QUEUE_WORDS`, as screen 3 of
+  `specs/021-service-photos/mockups/items.html`. Needs T089, T106
+- [X] T108 [US4] Device tests in `$DEVICE/ServiceQueueTest.kt` and `$DEVICE/AccessibilityTest.kt`: replace one, Start,
+  the buttons are gone, Undo, they are back; ten items with five photos each scroll, and Start stays in sight. Needs
+  T107
+
+**Checkpoint**: the independent test works, with the tablet offline too.
+
+## Phase 12: US5 - See Each Item and Each Change (P2)
+
+**Goal**: everywhere a sale is looked at, photos are with their single item, and the owner sees what changed after it.
+
+**Independent test**: replace a photo in the Queue and open the order and the sale as the owner: the new photo is on
+item 2, and "Changed after the sale" has the old one, who and when.
+
+- [X] T109 [P] [US5] Tests first in `tests/f021_showing.rs`: `f021_as5_1_…` each photo with its number, on the order and
+  in Sales; `f021_as5_2_…` the pages have no way to change one; `f021_as5_5_…` each change with its item, who, device,
+  time, not certain when it is not, and the old picture, which only the owner can open; "The work had already started."
+  with a change when an earlier start arrived after it, and not with one made before the start; "No photo" goes from an
+  item that got one later, on the order, the sale and in the list. In `tests/f021_history.rs`: the words of the change
+  history. In `tests/f021_records.rs`: the words of a change that waits for the owner, one for each reason. In
+  `tests/f021_retention.rs`: `f021_as5_4_…` photos that no longer stand are erased with the others, and the changes stay
+  listed. Needs T099
+- [X] T110 [US5] The changes in a new `src/http/resources/photo_changes.rs`, used by `src/http/resources/order_pages.rs`
+  and `src/http/resources/sales.rs`, with the mark of `data-model.md` "When photos can change" from T097 and the sign of
+  `no_photo` only for an item without a photo; the words in `src/http/resources/held_contents.rs`, the change history
+  and `src/http/resources/labels/mod.rs`; `src/services/service_photos.rs` and `src/services/photo_retention.rs` where
+  the tests ask for it. Needs T109
+- [X] T111 [P] [US5] Vitest first in `resources/js/__tests__/service-photos.test.tsx` and
+  `resources/js/__tests__/held-photos.test.tsx`: `f021 AS5-1` numbered rows on the order and in Sales, only the name
+  when there is one; `f021 AS5-2` no buttons; `f021 AS5-5` "Changed after the sale", the last one first, with "The work
+  had already started." where it is so, and nothing when there is no change; the waiting change
+- [X] T112 [US5] `resources/js/components/PhotoChanges.tsx`, and `ItemPhotos.tsx` in
+  `resources/js/pages/Queue/Order.tsx`, `resources/js/components/SaleList.tsx` and
+  `resources/js/components/Bought.tsx`; `resources/js/components/HeldRecordCard.tsx`; as screen 4 of
+  `specs/021-service-photos/mockups/items.html`. Needs T094, T110, T111
+- [X] T113 [US5] The sheet of a sale under Shift: `f021_as5_1_…` in `$UNIT/shift/SoldSheetTest.kt` first, numbered and
+  with the photos that stand, with no button; then `$APP/ui/shift/SoldSheet.kt` and `$APP/ui/components/SoldPhotos.kt`,
+  as screen 2 of `specs/021-service-photos/mockups/items.html`. Needs T089, T106
+- [X] T114 [US5] A browser test in `tests/browser_service_photos.rs`: an order with a change, the old picture large and
+  closed with the keyboard, axe finds nothing, at 360 pixels too. Needs T112
+
+**Checkpoint**: the numbered rows are the same on all six screens of the mock-up.
+
+## Phase 13: The Whole, Again
+
+- [X] T115 Generated cases in `tests/f021_generated.rs` and `$UNIT/sale/SaleAsksGeneratedTest.kt`: any order of sales,
+  changes, starts, undos, repeats, lost answers and late arrivals gives the same photos on each item in Rust and Kotlin
+  (`f021_sc011_…`), and none is lost (`f021_sc006_…`); a sale of 20 items with 5 photos each is recorded in under 1
+  second, and 50 orders with such items open in under 1 second. Read every new text in `$WORDS`, `$QUEUE_WORDS`,
+  `resources/js/` and `src/` against the contracts. Then run every automated check of
+  `specs/021-service-photos/quickstart.md`, and have a fresh reader review the change since T081 against constitution
+  II, III, VI and VII and the contracts, once. Needs T081 to T114
 
 ## Dependencies
 
@@ -449,6 +683,10 @@ Services, start it, finish it and release it, and see it on top of Released.
 - **US5** needs the server of US2 (T037).
 - **US4** needs US1 and US3 for its orders (T060 to T064), and US5 for the photos in them (T054, T058).
 - T008 changes Rust and Kotlin at once, because both read one file of cases.
+- **Phases 9 to 13 come before T078 to T080**, which then check the whole with them. T078's results of 2026-12-25 are
+  done again where a step changed.
+- Phase 9, then Phase 10, then Phase 11. Phase 12 needs the server of Phase 11 (T099) and the rows of Phase 10 (T089,
+  T094); the sheet under Shift (T113) also needs the changes on the tablet (T106). Phase 13 needs all.
 
 ## Parallel Examples
 
@@ -458,11 +696,17 @@ Services, start it, finish it and release it, and see it on top of Released.
 - US2: after T037, the app (T038 to T045) beside the Counter (T046 to T051).
 - US5: T052, T053 and T057 are three files of tests.
 - US4: after T066, the web (T067 to T070) beside the app (T071 to T076).
+- US2, single items: after T085, the app (T086 to T090) beside the Counter (T091 to T095).
+- US4, changing: T096 and T097 beside Phase 10. After T100, the owner's Queue (T101 to T104) beside the app (T105 to
+  T108).
+- US5, changes: after T110, the pages (T111, T112, T114) beside the app (T113).
 
 ## Implementation Strategy
 
 1. **MVP**: Phases 1 to 5: the owner says what is asked, and the tablet asks for it.
 2. It goes to the shop with Phase 6 at the earliest, so that photos of customers' things are erased in time.
 3. Phase 7 can follow on its own. If Phases 1 to 6 go to the shop before it, app version 8 is used up, the switch Track
-   in Queue is left out of the form until then, and Phase 7 takes version 9.
+   in Queue is left out of the form until then, and Phase 7 takes the next free version (022 takes 9).
 4. The owner sees working screens at three points: the form (T020), selling with a photo (T045) and the Queue (T076).
+5. Phases 9 to 13: the owner can try the numbered items after T090 (tablet) and T095 (Counter), and changing photos
+   after T104 (the owner's Queue) and T108 (tablet). Nothing goes to the shop before T115.

@@ -75,7 +75,7 @@ class PayingTest {
         sale.payCash()
         val line = sale.state.value.lines.first()
         sale.remove(line)
-        assertEquals(line, sale.state.value.removed)
+        assertEquals(line, sale.state.value.removed?.line)
 
         sale.payBy("bpi")
         assertNull(sale.state.value.removed)

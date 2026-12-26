@@ -34,6 +34,7 @@ mod order_pages;
 mod orders;
 mod payment_methods;
 mod phones;
+mod photo_changes;
 mod queue_checks;
 mod readings;
 mod readings_window;
@@ -92,6 +93,7 @@ pub use payment_methods::{
     PaymentMethodRow,
 };
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
+pub use photo_changes::PhotoChangeResource;
 pub use queue_checks::CheckRow;
 pub use readings::{ReadingMinuteResource, ReadingResource};
 pub use readings_window::{

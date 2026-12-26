@@ -40,6 +40,7 @@ export default function Queue({
     to_check,
     till,
     server_now_ms,
+    photo_limit,
     released,
 }: QueuePage) {
     const { props, url, flash } = usePage<SharedProps>();
@@ -169,6 +170,7 @@ export default function Queue({
                     orders={orders}
                     machines={machines}
                     till={till}
+                    photoLimit={photo_limit}
                     now={now}
                     tz={tz}
                     startWith={open?.startWith}

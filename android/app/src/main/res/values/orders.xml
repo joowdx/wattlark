@@ -182,7 +182,19 @@
     <string name="payment_undone">Payment undone</string>
     <string name="payment_undo_rejected">Undo rejected</string>
 
+    <!-- The photos of the opened order -->
+    <string name="order_photo_back">Back to the order</string>
+    <string name="order_photos_until_start">Up to 5 photos each. They can be changed until you press Start.</string>
+    <string name="order_photos_until_load">Up to 5 photos each. They can be changed until the first load is in a machine.</string>
+    <string name="order_started_photos">Started. The photos can no longer be changed.</string>
+    <string name="order_photos_closed">The photos can no longer be changed.</string>
+    <string name="order_photo_waiting">The owner decides about this change.</string>
+    <string name="order_photo_started">The photos can no longer be changed. The work has started.</string>
+    <string name="order_photo_changed">This photo was changed on another device.</string>
+    <string name="order_photo_most">This item already has 5 photos.</string>
+    <string name="order_photo_needed">This item needs a photo. Take it again to replace this one.</string>
     <string name="waiting_order_step">Order step</string>
+    <string name="waiting_photo_change">Photo change</string>
     <string name="waiting_payment">Payment</string>
     <string name="waiting_undo_payment">Undo payment request</string>
 </resources>

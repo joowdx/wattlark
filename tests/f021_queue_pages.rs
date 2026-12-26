@@ -116,8 +116,7 @@ async fn f021_as4_10_released_today_begins_at_the_shops_midnight(app: Applicatio
     ];
     sold(&app, &f, &sales).await;
     let page = queue(&app, &f).await;
-    page.equals("released_today", json!([]))
-        .equals("orders.0.time_certain", true);
+    page.equals("released_today", json!([]));
     let (midnight, _) = today(&page, &f).await;
 
     released(&f, 1, midnight - 1).await;
@@ -157,7 +156,7 @@ async fn f021_as4_11_the_30_days_before_are_read_when_asked(app: Application) {
     assert_eq!(numbers(&asked, "released"), [4, 3, 2]);
 }
 
-/// The page looks for a number or a name in these two lists (021 FR-033).
+/// The page looks for a number or a name in these two lists (021 FR-022).
 #[laravel::test]
 async fn f021_fr033_both_parts_and_released_can_be_searched(app: Application) {
     let f = shoes(&app).await;

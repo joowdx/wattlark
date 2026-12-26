@@ -3,7 +3,7 @@
 
 use serde_json::{Value, json};
 
-use super::sale_photos::Taken;
+use super::sale_photos::{Taken, piece_name};
 use super::sale_pricing::Priced;
 use super::{Made, Refusal};
 use crate::models::{AskedFor, Asks, CatalogueItem, HeldReason, NoPhoto};
@@ -14,35 +14,44 @@ pub struct Sold {
     pub asked: AskedFor,
     pub photos: usize,
     pub no_photo: Option<NoPhoto>,
+    /// The first single item without the photo that is required of each.
+    missing: Option<i64>,
 }
 
 impl Sold {
-    pub fn new(asked: AskedFor, taken: &Taken) -> Self {
+    /// `pieces`: how many of it were sold.
+    pub fn new(asked: AskedFor, pieces: i64, taken: &Taken) -> Self {
         Self {
             asked,
             photos: taken.photos.len(),
             no_photo: taken.no_photo,
+            missing: taken.missing(asked, pieces),
         }
     }
 
-    /// Its required photo is neither there nor left out for a reason.
-    pub fn lacks_photo(&self) -> bool {
-        self.asked.photo == Asks::Required && self.photos == 0 && self.no_photo.is_none()
+    /// The first single item whose required photo is neither there nor left out for a reason.
+    pub fn lacks_photo(&self) -> Option<i64> {
+        self.missing.filter(|_| self.no_photo.is_none())
     }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lack {
-    /// The photo of the item at this place.
-    Photo { at: usize },
+    /// The photo of single item `piece` of the item at this place.
+    Photo { at: usize, piece: i64 },
     /// The one name of the sale.
     Name,
 }
 
 /// The photos that are missing, then the name.
 pub fn lacking(sold: &[Sold], name: Option<&str>) -> Vec<Lack> {
-    let photos = sold.iter().enumerate().filter(|(_, s)| s.lacks_photo());
-    let mut lacks: Vec<Lack> = photos.map(|(at, _)| Lack::Photo { at }).collect();
+    let photo = |(at, sold): (usize, &Sold)| {
+        Some(Lack::Photo {
+            at,
+            piece: sold.lacks_photo()?,
+        })
+    };
+    let mut lacks: Vec<Lack> = sold.iter().enumerate().filter_map(photo).collect();
     let needed = Asks::strictest(sold.iter().map(|s| s.asked.name)) == Asks::Required;
     if needed && name.is_none_or(|name| name.trim().is_empty()) {
         lacks.push(Lack::Name);
@@ -55,6 +64,7 @@ struct Asking<'a> {
     line_no: usize,
     part_no: Option<usize>,
     item: &'a CatalogueItem,
+    pieces: i64,
     asked: AskedFor,
     taken: &'a Taken,
 }
@@ -68,6 +78,7 @@ fn asking(lines: &[Priced]) -> Vec<Asking<'_>> {
                 line_no,
                 part_no: None,
                 item: &line.item,
+                pieces: line.quantity,
                 asked: line.asked,
                 taken: &line.taken,
             });
@@ -76,6 +87,7 @@ fn asking(lines: &[Priced]) -> Vec<Asking<'_>> {
             line_no,
             part_no: Some(part_no),
             item: &part.item,
+            pieces: line.quantity * part.quantity,
             asked: part.asked,
             taken: &part.taken,
         }));
@@ -102,17 +114,15 @@ pub(super) fn check(lines: &[Priced], name: Option<&str>, made: &Made) -> larave
     let asking = asking(lines);
     let sold: Vec<Sold> = asking
         .iter()
-        .map(|item| Sold::new(item.asked, item.taken))
+        .map(|item| Sold::new(item.asked, item.pieces, item.taken))
         .collect();
     match lacking(&sold, name).first() {
         None => Ok(()),
-        Some(Lack::Photo { at }) => {
-            let message = format!("{} needs a photo.", asking[*at].item.name);
-            Err(Refusal::lacking(
-                "photo_needed",
-                asking[*at].field(),
-                message,
-            ))
+        Some(Lack::Photo { at, piece }) => {
+            let of = &asking[*at];
+            let name = piece_name(&of.item.name, *piece, of.pieces);
+            let message = format!("{name} needs a photo.");
+            Err(Refusal::lacking("photo_needed", of.field(), message))
         }
         Some(Lack::Name) => Err(Refusal::lacking(
             "name_needed",
@@ -122,13 +132,13 @@ pub(super) fn check(lines: &[Priced], name: Option<&str>, made: &Made) -> larave
     }
 }
 
-/// For the change history: what each line and part asked for, by its number.
+/// For the change history: which lines and parts asked for the name. What they asked of photos is with
+/// each of them.
 pub(super) fn tell(lines: &[Priced]) -> Value {
     let row = |asking: Asking| {
         json!({
             "line_no": asking.line_no,
             "part_no": asking.part_no,
-            "asks_photo": asking.asked.photo,
             "asks_name": asking.asked.name,
         })
     };

@@ -51,8 +51,8 @@ pub async fn price_lines(
             errors.add(format!("lines.{i}.{field}"), message);
             continue;
         }
-        let taken = line.taken.for_asked(asked);
-        if let Some((field, message)) = taken.misfit(asked, &item.name) {
+        let taken = line.taken.for_asked(asked, line.quantity);
+        if let Some((field, message)) = taken.misfit(asked, line.quantity, &item.name) {
             errors.add(format!("lines.{i}.{field}"), message);
             continue;
         }
@@ -75,7 +75,7 @@ pub async fn price_lines(
                 changed.push(format!("Price changed from {shown} to {now}."));
             }
         }
-        let parts = match sale_packages::check(&item, &line.parts, made).await? {
+        let parts = match sale_packages::check(&item, line.quantity, &line.parts, made).await? {
             Ok(parts) => Some(parts),
             Err(Misfit::Unknown) => return Err(unknown_parts(&item)),
             Err(Misfit::Invalid(message)) => {

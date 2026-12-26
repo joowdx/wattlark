@@ -34,18 +34,20 @@ fn two_with_surf(kit: &Kit, shelf: &Shelf, full: &CatalogueItem) -> Value {
     in_cash(&[line(full, 2, 18_000, &parts), ariel])
 }
 
-fn contents(kit: &Kit, shelf: &Shelf) -> Value {
-    let part = |item: &CatalogueItem, choice: Option<&str>| {
+/// What was in one of them, with each item's own price.
+fn contents(kit: &Kit, shelf: &Shelf) -> [Value; 3] {
+    let part = |item: &CatalogueItem, price: i64, choice: Option<&str>| {
         json!({
             "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "quantity": 1,
-            "choice": choice, "tracked": false, "no_photo": null, "photos": [],
+            "unit_price_minor": price, "choice": choice,
+            "tracked": false, "asks_photo": "no", "no_photo": null, "photos": [],
         })
     };
-    json!([
-        part(&kit.pos.wash, None),
-        part(&kit.pos.dry, None),
-        part(&shelf.surf, Some("Detergent")),
-    ])
+    [
+        part(&kit.pos.wash, 6_000, None),
+        part(&kit.pos.dry, 5_000, None),
+        part(&shelf.surf, 1_000, Some("Detergent")),
+    ]
 }
 
 /// What both price lists say is in Full: the products of a choice by name.
@@ -61,13 +63,30 @@ fn on_the_list(kit: &Kit, shelf: &Shelf) -> Value {
     ])
 }
 
+const IN_ORDER: [&str; 14] = [
+    "Hot wash",
+    "Wash",
+    "Dry",
+    "Full",
+    "Standard",
+    "Detergent",
+    "Folding",
+    "Shoe cleaning",
+    "Ariel",
+    "Del",
+    "Detergent sachet",
+    "Downy",
+    "Surf",
+    "Tide",
+];
+
 fn names(items: &Value) -> Vec<&str> {
     let items = items.as_array().unwrap().iter();
     items.map(|i| i["name"].as_str().unwrap()).collect()
 }
 
 #[laravel::test]
-async fn f018_the_tablet_gets_packages_first_with_what_is_in_them(app: Application) {
+async fn f018_the_tablet_gets_packages_after_washing_and_drying(app: Application) {
     let kit = kit().await;
     let shelf = shelf(&kit).await;
     standard(&kit).await;
@@ -75,25 +94,27 @@ async fn f018_the_tablet_gets_packages_first_with_what_is_in_them(app: Applicati
     let token = sign_in(&app, "ana").await;
 
     let list = api_get(&app, "/catalogue", &token).await.json();
-    assert_eq!(names(&list["items"])[..2], ["Full", "Standard"]);
-    let mut first = list["items"][0].clone();
-    let picture = first.as_object_mut().unwrap();
+    assert_eq!(names(&list["items"]), IN_ORDER);
+    let mut sold = list["items"][3].clone();
+    let picture = sold.as_object_mut().unwrap();
     assert!(picture.remove("icon").is_some() && picture.remove("colour").is_some());
     let expected = json!({
         "id": full.id, "name": "Full", "kind": "package", "price_minor": 18_000,
         "parts": on_the_list(&kit, &shelf),
         "asks_photo": "no", "asks_name": "no", "tracked": false,
     });
-    assert_eq!(first, expected);
-    let others = &list["items"].as_array().unwrap()[2..];
-    assert!(
-        others.iter().all(|i| i.get("parts").is_none()),
-        "{others:?}"
-    );
+    assert_eq!(sold, expected);
+    for item in list["items"].as_array().unwrap() {
+        assert_eq!(
+            item.get("parts").is_some(),
+            item["kind"] == "package",
+            "{item}"
+        );
+    }
 }
 
 #[laravel::test]
-async fn f018_the_counter_gets_packages_first_with_what_is_in_them(app: Application) {
+async fn f018_as2_1_the_counter_gets_packages_after_washing_and_drying(app: Application) {
     let kit = kit().await;
     let shelf = shelf(&kit).await;
     standard(&kit).await;
@@ -102,8 +123,8 @@ async fn f018_the_counter_gets_packages_first_with_what_is_in_them(app: Applicat
     let page = owner_page(&app, &kit, "counter").await;
     let page = page.assert_inertia();
     let items = page.prop("items").unwrap();
-    assert_eq!(names(items)[..2], ["Full", "Standard"]);
-    assert_eq!(items[0]["parts"], on_the_list(&kit, &shelf));
+    assert_eq!(names(items), IN_ORDER);
+    assert_eq!(items[3]["parts"], on_the_list(&kit, &shelf));
 }
 
 #[laravel::test]
@@ -123,7 +144,7 @@ async fn f018_as5_6_a_sale_has_what_was_in_its_packages(app: Application) {
     let shown = api_get(&app, "/shifts/current", &token).await.json();
     for sale in [&answer, &shown["sales"][0]] {
         assert_eq!(sale["lines"][0]["item_name"], "Full");
-        assert_eq!(sale["lines"][0]["parts"], contents(&kit, &shelf));
+        assert_eq!(sale["lines"][0]["parts"], json!(contents(&kit, &shelf)));
         assert!(sale["lines"][1].get("parts").is_none(), "{sale}");
     }
 
@@ -133,6 +154,15 @@ async fn f018_as5_6_a_sale_has_what_was_in_its_packages(app: Application) {
         .acting_as(&kit.pos.owner)
         .await
         .assert_inertia();
-    page.equals("sales.0.lines.0.parts", contents(&kit, &shelf))
+    let parts = page.prop("sales.0.lines.0.parts").unwrap();
+    for (part, sold) in parts.as_array().unwrap().iter().zip(contents(&kit, &shelf)) {
+        for field in ["item_id", "item_name", "item_kind", "quantity", "choice"] {
+            assert_eq!(part[field], sold[field]);
+        }
+        assert_eq!(part["unit_price"]["minor"], sold["unit_price_minor"]);
+    }
+    page.equals("sales.0.lines.0.parts.0.icon", Value::Null)
+        .equals("sales.0.lines.0.parts.2.icon", json!(shelf.surf.icon))
+        .equals("sales.0.lines.0.parts.2.colour", json!(shelf.surf.colour))
         .equals("sales.0.lines.1.parts", json!([]));
 }

@@ -1,10 +1,11 @@
-//! Records about an order (014, contracts/attendant-api.md): the steps marked on it, its name, and
-//! the money taken for it.
+//! Records about an order (014, 021 contracts/attendant-api.md): the steps marked on it, its name, the
+//! money taken for it, and the changes of its photos.
 
 use laravel::str::Uuid;
 
 use super::{Reference, references};
 use crate::actions::later_payments::{self, NewLaterPayment};
+use crate::actions::photo_changes::{self, NewPhotoChange};
 use crate::actions::places::Place;
 use crate::actions::queue_steps::{self, NewStep, NewSteps};
 use crate::actions::{Made, Refusal, order_names, payment_undos};
@@ -89,5 +90,18 @@ pub(super) async fn undo_payment(
         return Err(laravel::abort(404));
     }
     payment_undos::request(user, &payment, reason, Some(phone.id), made).await?;
+    Ok(())
+}
+
+pub(super) async fn change_photos(
+    phone: &Phone,
+    user: &User,
+    order: &Reference,
+    change: NewPhotoChange,
+    made: &Made,
+) -> laravel::Result<()> {
+    references::unused_key(phone, &change.submit_key).await?;
+    let order = references::order(phone, order).await?;
+    photo_changes::change(user, &order, change, Some(phone.id), made).await?;
     Ok(())
 }

@@ -7,6 +7,7 @@ import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import SaleLineFields from '@/components/SaleLineFields';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useSaleLines } from '@/hooks/useSaleLines';
 import type { PictureLimit } from '@/lib/linePhotos';
@@ -66,6 +67,10 @@ export default function SaleForm({
         // The button that was pressed is gone, so the keyboard goes on from the total.
         total.current?.focus();
     };
+    const undo = () => {
+        sale.undo();
+        total.current?.focus();
+    };
 
     form.transform((d) => ({
         shift_id: shiftId,
@@ -81,6 +86,7 @@ export default function SaleForm({
         e.preventDefault();
         form.post(sales.store.url(shopId), {
             preserveScroll: true,
+            onError: sale.refusePhotos,
             onSuccess: (page) => {
                 setKey(page.props.submit_key as string);
                 form.reset();
@@ -147,15 +153,13 @@ export default function SaleForm({
                                             ]
                                         }
                                         photoLimit={photoLimit}
-                                        photosFull={sale.full}
-                                        onTake={(item, to) =>
-                                            sale.take(line.key, item, to)
-                                        }
-                                        onAddAnother={() =>
-                                            line.item && sale.addLine(line.item)
-                                        }
+                                        onTake={sale.take}
                                         onQuantity={(quantity) =>
-                                            sale.change(line.key, { quantity })
+                                            sale.setQuantity(line, quantity)
+                                        }
+                                        onQuantityDone={() => sale.settle(line)}
+                                        onTakeOff={(at) =>
+                                            sale.takeOff(line, at)
                                         }
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
@@ -195,6 +199,37 @@ export default function SaleForm({
                         <FormError errors={errors} />
                     </div>
                     <div className="min-[821px]:contents phone:sticky phone:bottom-2 phone:z-10 phone:flex phone:flex-wrap phone:items-center phone:justify-between phone:gap-4 phone:rounded-[10px] phone:bg-accent phone:py-2.5 phone:pr-2.5 phone:pl-4 phone:shadow-[0_8px_28px_rgba(0,0,0,.6)]">
+                        {sale.removed && (
+                            <Alert
+                                role="status"
+                                className="py-1 pr-1 min-[821px]:mt-3 min-[821px]:bg-accent"
+                            >
+                                <AlertDescription className="flex items-center justify-between gap-3 text-foreground">
+                                    <span className="font-semibold wrap-anywhere">
+                                        {sale.removed}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        className="text-primary"
+                                        onClick={undo}
+                                    >
+                                        Undo
+                                    </Button>
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        <p
+                            aria-live="polite"
+                            className="w-full text-sm font-semibold wrap-anywhere empty:sr-only min-[821px]:mt-3"
+                        >
+                            {sale.missing && (
+                                <span className="text-warning">
+                                    {`${sale.missing} needs a photo`}
+                                </span>
+                            )}
+                        </p>
                         <p
                             ref={total}
                             tabIndex={-1}
@@ -216,7 +251,8 @@ export default function SaleForm({
                                 stopped ||
                                 sale.lines.length === 0 ||
                                 !sale.picked ||
-                                !sale.photographed ||
+                                sale.missing !== null ||
+                                sale.adding ||
                                 !(method || payBy === CASH || payBy === LATER)
                             }
                             aria-busy={processing || undefined}

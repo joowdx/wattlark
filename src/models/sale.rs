@@ -11,8 +11,8 @@ use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    CatalogueItem, ItemKind, LaterPayment, NoPhoto, PaymentMethodVersion, Shift, ShiftPolicy, Shop,
-    User,
+    Asks, CatalogueItem, ItemKind, LaterPayment, NoPhoto, PaymentMethodVersion, Shift, ShiftPolicy,
+    Shop, User,
 };
 
 pub use sold_items::SoldItem;
@@ -91,6 +91,9 @@ pub struct SaleLine {
     /// Whether it was a service followed in the queue (021).
     #[default]
     pub tracked: bool,
+    /// As sold.
+    #[default]
+    pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
 }
 
@@ -112,6 +115,8 @@ pub struct SaleLinePart {
     pub choice_name: Option<String>,
     #[default]
     pub tracked: bool,
+    #[default]
+    pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
 }
 

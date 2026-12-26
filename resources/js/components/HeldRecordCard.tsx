@@ -26,6 +26,7 @@ import type {
     HeldOrder,
     HeldPhotos,
     HeldRecordRow,
+    PhotoChange,
     RecordKind,
     SalePayment,
     SaleRef,
@@ -49,6 +50,7 @@ const KINDS: Record<RecordKind, string> = {
     queue: 'Queue step',
     payment: 'Payment',
     payment_undo: 'Undo of a payment',
+    photos: 'Photo',
 };
 
 /** The word for the record others belong to. */
@@ -104,7 +106,13 @@ function SaleLink({ to, children }: { to: SaleRef; children: ReactNode }) {
 }
 
 /** Why it waits, in the words of contracts/owner-web.md. */
-function Reason({ record }: { record: HeldRecordRow }): ReactNode {
+function Reason({
+    record,
+    decided,
+}: {
+    record: HeldRecordRow;
+    decided: boolean;
+}): ReactNode {
     const who = record.attendant ?? 'Someone';
 
     switch (record.reason) {
@@ -160,8 +168,33 @@ function Reason({ record }: { record: HeldRecordRow }): ReactNode {
         }
 
         default:
-            return 'The server could not read or store it';
+            return (
+                (record.content?.type === 'photos' &&
+                    photoReason(record.content, decided)) ||
+                'The server could not read or store it'
+            );
     }
+}
+
+/** Why a change of a photo waits (021). */
+const PHOTOS = {
+    photos_locked: 'The work had already started.',
+    photo_changed: 'This photo was already changed.',
+    photos_full: 'This item already had 5 photos.',
+    photo_needed: 'It was the only photo of an item that needs one.',
+    sale_voided: 'The sale was voided.',
+};
+
+function photoReason(
+    { why, undo_first }: Extract<HeldContent, { type: 'photos' }>,
+    decided: boolean,
+) {
+    const words = [
+        why && PHOTOS[why],
+        undo_first && !decided && 'Undo the start first, then accept.',
+    ];
+
+    return words.filter(Boolean).join(' ');
 }
 
 function Content({
@@ -270,6 +303,28 @@ function Content({
                     </p>
                 </div>
             );
+        case 'photos':
+            return (
+                <div className="flex flex-col gap-2">
+                    {!content.order && <OrderLink order={null} />}
+                    <p>
+                        {CHANGED[content.change][0]}{' '}
+                        {content.item ?? 'an unknown item'}
+                        {content.order && (
+                            <>
+                                {' of '}
+                                <Link
+                                    href={orders.show.url(content.order.id)}
+                                    className={link}
+                                >
+                                    order {content.order.number}
+                                </Link>
+                            </>
+                        )}
+                        {CHANGED[content.change][1]}
+                    </p>
+                </div>
+            );
         case 'stock':
             return (
                 <ul>
@@ -290,6 +345,13 @@ function Content({
             );
     }
 }
+
+/** What a change of a photo did, before and after the item and its order. */
+const CHANGED: Record<PhotoChange, [string, string]> = {
+    added: ['Photo added to', ''],
+    replaced: ['Photo of', ' replaced'],
+    removed: ['Photo removed from', ''],
+};
 
 /** What a line or a part has of the photos it asked for. */
 function PhotosTaken({
@@ -367,7 +429,7 @@ export default function HeldRecordCard({ record }: { record: HeldRecordRow }) {
                 data-testid="held-reason"
                 className="mt-2 text-base font-semibold text-foreground"
             >
-                <Reason record={record} />
+                <Reason record={record} decided={decision !== null} />
             </p>
             {record.content && (
                 <Content content={record.content} decided={decision !== null} />

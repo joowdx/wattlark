@@ -22,6 +22,7 @@ import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.ui.components.shopDay
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.UsedReference
+import app.wattlark.attendant.ui.theme.PriceListPictures
 import java.time.LocalDate
 
 /** How an order is called on the screens. */
@@ -87,13 +88,14 @@ sealed interface QueueProblem {
     data class Refused(val message: String?) : QueueProblem
 }
 
-/** A step that was just recorded; [undo] takes it back. [photoLost] is about the payment that came before it. */
+/** A step that was just recorded; [undo] takes it back. [photoLost] is about the payment that came before it. [closedPhotos] is said after a start from the opened order. */
 data class StepDone(
     val number: Long,
     val step: QueueStep,
     val machine: String?,
     val undo: Entry.StepUndone? = null,
     val photoLost: Boolean = false,
+    val closedPhotos: Boolean = false,
 )
 
 /** [orders] are in the shop; [released] went back to their customers in the last 30 days. */
@@ -102,6 +104,7 @@ data class QueueScreenState(
     val released: List<ShownOrder> = emptyList(),
     val search: String = "",
     val machines: List<Machine> = emptyList(),
+    val pictures: PriceListPictures = PriceListPictures(),
     /** The attendant's own; without one no money is taken. */
     val shift: ShownShift? = null,
     /** Null until the tablet has received once what the shop takes. */

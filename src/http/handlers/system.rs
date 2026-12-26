@@ -41,7 +41,7 @@ pub async fn show(
         .filter(|_| entries.len() as u64 == PAGE)
         .map(|last| last.id);
     let names = User::names(entries.iter().filter_map(|e| e.actor_user_id)).await?;
-    let history = HistoryRow::list(entries, &shops, &names);
+    let history = HistoryRow::list(entries, &shops, &names).await?;
     Ok(inertia::render(
         "System",
         props! {

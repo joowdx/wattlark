@@ -4,7 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::later_payments::{LaterSale, PaymentInfo};
-use super::{MoneyResource, SaleLineResource, SalePaymentResource};
+use super::{MoneyResource, PhotoChangeResource, SaleLineResource, SalePaymentResource};
 use crate::actions::is_late;
 use crate::models::{
     Order, Outcome, Phone, Sale, SaleName, SaleState, Shift, ShiftPolicy, User, VoidHistory,
@@ -69,6 +69,8 @@ pub struct SaleResource {
     pub payments: Vec<PaymentInfo>,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
+    /// The last one first (021 AS5-5).
+    pub photo_changes: Vec<PhotoChangeResource>,
     pub state: SaleState,
     pub voids: Vec<VoidInfo>,
     pub can_request_void: bool,
@@ -117,6 +119,7 @@ impl SaleResource {
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
         let mut lines = SaleLineResource::of_sales(&sales, currency).await?;
+        let mut photo_changes = PhotoChangeResource::of_sales(&sales).await?;
         let mut payments = SalePaymentResource::many(&sales, currency).await?;
         let mut later = LaterSale::of(&sales, viewer, currency).await?;
         let mut orders = OrderRef::of_sales(&ids).await?;
@@ -188,6 +191,7 @@ impl SaleResource {
                     payments: later.map(|l| l.payments).unwrap_or_default(),
                     total: money(sale.total_minor),
                     lines: lines.remove(&sale.id).unwrap_or_default(),
+                    photo_changes: photo_changes.remove(&sale.id).unwrap_or_default(),
                     can_request_void: reachable
                         && matches!(state, SaleState::Recorded | SaleState::VoidRejected),
                     state,

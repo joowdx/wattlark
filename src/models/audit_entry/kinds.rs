@@ -28,6 +28,8 @@ pub enum AuditEntity {
     /// A payment of a sale to be paid later.
     Payment,
     PaymentUndo,
+    /// A photo of an order that was changed after the sale (spec 021).
+    ServicePhoto,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

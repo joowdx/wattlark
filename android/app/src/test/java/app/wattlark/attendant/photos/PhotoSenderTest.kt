@@ -270,6 +270,22 @@ class PhotoSenderTest {
         assertEquals(2, services.kept.first().size)
     }
 
+    @Test
+    fun f021_as4_16_the_photo_of_a_change_goes_after_the_records_before_it() = runTest {
+        val sale = serviced("s1", RecordState.Waiting, "left shoe")
+        val change = serviced("c1", RecordState.Waiting, "new left shoe")
+        opened()
+        records.sent(sale)
+        runCurrent()
+        assertEquals("the change waits to be sent", emptyList<String>(), sentKeys())
+
+        records.sent(change)
+        runCurrent()
+
+        assertEquals(listOf("s1", "c1"), sentKeys())
+        assertTrue(services.kept.first().isEmpty())
+    }
+
     /** As [photographed], for a sale with [pictures] of what was sold. */
     private suspend fun TestScope.serviced(key: String, state: RecordState?, vararg pictures: String): KeptRecord {
         val taken = pictures.map { ServicePhoto(it.toByteArray(), takenMs = 0) }

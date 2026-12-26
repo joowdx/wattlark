@@ -94,6 +94,7 @@ private fun List<Edited>.after(record: KeptRecord, time: MadeTime, isNew: Boolea
             val undone = entry.undoes.id ?: order.entries.firstOrNull { it.key == entry.undoes.key }?.id
             order.with(record, time) { copy(step = QueueStep.Undo, undoes = undone, reason = entry.reason) }
         }
+        is Entry.PhotoChanged -> change(entry.order) { it.with(entry) }
         is Entry.OrderPaid -> change(entry.order) { it.copy(owedMinor = null) }
         is Entry.VoidAsked -> change(entry.order) { it.copy(void = it.void ?: OrderVoid.Requested) }
         is Entry.ShiftOpened, is Entry.ShiftClosed, is Entry.StockMoved, is Entry.UndoAsked, null -> this

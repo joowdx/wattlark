@@ -117,6 +117,7 @@ data class CatalogueItem(
     val colour: Int? = null,
     /** Of a package only. */
     val parts: List<PackagePart> = emptyList(),
+    @SerialName("low_stock") val lowStock: Long? = null,
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     /** A service that is followed in the queue. */
@@ -195,9 +196,9 @@ data class ShiftSummary(
 @Serializable
 data class ShiftClosing(val shift: Shift, val summary: ShiftSummary)
 
-/** A photo of what was sold, which goes to the server after the sale: its hash, and how long before the sale it was taken. */
+/** A photo of the single item [piece], from 1, which goes to the server after the sale: its hash, and how long before the sale it was taken. */
 @Serializable
-data class SoldPhoto(val sha256: String, @SerialName("before_ms") val beforeMs: Long)
+data class SoldPhoto(val piece: Int, val sha256: String, @SerialName("before_ms") val beforeMs: Long)
 
 @Serializable
 data class SaleLineRequest(
@@ -253,8 +254,9 @@ data class SaleLine(
     val parts: List<SalePart> = emptyList(),
     val tracked: Boolean = false,
     val photos: List<ItemPhoto> = emptyList(),
-    /** Why there is none, when one was required. */
+    /** Why a required one is missing. */
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
 )
 
 @Serializable
@@ -263,11 +265,14 @@ data class SalePart(
     @SerialName("item_name") val itemName: String,
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
+    /** What one cost alone; null in a sale that was kept before the parts had it. */
+    @SerialName("unit_price_minor") val unitPriceMinor: Long? = null,
     /** The name of the choice that it was picked in. */
     val choice: String? = null,
     val tracked: Boolean = false,
     val photos: List<ItemPhoto> = emptyList(),
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
 )
 
 @Serializable
@@ -362,6 +367,7 @@ data class StockItem(
     val low: Boolean,
     @SerialName("below_zero") val belowZero: Boolean,
     @SerialName("last_count_ms") val lastCountMs: Long? = null,
+    @SerialName("low_stock") val lowStock: Long? = null,
 )
 
 @Serializable

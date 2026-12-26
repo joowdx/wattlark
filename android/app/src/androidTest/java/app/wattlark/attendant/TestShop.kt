@@ -203,7 +203,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             val answer = checkNotNull(answers[call]) { "No answer for $call" }
             if (answer.code >= 500) return answer
             val body = answer.body!!.let { Buffer().also(it::writeTo).readUtf8() }
-            """{"seq":$seq,"key":"$key","result":"stored","body":$body}"""
+            val result = if (answer.code == 200) "stored" else "refused"
+            """{"seq":$seq,"key":"$key","result":"$result","body":$body}"""
         }
         return json("""{"results":$results,"through":${records.last()["seq"]}}""")
     }

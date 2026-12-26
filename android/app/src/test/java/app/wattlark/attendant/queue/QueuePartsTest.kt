@@ -64,7 +64,7 @@ class QueuePartsTest {
     private val washer1 = Ref("w1", "Washer 1")
 
     private val photo = ItemPhoto("p1", "left", PhotoState.Here)
-    private val cleaning = SoldItem(ItemKind.Service, "Shoe cleaning", 1, tracked = true, icon = "sneaker", photos = listOf(photo))
+    private val cleaning = SoldItem(ItemKind.Service, "Shoe cleaning", 1, tracked = true, photos = listOf(photo))
     private val laundry = order(27, "Ana", washAndDry(1, 0))
     private val shoes = order(28, "Rico", listOf(cleaning))
     private val both = order(29, "Dana", washAndDry(1, 0) + cleaning, step(QueueStep.Started, now - 10.minutes.inWholeMilliseconds))
