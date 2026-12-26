@@ -43,11 +43,11 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Purpose**: the tables, and one function that says what a sale uses. No screen changes.
 
-- [ ] T005 Test first in `tests/f027_update.rs`: `f027_sc007_…`: `tests/fixtures/shop_0_1_0.sql` and
+- [X] T005 Test first in `tests/f027_update.rs`: `f027_sc007_…`: `tests/fixtures/shop_0_1_0.sql` and
   `tests/fixtures/shop_025.sql`, made here by the code of 025 on that of 024, have the same prices, units, totals and
   history after the update as before, a stop halfway and a second run give the same; and in `tests/f027_schema.rs` every
   rule of `data-model.md` "New tables" and "Changed tables"
-- [ ] T006 `database/migrations/…_create_use_tables.rs` (research R9): `data-model.md` `use_sets.item_id`,
+- [X] T006 `database/migrations/…_create_use_tables.rs` (research R9): `data-model.md` `use_sets.item_id`,
   `use_sets.from_ms`, `use_sets.set_by`; `data-model.md` `use_set_items.product_id`, `use_set_items.amount`,
   `use_set_items.place`, `use_set_items.paused`; `data-model.md` `left_out_sets.package_id`, `left_out_sets.from_ms`,
   `left_out_sets.set_by`; `data-model.md` `left_out_items.item_id`, `left_out_items.product_id`; `data-model.md`
