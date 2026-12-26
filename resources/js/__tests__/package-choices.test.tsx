@@ -163,6 +163,7 @@ describe('a choice in the form of a package', () => {
     const prices = (parts: PackagePart[] = [], pesos = 140, others = ITEMS) =>
         render(
             <Catalogue
+                families={[]}
                 items={[
                     ...others,
                     priced('full', 'package', 'Full', pesos, {

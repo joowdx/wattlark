@@ -43,6 +43,16 @@ fn spray() -> Value {
     product("Linen Spray", sizes, variants)
 }
 
+/// As the form sends it: what is typed in a field is text.
+fn spray_in_strings() -> Value {
+    let mut spray = spray();
+    for variant in spray["variants"]["variants"].as_array_mut().unwrap() {
+        variant["opening"] = json!("7");
+        variant["low_stock"] = json!("2");
+    }
+    spray
+}
+
 /// Wire in two colours and two lengths; Red is not sold in 10 m.
 fn wire() -> Value {
     let options = json!([
@@ -305,6 +315,25 @@ async fn f025_as1_8_prices_has_the_item_with_its_options_and_its_variants(app: A
     assert!(rows.iter().all(|row| row["family"] == family["id"]));
     let last = json!([value(0, 1), value(1, 1)]);
     assert_eq!(rows[2]["values"], last);
+}
+
+/// The form asks which variant an item was until now, and keeps what was sold (AS4-1, AS4-5).
+#[laravel::test]
+async fn f025_as4_1_prices_says_what_was_sold_and_what_is_in_use(app: Application) {
+    let p = pos().await;
+    let page = add(&app, &p, &wire()).await;
+    let used = |page: &AssertablePage, name: &str| {
+        let mut rows = variants(page).into_iter();
+        let row = rows.find(|row| row["name"] == name).unwrap();
+        (row["was_sold"].clone(), row["in_use"].clone())
+    };
+    let wire = used(&page, "Wire, Red, 5 m");
+    assert_eq!(wire, (json!(false), json!(false)));
+
+    // Units on the shelf count as sold: they are of that variant.
+    let page = add(&app, &p, &spray_in_strings()).await;
+    let spray = used(&page, "Linen Spray, 100 ml");
+    assert_eq!(spray, (json!(true), json!(true)));
 }
 
 #[laravel::test]

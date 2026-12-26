@@ -40,10 +40,11 @@ export const wayOf = ({ kind, sold, one_only }: CatalogueItem): Way => ({
     one_only: one_only ?? startingWay(kind).one_only,
 });
 
-/** Whether `item` can be an add-on of the item with the id `of`, which a new one does not have yet. */
-export const canBeAddOn = (item: CatalogueItem, of?: string) =>
+/** Whether `item` can be an add-on of `of`, which a new item is not yet; nor are its other variants. */
+export const canBeAddOn = (item: CatalogueItem, of?: CatalogueItem) =>
     item.active &&
-    item.id !== of &&
+    item.id !== of?.id &&
+    (!item.family || item.family !== of?.family) &&
     hasWay(item.kind) &&
     item.sold !== 'choice';
 

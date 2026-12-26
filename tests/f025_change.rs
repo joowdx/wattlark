@@ -390,6 +390,9 @@ async fn f025_as4_8_an_item_comes_back_with_the_variants_it_had(app: Application
     );
     let shown = row(&app, &kit, "Wire, Red, 5 m").await;
     assert_eq!(shown["active"], false);
+    assert_eq!(shown["retired_with_item"], true);
+    let off = row(&app, &kit, "Wire, Black, 5 m").await;
+    assert_eq!(off["retired_with_item"], Value::Null);
 
     assert_saved(&put(&app, &kit, &plain.wire, json!({ "active": true })).await);
     assert_eq!(on_sale(&app, &token).await, before);

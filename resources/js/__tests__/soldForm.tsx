@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import ItemForm from '@/components/ItemForm';
+import type { Family } from '@/lib/variants';
 import Catalogue from '@/pages/Catalogue';
 import type { CatalogueItem, ItemKind } from '@/types';
 import { item, wideWindow } from './setupPages';
@@ -80,14 +81,20 @@ export function fakeLayout() {
     Element.prototype.scrollIntoView ??= () => {};
 }
 
-export function showForm(kinds: ItemKind[], saved?: CatalogueItem) {
+export function showForm(
+    kinds: ItemKind[],
+    saved?: CatalogueItem,
+    items = LIST,
+    families: Family[] = [],
+) {
     render(
         <ItemForm
             shopId="shop-1"
             kinds={kinds}
             pictures={pictures}
             suggestedColour={0}
-            items={LIST}
+            items={items}
+            families={families}
             currency="PHP"
             item={saved}
             onClose={() => {}}
@@ -95,10 +102,11 @@ export function showForm(kinds: ItemKind[], saved?: CatalogueItem) {
     );
 }
 
-export function showPrices(items = LIST) {
+export function showPrices(items = LIST, families: Family[] = []) {
     render(
         <Catalogue
             items={items}
+            families={families}
             kinds={['washer', 'service', 'product']}
             pictures={pictures}
             suggested_colour={0}

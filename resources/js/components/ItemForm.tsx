@@ -13,13 +13,16 @@ import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
 import SoldField from '@/components/SoldField';
 import { FieldDescription } from '@/components/ui/field';
+import VariantFields from '@/components/variants/VariantFields';
+import { useVariantDraft } from '@/hooks/useVariantDraft';
 import { startingAsks } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
 import { draft, sentParts, separately, typedMinor } from '@/lib/packages';
 import type { DraftPart } from '@/lib/packages';
-import { catalogueItems as routes } from '@/lib/routes';
+import { catalogueItems as routes, itemVariants } from '@/lib/routes';
 import { canBeAddOn, hasWay, startingWay, wayOf } from '@/lib/soldAs';
 import { cn } from '@/lib/utils';
+import type { Family } from '@/lib/variants';
 import type { Asked, CatalogueItem, ItemKind, PictureChoices } from '@/types';
 
 /** Adds an item to the price list, or changes `item`, over the page. */
@@ -29,6 +32,7 @@ export default function ItemForm({
     pictures,
     suggestedColour,
     items,
+    families,
     currency,
     item,
     onClose,
@@ -39,12 +43,17 @@ export default function ItemForm({
     suggestedColour: number;
     /** The whole price list, for what a package can have in it. */
     items: CatalogueItem[];
+    families: Family[];
     currency: string;
+    /** One of its variants when it has them: the form is for all of them. */
     item?: CatalogueItem;
     onClose: () => void;
 }) {
     // The page behind may bring the item again while the form is open: the form keeps its own.
     const [start] = useState(item);
+    const [family] = useState(() =>
+        families.find(({ id }) => id === item?.family),
+    );
     const [kind, setKind] = useState<ItemKind>(start?.kind ?? kinds[0]);
     const starting = (of: ItemKind): Chosen => {
         if (start?.icon && start.colour !== null) {
@@ -70,6 +79,18 @@ export default function ItemForm({
         parts: DraftPart[];
         addOns: string[];
     }>({ parts: [], addOns: [] });
+    const variants = useVariantDraft(
+        family
+            ? items.filter((i) => i.family === family.id)
+            : start
+              ? [start]
+              : [],
+        family,
+        { can: hasWay(kind), isProduct: kind === 'product' },
+    );
+    const name = family?.name ?? start?.name;
+    // An item that has variants, or gets them, is saved with all of them.
+    const update = family || variants.on ? itemVariants.update : routes.update;
     const sum = isPackage ? separately(parts, items) : 0;
     // Null while the price of a package follows the sum of its parts.
     const [typed, setTyped] = useState(() =>
@@ -86,21 +107,25 @@ export default function ItemForm({
 
     return (
         <FormOverlay
-            title={start ? `Edit ${start.name}` : 'Add item'}
+            title={start ? `Edit ${name}` : 'Add item'}
             onClose={onClose}
         >
             <OverlayForm
                 form={{
                     ...(start
-                        ? routes.update.form(start.id)
+                        ? update.form(start.id)
                         : routes.store.form(shopId)),
                     transform: (data) => ({
                         ...data,
                         ...(isPackage && { parts: sentParts(parts) }),
                         ...(kind !== 'product' && { add_ons: addOns }),
+                        ...variants.body(kind === 'product' ? [] : addOns),
                     }),
                 }}
-                onRefused={() => setRefused({ parts, addOns })}
+                onRefused={() => {
+                    setRefused({ parts, addOns });
+                    variants.onRefused();
+                }}
                 save={start ? 'Save' : 'Add the item'}
                 saving={start ? 'Saving…' : 'Adding…'}
             >
@@ -138,7 +163,8 @@ export default function ItemForm({
                             <div
                                 data-part="picture"
                                 className={cn(
-                                    'w-[10.65rem] shrink-0',
+                                    'shrink-0',
+                                    variants.on ? 'w-19' : 'w-[10.65rem]',
                                     isPackage && 'phone:w-28',
                                 )}
                             >
@@ -155,32 +181,38 @@ export default function ItemForm({
                                             : 'Like Wash'
                                     }
                                     autoComplete="off"
-                                    defaultValue={start?.name}
+                                    defaultValue={name}
                                     error={errors.name}
                                 />
-                                <Field
-                                    id={`${id}-price`}
-                                    name="price"
-                                    label="Price"
-                                    placeholder={
-                                        isPackage ? 'Like 130' : 'Like 12.50'
-                                    }
-                                    inputMode="decimal"
-                                    autoComplete="off"
-                                    value={price}
-                                    onChange={(e) => setTyped(e.target.value)}
-                                    hint={
-                                        sum > 0 &&
-                                        !differs &&
-                                        'The items cost this separately.'
-                                    }
-                                    error={errors.price}
-                                    {...(differs && {
-                                        'aria-describedby': errors.price
-                                            ? `${id}-price-error ${id}-difference`
-                                            : `${id}-difference`,
-                                    })}
-                                />
+                                {!variants.on && (
+                                    <Field
+                                        id={`${id}-price`}
+                                        name="price"
+                                        label="Price"
+                                        placeholder={
+                                            isPackage
+                                                ? 'Like 130'
+                                                : 'Like 12.50'
+                                        }
+                                        inputMode="decimal"
+                                        autoComplete="off"
+                                        value={price}
+                                        onChange={(e) =>
+                                            setTyped(e.target.value)
+                                        }
+                                        hint={
+                                            sum > 0 &&
+                                            !differs &&
+                                            'The items cost this separately.'
+                                        }
+                                        error={errors.price}
+                                        {...(differs && {
+                                            'aria-describedby': errors.price
+                                                ? `${id}-price-error ${id}-difference`
+                                                : `${id}-difference`,
+                                        })}
+                                    />
+                                )}
                             </div>
                         </div>
                         {differs && (
@@ -202,8 +234,20 @@ export default function ItemForm({
                                 errors={errors}
                             />
                         )}
+                        {variants.can && (
+                            <VariantFields
+                                id={id}
+                                draft={variants}
+                                errors={errors}
+                            />
+                        )}
                         {kind === 'product' && (
-                            <Stock id={id} item={start} errors={errors} />
+                            <Stock
+                                id={id}
+                                item={start}
+                                hasVariants={variants.on}
+                                errors={errors}
+                            />
                         )}
                         {hasWay(kind) && (
                             <SoldField
@@ -218,12 +262,21 @@ export default function ItemForm({
                                 id={id}
                                 items={items}
                                 pickable={items.filter((i) =>
-                                    canBeAddOn(i, start?.id),
+                                    canBeAddOn(i, start),
                                 )}
                                 offered={addOns}
                                 onChange={setAddOns}
                                 sent={refused.addOns}
                                 errors={errors}
+                                variants={
+                                    variants.on
+                                        ? {
+                                              options: variants.options,
+                                              notFor: variants.notFor,
+                                              onNotFor: variants.setNotFor,
+                                          }
+                                        : undefined
+                                }
                             />
                         )}
                         <AsksFields
@@ -270,10 +323,13 @@ function isPictured(kind: ItemKind): kind is ItemPictureKind {
 function Stock({
     id,
     item,
+    hasVariants,
     errors,
 }: {
     id: string;
     item?: CatalogueItem;
+    /** Each has units and a low level of its own. */
+    hasVariants: boolean;
     errors: Partial<Record<string, string>>;
 }) {
     return (
@@ -287,7 +343,7 @@ function Stock({
                 defaultValue={item?.unit ?? ''}
                 error={errors.unit}
             />
-            {!item && (
+            {!item && !hasVariants && (
                 <Field
                     id={`${id}-opening`}
                     name="opening"
@@ -298,17 +354,19 @@ function Stock({
                     error={errors.opening}
                 />
             )}
-            <Field
-                id={`${id}-low`}
-                name="low_stock"
-                label="Low at"
-                hint="Marked low at this many or fewer. Empty for no warning."
-                inputMode="numeric"
-                autoComplete="off"
-                defaultValue={item?.low_stock?.toString() ?? ''}
-                error={errors.low_stock}
-                className={item ? undefined : 'col-span-full'}
-            />
+            {!hasVariants && (
+                <Field
+                    id={`${id}-low`}
+                    name="low_stock"
+                    label="Low at"
+                    hint="Marked low at this many or fewer. Empty for no warning."
+                    inputMode="numeric"
+                    autoComplete="off"
+                    defaultValue={item?.low_stock?.toString() ?? ''}
+                    error={errors.low_stock}
+                    className={item ? undefined : 'col-span-full'}
+                />
+            )}
         </div>
     );
 }

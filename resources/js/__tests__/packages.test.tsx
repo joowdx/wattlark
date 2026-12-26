@@ -121,6 +121,7 @@ afterEach(() => {
 function prices(...packages: CatalogueItem[]) {
     render(
         <Catalogue
+            families={[]}
             items={[...ITEMS, ...packages]}
             kinds={['package', 'washer', 'dryer', 'service', 'product']}
             pictures={{

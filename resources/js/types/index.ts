@@ -265,6 +265,11 @@ export type CatalogueItem = Asked &
         icon: string | null;
         colour: number | null;
         active: boolean;
+        /** A variant that comes back when its item is put back (025). */
+        retired_with_item?: boolean;
+        /** Whether it was ever sold; and whether it was, or something offers it or has it in it. */
+        was_sold?: boolean;
+        in_use?: boolean;
         price: Money;
         price_from_ms: number;
         /** Products only (010 US2). */
@@ -277,6 +282,11 @@ export type CatalogueItem = Asked &
         /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
         offered_by?: string[];
         picked_in?: string[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
+        /** By the id of an add-on, the values that it is not for. */
+        not_for?: Record<string, string[]>;
     };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */

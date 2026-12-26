@@ -1,23 +1,22 @@
 import { pickedVariant } from '@/lib/variants';
 import type { Family, Picked, Variant } from '@/lib/variants';
-import type { CounterItem } from '@/types';
+import type { CounterItem, Money } from '@/types';
 
 // An item with variants is one card to tap at the Counter (025 AS2-1).
 
 /** What one card is for: an item, or all the variants of one, which share its picture. */
-export type SellCard = {
+export type SellCard<Item = CounterItem> = {
     id: string;
     name: string;
-    items: CounterItem[];
+    items: Item[];
     family?: Family;
 };
 
 /** Each family once, at the place of its first variant. */
-export function sellCards(
-    items: CounterItem[],
-    families: Family[],
-): SellCard[] {
-    const cards = new Map<string, SellCard>();
+export function sellCards<
+    Item extends { id: string; name: string; family?: string },
+>(items: Item[], families: Family[]): SellCard<Item>[] {
+    const cards = new Map<string, SellCard<Item>>();
 
     for (const item of items) {
         const family = families.find(({ id }) => id === item.family);
@@ -36,7 +35,7 @@ export function sellCards(
 }
 
 /** `₱120.00 to ₱200.00`, or the one price when all are the same. */
-export function priceRange(items: CounterItem[]): string {
+export function priceRange(items: { price: Money }[]): string {
     const prices = items
         .map(({ price }) => price)
         .toSorted((a, b) => a.minor - b.minor);

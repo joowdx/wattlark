@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use super::{MoneyResource, OfferResource, VariantResource};
 use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::services::item_usage::ItemUsage;
 use crate::services::offers::Offers;
 use crate::support::Money;
 
@@ -21,6 +22,12 @@ pub struct CatalogueRow {
     pub asks_name: Asks,
     pub tracked: bool,
     pub active: bool,
+    /// A variant that comes back when its item is put back (025).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub retired_with_item: bool,
+    /// Whether it was ever sold, and whether it was, or something offers it or has it in it (025).
+    pub was_sold: bool,
+    pub in_use: bool,
     pub price: MoneyResource,
     pub price_from_ms: i64,
     pub unit: Option<String>,
@@ -91,6 +98,7 @@ impl CatalogueRow {
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
         offers: &Offers,
+        usage: &ItemUsage,
         currency: &str,
     ) -> Self {
         // An item with variants is said once.
@@ -124,6 +132,9 @@ impl CatalogueRow {
             asks_name: item.asks_name,
             tracked: item.tracked,
             active: item.active,
+            retired_with_item: item.retired_with_item,
+            was_sold: usage.was_sold(item.id),
+            in_use: usage.was_sold(item.id) || usage.has_places(item.id),
             price: MoneyResource::new(Money(price.price_minor), currency),
             price_from_ms: price.from_ms,
             on_hand,

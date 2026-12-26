@@ -1,4 +1,5 @@
 import { CheckIcon, PlusIcon, Trash2Icon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,8 +22,10 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import NotForValues from '@/components/variants/NotForValues';
 import { useFocusOnceDrawn } from '@/hooks/useFocusOnceDrawn';
 import { matches } from '@/lib/search';
+import type { DraftOption, NotFor } from '@/lib/variantDraft';
 import type { CatalogueItem } from '@/types';
 
 /** What a customer can take with an item, each at its own price, in the owner's order (024 US1). */
@@ -34,6 +37,7 @@ export default function AddOnsField({
     onChange,
     sent,
     errors,
+    variants,
 }: {
     id: string;
     /** The whole price list. */
@@ -46,6 +50,12 @@ export default function AddOnsField({
     /** The add-ons that `errors` counts: they may have moved since they were sent. */
     sent: string[];
     errors: Partial<Record<string, string>>;
+    /** Of an item with variants: each add-on can be left out for some values. */
+    variants?: {
+        options: DraftOption[];
+        notFor: NotFor;
+        onNotFor: (notFor: NotFor) => void;
+    };
 }) {
     const focusOn = useFocusOnceDrawn();
     const rowId = (addOn: string) => `${id}-add-on-${addOn}`;
@@ -78,7 +88,26 @@ export default function AddOnsField({
                         item={item}
                         error={errors[`add_ons.${sent.indexOf(item.id)}`]}
                         onRemove={() => remove(item)}
-                    />
+                    >
+                        {variants && (
+                            <NotForValues
+                                addOn={item.name}
+                                options={variants.options}
+                                notFor={variants.notFor[item.id] ?? []}
+                                describedBy={
+                                    errors[`add_ons.${sent.indexOf(item.id)}`]
+                                        ? `${rowId(item.id)}-error`
+                                        : undefined
+                                }
+                                onChange={(values) =>
+                                    variants.onNotFor({
+                                        ...variants.notFor,
+                                        [item.id]: values,
+                                    })
+                                }
+                            />
+                        )}
+                    </AddOn>
                 ))}
             </ul>
             {/* What the overlay compares before it closes; the form sends the ids themselves. */}
@@ -119,11 +148,13 @@ function AddOn({
     item,
     error,
     onRemove,
+    children,
 }: {
     id: string;
     item: CatalogueItem;
     error?: string;
     onRemove: () => void;
+    children?: ReactNode;
 }) {
     return (
         <li>
@@ -131,7 +162,7 @@ function AddOn({
                 data-invalid={error ? true : undefined}
                 className="w-auto gap-1.5"
             >
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <Picture
                         kind={item.kind}
                         icon={item.icon}
@@ -146,6 +177,7 @@ function AddOn({
                             {item.price.text}
                         </p>
                     </div>
+                    {children}
                     <Button
                         id={`${id}-remove`}
                         type="button"

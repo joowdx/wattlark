@@ -36,6 +36,14 @@ export type ValueTile = {
     not_with: string[];
 };
 
+/** One value of each option in every way, in the owner's order. */
+export const combinations = <T>(options: T[][]): T[][] =>
+    options.reduce<T[][]>(
+        (before, values) =>
+            before.flatMap((of) => values.map((value) => [...of, value])),
+        [[]],
+    );
+
 /** The variant that has all the picked values; none while one is missing. */
 export const pickedVariant = <T extends Variant>(
     variants: T[],
