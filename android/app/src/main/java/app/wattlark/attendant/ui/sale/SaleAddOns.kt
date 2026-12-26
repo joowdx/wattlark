@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.update
 /** The add-ons of a line are open for its single item [piece], or for all of them. */
 data class AddOnsOpen(val lineId: Int, val piece: Int?)
 
-/** What the add-ons on screen belong to; null once the line is gone. */
-val SaleScreenState.addOnsOf: DraftLine? get() = addOnsOpen?.let { open -> lines.firstOrNull { it.id == open.lineId } }
+/** What the add-ons on screen belong to; null once the line is gone, or offers none any more. */
+val SaleScreenState.addOnsOf: DraftLine? get() = addOnsOpen?.let { open -> lines.firstOrNull { it.id == open.lineId && it.addOns.offered.isNotEmpty() } }
 
 /** What is taken on top of the single items, in the sale on screen (024 US2). */
 class SaleAddOns(private val sale: MutableStateFlow<SaleScreenState>) {

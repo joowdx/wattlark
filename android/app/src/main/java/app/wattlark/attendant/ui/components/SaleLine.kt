@@ -38,6 +38,7 @@ import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.DraftPart
 import app.wattlark.attendant.sale.PackageChange
 import app.wattlark.attendant.sale.SingleItem
+import app.wattlark.attendant.sale.rows
 import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.picture
@@ -59,12 +60,14 @@ fun SwipeableLine(line: DraftLine, currency: String, canAdd: Boolean, photos: Li
     ) {
         Column {
             LineRow(line, currency, canAdd, actions)
-            val asked = line.singleItems
+            val inParts = line.singleItems.filter { it.place.part != null }
             when {
-                line.parts.isEmpty() -> if (asked.isNotEmpty()) PhotoRows(asked, photos, Modifier.underLine())
-                asked.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
-                else -> InPackageWithPhotos(line, asked, photos, onChoice = { actions.onChoice(line, it) })
+                line.parts.isEmpty() -> Unit
+                inParts.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
+                else -> InPackageWithPhotos(line, inParts, photos, onChoice = { actions.onChoice(line, it) })
             }
+            val addOns = LineRowAddOns(currency, actions.onAddOns).takeIf { line.addOns.offered.isNotEmpty() }
+            if (line.rows.isNotEmpty()) ItemRows(line.rows, photos, Modifier.underLine(), addOns)
             if (line.changes.isNotEmpty()) Changes(line.changes, currency)
         }
     }
@@ -152,7 +155,7 @@ private fun InPackageWithPhotos(line: DraftLine, asked: List<SingleItem>, photos
             FixedPart(part, line.quantity)
         }
         val items = asked.filter { it.place.part == place }
-        if (items.isNotEmpty()) PhotoRows(items, photos, Modifier.underLine())
+        if (items.isNotEmpty()) ItemRows(items, photos, Modifier.underLine())
     }
 }
 

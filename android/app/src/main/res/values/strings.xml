@@ -179,6 +179,20 @@
     <string name="tile_taken">%1$d taken</string>
     <string name="tile_some">%1$d of %2$d</string>
     <string name="pay_choose_first">Prices changed — go back and choose %1$s</string>
+    <string name="add_ons">Add-ons</string>
+    <string name="add_ons_of">Add-ons of %1$s</string>
+    <string name="add_ons_all">All %1$d</string>
+    <string name="add_ons_for_which">For which one</string>
+    <string name="add_ons_for_all">Add-ons for all %1$d</string>
+    <string name="add_ons_done">Done</string>
+    <string name="add_ons_limit">%1$d add-ons is the most</string>
+    <string name="show_more">Show more</string>
+    <plurals name="photos_will_go">
+        <item quantity="one">The photo of %1$s will be erased.</item>
+        <item quantity="other">The photos of %1$s will be erased.</item>
+    </plurals>
+    <string name="photos_go_on">Go on</string>
+    <string name="photos_keep">Keep</string>
     <string name="sale_name">Name on the bag</string>
     <string name="sale_name_needed">Type the name on the bag</string>
     <string name="sale_photo_needed">%1$s needs a photo</string>
