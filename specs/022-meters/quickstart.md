@@ -116,3 +116,14 @@ On 2026-12-26 on `wattlark-simulated` (port 8770), signed in as an owner made fo
 - **An older shop**: the made-up shop of the tests as it was before 022, brought over by `wattlark:rebuild --yes`. The
   five meters, the two that are disabled, their account and the three machines on them are the same before and after, and
   the Meters page shows them. That a real password still opens its meter is checked by the tests (`f017_rebuild_*`).
+
+## Checked by program
+
+On 2026-12-26 on the finished 022, with 021 and 023 in it.
+
+- Server: 1,972 tests in 262 programs and 1 ignored. Three failed in the run of all of them: the search for makers'
+  names met the lists of `parity`, which have a new file, and `f014_fr035_an_undo_made_before_a_refused_one_counts` and
+  `f015_a_deletion_that_did_not_happen_is_found` depended on two things made in one millisecond. The tests are
+  corrected; the last two then passed 100 and 60 times in a row. Clippy and the format: nothing to say.
+- Browser: 169 tests, all pass. Site: types, lint, format, unit tests and both checks of the bundle pass.
+- App: build, lint and unit tests pass.

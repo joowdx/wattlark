@@ -127,7 +127,7 @@ fn f022_fr015_a_makers_name_stands_only_with_its_driver() {
         "src/app.rs",
         "src/actions/rebuild/old_names.rs",
         "src/config/wattlark.rs",
-        "src/support/parity.rs",
+        "src/support/parity",
     ];
     let mut files = rust_files(&root().join("src"));
     files.extend(script_files(&root().join("resources/js")));
