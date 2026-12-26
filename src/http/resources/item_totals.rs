@@ -15,6 +15,8 @@ pub struct ItemTotalRow {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub quantity: i64,
+    /// How many of `quantity` were taken with another item (024).
+    pub as_add_on: i64,
     pub amount: MoneyResource,
     pub unpaid: MoneyResource,
     /// What was in a package, with the shares of its money; no field for any other item.
@@ -33,6 +35,7 @@ impl ItemTotalRow {
             icon: total.icon,
             colour: total.colour,
             quantity: total.quantity,
+            as_add_on: total.as_add_on,
             amount: money(total.amount_minor),
             unpaid: money(total.unpaid_minor),
             items: (total.kind == ItemKind::Package).then(|| items.collect()),

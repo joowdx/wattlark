@@ -49,6 +49,7 @@ mod shop_icons;
 mod shop_statuses;
 mod shops;
 pub mod shown_meters;
+mod sold_add_ons;
 mod sold_items;
 mod sold_loads;
 mod status_pages;

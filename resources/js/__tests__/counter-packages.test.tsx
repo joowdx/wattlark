@@ -361,6 +361,7 @@ const line = (
     no_photo: null,
     photos: [],
     parts,
+    add_ons: [],
 });
 const SALE: Sale = {
     id: 'sale-1',

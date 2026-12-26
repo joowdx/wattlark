@@ -94,7 +94,9 @@ No new field. For a first sale it also covers its extra sales; the answer names 
 
 | Where | New |
 |---|---|
-| `items[].add_ons[]` | `piece`, `item_id`, `item_name`, `item_kind`, `quantity`, and `sale_id` when from an extra sale. No amounts |
+| `items[].add_ons[]` | `piece`, `item_id`, `item_name`, `item_kind`, `quantity`, `tracked`, `asks_photo`, `no_photo`, and `sale_id` when from an extra sale. No amounts. Left out when there are none, as in `lines[]`. Those of a package are with its first item, and `piece` counts the packages |
+| `items[].asks_photo` | the item's own setting, as before; a single item asks as the strictest of it and of its add-ons |
+| `items[].package_line.photos` | on the first item of a package: the photos of the package itself, which its add-ons asked for. Left out when there are none |
 | `sales[]` | `id`, `key`, `total_minor`, `paid`, `voided` of each sale, the first one first |
 | `owed_minor` | for all of them |
 | `additions[]` | `ts_ms`, `tracked`: for the replay |

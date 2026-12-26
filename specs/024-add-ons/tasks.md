@@ -190,7 +190,7 @@ with a screen reader.
 - [X] T037 [US2] `resources/js/components/pick/AddOnPick.tsx` and `components/AddOnsTaken.tsx` in `SaleLineFields.tsx`,
   with `f024 AS2-1` to `f024 AS2-6`, `f024 AS7-7`, `f024 AS7-8`; the question before photos are erased; the Counter's
   request. Needs T024, T028, T036
-- [ ] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of
+- [X] T038 [US2] `tests/f024_generated.rs`: `f024_sc004_…` over random sales with add-ons, and `f024_sc003_…`; a sale of
   50 lines and 200 add-ons in under 1 second. Needs T032
 
 **Checkpoint**: quickstart, the scenarios of US2 and US7. This is the MVP together with US1.
@@ -201,10 +201,10 @@ with a screen reader.
 
 **Independent test**: sell with add-ons, then open the order, the sale, Item totals and the held records.
 
-- [ ] T039 [US5] Tests in `tests/f024_afterwards.rs`: `f024_as5_1_…` to `f024_as5_6_…`. Needs T032
-- [ ] T040 [US5] `src/http/resources/sales.rs`, `app_orders.rs`, `machine_orders.rs`, `held.rs`: `lines[].add_ons` and
+- [X] T039 [US5] Tests in `tests/f024_afterwards.rs`: `f024_as5_1_…` to `f024_as5_6_…`. Needs T032
+- [X] T040 [US5] `src/http/resources/sales.rs`, `app_orders.rs`, `machine_orders.rs`, `held.rs`: `lines[].add_ons` and
   `items[].add_ons` as in attendant-api. Needs T039
-- [ ] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
+- [X] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
   `src/http/resources/item_totals.rs` with the number taken as an add-on. Needs T039
 - [ ] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
   `SoldParts.tsx`, `SaleList.tsx`, `Bought.tsx`, `OrderRow.tsx`, `HeldRecordCard.tsx`, `pages/ItemSales.tsx`. Needs

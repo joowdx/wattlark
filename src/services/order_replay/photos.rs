@@ -10,20 +10,20 @@ pub enum OrderPart {
 }
 
 impl OrderPart {
-    /// None for an item that the queue does not follow.
-    fn of(item: &SoldItem) -> Option<Self> {
+    /// None for an item of `bought` that the queue does not follow.
+    fn of(item: &SoldItem, bought: &[SoldItem]) -> Option<Self> {
         if item.kind.machine().is_some() {
             Some(Self::Laundry)
         } else {
-            item.tracked.then_some(Self::Services)
+            item.is_followed(bought).then_some(Self::Services)
         }
     }
 }
 
 impl OrderNow {
-    /// Whether the photos of `item` can still be changed.
-    pub fn takes_photos_of(&self, item: &SoldItem) -> bool {
-        OrderPart::of(item).is_some_and(|part| self.photos_open(part))
+    /// Whether the photos of `item`, one of what was `bought`, can still be changed.
+    pub fn takes_photos_of(&self, item: &SoldItem, bought: &[SoldItem]) -> bool {
+        OrderPart::of(item, bought).is_some_and(|part| self.photos_open(part))
     }
 
     /// Whether the photos of what is in `part` can still be changed: until its work starts (021 AS4-15).
