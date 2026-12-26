@@ -2,12 +2,18 @@ package app.wattlark.attendant.sale
 
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
+import app.wattlark.attendant.records.amountText
 
 /** A product that a sale takes more of than the [onHand] units there are. */
 data class Shortage(val name: String, val onHand: Long)
 
 /** A product that a sale uses more of than the [left] units there are, which only warns. */
-data class ShortSupply(val name: String, val left: Long, val unit: String?)
+data class ShortSupply(val name: String, val left: Long, val unit: String?) {
+    /** `500 ml`, or only `1` of what is counted by the piece. Null for none. */
+    val leftText: String? get() = if (left > 0) amountText(left, unit?.takeIf { it.lowercase() in MEASURES }) else null
+}
+
+private val MEASURES = setOf("ml", "l", "g", "kg")
 
 /** What the line takes, with the picks as they are now. */
 private val DraftLine.taking: TakingLine

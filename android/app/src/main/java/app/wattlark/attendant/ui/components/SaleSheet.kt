@@ -35,9 +35,11 @@ import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.ShortSupply
 import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.SaleProblem
+import app.wattlark.attendant.ui.sale.ShortSupplies
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.picture
@@ -50,6 +52,7 @@ data class SaleSheetModel(
     val lines: List<DraftLine>,
     /** By id: those with no more units on hand. */
     val fullLines: Set<Int>,
+    val shortSupplies: List<ShortSupply>,
     val payment: SalePayment,
     val totalMinor: Long,
     val currency: String,
@@ -101,7 +104,10 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
         BackBar(stringResource(R.string.sale_sheet_title), stringResource(R.string.sale_back), actions.onDismiss)
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
-                item { Total(model) }
+                item {
+                    ShortSupplies(model.shortSupplies, Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp))
+                    Total(model)
+                }
                 items(model.lines, key = { it.id }) { line -> SwipeableLine(line, model.currency, canAdd = line.id !in model.fullLines, model.photos, actions) }
                 if (model.asksName != Asks.No) {
                     item { NameOnBag(model, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
