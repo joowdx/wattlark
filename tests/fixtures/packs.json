@@ -1,0 +1,25 @@
+{
+  "typed": [
+    { "what": "packs alone", "holds": 4000, "packs": "2", "units": "", "together": 8000 },
+    { "what": "units alone", "holds": 4000, "packs": "", "units": "250", "together": 250 },
+    { "what": "both", "holds": 4000, "packs": "1", "units": "1500", "together": 5500 },
+    { "what": "more units than a pack holds", "holds": 36, "packs": "1", "units": "40", "together": 76 },
+    { "what": "nothing typed is no amount", "holds": 4000, "packs": "", "units": "", "together": null },
+    { "what": "a typed zero is an amount: nothing was left", "holds": 4000, "packs": "0", "units": "", "together": 0 },
+    { "what": "spaces around it", "holds": 4000, "packs": " 2 ", "units": " ", "together": 8000 },
+    { "what": "half a pack is not a whole number", "holds": 4000, "packs": "1.5", "units": "", "together": null },
+    { "what": "below zero", "holds": 4000, "packs": "1", "units": "-5", "together": null },
+    { "what": "letters", "holds": 4000, "packs": "two", "units": "5", "together": null }
+  ],
+  "shown": [
+    { "what": "a pack and some units", "unit": "ml", "pack": { "name": "jug", "units": 4000 }, "units": 5500, "amount": "5,500 ml", "packs": "1 jug and 1,500 ml" },
+    { "what": "whole packs", "unit": "ml", "pack": { "name": "jug", "units": 4000 }, "units": 8000, "amount": "8,000 ml", "packs": "2 jugs" },
+    { "what": "one whole pack", "unit": "ml", "pack": { "name": "jug", "units": 4000 }, "units": 4000, "amount": "4,000 ml", "packs": "1 jug" },
+    { "what": "a name that ends in x", "unit": "sachet", "pack": { "name": "box", "units": 36 }, "units": 78, "amount": "78 sachet", "packs": "2 boxes and 6 sachet" },
+    { "what": "a name that ends in ch", "unit": "g", "pack": { "name": "pouch", "units": 500 }, "units": 1000000, "amount": "1,000,000 g", "packs": "2,000 pouches" },
+    { "what": "less than a pack is only units", "unit": "ml", "pack": { "name": "jug", "units": 4000 }, "units": 3999, "amount": "3,999 ml", "packs": null },
+    { "what": "nothing left", "unit": "ml", "pack": { "name": "jug", "units": 4000 }, "units": 0, "amount": "0 ml", "packs": null },
+    { "what": "below zero is only units", "unit": "ml", "pack": { "name": "can", "units": 500 }, "units": -1030, "amount": "−1,030 ml", "packs": null },
+    { "what": "no pack", "unit": "ml", "pack": null, "units": 5500, "amount": "5,500 ml", "packs": null }
+  ]
+}
