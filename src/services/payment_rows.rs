@@ -90,6 +90,12 @@ impl PaymentRows {
         let left = json(self.left.keys());
         db::raw!("id NOT IN (SELECT value FROM json_each({left}))")
     }
+
+    /// How many need a look, of any day.
+    pub async fn to_check(&self) -> laravel::Result<u64> {
+        let query = self.query().filter(self.counts()).filter(needs_a_look());
+        query.count().await
+    }
 }
 
 /// Those with one of the ids `keys` in `column`. One bound value, because SQLite takes at most 32,766
