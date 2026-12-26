@@ -59,8 +59,7 @@ async fn us2_as5_changed_password_records_auth_failed_and_retries_once_a_minute(
         t.owner.id,
         &account,
         password,
-        &t.secrets,
-        &t.recorder,
+        t.password_services(),
         t.now(),
     )
     .await

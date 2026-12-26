@@ -194,8 +194,7 @@ async fn missing_master_key_marks_accounts_needs_password_and_keeps_ciphertext(_
         t.owner.id,
         &account,
         Secret::new(TAPO_PASSWORD.into()),
-        &t.secrets,
-        &t.recorder,
+        t.password_services(),
         t.now(),
     )
     .await

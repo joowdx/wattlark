@@ -67,9 +67,14 @@ async fn play_rec01() -> Played {
             };
             let body = serde_json::to_value(body).unwrap();
             if played.status_at_open.is_null() && body["cycle"]["status"] == "in_progress" {
-                let page = StatusPage::load(&f.shop, &rig.recorder.live().snapshot(), rig.now())
-                    .await
-                    .unwrap();
+                let page = StatusPage::load(
+                    &f.shop,
+                    &rig.recorder.live().snapshot(),
+                    &rig.drivers,
+                    rig.now(),
+                )
+                .await
+                .unwrap();
                 played.status_at_open = serde_json::to_value(&page.machines[0]).unwrap();
             }
             played.sent.push(Sent {

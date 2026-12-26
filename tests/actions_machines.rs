@@ -9,6 +9,7 @@ use app::actions::machines::{self, MachineChanges, NewMachine};
 use app::models::{Fitting, Machine, MachineKind, Meter, Shop};
 use app::services::Secret;
 use app::support::fake::channel_of;
+use app::support::transaction;
 use common::{PASSWORD, data, kit, last_audit, last_audit_of, refused};
 use laravel::testing::prelude::*;
 
@@ -168,16 +169,20 @@ async fn f001_fr020_account_passwords_are_sealed_and_never_audited(_app: Applica
         password: Secret::new("x".into()),
     };
     assert_eq!(
-        refused(accounts::create(k.owner, k.shop.id, again, &k.secrets, k.now()).await),
-        (409, "username_taken")
+        refused(
+            transaction::write(async || {
+                accounts::create(k.owner, k.shop.id, &again, &k.secrets, k.now()).await
+            })
+            .await
+        ),
+        (422, "username_taken")
     );
 
-    let a = accounts::set_password(
+    let (a, _) = accounts::set_password(
         k.owner,
         &a,
         Secret::new("new-one".into()),
-        &k.secrets,
-        &k.recorder,
+        k.password_services(),
         k.now(),
     )
     .await

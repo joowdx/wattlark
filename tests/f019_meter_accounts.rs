@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use app::actions::accounts;
 use app::actions::machine_statuses::next_step;
-use app::models::{AccountStatus, AuditEntry, GapCause, User};
+use app::models::{AccountStatus, AuditEntry, GapCause, Meter, User};
 use app::services::Clock;
 use common::{Kit, PASSWORD, USERNAME, kit};
 use laravel::testing::prelude::*;
@@ -78,32 +78,38 @@ async fn f019_as2_4_adding_an_account_comes_back_to_meters(app: Application) {
 }
 
 #[laravel::test]
-async fn f019_as2_6_both_links_lead_to_the_account_on_meters(app: Application) {
+async fn f019_as2_6_both_links_lead_to_the_field_for_a_new_password_on_meters(app: Application) {
     let (k, owner, meters) = scene(&app).await;
     let account = k.account(k.shop.id, USERNAME).await;
+    let meter = Meter::factory()
+        .with_channels(1)
+        .recycle(&k.shop)
+        .recycle(&account)
+        .create()
+        .await
+        .unwrap();
     accounts::change_status(account.id, AccountStatus::NeedsPassword, "auth_failed")
         .await
         .unwrap();
-    let row = format!("{meters}#account-{}", account.id);
+    let field = format!("{meters}#password-{}", meter.id);
 
     app.get(format!("/shops/{}/machines", k.shop.id))
         .acting_as(&owner)
         .await
         .assert_inertia()
         .equals("banners.0.kind", "needs_password")
-        .equals("banners.0.href", &row);
-    let next = next_step(GapCause::AuthFailed, k.shop.id, Some(account.id));
-    assert_eq!(next.map(|n| n.href), Some(row));
+        .equals("banners.0.href", &field);
+    let next = next_step(GapCause::AuthFailed, k.shop.id, meter.id);
+    assert_eq!(next.map(|n| n.href), Some(field));
 }
 
-/// 405 and not 404: accounts are still added at this address.
 #[laravel::test]
 async fn f019_sc005_the_accounts_page_is_gone_and_nothing_links_to_it(app: Application) {
     let (k, owner, _) = scene(&app).await;
     app.get(format!("/shops/{}/accounts", k.shop.id))
         .acting_as(&owner)
         .await
-        .assert_status(405);
+        .assert_status(404);
 
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let mut files = Vec::new();

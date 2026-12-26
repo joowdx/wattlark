@@ -7,14 +7,16 @@ use laravel::str::Uuid;
 use std::sync::Arc;
 use std::time::Duration;
 
-use app::actions::accounts::{self, NewAccount};
+use app::actions::accounts::{self, NewAccount, PasswordServices};
+use app::actions::first_sign_ins::TypedSignIn;
 use app::actions::meter_registrations::{self, NewMeter, Registry};
-use app::actions::meter_scans::{self, BROADCAST, ScanRequest, ScannedMeter, Scanning};
+use app::actions::meter_scans::{self, ScannedMeter, Scanning};
 use app::models::{Machine, Meter, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Clock, Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
-use app::support::fake::{FAKE_DRIVER, FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
+use app::support::fake::{FakeLan, FakeMeter, FakeNetDiag, ManualClock, MeterState};
+use app::support::transaction;
 
 mod queries;
 #[allow(unused_imports)]
@@ -148,6 +150,14 @@ impl Rig {
         }
     }
 
+    pub fn password_services(&self) -> PasswordServices<'_> {
+        PasswordServices {
+            drivers: &self.drivers,
+            secrets: &self.secrets,
+            recorder: &self.recorder,
+        }
+    }
+
     pub async fn shop(&self) -> Shop {
         Shop::factory().create().await.unwrap()
     }
@@ -158,10 +168,12 @@ impl Rig {
             username: username.into(),
             password: Secret::new(password.into()),
         };
-        accounts::create(self.owner.id, shop, new, &self.secrets, self.now())
-            .await
-            .unwrap()
-            .id
+        transaction::write(async || {
+            accounts::create(self.owner.id, shop, &new, &self.secrets, self.now()).await
+        })
+        .await
+        .unwrap()
+        .id
     }
 
     pub async fn machine(&self, shop: &Shop) -> Uuid {
@@ -173,20 +185,16 @@ impl Rig {
             .add(ip, MeterState::new(mac, TAPO_USERNAME, TAPO_PASSWORD))
     }
 
-    pub async fn scan(&self, shop: Uuid, account: Uuid) -> laravel::Result<Vec<ScannedMeter>> {
-        let request = ScanRequest {
-            account_id: account,
-            target: BROADCAST.into(),
-            timeout: Duration::from_secs(1),
-        };
+    pub async fn scan(&self, shop: Uuid) -> laravel::Result<Vec<ScannedMeter>> {
         let with = Scanning {
             drivers: &self.drivers,
             scans: &self.scans,
-            secrets: &self.secrets,
+            recorder: &self.recorder,
         };
-        meter_scans::scan(shop, request, with).await
+        meter_scans::scan(shop, None, with, self.now()).await
     }
 
+    /// Adds the meter with `mac` where a scan of the shop's LAN finds it.
     pub async fn register(
         &self,
         shop: Uuid,
@@ -194,16 +202,20 @@ impl Rig {
         mac: &str,
         machine: Option<Uuid>,
     ) -> laravel::Result<Meter> {
+        let found = self.scan(shop).await?;
         let new = NewMeter {
             mac: mac.parse().unwrap(),
-            driver: FAKE_DRIVER.into(),
-            account_id: account,
-            ip: None,
+            ip: found.into_iter().find(|m| m.mac == mac).unwrap().ip,
+            sign_in: TypedSignIn {
+                account_id: Some(account),
+                ..TypedSignIn::default()
+            },
             machine_id: machine,
+            move_it: false,
         };
         let with = Registry {
             drivers: &self.drivers,
-            scans: &self.scans,
+            secrets: &self.secrets,
             recorder: &self.recorder,
         };
         let (meter, _) =
@@ -211,7 +223,6 @@ impl Rig {
         Ok(meter)
     }
 
-    /// Scans the shop's LAN, then registers the meter with `mac`.
     pub async fn scan_and_register(
         &self,
         shop: Uuid,
@@ -219,7 +230,6 @@ impl Rig {
         mac: &str,
         machine: Option<Uuid>,
     ) -> Uuid {
-        self.scan(shop, account).await.unwrap();
         self.register(shop, account, mac, machine).await.unwrap().id
     }
 

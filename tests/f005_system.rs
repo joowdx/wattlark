@@ -50,9 +50,11 @@ async fn account(owner: &User, shop: &Shop) -> Account {
         password: Secret::new(TAPO_PASSWORD.into()),
     };
     let secrets = SecretBox::from_bytes([7; 32]);
-    accounts::create(owner.id, shop.id, new, &secrets, now())
-        .await
-        .unwrap()
+    app::support::transaction::write(async || {
+        accounts::create(owner.id, shop.id, &new, &secrets, now()).await
+    })
+    .await
+    .unwrap()
 }
 
 fn now() -> i64 {

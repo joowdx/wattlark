@@ -52,7 +52,6 @@ impl Metered {
         let live = ChannelLive {
             meter: self.meter.id,
             shop: self.machine.shop_id,
-            account: self.meter.account_id,
             machine: Some(self.machine.id),
             state,
             gap_cause,

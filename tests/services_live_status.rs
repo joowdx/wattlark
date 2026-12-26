@@ -73,7 +73,6 @@ fn tick(k: &Kit) {
         || ChannelLive {
             meter: k.meter,
             shop: w.shop_id,
-            account: None,
             machine: Some(w.machine_id),
             state: PollState::Recording,
             gap_cause: None,
@@ -151,7 +150,6 @@ async fn connecting_until_the_first_reading_of_this_run(_app: Application) {
     let init = || ChannelLive {
         meter: k.meter,
         shop: w.shop_id,
-        account: None,
         machine: Some(w.machine_id),
         state: PollState::Recording,
         gap_cause: None,
@@ -182,7 +180,6 @@ async fn a_disabled_meter_is_announced_disabled(_app: Application) {
         ChannelLive {
             meter: k.meter,
             shop: w.shop_id,
-            account: None,
             machine: Some(w.machine_id),
             state: PollState::Disabled,
             gap_cause: None,
@@ -206,7 +203,6 @@ async fn an_offline_meter_carries_its_next_step(_app: Application) {
         || ChannelLive {
             meter: k.meter,
             shop: w.shop_id,
-            account: Some(account),
             machine: Some(w.machine_id),
             state: PollState::Gap,
             gap_cause: Some(app::models::GapCause::AuthFailed),

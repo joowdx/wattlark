@@ -64,7 +64,6 @@ impl Floor {
         let live = ChannelLive {
             meter: self.meter.id,
             shop: self.kit.pos.shop.id,
-            account: self.meter.account_id,
             machine: Some(self.kit.pos.washer.id),
             state,
             gap_cause,

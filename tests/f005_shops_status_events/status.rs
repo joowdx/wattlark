@@ -26,7 +26,6 @@ async fn f005_as2_1_status_lists_values_and_ages(app: Application) {
         ChannelLive {
             meter: f.meter.id,
             shop: f.shop.id,
-            account: None,
             machine: Some(f.machine.id),
             state: PollState::Recording,
             gap_cause: None,
@@ -143,7 +142,6 @@ async fn f005_as2_5_needs_password_banner_links_to_reenter(app: Application) {
         ChannelLive {
             meter: f.meter.id,
             shop: f.shop.id,
-            account: None,
             machine: Some(f.machine.id),
             state: PollState::Gap,
             gap_cause: Some(GapCause::AuthFailed),

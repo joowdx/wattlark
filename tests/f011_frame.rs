@@ -99,7 +99,6 @@ async fn publish(app: &Application, m: &Machine, p: &Meter, state: PollState, no
     let live = ChannelLive {
         meter: p.id,
         shop: m.shop_id,
-        account: p.account_id,
         machine: Some(m.id),
         state,
         gap_cause: (state == PollState::Gap).then_some(GapCause::MeterUnreachable),

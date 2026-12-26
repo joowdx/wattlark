@@ -22,7 +22,6 @@ fn live(shop: Uuid, state: PollState, reading: Option<Reading>) -> ChannelLive {
     ChannelLive {
         meter: METER,
         shop,
-        account: None,
         machine: Some(MACHINE),
         state,
         gap_cause: (state == PollState::Gap).then_some(GapCause::MeterUnreachable),

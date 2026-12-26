@@ -6,9 +6,10 @@ mod common;
 
 use std::time::Duration;
 
+use app::actions::first_sign_ins::TypedSignIn;
 use app::actions::meter_enablements;
 use app::actions::meter_registrations::{self, NewMeter, Registry};
-use app::actions::meter_scans::{self, BROADCAST, ScanRequest, Scanning};
+use app::actions::meter_scans::{self, Registered, ScannedMeter, Scanning};
 use app::models::{Event, EventKind, GapCause, Machine, Meter};
 use app::services::PollState;
 use app::support::fake::{FAKE_DRIVER, FAKE_MODEL, MeterState};
@@ -21,35 +22,37 @@ const MAC: &str = "AA:BB:CC:00:00:01";
 fn registry(k: &Kit) -> Registry<'_> {
     Registry {
         drivers: &k.drivers,
-        scans: &k.scans,
+        secrets: &k.secrets,
         recorder: &k.recorder,
     }
 }
 
-fn scanning(k: &Kit) -> Scanning<'_> {
-    Scanning {
+async fn scan(k: &Kit) -> laravel::Result<Vec<ScannedMeter>> {
+    let with = Scanning {
         drivers: &k.drivers,
         scans: &k.scans,
-        secrets: &k.secrets,
-    }
+        recorder: &k.recorder,
+    };
+    meter_scans::scan(k.shop.id, None, with, k.now()).await
 }
 
-fn request(account_id: Uuid) -> ScanRequest {
-    ScanRequest {
-        account_id,
-        target: BROADCAST.into(),
-        timeout: Duration::from_secs(1),
-    }
-}
-
-fn new_meter(account_id: Uuid, machine_id: Option<Uuid>) -> NewMeter {
+fn new_meter(account: Uuid, machine_id: Option<Uuid>) -> NewMeter {
     NewMeter {
         mac: MAC.parse().unwrap(),
-        driver: FAKE_DRIVER.into(),
-        account_id,
-        ip: None,
+        ip: "10.0.0.5".to_owned(),
+        sign_in: TypedSignIn {
+            account_id: Some(account),
+            ..TypedSignIn::default()
+        },
         machine_id,
+        move_it: false,
     }
+}
+
+async fn register(k: &Kit, new: NewMeter) -> laravel::Result<Meter> {
+    let (meter, _) =
+        meter_registrations::register(k.owner, k.shop.id, new, registry(k), k.now()).await?;
+    Ok(meter)
 }
 
 #[laravel::test]
@@ -59,27 +62,19 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
     k.lan
         .add("10.0.0.5", MeterState::new(MAC, USERNAME, PASSWORD));
 
-    let found = meter_scans::scan(k.shop.id, request(account.id), scanning(&k))
-        .await
-        .unwrap();
+    let found = scan(&k).await.unwrap();
     assert_eq!(found.len(), 1);
     assert_eq!(
         (found[0].mac.as_str(), found[0].ip.as_str()),
         (MAC, "10.0.0.5")
     );
-    assert_eq!(found[0].driver, Some(FAKE_DRIVER));
-    assert_eq!(found[0].registered_meter_id, None);
+    assert_eq!(found[0].driver, FAKE_DRIVER);
+    assert!(found[0].registered.is_none());
 
     let m = Machine::factory().recycle(&k.shop).create().await.unwrap();
-    let (meter, _) = meter_registrations::register(
-        k.owner,
-        k.shop.id,
-        new_meter(account.id, Some(m.id)),
-        registry(&k),
-        k.now(),
-    )
-    .await
-    .unwrap();
+    let meter = register(&k, new_meter(account.id, Some(m.id)))
+        .await
+        .unwrap();
     assert_eq!(
         (meter.model.as_str(), meter.last_ip.as_deref()),
         (FAKE_MODEL, Some("10.0.0.5"))
@@ -89,28 +84,17 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
         k.recorder.running().contains(&meter.id),
         "polling starts at once"
     );
-    let d = data(&last_audit_of("meter").await);
-    assert_eq!(
-        (d["mac"].as_str(), d["machine_id"].as_str()),
-        (Some(MAC), Some(m.id.to_string().as_str()))
-    );
+    assert_eq!(data(&last_audit_of("meter").await)["mac"], MAC);
+    let fitted = data(&last_audit_of("assignment").await);
+    assert_eq!(fitted["machine_id"], m.id.to_string());
 
-    let found = meter_scans::scan(k.shop.id, request(account.id), scanning(&k))
-        .await
-        .unwrap();
-    assert_eq!(found[0].registered_meter_id, Some(meter.id));
-
+    let found = scan(&k).await.unwrap();
+    assert!(matches!(
+        &found[0].registered,
+        Some(Registered::Here { meter_id, .. }) if *meter_id == meter.id
+    ));
     assert_eq!(
-        refused(
-            meter_registrations::register(
-                k.owner,
-                k.shop.id,
-                new_meter(account.id, None),
-                registry(&k),
-                k.now()
-            )
-            .await
-        ),
+        refused(register(&k, new_meter(account.id, None)).await),
         (409, "mac_taken")
     );
     k.recorder.stop_all().await;
@@ -120,65 +104,32 @@ async fn f001_fr011_scan_then_register_takes_model_and_address(_app: Application
 async fn f001_fr003_registration_refusals(_app: Application) {
     let k = kit().await;
     let account = k.account(k.shop.id, USERNAME).await;
-    let mut bad = new_meter(account.id, None);
-    bad.driver = "nope".into();
     assert_eq!(
-        refused(
-            meter_registrations::register(k.owner, k.shop.id, bad, registry(&k), k.now()).await
-        ),
-        (422, "unsupported_driver")
+        refused(register(&k, new_meter(account.id, None)).await),
+        (422, "nothing_there")
     );
+    k.lan
+        .add("10.0.0.5", MeterState::new(MAC, USERNAME, PASSWORD));
     let other = app::models::Shop::factory().create().await.unwrap();
     let foreign = k.account(other.id, USERNAME).await;
-    assert_eq!(
-        refused(
-            meter_registrations::register(
-                k.owner,
-                k.shop.id,
-                new_meter(foreign.id, None),
-                registry(&k),
-                k.now()
-            )
-            .await
-        ),
-        (400, "invalid")
-    );
+    let refusal = refused(register(&k, new_meter(foreign.id, None)).await);
+    assert_eq!(refusal.0, 422, "an account of another shop");
     let m = Machine::factory().recycle(&other).create().await.unwrap();
-    assert_eq!(
-        refused(
-            meter_registrations::register(
-                k.owner,
-                k.shop.id,
-                new_meter(account.id, Some(m.id)),
-                registry(&k),
-                k.now()
-            )
-            .await
-        ),
-        (400, "invalid")
-    );
+    let refusal = refused(register(&k, new_meter(account.id, Some(m.id))).await);
+    assert_eq!(refusal.0, 422, "a machine of another shop");
+    assert_eq!(Meter::query().count().await.unwrap(), 0);
 }
 
 #[laravel::test]
 async fn f001_fr011_scan_refusals(_app: Application) {
     let k = kit().await;
-    let account = k.account(k.shop.id, USERNAME).await;
-    k.lan.add(
-        "10.0.0.5",
-        MeterState::new(MAC, USERNAME, "another-password"),
-    );
-    assert_eq!(
-        refused(meter_scans::scan(k.shop.id, request(account.id), scanning(&k)).await),
-        (422, "password_refused")
-    );
-
     k.lan.hold_scans(true);
-    let first = meter_scans::scan(k.shop.id, request(account.id), scanning(&k));
+    let first = scan(&k);
     let second = async {
         while k.lan.scans_held() == 0 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
-        let r = meter_scans::scan(k.shop.id, request(account.id), scanning(&k)).await;
+        let r = scan(&k).await;
         k.lan.hold_scans(false);
         r
     };

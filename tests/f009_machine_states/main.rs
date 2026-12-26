@@ -85,7 +85,6 @@ impl Fixture {
         ChannelLive {
             meter: self.meter.id,
             shop: self.shop.id,
-            account: self.meter.account_id,
             machine: Some(self.machine.id),
             state,
             gap_cause: None,

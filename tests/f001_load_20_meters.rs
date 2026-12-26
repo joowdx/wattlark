@@ -28,7 +28,6 @@ async fn sc002_twenty_meters_five_unreachable(_app: Application) {
     for (ip, mac) in &meters {
         t.add_meter(ip, mac).set(|s| s.power_w = 100.0);
     }
-    t.scan(shop.id, account).await.unwrap();
     let mut devices = Vec::new();
     for (_, mac) in &meters {
         let machine = t.machine(&shop).await;

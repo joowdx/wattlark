@@ -8,12 +8,13 @@ use laravel::str::Uuid;
 use std::sync::Arc;
 
 use app::actions::Refusal;
-use app::actions::accounts::{self, NewAccount};
+use app::actions::accounts::{self, NewAccount, PasswordServices};
 use app::models::{Account, AuditEntry, Shop, User};
 use app::services::recorder::rediscovery::Rediscovery;
 use app::services::recorder::{Deps, Recorder};
 use app::services::{Drivers, LiveFeed, QueueNews, Scans, Secret, SecretBox};
 use app::support::fake::{FakeLan, FakeNetDiag, ManualClock};
+use app::support::transaction;
 
 pub const USERNAME: &str = "owner@example.test";
 pub const PASSWORD: &str = "fake-password";
@@ -61,6 +62,14 @@ pub async fn kit() -> Kit {
 }
 
 impl Kit {
+    pub fn password_services(&self) -> PasswordServices<'_> {
+        PasswordServices {
+            drivers: &self.drivers,
+            secrets: &self.secrets,
+            recorder: &self.recorder,
+        }
+    }
+
     pub fn now(&self) -> i64 {
         app::services::Clock::wall_ms(&*self.clock)
     }
@@ -71,9 +80,11 @@ impl Kit {
             username: username.into(),
             password: Secret::new(PASSWORD.into()),
         };
-        accounts::create(self.owner, shop, new, &self.secrets, self.now())
-            .await
-            .unwrap()
+        transaction::write(async || {
+            accounts::create(self.owner, shop, &new, &self.secrets, self.now()).await
+        })
+        .await
+        .unwrap()
     }
 }
 

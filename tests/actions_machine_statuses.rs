@@ -304,20 +304,19 @@ fn only_a_recording_meter_is_connecting() {
 #[test]
 fn each_offline_cause_has_its_next_step_or_none() {
     let shop = Uuid::from_u128(1);
-    let account = Uuid::from_u128(2);
-    let href = |c| next_step(c, shop, Some(account)).map(|n| n.href);
-    let scan = Some(format!("/shops/{shop}/meters#scan"));
-    assert_eq!(href(GapCause::MeterUnreachable), scan);
-    assert_eq!(href(GapCause::MeterRestarted), scan);
+    let meter = Uuid::from_u128(2);
+    let href = |c| next_step(c, shop, meter).map(|n| n.href);
+    let add = Some(format!("/shops/{shop}/meters#add"));
+    assert_eq!(href(GapCause::MeterUnreachable), add);
+    assert_eq!(href(GapCause::MeterRestarted), add);
     assert_eq!(
         href(GapCause::AuthFailed),
-        Some(format!("/shops/{shop}/meters#account-{account}"))
+        Some(format!("/shops/{shop}/meters#password-{meter}"))
     );
     assert_eq!(href(GapCause::MeterError), None);
-    assert_eq!(next_step(GapCause::AuthFailed, shop, None), None);
 
-    let offline = derive(&gap(GapCause::MeterRestarted), NOW).with_next(shop, Some(account));
-    assert_eq!(offline.next.map(|n| n.href), scan);
-    let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, Some(account));
+    let offline = derive(&gap(GapCause::MeterRestarted), NOW).with_next(shop, meter);
+    assert_eq!(offline.next.map(|n| n.href), add);
+    let no_reading = derive(&gap(GapCause::ServerOffline), NOW).with_next(shop, meter);
     assert_eq!(no_reading.next, None);
 }

@@ -194,7 +194,6 @@ async fn a_next_step_is_an_address_without_a_text(app: Application) {
     let offline = ChannelLive {
         meter: meter.id,
         shop: s.k.shop.id,
-        account: Some(s.account.id),
         machine: Some(dryer.id),
         state: PollState::Gap,
         gap_cause: Some(GapCause::MeterUnreachable),

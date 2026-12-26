@@ -86,7 +86,7 @@ pub async fn scan(
         Some(ip) => vec![at_address(with.drivers, &ip).await?],
         None => with.drivers.find_all(TIMEOUT).await,
     };
-    found.sort_by_key(|one| (one.found.ip.parse::<Ipv4Addr>().ok(), one.found.mac.clone()));
+    found.sort_by_key(|one| (one.found.ip.parse::<Ipv4Addr>().ok(), one.found.mac));
     let mut scanned = Vec::with_capacity(found.len());
     for one in found {
         let registered = registered(shop, &one, with.recorder, now_ms).await?;
