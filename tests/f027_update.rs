@@ -1,4 +1,4 @@
-//! 027 research R9: the update of a shop that runs on 0.1.0, or on 025, changes nothing in it: the same
+//! 027 research R9: the update of a shop that runs on 0.1.0, on 026 without 024 and 025, or on 025, changes nothing in it: the same
 //! prices, units, totals and history, nothing is used yet, and a run that was cut off left nothing.
 
 #[path = "common/shop_0_1_0.rs"]
@@ -10,8 +10,15 @@ use laravel::testing::prelude::*;
 use shop_0_1_0::on_file::PROGRAM;
 use shop_0_1_0::{Computer, history_agrees, opened, rows, same_rows, shop_of, texts, updated_of};
 
-const SHOPS: [(&str, &str); 2] = [
+const SHOPS: [(&str, &str); 3] = [
     ("0.1.0", include_str!("fixtures/shop_0_1_0.sql")),
+    (
+        "026",
+        concat!(
+            include_str!("fixtures/shop_0_1_0.sql"),
+            include_str!("fixtures/after_0_1_0_to_026.sql")
+        ),
+    ),
     ("025", include_str!("fixtures/shop_025.sql")),
 ];
 
