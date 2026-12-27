@@ -28,12 +28,12 @@ import { Button } from '@/components/ui/button';
 import { useChangePhoto } from '@/hooks/useChangePhoto';
 import { useMarkStep } from '@/hooks/useMarkStep';
 import { useOverlay } from '@/hooks/useOverlay';
-import { offeredWith } from '@/lib/addLater';
+import { offersOf } from '@/lib/offers';
+import type { OnSale } from '@/lib/offers';
 import type { PictureLimit } from '@/lib/linePhotos';
 import { photosUntil, runName, runOf, unmarkedRuns } from '@/lib/queue';
 import { orders as orderPages } from '@/lib/routes';
 import type {
-    CounterItem,
     OrderRow as Order,
     QueueMachine,
     SharedProps,
@@ -46,8 +46,7 @@ type Queue = {
     machines: QueueMachine[];
     now: number;
     tz: string;
-    /** The price list as it is now. */
-    items: CounterItem[];
+    onSale: OnSale;
 };
 
 type View =
@@ -156,8 +155,8 @@ function Steps({
                                         ? {
                                               busy: sending,
                                               offers: (id) =>
-                                                  offeredWith(id, queue.items)
-                                                      .length > 0,
+                                                  offersOf(id, queue.onSale)
+                                                      .offered.length > 0,
                                               onAdd: ({ key }) =>
                                                   setAddingTo(key),
                                           }
@@ -311,7 +310,7 @@ function Steps({
                 <AddToOrder
                     order={order}
                     single={addingTo}
-                    items={queue.items}
+                    onSale={queue.onSale}
                     till={till}
                     currency={currentShop?.currency ?? 'PHP'}
                     onClose={() => setAddingTo(undefined)}

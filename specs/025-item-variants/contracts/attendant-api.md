@@ -31,8 +31,8 @@ Icon, colour, `sold` and the photo settings stay on each item. Sell shows one ca
 
 | Where | New |
 |---|---|
-| `lines[]`, `lines[].parts[]`, `lines[].add_ons[]`, `orders[].items[]` | `variant`: null, or `name` of the item and `values[]` with `option` and `value`, as sold. `item_name` is the full name |
+| `lines[]`, `lines[].parts[]`, `lines[].add_ons[]`, `add_ons[]` of an extra sale, `orders[].items[]` | `variant`: null, or `name` of the item and `values[]` with `option` and `value`, as sold. `item_name` is the full name |
 
 ## `GET /stock`
 
-Each item that is a variant has `family` (id and name) and `values` (names). Items of a family come together.
+Each item that is a variant has `family` (id, name and the names of its options) and `values` (names). Items of a family come together.

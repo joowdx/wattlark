@@ -38,7 +38,7 @@ fn two_with_surf(kit: &Kit, shelf: &Shelf, full: &CatalogueItem) -> Value {
 fn contents(kit: &Kit, shelf: &Shelf) -> [Value; 3] {
     let part = |item: &CatalogueItem, price: i64, choice: Option<&str>| {
         json!({
-            "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "quantity": 1,
+            "item_id": item.id, "item_name": item.name, "item_kind": item.kind, "variant": null, "quantity": 1,
             "unit_price_minor": price, "choice": choice,
             "tracked": false, "asks_photo": "no", "no_photo": null, "photos": [],
         })

@@ -1,4 +1,5 @@
 import type { PictureLimit } from '@/lib/linePhotos';
+import type { Family } from '@/lib/variants';
 import type {
     Asks,
     CounterItem,
@@ -158,6 +159,7 @@ export type QueuePage = {
     photo_limit: PictureLimit;
     /** What is sold now, for what can be added to an order. */
     items: CounterItem[];
+    families: Family[];
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];

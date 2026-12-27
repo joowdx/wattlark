@@ -13,6 +13,7 @@ pub mod held_decisions;
 pub mod held_records;
 pub mod home;
 pub mod item_sales;
+pub mod item_variants;
 pub mod later_payments;
 pub mod machine_channels;
 pub mod machine_readings;

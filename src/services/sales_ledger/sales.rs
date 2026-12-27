@@ -72,6 +72,7 @@ fn line_data(
         "no_photo": line.no_photo,
         "photos": photo_data(photos, line.id, None),
     });
+    tell_variant(&mut data, line.variant.as_deref());
     if line.item_kind == ItemKind::Package {
         data["parts"] = parts.iter().map(|p| part_data(p, photos)).collect();
     }
@@ -81,8 +82,15 @@ fn line_data(
     data
 }
 
+/// What is sold without a variant looks as it did before there were any (025).
+fn tell_variant(data: &mut Value, column: Option<&str>) {
+    if let Some(column) = column {
+        data["variant"] = serde_json::from_str(column).unwrap_or_else(|_| json!(column));
+    }
+}
+
 pub(super) fn add_on_data(add_on: &SaleAddOn) -> Value {
-    json!({
+    let mut data = json!({
         "piece": add_on.piece,
         "place": add_on.place,
         "item_id": add_on.item_id,
@@ -93,11 +101,13 @@ pub(super) fn add_on_data(add_on: &SaleAddOn) -> Value {
         "tracked": add_on.tracked,
         "asks_photo": add_on.asks_photo,
         "no_photo": add_on.no_photo,
-    })
+    });
+    tell_variant(&mut data, add_on.variant.as_deref());
+    data
 }
 
 fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
-    json!({
+    let mut data = json!({
         "part_no": part.part_no,
         "item_id": part.item_id,
         "item_name": part.item_name,
@@ -109,7 +119,9 @@ fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
         "asks_photo": part.asks_photo,
         "no_photo": part.no_photo,
         "photos": photo_data(photos, part.sale_line_id, Some(part.id)),
-    })
+    });
+    tell_variant(&mut data, part.variant.as_deref());
+    data
 }
 
 /// The photos of a line, or of a part of it: which pictures, not the pictures.

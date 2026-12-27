@@ -1,12 +1,13 @@
 use std::collections::HashMap;
 
 use laravel::auth::policy;
+use laravel::db::Condition;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{AskedFor, Asks, MachineKind, Shop, User, item_picture};
+use crate::models::{AskedFor, Asks, Families, MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -75,6 +76,13 @@ pub struct CatalogueItem {
     #[default]
     pub active: bool,
     pub created_ms: i64,
+    /// The item that this is a variant of (025).
+    pub family_id: Option<Uuid>,
+    /// A variant that was on when its item was retired; putting the item back turns it on.
+    #[default]
+    pub retired_with_item: bool,
+    /// When variants took the place of this one, which was never sold. It is in no list after that.
+    pub dropped_ms: Option<i64>,
 
     #[belongs_to]
     pub shop: BelongsTo<Shop>,
@@ -114,6 +122,11 @@ impl ItemPrice {
 }
 
 impl CatalogueItem {
+    /// On the price list of `shop`, retired ones too.
+    pub fn listed(shop: Uuid) -> Condition {
+        Self::shop_id.eq(shop) & Self::dropped_ms.is_null()
+    }
+
     pub fn asked_for(&self) -> AskedFor {
         AskedFor {
             photo: self.asks_photo,
@@ -169,16 +182,15 @@ impl CatalogueItem {
             .await
     }
 
-    /// The shop's active items with their current prices, by kind and then name: what the
-    /// counter sells.
+    /// The shop's active items with their current prices, by kind and then name, a variant
+    /// under its item in the owner's order: what the counter sells.
     pub async fn on_sale(shop: Uuid) -> laravel::Result<Vec<(Self, ItemPrice)>> {
-        let mut items = Self::query()
+        let items = Self::query()
             .filter(Self::shop_id.eq(shop))
-            .filter(Self::active.eq(true))
-            .order_by(Self::name)
-            .get()
-            .await?;
-        items.sort_by_key(|item| item.kind.place());
+            .filter(Self::active.eq(true));
+        let mut items = items.get().await?;
+        let families = Families::of(shop).await?;
+        items.sort_by_cached_key(|item| (item.kind.place(), families.place(item)));
         let mut priced = Vec::with_capacity(items.len());
         for item in items {
             if let Some(price) = item.current_price().await? {

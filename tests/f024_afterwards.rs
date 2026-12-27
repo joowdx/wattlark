@@ -158,7 +158,8 @@ async fn f024_as8_2_the_queue_page_has_what_each_item_offers_now(app: Applicatio
     let page = owner_page(&app, &kit, "/queue").await;
     let deep = named(&page, "items", "Deep Cleaning");
     let offered = deep["add_ons"].as_array().unwrap();
-    assert!(offered.contains(&json!(care.rush.id)), "{deep}");
+    let rush = json!(care.rush.id);
+    assert!(offered.iter().any(|a| a["id"] == rush), "{deep}");
     let rush = named(&page, "items", "Rush Service");
     assert_eq!(rush["price"]["minor"], 12_000);
 }
@@ -210,6 +211,7 @@ async fn f024_as5_3_a_sale_has_each_add_on_with_its_price(app: Application) {
         "piece": 1,
         "item_id": care.laces.id,
         "item_name": "Laces",
+        "variant": null,
         "item_kind": "product",
         "quantity": 3,
         "unit_price_minor": LACES,

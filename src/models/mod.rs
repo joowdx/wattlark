@@ -9,6 +9,7 @@ mod event;
 mod fitting;
 mod held_decision;
 mod held_name;
+mod item_family;
 pub mod item_picture;
 mod item_way;
 mod later_payment;
@@ -51,7 +52,7 @@ mod user;
 mod void;
 
 pub use account::{Account, AccountFactory, AccountStatus};
-pub use add_on_set::{AddOnSet, AddOnSetItem, AddOns};
+pub use add_on_set::{AddOnSet, AddOnSetItem, AddOnSetNotFor, AddOns, NotFor};
 pub use appliance_profile::{
     ApplianceProfile, DryerParams, ProfileFile, ProfileParams, SHIPPED, WasherParams,
 };
@@ -67,6 +68,10 @@ pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use fitting::Fitting;
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
 pub use held_name::HeldName;
+pub use item_family::{
+    Families, Family, FamilyOption, ItemFamily, ItemOption, ItemOptionValue, SoldValue,
+    SoldVariant, VariantValue,
+};
 pub use item_way::{ItemWay, ItemWays, SoldAs, Way};
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
 pub use machine::{Machine, MachineFactory, MachineKind};

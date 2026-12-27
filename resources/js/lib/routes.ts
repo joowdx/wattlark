@@ -186,6 +186,11 @@ export const catalogueItems = {
     update: route('patch', '/items/{catalogue_item}'),
 };
 
+/** An item with all its variants (025). */
+export const itemVariants = {
+    update: route('put', '/items/{catalogue_item}/variants'),
+};
+
 export const paymentMethods = {
     index: route('get', '/shops/{shop}/payments'),
     store: route('post', '/shops/{shop}/payments'),

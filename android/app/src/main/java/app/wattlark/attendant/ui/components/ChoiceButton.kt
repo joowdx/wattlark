@@ -32,7 +32,7 @@ import app.wattlark.attendant.ui.theme.picture
 @Composable
 fun ChoiceButton(choice: DraftPart, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val picked = choice.item
-    val name = picked?.let { quantityOf(choice.quantity, it.name) }
+    val name = picked?.let { quantityOf(choice.quantity, choice.nameOf(it)) }
     val ask = stringResource(R.string.pick_choose, choice.name.lowercase())
     val spoken = name?.let { stringResource(R.string.pick_change, choice.name, it) } ?: ask
     val color = if (picked == null) AppColors.Warning else AppColors.Text

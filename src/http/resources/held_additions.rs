@@ -49,7 +49,7 @@ pub(super) async fn read(
         Some(HeldReason::UnknownParts) => {
             let added = new.add_ons.iter();
             let added = added.filter_map(|a| Some((*with.get(&a.line_no)?, a.add_on.clone())));
-            wrong_offer(&items, &added.collect::<Vec<_>>(), before).await?
+            wrong_offer(shop.id, &items, &added.collect::<Vec<_>>(), before).await?
         }
         _ => None,
     };

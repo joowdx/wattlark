@@ -7,9 +7,10 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use super::families::NamedValues;
 use crate::models::{
     CatalogueItem, ItemKind, NoPhoto, Order, OrderAddition, Sale, SaleAddOn, SaleLine, SaleName,
-    SaleState, VoidHistory,
+    SaleState, SoldVariant, VoidHistory,
 };
 use crate::support::Money;
 
@@ -62,6 +63,7 @@ pub struct ExtraAddOn {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -195,6 +197,7 @@ async fn extra_add_ons(
                 piece: add_on.piece,
                 total: money(add_on.total_minor()),
                 unit_price: money(add_on.unit_price_minor),
+                variant: SoldVariant::read(add_on.variant.as_deref()).map(Into::into),
                 item_id: add_on.item_id,
                 item_name: add_on.item_name,
                 item_kind: add_on.item_kind,

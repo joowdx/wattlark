@@ -63,8 +63,9 @@ const item = (
     low: null,
     ...more,
 });
+const offered = (...ids: string[]) => ids.map((id) => ({ id, not_for: [] }));
 const DEEP = item('deep', 'service', 'Deep Cleaning', 35_000, {
-    add_ons: ['rush', 'laces'],
+    add_ons: offered('rush', 'laces'),
 });
 const RUSH = item('rush', 'service', 'Rush Service', 15_000, {
     one_only: true,
@@ -170,7 +171,7 @@ describe('the add-ons of a sale at the Counter', () => {
         give(result, LACES, [3, 0, 0]);
         rerender({
             items: [
-                { ...DEEP, add_ons: ['laces'] },
+                { ...DEEP, add_ons: offered('laces') },
                 RUSH,
                 {
                     ...LACES,

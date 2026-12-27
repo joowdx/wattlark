@@ -1,11 +1,11 @@
-//! The attendant API's catalogue and its machines (010 attendant-api.md "Shapes").
+//! The attendant API's catalogue and machine shapes (010 attendant-api.md "Shapes").
 
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppShopIcon, OfferResource, PartResource};
+use super::{AppShopIcon, FamilyResource, OfferResource, PartResource, VariantResource};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::meter_states::{self, MeterState};
 use crate::models::{
@@ -17,6 +17,7 @@ use crate::services::offers::Offers;
 /// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
 #[derive(Debug, Serialize)]
 pub struct AppCatalogue {
+    pub families: Vec<FamilyResource>,
     pub items: Vec<AppItem>,
     pub machines: Vec<AppMachine>,
     pub shop_icon: Option<AppShopIcon>,
@@ -50,6 +51,8 @@ pub struct AppItem {
     pub tracked: bool,
     #[serde(flatten)]
     pub offer: OfferResource,
+    #[serde(flatten)]
+    pub variant: VariantResource,
     /// What is in a package now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -68,6 +71,7 @@ impl AppCatalogue {
         let items = CatalogueItem::on_sale(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
+        let families = offers.families.among(items.iter().map(|(i, _)| i));
         let items = items
             .into_iter()
             .map(|(item, price)| {
@@ -77,7 +81,8 @@ impl AppCatalogue {
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 let offer = OfferResource::new(&item, &offers);
-                AppItem::new(item, &price, units, offer, parts)
+                let variant = VariantResource::new(&item, &offers.families);
+                AppItem::new(item, &price, units, (offer, variant), parts)
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -91,6 +96,7 @@ impl AppCatalogue {
             })
             .collect();
         Ok(Self {
+            families: FamilyResource::list(families),
             items,
             machines,
             shop_icon: AppShopIcon::of(shop.id).await?,
@@ -103,7 +109,7 @@ impl AppItem {
         item: CatalogueItem,
         price: &ItemPrice,
         on_hand: Option<i64>,
-        offer: OfferResource,
+        (offer, variant): (OfferResource, VariantResource),
         parts: Option<Vec<PartResource>>,
     ) -> Self {
         Self {
@@ -122,6 +128,7 @@ impl AppItem {
             asks_name: item.asks_name,
             tracked: item.tracked,
             offer,
+            variant,
             parts,
         }
     }

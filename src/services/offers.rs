@@ -5,7 +5,9 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use crate::models::{AddOns, CatalogueItem, ItemKind, ItemWays, PartSet, SoldAs, Way};
+use crate::models::{
+    AddOns, CatalogueItem, Families, Family, ItemKind, ItemWays, PartSet, SoldAs, Way,
+};
 
 pub struct Offers {
     /// Every item of the shop, retired ones too, by name.
@@ -13,13 +15,14 @@ pub struct Offers {
     ways: ItemWays,
     add_ons: HashMap<Uuid, AddOns>,
     parts: HashMap<Uuid, PartSet>,
+    pub families: Families,
 }
 
 impl Offers {
     /// Those of `shop`, with a fixed number of queries.
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
         let items = CatalogueItem::query()
-            .filter(CatalogueItem::shop_id.eq(shop))
+            .filter(CatalogueItem::listed(shop))
             .order_by(CatalogueItem::name)
             .get()
             .await?;
@@ -28,6 +31,7 @@ impl Offers {
             ways: ItemWays::of(items.iter().map(|i| i.id)).await?,
             add_ons: AddOns::present(items.iter().map(|i| i.id)).await?,
             parts: PartSet::present(packages.map(|p| p.id)).await?,
+            families: Families::of(shop).await?,
             items,
         })
     }
@@ -44,6 +48,17 @@ impl Offers {
             .filter_map(|id| self.on_sale().find(|i| i.id == *id))
             .filter(|item| self.way(item).sold != SoldAs::Choice)
             .collect()
+    }
+
+    /// The present values of its item that `add_on` is not for (025).
+    pub fn not_for(&self, item: &CatalogueItem, add_on: Uuid) -> Vec<Uuid> {
+        let family = self.families.family(item);
+        let of = |family: &Family| {
+            let not_for = self.add_ons.get(&item.id)?.not_for.get(&add_on)?;
+            let present = not_for.iter().filter(|id| family.value(**id).is_some());
+            Some(present.copied().collect())
+        };
+        family.and_then(of).unwrap_or_default()
     }
 
     /// The items on sale that offer `item` as an add-on.

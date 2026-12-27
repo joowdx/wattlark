@@ -63,6 +63,8 @@ It runs entirely on the shop LAN with no internet and no cloud account.
 - Items on the price list can have add-ons, taken with a single item at the sale or added later to an
   order in the queue. An order may so have several sales, and one payment pays them all
   (specs/024-add-ons/spec.md).
+- An item can have up to three options, such as size and color, and is then one line on the price list
+  with a variant for each combination that is sold (specs/025-item-variants/spec.md).
 - The Android app holds no business rule of its own; the server checks every record and decides.
   While the server cannot be reached the app may keep records and send them later (constitution
   4.0.0; planned in specs/013-offline-selling, not built yet).

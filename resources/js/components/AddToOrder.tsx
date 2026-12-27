@@ -20,9 +20,10 @@ import type { Extended, NewAddOns, Picks } from '@/lib/addLater';
 import type { At } from '@/lib/addOns';
 import { costMinor } from '@/lib/addOns';
 import { moneyText } from '@/lib/money';
+import type { OnSale } from '@/lib/offers';
 import { orderAdditions } from '@/lib/routes';
 import { intoShift, otherShifts } from '@/lib/till';
-import type { CounterItem, OrderRow, Till } from '@/types';
+import type { OrderRow, Till } from '@/types';
 
 /**
  * Adds to an order in the queue: the new add-ons are picked, and then only they are paid (024 US8).
@@ -31,7 +32,7 @@ import type { CounterItem, OrderRow, Till } from '@/types';
 export default function AddToOrder({
     order,
     single,
-    items,
+    onSale,
     till,
     currency,
     onClose,
@@ -39,8 +40,7 @@ export default function AddToOrder({
     order: OrderRow;
     /** The key of the single item it was opened from. */
     single: string;
-    /** The price list as it is now. */
-    items: CounterItem[];
+    onSale: OnSale;
     till: Till;
     currency: string;
     onClose: () => void;
@@ -49,7 +49,7 @@ export default function AddToOrder({
     const [paying, setPaying] = useState(false);
     const [picked, setPicked] = useState<At>();
     const onFocusBack = useFocusBack();
-    const of = extendedBy(order, single, items);
+    const of = extendedBy(order, single, onSale);
     const title = `Add to order ${order.number}`;
     const gone = whyNot(order);
 

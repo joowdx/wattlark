@@ -32,6 +32,7 @@ data class SoldItem(
     @SerialName("change_waiting") val changeWaiting: Boolean = false,
     /** Those of a package are with its first part, and their pieces count its packages. */
     @SerialName("add_ons") val addOns: List<SoldAddOn> = emptyList(),
+    val variant: SoldVariant? = null,
 ) {
     /** What was taken with it and not with its package. */
     val ownAddOns: List<SoldAddOn> get() = if (inPackage == null) addOns else emptyList()

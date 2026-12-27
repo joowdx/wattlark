@@ -52,6 +52,7 @@ const hintOf = (label: string) =>
 
 const prices = (
     <Catalogue
+        families={[]}
         items={[item()]}
         kinds={['washer']}
         pictures={{ icons: { service: [], product: [] }, colours: [] }}

@@ -41,10 +41,11 @@ import app.wattlark.attendant.ui.components.changeText
 import app.wattlark.attendant.ui.components.formatMoney
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.pay.TakePhoto
-import app.wattlark.attendant.ui.sale.AddOnsFoot
 import app.wattlark.attendant.ui.sale.AddOnsTaken
 import app.wattlark.attendant.ui.sale.ForWhich
+import app.wattlark.attendant.ui.sale.TilesFoot
 import app.wattlark.attendant.ui.sale.reasonText
+import app.wattlark.attendant.ui.sale.refusedTile
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.picture
 
@@ -59,9 +60,9 @@ internal fun AddOnsToOrder(sheet: QueueSheet.AddOns, currency: String, ownUnits:
         if (draft.places.size > 1) ForWhich(draft.of.name, draft.places.size, sheet.piece, adding::lookAt)
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin, vertical = 8.dp)) {
             WhatChanged(draft, currency, problem)
-            PickTiles(draft.addOns.offered.map { tileOf(it, draft, sheet.piece, currency, adding) }, ownUnits)
+            PickTiles(draft.addOns.offered.map { tileOf(it, draft, sheet.piece, currency, adding) } + draft.addOns.refused.map { refusedTile(it) }, ownUnits)
         }
-        AddOnsFoot(
+        TilesFoot(
             stringResource(R.string.add_ons_new),
             formatMoney(draft.totalMinor, currency),
             stringResource(R.string.add_ons_go_on),

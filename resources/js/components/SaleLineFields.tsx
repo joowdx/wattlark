@@ -3,6 +3,7 @@ import AddOnsTaken from '@/components/AddOnsTaken';
 import ItemPhotos from '@/components/ItemPhotos';
 import { PickedContents } from '@/components/PackageContents';
 import AddOnPick from '@/components/pick/AddOnPick';
+import VariantChange from '@/components/pick/VariantChange';
 import Picture from '@/components/Picture';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +11,9 @@ import type { Limits } from '@/lib/addOns';
 import type { PictureLimit, Taken } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { times } from '@/lib/packages';
+import { hasOffers } from '@/lib/offers';
 import type { CounterLine } from '@/lib/saleLines';
+import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 
 const ROUND = 'rounded-full bg-[#383838] hover:bg-[#4a4a4a]';
@@ -20,6 +23,7 @@ export default function SaleLineFields({
     shopId,
     line,
     items,
+    families,
     currency,
     error,
     addOnErrors = [],
@@ -30,6 +34,8 @@ export default function SaleLineFields({
     onQuantityDone,
     onTakeOff,
     onPick,
+    canBecome,
+    onVariant,
     onTake,
     onErase,
     addOnLimits,
@@ -40,6 +46,7 @@ export default function SaleLineFields({
     line: CounterLine;
     /** What the shop sells, for what is in a package. */
     items: CounterItem[];
+    families: Family[];
     currency: string;
     /** What the server said about the line, or about a field in it. */
     error: (...field: (string | number)[]) => string | undefined;
@@ -57,6 +64,10 @@ export default function SaleLineFields({
     onTakeOff: (at: number) => void;
     /** `product` is picked in the choice at `at`, counted among the choices. */
     onPick: (at: number, product: string) => void;
+    /** There is enough of `variant` for the whole line. */
+    canBecome: (variant: CounterItem) => boolean;
+    /** `variant` takes the place of the one in the line. */
+    onVariant: (variant: CounterItem) => void;
     /** Changes what is taken for one of its single items. */
     onTake: (piece: string, to: (taken: Taken) => Taken) => void;
     /** Erases the photos of its single items with these keys. */
@@ -67,7 +78,7 @@ export default function SaleLineFields({
     onRemove: () => void;
 }) {
     const id = `line-${line.key}`;
-    const { item } = line;
+    const { item, family } = line;
     const name = item?.name ?? 'Item no longer sold';
     const quantityError = error('quantity');
 
@@ -84,7 +95,23 @@ export default function SaleLineFields({
                     />
                 )}
                 <div className="min-w-20 flex-1">
-                    <p className="font-bold wrap-anywhere">{name}</p>
+                    <p className="font-bold wrap-anywhere">
+                        {family?.name ?? name}
+                    </p>
+                    {item && family && (
+                        <VariantChange
+                            line={line}
+                            of={item}
+                            family={family}
+                            variants={items.filter(
+                                (i) => i.family === family.id,
+                            )}
+                            currency={currency}
+                            fits={canBecome}
+                            onChange={onVariant}
+                            onErase={onErase}
+                        />
+                    )}
                     <p className="text-sm text-muted-foreground tabular-nums">
                         {moneyText(line.minor, currency)}
                     </p>
@@ -109,6 +136,7 @@ export default function SaleLineFields({
                         of={item}
                         parts={item.parts}
                         items={items}
+                        families={families}
                         canPick={canPick}
                         onPick={onPick}
                         onErase={onErase}
@@ -140,7 +168,7 @@ export default function SaleLineFields({
                                 onTake={onTake}
                                 onRemove={part === null ? onTakeOff : undefined}
                                 addOns={
-                                    part === null && line.offered.length > 0
+                                    part === null && hasOffers(line)
                                         ? (at, name) => ({
                                               taken: (
                                                   <AddOnsTaken

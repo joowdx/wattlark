@@ -21,6 +21,9 @@ export type Column<R> = {
     foot?: ReactNode;
 };
 
+/** The row that the others are under, one of them, or the last of them. */
+export type RowGroup = 'head' | 'in' | 'last';
+
 /**
  * Rows of figures. On a phone each row is drawn as a card with the column's name in every cell;
  * a `display` other than a table's takes the table's meaning away, so each part says its role.
@@ -31,6 +34,7 @@ export default function DataTable<R>({
     rowKey,
     columns,
     rowProps,
+    group,
 }: {
     label: string;
     rows: R[];
@@ -38,6 +42,8 @@ export default function DataTable<R>({
     columns: Column<R>[];
     /** Marks for a row, such as a `data-` attribute. */
     rowProps?: (row: R) => ComponentProps<'tr'>;
+    /** Where a row is among those that belong together, which are one card on a phone. */
+    group?: (row: R) => RowGroup | undefined;
 }) {
     const totals = columns.some((c) => c.foot !== undefined);
 
@@ -68,8 +74,9 @@ export default function DataTable<R>({
                     <TableRow
                         key={rowKey(row)}
                         role="row"
+                        data-group={group?.(row)}
                         {...rowProps?.(row)}
-                        className={cn('group', CARD)}
+                        className={cn('group', CARD, IN_GROUP)}
                     >
                         {columns.map((c, i) => (
                             <Cell
@@ -110,6 +117,10 @@ export default function DataTable<R>({
 /** A row on a phone. */
 const CARD =
     'hover:bg-transparent phone:hover:bg-[#1c1c1c] phone:grid phone:grid-cols-2 phone:gap-x-4 phone:gap-y-2 phone:rounded-lg phone:bg-[#1c1c1c] phone:p-3.5';
+
+/** The rows of a group stick together. */
+const IN_GROUP =
+    'phone:data-[group=head]:rounded-b-none phone:data-[group=in]:-mt-2.5 phone:data-[group=in]:rounded-none phone:data-[group=in]:border-t phone:data-[group=last]:-mt-2.5 phone:data-[group=last]:rounded-t-none phone:data-[group=last]:border-t';
 
 function Cell<R>({
     column,

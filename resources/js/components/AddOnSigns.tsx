@@ -1,5 +1,7 @@
 import { Badge } from '@/components/ui/badge';
+import { valueNames } from '@/lib/families';
 import { cannotBeSold, soldAs } from '@/lib/soldAs';
+import type { Family } from '@/lib/variants';
 import type { CatalogueItem } from '@/types';
 
 /** That an item is not sold on its own, after its name on Prices (024 AS3-6). */
@@ -24,11 +26,16 @@ export function SoldSigns({ item }: { item: CatalogueItem }) {
 export function OfferedAddOns({
     of,
     items,
+    family,
 }: {
     of: CatalogueItem;
     /** The whole price list. */
     items: CatalogueItem[];
+    /** Of an item with variants: some add-ons are not for all of them. */
+    family?: Family;
 }) {
+    const notFor = (addOn: string) =>
+        valueNames(family, of.not_for?.[addOn]).join(', ');
     const offered = (of.add_ons ?? []).flatMap(
         (id) => items.find((i) => i.id === id) ?? [],
     );
@@ -43,9 +50,14 @@ export function OfferedAddOns({
                     <li key={id}>
                         <Badge
                             variant="secondary"
-                            className="text-sm font-normal whitespace-normal"
+                            className="gap-1.5 text-sm font-normal whitespace-normal"
                         >
                             {name}
+                            {notFor(id) && (
+                                <strong className="font-semibold text-warning">
+                                    Not for {notFor(id)}
+                                </strong>
+                            )}
                         </Badge>
                     </li>
                 ))}

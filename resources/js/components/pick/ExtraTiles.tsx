@@ -10,7 +10,7 @@ import {
 import type { Extended, Picks } from '@/lib/addLater';
 import { tap } from '@/lib/addOns';
 import type { At, Limits } from '@/lib/addOns';
-import { addOnTile } from '@/lib/addOnTile';
+import { addOnTile, refusedTile } from '@/lib/addOnTile';
 import type { CounterItem } from '@/types';
 
 const HAD = 'Has it already';
@@ -90,7 +90,7 @@ export default function ExtraTiles({
         <PickTiles
             label="Add-ons"
             several
-            tiles={of.offered.map(tileFor)}
+            tiles={[...of.offered.map(tileFor), ...of.refused.map(refusedTile)]}
             onTap={(id) => {
                 const { has, at, limits, give } = still(
                     of.offered.find((o) => o.id === id)!,

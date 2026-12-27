@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
@@ -84,6 +85,8 @@ data class StockScreenState(
     val problem: StockProblem? = null,
     val saved: SavedStock? = null,
     val pictures: PriceListPictures = PriceListPictures(),
+    /** What the variants of an item differ in, by its id: "Colour, Length". */
+    val options: Map<String, String> = emptyMap(),
 ) {
     /** The count is a screen of its own, over the tabs. */
     val counting: Boolean get() = open && draft?.sheet is StockSheet.Count
@@ -100,10 +103,15 @@ class StockViewModel(private val container: AppContainer) : ViewModel() {
                 _state.update { it.copy(items = units.value.items, unitsAreOwn = away || units.own, loading = false, banner = null) }
             }
         }
-        viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.copy(pictures = PriceListPictures(prices?.value)) } } }
+        viewModelScope.launch { container.cache.watch(Answer.Prices).collect { prices -> _state.update { it.with(prices?.value) } } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }
+
+    private fun StockScreenState.with(prices: Catalogue?) = copy(
+        pictures = PriceListPictures(prices),
+        options = prices?.families.orEmpty().associate { family -> family.id to family.options.joinToString(", ") { it.name } },
+    )
 
     fun refresh() {
         _state.update { it.copy(refreshing = true) }

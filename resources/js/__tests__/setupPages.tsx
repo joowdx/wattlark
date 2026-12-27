@@ -123,6 +123,8 @@ export const inertia = {
     ),
     router: {
         post,
+        patch: post,
+        put: post,
         reload: () => {},
         replace: ({ url }: { url: string }) =>
             history.replaceState(null, '', url),

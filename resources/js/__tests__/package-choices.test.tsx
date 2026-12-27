@@ -163,6 +163,7 @@ describe('a choice in the form of a package', () => {
     const prices = (parts: PackagePart[] = [], pesos = 140, others = ITEMS) =>
         render(
             <Catalogue
+                families={[]}
                 items={[
                     ...others,
                     priced('full', 'package', 'Full', pesos, {
@@ -256,6 +257,48 @@ describe('a choice in the form of a package', () => {
             'Downy ₱10.00',
             'Surf ₱22.00',
             'Tide ₱25.00',
+        ]);
+    });
+
+    it('f025 AS5-1 offers the variants of an item, each with its price, and never the item', () => {
+        const spray = (size: string, pesos: number, active = true) =>
+            priced(size, 'product', `Linen Spray, ${size}`, pesos, { active });
+        prices([], 140, [
+            spray('100 ml', 120),
+            spray('200 ml', 200),
+            spray('300 ml', 260, false),
+        ]);
+        press('Add item');
+        press('Add an item');
+        expect(
+            offered(screen.getByRole('combobox', { name: 'Item 1' })),
+        ).toEqual([
+            'Linen Spray, 100 ml · ₱120.00',
+            'Linen Spray, 200 ml · ₱200.00',
+        ]);
+        press('Add a choice');
+        type('Name of the choice', 'Spray');
+        fireEvent.click(products());
+        expect(
+            screen
+                .getAllByRole('checkbox')
+                .map((box) => text(box.parentElement!)),
+        ).toEqual([
+            'Linen Spray, 100 ml ₱120.00',
+            'Linen Spray, 200 ml ₱200.00',
+        ]);
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+        tick('Linen Spray, 100 ml', 'Linen Spray, 200 ml');
+        press('Add the item');
+
+        expect(wire.sent[0].parts).toEqual([
+            one('100 ml'),
+            {
+                name: 'Spray',
+                quantity: 1,
+                items: ['100 ml', '200 ml'],
+                usual: '100 ml',
+            },
         ]);
     });
 

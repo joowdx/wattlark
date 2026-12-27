@@ -9,10 +9,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { PictureLimit } from '@/lib/linePhotos';
 import { salesLayout } from '@/lib/sales';
 import { intoShift, otherShifts } from '@/lib/till';
+import type { Family } from '@/lib/variants';
 import type { CounterItem, Sale, SharedProps, Till } from '@/types';
 
 type Props = Till & {
     items: CounterItem[];
+    families: Family[];
     sales: Sale[];
     /** The customers' names of the orders in the queue. */
     order_names: string[];
@@ -28,6 +30,7 @@ type Props = Till & {
 export default function Counter({
     open_shift,
     items,
+    families,
     methods,
     sales,
     order_names,
@@ -64,6 +67,7 @@ export default function Counter({
                 shiftId={open_shift?.id ?? null}
                 currency={shop.currency}
                 items={items}
+                families={families}
                 methods={methods}
                 names={order_names}
                 photoLimit={photo_limit}

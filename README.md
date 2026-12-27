@@ -73,7 +73,8 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
    sign in on that device. Attendants cannot use the web screens.
 8. Under Setup → Prices, add services and products; a product gets an opening stock count. An item can
    offer others as add-ons, such as Sole Unyellowing with Deep Cleaning, and an item can be sold only as
-   an add-on or only as a choice of a package. Sales, approved voids, deliveries, write-offs and counts
+   an add-on or only as a choice of a package. An item can have variants, such as sizes, colors or types,
+   each with its own price and, for a product, its own stock. Sales, approved voids, deliveries, write-offs and counts
    move stock; Sales → Stock shows what is on hand and what went missing over a range.
 9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is
    open the sale and its cash join that shift, otherwise Shifts and Machines show it under "No shift".

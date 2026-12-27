@@ -45,7 +45,7 @@ it('024 keeps the photos of two choices of one name apart', () => {
             choices: ['Shoes', 'Shoes'],
             units: [1],
         },
-        new Map(items.map((i) => [i.id, i])),
+        { items: new Map(items.map((i) => [i.id, i])), families: new Map() },
         (of, units) =>
             units.map((unit) => ({ key: `${of}:${unit}`, taken: NOTHING })),
         () => ({}),

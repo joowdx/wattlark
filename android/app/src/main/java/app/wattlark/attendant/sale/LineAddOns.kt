@@ -13,12 +13,18 @@ data class TakenAddOn(val item: CatalogueItem, val quantity: Long) {
     val amountMinor: Long get() = item.priceMinor * quantity
 }
 
+/** An add-on that a variant with these [values] is not offered. */
+data class RefusedAddOn(val item: CatalogueItem, val values: List<String>)
+
 /** What a line [offered] on top, in the owner's order, and what its single items have [taken]; [seen] is that as the attendant took it. */
 data class LineAddOns(
     val offered: List<CatalogueItem> = emptyList(),
     val taken: List<DraftAddOn> = emptyList(),
     private val seen: List<DraftAddOn> = taken,
+    /** Shown with the reason, so that nobody looks for them. */
+    val refused: List<RefusedAddOn> = emptyList(),
 ) {
+    val isEmpty: Boolean get() = offered.isEmpty() && refused.isEmpty()
     val totalMinor: Long get() = taken.sumOf { it.totalMinor }
 
     /** Each add-on counts once for each single item that has it. */
@@ -55,12 +61,19 @@ data class LineAddOns(
         copy(taken = taken.followedBy(other.taken, mine, theirs).inOrderOf(offered), seen = seen.followedBy(other.seen, mine, theirs))
 
     /** What is [now] offered: the rest comes off, and One only leaves one. A change that is taken back is no change. They ask for what they did when they were taken. */
-    internal fun offering(now: List<CatalogueItem>) = copy(
-        offered = now,
+    internal fun offering(now: LineAddOns) = copy(
+        offered = now.offered,
+        refused = now.refused,
         taken = seen.mapNotNull { had ->
-            now.firstOrNull { it.id == had.item.id }?.let { DraftAddOn(it.askingAs(had.item), if (it.oneOnly) had.each.onlyOne() else had.each) }
-        }.inOrderOf(now),
+            now.offered.firstOrNull { it.id == had.item.id }?.let { DraftAddOn(it.askingAs(had.item), if (it.oneOnly) had.each.onlyOne() else had.each) }
+        }.inOrderOf(now.offered),
     )
+
+    /** With another variant, by the attendant's own change: what is not in [now] comes off for good. */
+    internal fun movedTo(now: LineAddOns): LineAddOns {
+        val kept = taken.map { it.item.id }.filter { id -> now.offered.any { it.id == id } }
+        return copy(seen = seen.filter { it.item.id in kept }).offering(now)
+    }
 
     private fun changing(change: (EachHas) -> EachHas) = copy(taken = taken.changed(change), seen = seen.changed(change))
 }

@@ -4,7 +4,7 @@ use crate::actions::Refusal;
 use crate::http::guards::app_version as sent_version;
 
 /// The oldest app build the server still answers (research R8).
-pub const MIN_APP_VERSION: i64 = 11;
+pub const MIN_APP_VERSION: i64 = 12;
 
 /// Refuses an app older than [`MIN_APP_VERSION`] and tells every caller which API it speaks, so
 /// the app can refuse a server it does not understand (FR-020).

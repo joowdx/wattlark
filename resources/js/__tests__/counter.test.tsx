@@ -473,6 +473,7 @@ function counter(
         <Counter
             open_shift={open_shift}
             items={items}
+            families={[]}
             methods={more.methods ?? [gcash]}
             sales={more.sales ?? []}
             order_names={[]}

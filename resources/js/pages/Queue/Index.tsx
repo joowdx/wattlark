@@ -13,6 +13,7 @@ import type { StartWith } from '@/components/ServiceButton';
 import StepDone from '@/components/StepDone';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
+import { onSaleNow } from '@/lib/offers';
 import { isFound } from '@/lib/queue';
 import type { Part } from '@/lib/queue';
 import { refresh } from '@/lib/refresh';
@@ -26,6 +27,7 @@ const SHOWN = [
     'to_check',
     'till',
     'items',
+    'families',
     'server_now_ms',
     'unpaidOrders',
 ];
@@ -43,6 +45,7 @@ export default function Queue({
     server_now_ms,
     photo_limit,
     items,
+    families,
     released,
 }: QueuePage) {
     const { props, url, flash } = usePage<SharedProps>();
@@ -171,7 +174,7 @@ export default function Queue({
                     order={order}
                     orders={orders}
                     machines={machines}
-                    items={items}
+                    onSale={onSaleNow(items, families)}
                     till={till}
                     photoLimit={photo_limit}
                     now={now}

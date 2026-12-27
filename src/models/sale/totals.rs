@@ -1,13 +1,13 @@
 //! What each item sold over a range of time, with packages as they were sold and by the items in
 //! them (018).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 
 use super::{Sale, SaleLine};
 use crate::models::{
-    CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, SoldItem, VoidHistory,
+    CatalogueItem, ItemKind, LaterPayment, Payment, SaleState, SoldItem, SoldVariant, VoidHistory,
 };
 
 /// What one item sold over a range (003 data-model.md "Item totals").
@@ -16,6 +16,11 @@ pub struct ItemTotal {
     pub item_id: Uuid,
     /// The name on the item's newest line in the range.
     pub name: String,
+    /// Which one it was, of an item with variants. What an item sold before it had any is a row of its
+    /// own, without this (025 AS6-4).
+    pub variant: Option<SoldVariant>,
+    /// The item with variants that it belonged to when it was sold, or does now.
+    pub family_id: Option<Uuid>,
     pub kind: ItemKind,
     /// The item's picture as it is now; None for a washer or dryer item.
     pub icon: Option<String>,
@@ -42,13 +47,16 @@ pub struct ItemTotals {
 impl ItemTotal {
     /// `sold` added to its item's row in `rows`, which it gets if it has none.
     fn add(rows: &mut Vec<Self>, sold: SoldItem, owed: bool) {
-        let known = rows.iter().position(|t| t.item_id == sold.item_id);
+        let same =
+            |t: &Self| t.item_id == sold.item_id && t.variant.is_some() == sold.variant.is_some();
+        let known = rows.iter().position(same);
         let at = known.unwrap_or_else(|| {
             rows.push(Self::of(&sold));
             rows.len() - 1
         });
         let row = &mut rows[at];
         row.name = sold.name;
+        row.variant = sold.variant;
         row.quantity += sold.quantity;
         if sold.taken_with.is_some() {
             row.as_add_on += sold.quantity;
@@ -63,6 +71,8 @@ impl ItemTotal {
         Self {
             item_id: sold.item_id,
             name: sold.name.clone(),
+            variant: None,
+            family_id: None,
             kind: sold.kind,
             icon: None,
             colour: None,
@@ -72,6 +82,15 @@ impl ItemTotal {
             unpaid_minor: 0,
             items: Vec::new(),
         }
+    }
+
+    /// Its picture and its family, from the item as it is now.
+    fn see(&mut self, items: &HashMap<Uuid, CatalogueItem>) {
+        let item = items.get(&self.item_id);
+        self.icon = item.and_then(|item| item.icon.clone());
+        self.colour = item.and_then(|item| item.colour);
+        let sold_as = self.variant.as_ref().map(|variant| variant.id);
+        self.family_id = sold_as.or(item.and_then(|item| item.family_id));
     }
 }
 
@@ -99,15 +118,14 @@ impl ItemTotals {
 
     async fn finish(mut self) -> laravel::Result<Self> {
         let known = self.as_sold.iter().chain(&self.by_item).map(|t| t.item_id);
-        let pictures = CatalogueItem::pictures(known).await?;
+        let known: HashSet<Uuid> = known.collect();
+        let items = CatalogueItem::query().filter(CatalogueItem::id.is_in(known));
+        let items = items.get().await?.into_iter().map(|item| (item.id, item));
+        let items: HashMap<Uuid, CatalogueItem> = items.collect();
         let of_packages = self.as_sold.iter_mut().flat_map(|t| &mut t.items);
-        for row in of_packages {
-            (row.icon, row.colour) = pictures.get(&row.item_id).cloned().unzip();
-        }
+        of_packages.for_each(|row| row.see(&items));
         for rows in [&mut self.as_sold, &mut self.by_item] {
-            for row in rows.iter_mut() {
-                (row.icon, row.colour) = pictures.get(&row.item_id).cloned().unzip();
-            }
+            rows.iter_mut().for_each(|row| row.see(&items));
             rows.sort_by(|a, b| a.name.cmp(&b.name));
         }
         Ok(self)

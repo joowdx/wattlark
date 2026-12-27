@@ -246,7 +246,7 @@ async fn f016_fr017_a_picture_is_chosen_by_keyboard_alone(app: Application) {
     // One stop for the icons and one for the colors; the arrows move inside each. With no other
     // item yet there is no add-on to add.
     let focused = |label: &str| format!("document.activeElement === {}", choice(label));
-    for _before in ["sold", "one only", "photo", "name", "tracking"] {
+    for _before in ["variants", "sold", "one only", "photo", "name", "tracking"] {
         tab.tab_on().await;
     }
     tab.tab_on().await;

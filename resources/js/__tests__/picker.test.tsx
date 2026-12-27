@@ -86,6 +86,7 @@ afterEach(() => {
 function add(...kinds: ItemKind[]) {
     render(
         <ItemForm
+            families={[]}
             shopId="s1"
             kinds={kinds}
             pictures={pictures}
@@ -101,6 +102,7 @@ function add(...kinds: ItemKind[]) {
 function edit(item: Partial<CatalogueItem>) {
     render(
         <ItemForm
+            families={[]}
             shopId="s1"
             kinds={['service', 'product']}
             pictures={pictures}

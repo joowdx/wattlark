@@ -1,7 +1,7 @@
 import PickTiles from '@/components/pick/PickTiles';
 import { tap } from '@/lib/addOns';
 import type { At, Limits } from '@/lib/addOns';
-import { addOnTile } from '@/lib/addOnTile';
+import { addOnTile, refusedTile } from '@/lib/addOnTile';
 import { eachHas } from '@/lib/saleLines';
 import type { CounterLine } from '@/lib/saleLines';
 import type { CounterItem } from '@/types';
@@ -23,15 +23,18 @@ export default function AddOnTiles({
         <PickTiles
             label="Add-ons"
             several
-            tiles={line.offered.map((addOn) =>
-                addOnTile(
-                    addOn,
-                    eachHas(line, addOn),
-                    at,
-                    limits(addOn),
-                    (has) => onChange(addOn, has),
+            tiles={[
+                ...line.offered.map((addOn) =>
+                    addOnTile(
+                        addOn,
+                        eachHas(line, addOn),
+                        at,
+                        limits(addOn),
+                        (has) => onChange(addOn, has),
+                    ),
                 ),
-            )}
+                ...line.refused.map(refusedTile),
+            ]}
             onTap={(id) => {
                 const addOn = line.offered.find((o) => o.id === id)!;
                 onChange(

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import DateField from '@/components/DateField';
 import DataTable from '@/components/DataTable';
+import type { RowGroup } from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Filters from '@/components/Filters';
 import Named from '@/components/Named';
@@ -33,10 +34,12 @@ type Row = {
     unpaid: Money;
     /** What was in a package, with the shares of its money. */
     items?: Row[];
+    /** What was sold of each variant of an item, and of it without one (025 AS6-3, AS6-4). */
+    variants?: Row[];
 };
 
-/** A row of the table; `inside` is the package that was opened to it. */
-type Shown = Row & { inside?: string };
+/** A row of the table; `inside` is the package or the item with variants that was opened to it. */
+type Shown = Row & { inside?: Row; group?: RowGroup };
 
 /** Packages as they were sold, or broken down into their items. */
 const VIEWS = { sold: 'As sold', items: 'By item' };
@@ -69,15 +72,11 @@ export default function ItemSales({
     });
     const [processing, setProcessing] = useState(false);
     const [open, setOpen] = useState<string[]>([]);
-    const shown = rows.flatMap((r): Shown[] => [
-        r,
-        ...(open.includes(r.item_id) ? (r.items ?? []) : []).map((i) => ({
-            ...i,
-            inside: r.item_id,
-        })),
-    ]);
+    const shown = rows.flatMap((r): Shown[] =>
+        open.includes(r.item_id) ? opened(r) : [r],
+    );
     const shares =
-        view === 'items' ? rows.length > 0 : shown.some((r) => r.inside);
+        view === 'items' ? rows.length > 0 : shown.some((r) => r.inside?.items);
     // The first view needs no name in the address.
     const inAddress = (v: View) => (v === 'items' ? { view: v } : {});
     const filled = (values: Record<string, string | null>) =>
@@ -175,7 +174,10 @@ export default function ItemSales({
                 <DataTable
                     label="Items sold"
                     rows={shown}
-                    rowKey={(r) => `${r.inside ?? ''}/${r.item_id}`}
+                    rowKey={(r) =>
+                        [r.inside?.item_id, r.item_id, r.name].join('/')
+                    }
+                    group={(r) => r.group}
                     columns={[
                         {
                             key: 'item',
@@ -229,7 +231,18 @@ export default function ItemSales({
     );
 }
 
-/** An item, a package with the button that opens it, or an item inside one. */
+/** The row with what is inside it under it. */
+const opened = (row: Row): Shown[] => [
+    { ...row, group: row.variants && 'head' },
+    ...(row.items ?? []).map((item) => ({ ...item, inside: row })),
+    ...(row.variants ?? []).map((variant, i, all) => ({
+        ...variant,
+        inside: row,
+        group: i === all.length - 1 ? ('last' as const) : ('in' as const),
+    })),
+];
+
+/** An item, a package or an item with variants with the button that opens it, or what is inside. */
 function ItemCell({
     row,
     open,
@@ -239,11 +252,19 @@ function ItemCell({
     open: boolean;
     onToggle: () => void;
 }) {
+    if (row.inside?.variants) {
+        return (
+            <span className="block pl-13.5 font-semibold wrap-anywhere phone:pl-0">
+                {row.name}
+            </span>
+        );
+    }
+
     return (
         <div
             className={cn(
                 'flex items-center gap-2',
-                row.inside && 'pl-13 phone:pl-6',
+                row.inside ? 'pl-13 phone:pl-6' : 'phone:justify-between',
             )}
         >
             <Named
@@ -267,13 +288,13 @@ function ItemCell({
             >
                 {row.name}
             </Named>
-            {row.items && (
+            {(row.items ?? row.variants) && (
                 <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     aria-expanded={open}
-                    aria-label={`What was in ${row.name}`}
+                    aria-label={`${row.variants ? 'Variants of' : 'What was in'} ${row.name}`}
                     onClick={onToggle}
                 >
                     <ChevronRightIcon
@@ -288,7 +309,7 @@ function ItemCell({
     );
 }
 
-/** What is inside a package is part of its row, so its figures stand back. */
+/** What is inside is part of the row above, so its figures stand back. */
 const figure = (row: Shown, value: ReactNode) =>
     row.inside ? <span className="text-muted-foreground">{value}</span> : value;
 

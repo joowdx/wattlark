@@ -244,13 +244,16 @@ export type Asked = {
 /** How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). */
 export type SoldAs = 'alone' | 'add_on' | 'choice';
 
+/** An add-on of an item, and the values of a variant that do not have it (025). */
+export type OfferedAddOn = { id: string; not_for: string[] };
+
 /** Of products and services: how they are sold; of the others: what they offer (024). */
-export type AddOnSettings = {
+export type AddOnSettings<AddOn = string> = {
     sold?: SoldAs;
     /** A single item can have it once. */
     one_only?: boolean;
-    /** The ids of its add-ons, in the owner's order. */
-    add_ons?: string[];
+    /** In the owner's order. */
+    add_ons?: AddOn[];
 };
 
 export type CatalogueItem = Asked &
@@ -262,6 +265,11 @@ export type CatalogueItem = Asked &
         icon: string | null;
         colour: number | null;
         active: boolean;
+        /** A variant that comes back when its item is put back (025). */
+        retired_with_item?: boolean;
+        /** Whether it was ever sold; and whether it was, or something offers it or has it in it. */
+        was_sold?: boolean;
+        in_use?: boolean;
         price: Money;
         price_from_ms: number;
         /** Products only (010 US2). */
@@ -274,6 +282,11 @@ export type CatalogueItem = Asked &
         /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
         offered_by?: string[];
         picked_in?: string[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
+        /** By the id of an add-on, the values that it is not for. */
+        not_for?: Record<string, string[]>;
     };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */
@@ -834,7 +847,7 @@ export type OpenShift = {
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
 export type CounterItem = Asked &
-    AddOnSettings & {
+    AddOnSettings<OfferedAddOn> & {
         id: string;
         name: string;
         kind: ItemKind;
@@ -848,6 +861,9 @@ export type CounterItem = Asked &
         low: boolean | null;
         /** Packages only (018), in the owner's order. */
         parts?: PackagePart[];
+        /** A variant only (025): the id of its item, and of its value of each option. */
+        family?: string;
+        values?: string[];
     };
 export type * from './reconciliation';
 export type * from './held';
@@ -877,6 +893,9 @@ export type StockRow = {
         low: boolean;
         below_zero: boolean;
         last_count_ms: number | null;
+        /** A variant only (025): its item, and its value of each option. */
+        family?: { id: string; name: string; options: string[] };
+        values?: string[];
     };
     /** Off the price list, with units left. */
     retired: boolean;

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import QueueChecks from '@/components/QueueChecks';
 import SaleList from '@/components/SaleList';
 import { startingAsks } from '@/lib/asks';
+import type { Family } from '@/lib/variants';
 import ItemSales from '@/pages/ItemSales';
 import Queue from '@/pages/Queue/Index';
 import type {
@@ -52,6 +53,7 @@ const item = (
     low: null,
     ...more,
 });
+const offers = (...ids: string[]) => ids.map((id) => ({ id, not_for: [] }));
 const SOLE = item('sole', 'service', 'Sole Unyellowing', 15_000, {
     sold: 'add_on',
     one_only: true,
@@ -59,7 +61,7 @@ const SOLE = item('sole', 'service', 'Sole Unyellowing', 15_000, {
 const LACES = item('laces', 'product', 'Laces', 8_000, { on_hand: 3 });
 const RUSH = item('rush', 'service', 'Rush', 10_000, { sold: 'add_on' });
 const DEEP = item('deep', 'service', 'Deep Cleaning', 29_900, {
-    add_ons: ['sole', 'laces', 'rush'],
+    add_ons: offers('sole', 'laces', 'rush'),
 });
 const PLAIN = item('plain', 'service', 'Ironing', 4_000);
 const ITEMS = [DEEP, PLAIN, SOLE, LACES, RUSH];
@@ -111,7 +113,7 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
     items: [two],
     ...more,
 });
-const page = (of: OrderRow | null, items = ITEMS) => (
+const page = (of: OrderRow | null, items = ITEMS, families: Family[] = []) => (
     <Queue
         released_today={of?.released ? [of] : []}
         has_services
@@ -119,14 +121,15 @@ const page = (of: OrderRow | null, items = ITEMS) => (
         machines={[]}
         to_check={[]}
         items={items}
+        families={families}
         photo_limit={PHOTO_LIMIT}
         till={TILL}
         server_now_ms={NOW}
     />
 );
-const open = (of = order(), items = ITEMS) => {
+const open = (of = order(), items = ITEMS, families: Family[] = []) => {
     shared.url = '/shops/shop-1/queue?order=o33';
-    const shown = render(page(of, items));
+    const shown = render(page(of, items, families));
 
     return (next: OrderRow, items = ITEMS) => shown.rerender(page(next, items));
 };
@@ -277,13 +280,49 @@ describe('add-ons for an open order', () => {
         ]);
     });
 
+    it('f024 AS2-18 says which add-on the variant that was bought cannot have', () => {
+        const value = (id: string) => ({ id, name: id });
+        const type = {
+            id: 'type',
+            name: 'Type',
+            values: [value('Deep'), value('Premium')],
+        };
+        const variant = (type: string) => ({
+            ...DEEP,
+            id: type,
+            name: `Shoe Cleaning, ${type}`,
+            family: 'shoes',
+            values: [type],
+        });
+        const premium = {
+            ...variant('Premium'),
+            add_ons: [{ id: 'sole', not_for: ['Premium'] }, ...offers('laces')],
+        };
+        open(
+            order({
+                items: [
+                    bought('service', premium.name, { item_id: 'Premium' }),
+                ],
+            }),
+            [variant('Deep'), premium, SOLE, LACES, RUSH],
+            [{ id: 'shoes', name: 'Shoe Cleaning', options: [type] }],
+        );
+        press('Add-ons of Shoe Cleaning, Premium');
+        const sole = tile('Sole Unyellowing');
+        expect(sole).toHaveProperty('disabled', true);
+        expect(words(sole)).toContain('Not with Premium');
+        tap('Laces');
+        press('Go on');
+        expect(button('Take ₱80.00')).toBeTruthy();
+    });
+
     it('f024 AS8-2 has the offers and the prices of now', () => {
         const next = open();
         addTo(1);
         tap('Sole Unyellowing');
         tap('Laces');
         next(order(), [
-            { ...DEEP, add_ons: ['laces'] },
+            { ...DEEP, add_ons: offers('laces') },
             { ...LACES, price: peso(9_000) },
             SOLE,
         ]);

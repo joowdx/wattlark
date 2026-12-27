@@ -20,7 +20,7 @@ use super::sale_stock;
 use super::{Made, Refusal, order_names, orders, receipt_details};
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, ReceiptDetail, Sale,
-    SaleLine, Shop, SoldItem, StockEntry, StockType, User,
+    SaleLine, Shop, SoldItem, SoldVariant, StockEntry, StockType, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -116,6 +116,7 @@ async fn store(
             item_id: sold.item.id,
             item_name: sold.item.name.clone(),
             item_kind: sold.item.kind,
+            variant: sold.variant.as_ref().map(SoldVariant::column),
             quantity: sold.quantity,
             unit_price_minor: sold.unit.0,
             line_total_minor: sold.total.0,

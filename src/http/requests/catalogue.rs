@@ -7,6 +7,7 @@
 use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
+use super::item_variants::VariantsInput;
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
 use crate::actions::item_asks::AskedChanges;
 use crate::actions::item_ways::WayChanges;
@@ -22,8 +23,9 @@ pub struct StoreItem {
     pub name: String,
     #[validate(required)]
     pub kind: ItemKind,
-    #[validate(required, Amount::positive())]
-    pub price: String,
+    /// Of an item without variants; each of those has its own.
+    #[validate(required_without(variants), Amount::positive())]
+    pub price: Option<String>,
     #[validate(max_length(20))]
     pub unit: Option<String>,
     #[validate(min_value(0), max_value(1_000_000))]
@@ -42,6 +44,8 @@ pub struct StoreItem {
     pub add_ons: Option<Vec<Uuid>>,
     /// What is in a package (018); the action has its rules.
     pub parts: Option<Vec<PartInput>>,
+    /// The options and variants of a product or service (025); the action has their rules.
+    pub variants: Option<VariantsInput>,
 }
 
 #[laravel::input]
@@ -76,7 +80,10 @@ impl From<StoreItem> for NewItem {
         Self {
             name: input.name,
             kind: input.kind,
-            price: Money::parse(&input.price).expect("checked by the amount rule"),
+            price: input
+                .price
+                .and_then(|price| Money::parse(&price))
+                .expect("checked by the amount rule"),
             unit: input.unit,
             opening: input.opening,
             low_stock: input.low_stock,

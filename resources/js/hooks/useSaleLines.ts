@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAddOns } from '@/hooks/useAddOns';
 import { usePieces } from '@/hooks/usePieces';
+import { onSaleNow } from '@/lib/offers';
 import type { Limits } from '@/lib/addOns';
 import { strictest } from '@/lib/asks';
 import { NOTHING } from '@/lib/linePhotos';
@@ -17,6 +18,8 @@ import {
 } from '@/lib/saleLines';
 import type { CounterLine, Draft } from '@/lib/saleLines';
 import { has, hasAll, picksFrom, shortage, unitsLeft } from '@/lib/unitsLeft';
+import { comingOff } from '@/lib/erasing';
+import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 
 /** The most that the server takes in one line. */
@@ -33,14 +36,15 @@ type Removed = {
 };
 
 /** The lines of a sale being rung up from `items` (011 AS4-1, 018 US2). */
-export function useSaleLines(items: CounterItem[]) {
+export function useSaleLines(items: CounterItem[], families: Family[] = []) {
     const [drafts, setDrafts] = useState<Draft[]>([]);
     const [next, setNext] = useState(0);
     const [removed, setRemoved] = useState<Removed>();
     const { piecesOf, change: take, refuse } = usePieces();
-    const byId = new Map(items.map((item) => [item.id, item]));
+    const onSale = onSaleNow(items, families);
+    const { items: byId } = onSale;
     const addOns = useAddOns();
-    const lines = drafts.map((d) => lineNow(d, byId, piecesOf, addOns.of));
+    const lines = drafts.map((d) => lineNow(d, onSale, piecesOf, addOns.of));
     /** All that is in the sale: items, what is in the packages, and add-ons. */
     const taken = lines.flatMap(takenIn);
     const sold = taken.flatMap(({ item_id }) => byId.get(item_id) ?? []);
@@ -168,11 +172,14 @@ export function useSaleLines(items: CounterItem[]) {
 
         setRemoved(undefined);
     };
-    /** Picks `product` in the choice at `at`; a line that then has the same picks goes into this one. */
-    const pick = (line: CounterLine, at: number, product: string) => {
-        const picks = line.picks.map((p, i) => (i === at ? product : p));
+    /** Another item or other picks for the line; one that is then like it goes into it. */
+    const become = (
+        line: CounterLine,
+        to: Partial<Pick<Draft, 'item_id' | 'picks'>>,
+    ) => {
+        const { item_id, picks, choices } = { ...line, ...to };
         const others = lines.filter((l) => l !== line);
-        const same = lineLike(others, { id: line.item_id }, picks);
+        const same = lineLike(others, { id: item_id }, picks);
         const joined = same && {
             quantity: String(line.count + same.count),
             units: [line, same].flatMap((l) => l.units.slice(0, l.count)),
@@ -183,10 +190,26 @@ export function useSaleLines(items: CounterItem[]) {
                 .filter((d) => d.key !== same?.key)
                 .map((d) =>
                     d.key === line.key
-                        ? { ...d, picks, choices: line.choices, ...joined }
+                        ? { ...d, item_id, picks, choices, ...joined }
                         : d,
                 ),
         );
+    };
+    /** Picks `product` in the choice at `at`. */
+    const pick = (line: CounterLine, at: number, product: string) =>
+        become(line, {
+            picks: line.picks.map((p, i) => (i === at ? product : p)),
+        });
+    /** Another variant of the same item; the add-ons that it is not offered come off (025 AS2-6). */
+    const changeVariant = (line: CounterLine, variant: CounterItem) => {
+        comingOff(line, variant).forEach(({ item }) =>
+            addOns.set(
+                line.units,
+                item.id,
+                line.units.map(() => 0),
+            ),
+        );
+        become(line, { item_id: variant.id });
     };
 
     const pieces = lines.flatMap(namedPieces);
@@ -239,6 +262,10 @@ export function useSaleLines(items: CounterItem[]) {
                 has(left, { item_id: product, quantity: each * line.count })
             );
         },
+        /** Whether there is enough of `variant` for the whole line. */
+        canBecome: (line: CounterLine, variant: CounterItem) =>
+            line.item_id === variant.id ||
+            has(left, { item_id: variant.id, quantity: line.count }),
         /** What there is not enough of; null when all is on hand. */
         shortage: shortage(items, taken),
         /** Which single item still needs its photo; null for none. */
@@ -247,10 +274,10 @@ export function useSaleLines(items: CounterItem[]) {
         adding: pieces.some(({ taken }) => taken.adding > 0),
         /** As shown; the server adds it up again from its own prices. */
         totalMinor: lines.reduce((sum, l) => sum + l.minor + l.addOnsMinor, 0),
-        /** The units of `item` in the sale. */
-        count: (item: CounterItem) =>
+        /** The units of all of `items` in the sale. */
+        count: (...items: CounterItem[]) =>
             lines
-                .filter((l) => l.item_id === item.id)
+                .filter((l) => items.some(({ id }) => id === l.item_id))
                 .reduce((sum, l) => sum + l.count, 0),
         /** What was last taken off, for as long as its line is there. */
         removed: undone || removed?.whole ? removed?.text : undefined,
@@ -262,6 +289,7 @@ export function useSaleLines(items: CounterItem[]) {
         take,
         refusePhotos,
         pick,
+        changeVariant,
         addOnLimits,
         /** `has` is how many of `addOn` each single item of the line has. */
         setAddOn: (line: CounterLine, addOn: CounterItem, has: number[]) =>

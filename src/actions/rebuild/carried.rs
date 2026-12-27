@@ -64,6 +64,8 @@ pub const CARRIED: &[Carried] = &[
         set: &[("from_ms", NOW)],
         ..some("machine_channels", "o.to_ms IS NULL")
     },
+    // Before the items, as each variant names the item it is of (025).
+    all("item_families"),
     Carried {
         // As a new item starts (021 FR-002).
         missing: &[(
@@ -72,6 +74,15 @@ pub const CARRIED: &[Carried] = &[
         )],
         ..all("catalogue_items")
     },
+    all("item_options"),
+    all("item_option_values"),
+    // Not those from before the variants of an item were turned off.
+    some(
+        "variant_values",
+        "EXISTS (SELECT 1 FROM old.catalogue_items i JOIN old.item_options p
+                     ON p.family_id = i.family_id
+                 WHERE i.id = o.item_id AND p.id = o.option_id)",
+    ),
     some(
         "item_prices",
         "o.id = (SELECT p.id FROM old.item_prices p WHERE p.item_id = o.item_id
@@ -91,6 +102,14 @@ pub const CARRIED: &[Carried] = &[
     some(
         "add_on_set_items",
         "o.set_id IN (SELECT id FROM main.add_on_sets)",
+    ),
+    some(
+        "add_on_set_not_for",
+        "EXISTS (SELECT 1 FROM main.add_on_sets s
+                     JOIN main.catalogue_items i ON i.id = s.item_id
+                     JOIN main.item_options p ON p.family_id = i.family_id
+                     JOIN main.item_option_values v ON v.option_id = p.id
+                 WHERE s.id = o.set_id AND v.id = o.value_id)",
     ),
     // The present set of each package, from when it was: a sale made before may still arrive.
     some(

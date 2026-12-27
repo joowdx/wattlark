@@ -18,8 +18,8 @@ use super::sale_photos::Taken;
 use super::sale_pricing::Faults;
 use super::{Made, Refusal, sale_stock, sales};
 use crate::models::{
-    AdditionReason, AskedFor, Asks, CatalogueItem, ItemWays, Order, OrderAddition, Sale, SaleLine,
-    Shop, SoldItem, User,
+    AdditionReason, AskedFor, Asks, CatalogueItem, Families, ItemWays, Order, OrderAddition, Sale,
+    SaleLine, Shop, SoldItem, User,
 };
 use crate::services::order_states::{self, OrderState};
 use crate::services::{queue_news, sales_ledger, stock_ledger};
@@ -169,6 +169,7 @@ async fn checked(
         let of_line = by_line.entry(added.line_no).or_default();
         of_line.push((at, &added.add_on));
     }
+    let families = Families::of(shop.id).await?;
     let mut found = Vec::with_capacity(by_line.len());
     for (line_no, sent) in by_line {
         let Some(line) = lines.iter().find(|line| line.line_no == line_no) else {
@@ -180,6 +181,7 @@ async fn checked(
         let item = CatalogueItem::find_or_fail(line.item_id).await?;
         let with = With {
             item: &item,
+            families: &families,
             pieces: line.quantity,
             asked: AskedFor {
                 photo: line.asks_photo,

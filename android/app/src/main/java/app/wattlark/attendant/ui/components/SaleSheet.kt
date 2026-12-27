@@ -72,6 +72,8 @@ class SaleSheetActions(
     val onRemove: (DraftLine) -> Unit,
     /** Opens the products of a choice, by its name. */
     val onChoice: (DraftLine, Int) -> Unit,
+    /** Opens the variants of the item of a line. */
+    val onVariant: (DraftLine) -> Unit,
     val onAddOns: (SingleItem) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
@@ -100,7 +102,7 @@ fun SaleSheet(model: SaleSheetModel, actions: SaleSheetActions, snackbar: Snackb
         Box(modifier = Modifier.weight(1f)) {
             LazyColumn(state = list, modifier = Modifier.fillMaxSize()) {
                 item { Total(model) }
-                items(model.lines, key = { it.key }) { line -> SwipeableLine(line, model.currency, canAdd = line.id !in model.fullLines, model.photos, actions) }
+                items(model.lines, key = { it.id }) { line -> SwipeableLine(line, model.currency, canAdd = line.id !in model.fullLines, model.photos, actions) }
                 if (model.asksName != Asks.No) {
                     item { NameOnBag(model, actions.onName, Modifier.padding(horizontal = ScreenMargin, vertical = 12.dp)) }
                 }

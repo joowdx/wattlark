@@ -501,6 +501,10 @@ describe('held records', () => {
             { item: 'Laces', why: 'offer', taken_with: 'Deep Cleaning' },
             'Laces was never offered so with Deep Cleaning before this sale.',
         ],
+        [
+            { item: 'Glue', why: 'variants', taken_with: null },
+            'Glue now comes in variants.',
+        ],
         [null, 'A package never had these parts before this sale.'],
     ] as const)(
         'f024 AS6-3 says what of a sale never was so: %o',

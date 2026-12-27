@@ -51,8 +51,11 @@ fun CountScreen(state: StockScreenState, viewModel: StockViewModel) {
             modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(ScreenMargin),
         ) {
             Text(stringResource(R.string.count_hint), style = MaterialTheme.typography.bodyLarge)
-            state.items.orEmpty().sortedByDescending { it.id == focus }.forEach { item ->
-                CountRow(item, state.pictures, draft.counts[item.id].orEmpty(), enabled = !state.busy) { viewModel.countChanged(item.id, it) }
+            state.items.orEmpty().grouped(first = focus).forEach { group ->
+                FamilyHead(group, state)
+                group.items.forEach { item ->
+                    CountRow(item, state.pictures, draft.counts[item.id].orEmpty(), enabled = !state.busy) { viewModel.countChanged(item.id, it) }
+                }
             }
         }
         Column(
@@ -80,13 +83,17 @@ private fun CountRow(item: StockItem, pictures: PriceListPictures, counted: Stri
         )
     }
     if (largeFont()) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(start = item.indent)) {
             NameAndUnit(item)
             field()
         }
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StockPicture(item, pictures, Modifier.size(52.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(start = item.indent),
+        ) {
+            if (item.family == null) StockPicture(item, pictures, Modifier.size(52.dp))
             NameAndUnit(item, Modifier.weight(1f))
             Box(modifier = Modifier.width(112.dp)) { field() }
         }
@@ -96,7 +103,7 @@ private fun CountRow(item: StockItem, pictures: PriceListPictures, counted: Stri
 @Composable
 private fun NameAndUnit(item: StockItem, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        Text(item.name, style = MaterialTheme.typography.titleSmall)
+        Text(item.label, style = MaterialTheme.typography.titleSmall)
         Text(item.unit, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText)
     }
 }

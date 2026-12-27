@@ -40,8 +40,8 @@ import app.wattlark.attendant.ui.pay.facts
 fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, icon: ShopPicture?, snackbar: SnackbarHostState, camera: TakePhoto) {
     val method = state.payment.method
     if (method == null) {
-        var opened by rememberSaveable { mutableStateOf<Pair<String, Int>?>(null) }
-        val line = state.lines.firstOrNull { it.key == opened?.first }
+        var opened by rememberSaveable { mutableStateOf<Pair<Int, Int>?>(null) }
+        val line = state.lines.firstOrNull { it.id == opened?.first }
         val choice = opened?.let { (_, place) -> line?.parts?.getOrNull(place) }?.takeIf { it.choice != null }
         var photo by remember { mutableStateOf<ServicePhoto?>(null) }
         photo?.let { large ->
@@ -63,7 +63,7 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
             onOpen = { photo = it },
             onRemove = { viewModel.takeOff(it.place) },
         )
-        SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
+        SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.id to place }), snackbar)
         if (line != null && choice != null) {
             ChoiceTiles(
                 choice,
@@ -77,6 +77,7 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
                 onDismiss = { opened = null },
             )
         }
+        OpenVariants(state, viewModel, shop.currency)
         state.addOnsOf?.let { AddOnTiles(it, state.addOnsOpen?.piece, shop.currency, state.unitsAreOwn, state::roomFor, viewModel.addOns.actions()) }
         state.erasing?.let { ErasingQuestion(it, viewModel::erasePhotos, viewModel::keepPhotos) }
     } else {
@@ -177,6 +178,7 @@ private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = Sal
     onMore = ::oneMore,
     onRemove = ::remove,
     onChoice = onChoice,
+    onVariant = variants::change,
     onAddOns = { addOns.open(it.place) },
     onCash = ::payCash,
     onMethod = ::payBy,

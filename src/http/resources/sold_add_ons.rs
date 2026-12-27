@@ -4,6 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::ServicePhotoResource;
+use super::families::NamedValues;
 use super::sold_items::Pictures;
 use crate::models::{Asks, ItemKind, NoPhoto, SoldItem};
 
@@ -14,6 +15,7 @@ pub struct SoldAddOnResource {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -33,6 +35,7 @@ pub struct AppSoldAddOn {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub tracked: bool,
@@ -52,6 +55,7 @@ impl SoldAddOnResource {
             piece,
             item_id: sold.item_id,
             item_name: sold.name.clone(),
+            variant: sold.variant.clone().map(Into::into),
             item_kind: sold.kind,
             icon,
             colour,
@@ -76,6 +80,7 @@ impl AppSoldAddOn {
             piece,
             item_id: sold.item_id,
             item_name: sold.name.clone(),
+            variant: sold.variant.clone().map(Into::into),
             item_kind: sold.kind,
             quantity: sold.quantity,
             tracked: sold.tracked,

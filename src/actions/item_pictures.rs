@@ -55,7 +55,7 @@ pub async fn starting_colour(shop: Uuid, kind: ItemKind) -> laravel::Result<Opti
 /// lowest number. Teal is left to services.
 pub async fn suggested_colour(shop: Uuid) -> laravel::Result<i64> {
     let products = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(shop))
+        .filter(CatalogueItem::listed(shop))
         .filter(CatalogueItem::kind.eq(ItemKind::Product))
         .get()
         .await?;

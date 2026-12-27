@@ -2,6 +2,10 @@ package app.wattlark.attendant.api
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.JsonTransformingSerializer
+import kotlinx.serialization.json.buildJsonObject
 
 // Shapes of contracts/attendant-api.md. Money is minor units, times are server epoch ms.
 
@@ -133,9 +137,37 @@ data class CatalogueItem(
     val sold: Sold = Sold.Alone,
     /** As an add-on, at most one for each single item. */
     @SerialName("one_only") val oneOnly: Boolean = false,
-    /** What can be taken with it, by id, in the owner's order. */
-    @SerialName("add_ons") val addOns: List<String> = emptyList(),
+    /** What can be taken with it, in the owner's order. */
+    @SerialName("add_ons") val addOns: List<@Serializable(OfferedAddOnShape::class) OfferedAddOn> = emptyList(),
+    /** Of a variant only: the id of its [Family], and of one value of each option, in their order (025). */
+    val family: String? = null,
+    val values: List<String> = emptyList(),
 )
+
+/** [notFor] are the values of this variant that it is not offered for; with none it can be taken. */
+@Serializable
+data class OfferedAddOn(val id: String, @SerialName("not_for") val notFor: List<String> = emptyList())
+
+/** An answer that was kept by the app of 024 has only the ids. */
+private object OfferedAddOnShape : JsonTransformingSerializer<OfferedAddOn>(OfferedAddOn.serializer()) {
+    override fun transformDeserialize(element: JsonElement): JsonElement =
+        if (element is JsonPrimitive) buildJsonObject { put("id", element) } else element
+}
+
+/** An item that comes in variants, each of them a [CatalogueItem] of its own. */
+@Serializable
+data class Family(val id: String, val name: String, val options: List<FamilyOption>)
+
+/** "Size", with only those of its [values] that a variant on sale has. */
+@Serializable
+data class FamilyOption(val id: String, val name: String, val values: List<Ref>)
+
+/** Which variant was sold, in the words of then. */
+@Serializable
+data class SoldVariant(val name: String, val values: List<VariantValue>)
+
+@Serializable
+data class VariantValue(val option: String, val value: String)
 
 /** Of the [items] one is in the package; with a [name] the attendant may pick another than the [usual]. */
 @Serializable
@@ -162,6 +194,7 @@ data class Catalogue(
     val machines: List<Machine>,
     /** Null without an icon, and from a server that knows of none. */
     @SerialName("shop_icon") val shopIcon: ShopIcon? = null,
+    val families: List<Family> = emptyList(),
 )
 
 @Serializable
@@ -299,6 +332,7 @@ data class SaleLine(
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     @SerialName("add_ons") val addOns: List<SaleAddOn> = emptyList(),
+    val variant: SoldVariant? = null,
 )
 
 /** As it was sold with the single item [piece] of its line (024). */
@@ -310,6 +344,7 @@ data class SaleAddOn(
     @SerialName("item_kind") val itemKind: ItemKind,
     val quantity: Long,
     @SerialName("unit_price_minor") val unitPriceMinor: Long,
+    val variant: SoldVariant? = null,
 ) {
     val totalMinor: Long get() = quantity * unitPriceMinor
 }
@@ -328,6 +363,7 @@ data class SalePart(
     val photos: List<ItemPhoto> = emptyList(),
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    val variant: SoldVariant? = null,
 )
 
 @Serializable
@@ -460,6 +496,9 @@ data class StockItem(
     @SerialName("below_zero") val belowZero: Boolean,
     @SerialName("last_count_ms") val lastCountMs: Long? = null,
     @SerialName("low_stock") val lowStock: Long? = null,
+    /** Of a variant only: its item, and the names of its values. */
+    val family: Ref? = null,
+    val values: List<String> = emptyList(),
 )
 
 @Serializable

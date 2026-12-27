@@ -3,6 +3,7 @@ pub mod clock;
 pub mod cycles;
 pub mod drivers;
 pub mod held_records;
+pub mod item_usage;
 pub mod joined_payments;
 pub mod ledger;
 pub mod live_feed;

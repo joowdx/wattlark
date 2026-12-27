@@ -85,7 +85,7 @@ data class ExtraDraft(val of: Extended, val item: CatalogueItem, val places: Lis
     /** After [order] or the price list changed; null when nothing can be added any more. */
     fun now(order: Order, catalogue: Catalogue): ExtraDraft? {
         val fresh = order.draftOf(of, catalogue)?.takeIf { it.places.size == places.size } ?: return null
-        val kept = fresh.copy(addOns = addOns.offering(fresh.addOns.offered))
+        val kept = fresh.copy(addOns = addOns.offering(fresh.addOns))
         return kept.addOns.taken.fold(kept) { draft, taken ->
             val counts = taken.each.counts.mapIndexed { at, count -> if (draft.isBlocked(taken.item, at + 1)) 0 else count }
             if (counts == taken.each.counts) draft else draft.copy(addOns = draft.addOns.having(taken.item.id, EachHas(counts)))
@@ -106,7 +106,7 @@ fun Order.draftOf(of: Extended, catalogue: Catalogue): ExtraDraft? {
     val item = itemId(of)?.let { id -> catalogue.items.firstOrNull { it.id == id } } ?: return null
     val offered = catalogue.addOnsOf(item)
     val places = placesOf(of)
-    return if (offered.isEmpty() || places.isEmpty()) null else ExtraDraft(of, item, places, LineAddOns(offered))
+    return if (offered.offered.isEmpty() || places.isEmpty()) null else ExtraDraft(of, item, places, offered)
 }
 
 private fun Order.itemId(of: Extended): String? = sold(of).firstOrNull()?.let { if (of.kind == ItemKind.Package) it.packageLine?.itemId else it.itemId }

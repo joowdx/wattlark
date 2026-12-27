@@ -3,6 +3,7 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::families::NamedValues;
 use super::sale_orders::{AddsTo, ExtraAddOn, ExtraSale, OfOrder};
 use super::{
     AppMethodTotal, AppOrdersMoney, AppPayment, AppSaleLine, AppShift, MethodRef, OrderRef,
@@ -78,6 +79,7 @@ pub struct AppExtraAddOn {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub unit_price_minor: i64,
@@ -111,6 +113,7 @@ impl From<ExtraAddOn> for AppExtraAddOn {
             piece: add_on.piece,
             item_id: add_on.item_id,
             item_name: add_on.item_name,
+            variant: add_on.variant,
             item_kind: add_on.item_kind,
             quantity: add_on.quantity,
             unit_price_minor: add_on.unit_price.minor,

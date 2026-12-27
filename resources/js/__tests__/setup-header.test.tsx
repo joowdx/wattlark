@@ -48,6 +48,7 @@ const meters = (count: number, more: Partial<MeterRow> = {}) =>
     metersPage({ meters: many(count, (id) => meter({ ...id, ...more })) });
 const prices = (rows: CatalogueItem[]) => (
     <Catalogue
+        families={[]}
         items={rows}
         kinds={['washer']}
         pictures={{ icons: { service: [], product: [] }, colours: [] }}

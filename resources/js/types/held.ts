@@ -151,8 +151,8 @@ export type PhotoChange = 'added' | 'replaced' | 'removed';
 
 export type WrongParts = {
     item: string;
-    /** A package had other parts, it was not sold on its own, or not offered as an add-on. */
-    why: 'parts' | 'alone' | 'offer';
+    /** A package had other parts, it was not sold on its own, not offered as an add-on, or its item has variants now. */
+    why: 'parts' | 'alone' | 'offer' | 'variants';
     /** The item that an add-on was taken with. */
     taken_with: string | null;
 };

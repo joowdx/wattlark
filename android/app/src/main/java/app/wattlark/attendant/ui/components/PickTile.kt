@@ -58,6 +58,8 @@ class Tile(
     val canTap: Boolean = true,
     val steps: TileSteps? = null,
     val role: Role = Role.Button,
+    /** Of a variant among others of its item, only its values. */
+    val name: String = item.name,
 )
 
 /** What is in the corner of its picture. */
@@ -85,7 +87,7 @@ fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
     val offered = tile.reason == null
     val interactions = remember { MutableInteractionSource() }
     val units = tile.note ?: item.onHand?.let { spokenStock(it, item.unit.orEmpty(), item.low, item.belowZero, ownUnits) }
-    val spoken = (if (offered) listOfNotNull(item.name, tile.price, units) else listOf(item.name, tile.reason)).joinToString(", ")
+    val spoken = (if (offered) listOfNotNull(tile.name, tile.price, units) else listOf(tile.name, tile.reason)).joinToString(", ")
     val state = tile.mark.spoken()
     Column(
         modifier = modifier
@@ -99,10 +101,10 @@ fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
         Box(modifier = tile.mark.ringColor?.let { Modifier.ring(it) } ?: Modifier) {
             Picture(item.picture, Modifier.fillMaxWidth().clip(TileShape).dimmedUnless(offered).indication(interactions, ripple()))
             Mark(tile.mark, Modifier.align(Alignment.TopEnd).padding(8.dp))
-            tile.steps?.let { Steps(it, item.name, Modifier.align(Alignment.BottomCenter)) }
+            tile.steps?.let { Steps(it, tile.name, Modifier.align(Alignment.BottomCenter)) }
         }
         Column(modifier = Modifier.padding(top = 10.dp).clearAndSetSemantics {}) {
-            Text(item.name, style = MaterialTheme.typography.titleSmall, color = if (offered) AppColors.Text else AppColors.SecondaryText)
+            Text(tile.name, style = MaterialTheme.typography.titleSmall, color = if (offered) AppColors.Text else AppColors.SecondaryText)
             tile.price?.let { Fact(it) }
             when {
                 tile.reason != null -> Fact(tile.reason, AppColors.Warning)
@@ -114,7 +116,7 @@ fun PickTile(tile: Tile, ownUnits: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Fact(text: String, color: Color = AppColors.SecondaryText) = Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+internal fun Fact(text: String, color: Color = AppColors.SecondaryText) = Text(text, style = MaterialTheme.typography.bodySmall, color = color)
 
 private val TileMark.ringColor: Color?
     @Composable get() = when (this) {
@@ -132,7 +134,7 @@ private fun TileMark.spoken(): String? = when (this) {
 }
 
 @Composable
-private fun Mark(mark: TileMark, modifier: Modifier) {
+internal fun Mark(mark: TileMark, modifier: Modifier) {
     val colors = MaterialTheme.colorScheme
     when (mark) {
         TileMark.Free -> Unit

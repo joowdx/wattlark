@@ -13,6 +13,7 @@ import app.wattlark.attendant.records.Entry.SaleMade.AddOn
 import app.wattlark.attendant.sale.AddOnShop
 import app.wattlark.attendant.sale.NoRoom
 import app.wattlark.attendant.sale.PackageChange
+import app.wattlark.attendant.sale.VariantShop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -142,5 +143,16 @@ class ExtraAddOnsTest {
 
         assertEquals(0L, now.totalMinor)
         assertTrue(now.had(sole, null))
+    }
+
+    @Test
+    fun f024_as2_18_an_add_on_that_is_not_for_a_sold_variant_is_shown_but_not_offered() {
+        val name = "Shoe Cleaning, Premium, White"
+        val sold = order.copy(items = listOf(SoldItem(ItemKind.Service, name, 1, itemId = "premiumwhite", line = 1)))
+
+        val addOns = sold.draftOf(Extended(ItemKind.Service, name), catalogue(VariantShop.CATALOGUE))!!.addOns
+
+        assertEquals(listOf("sole"), addOns.offered.map { it.id })
+        assertEquals(listOf("water" to listOf("Premium")), addOns.refused.map { it.item.id to it.values })
     }
 }

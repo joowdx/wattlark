@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::families::NamedValues;
 use super::service_photos::{PhotosBySold, why_none};
 use super::{AppPhoto, MoneyResource, ServicePhotoResource};
 use crate::models::{
@@ -16,6 +17,8 @@ use crate::support::Money;
 pub struct SaleLineResource {
     pub item_id: Uuid,
     pub item_name: String,
+    /// Which one it was, of an item with variants (025).
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     /// The item's picture as it is now; None for a washer or dryer item.
     pub icon: Option<String>,
@@ -44,6 +47,7 @@ pub struct SaleAddOnResource {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -58,6 +62,7 @@ pub struct SaleAddOnResource {
 pub struct SalePartResource {
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     /// The item's picture as it is now; None for a washer or dryer item.
     pub icon: Option<String>,
@@ -79,6 +84,7 @@ pub struct SalePartResource {
 pub struct AppSalePart {
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub unit_price_minor: i64,
@@ -93,6 +99,7 @@ pub struct AppSalePart {
 pub struct AppSaleLine {
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub unit_price_minor: i64,
@@ -113,6 +120,7 @@ pub struct AppSaleAddOn {
     pub piece: i64,
     pub item_id: Uuid,
     pub item_name: String,
+    pub variant: Option<NamedValues>,
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub unit_price_minor: i64,
@@ -146,6 +154,7 @@ impl SaleLineResource {
             SalePartResource {
                 item_id: part.item_id,
                 item_name: part.item_name,
+                variant: NamedValues::read(part.variant.as_deref()),
                 item_kind: part.item_kind,
                 icon,
                 colour,
@@ -166,6 +175,7 @@ impl SaleLineResource {
                 piece: add_on.piece,
                 item_id: add_on.item_id,
                 item_name: add_on.item_name,
+                variant: NamedValues::read(add_on.variant.as_deref()),
                 item_kind: add_on.item_kind,
                 icon,
                 colour,
@@ -191,6 +201,7 @@ impl SaleLineResource {
                 icon,
                 colour,
                 item_name: line.item_name,
+                variant: NamedValues::read(line.variant.as_deref()),
                 item_kind: line.item_kind,
                 quantity: line.quantity,
                 unit_price: money(line.unit_price_minor),
@@ -212,6 +223,7 @@ impl From<SalePartResource> for AppSalePart {
         Self {
             item_id: part.item_id,
             item_name: part.item_name,
+            variant: part.variant,
             item_kind: part.item_kind,
             quantity: part.quantity,
             unit_price_minor: part.unit_price.minor,
@@ -229,6 +241,7 @@ impl From<SaleLineResource> for AppSaleLine {
         Self {
             item_id: line.item_id,
             item_name: line.item_name,
+            variant: line.variant,
             item_kind: line.item_kind,
             quantity: line.quantity,
             unit_price_minor: line.unit_price.minor,
@@ -249,6 +262,7 @@ impl From<SaleAddOnResource> for AppSaleAddOn {
             piece: add_on.piece,
             item_id: add_on.item_id,
             item_name: add_on.item_name,
+            variant: add_on.variant,
             item_kind: add_on.item_kind,
             quantity: add_on.quantity,
             unit_price_minor: add_on.unit_price.minor,

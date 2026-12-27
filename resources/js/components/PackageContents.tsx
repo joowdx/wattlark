@@ -1,5 +1,6 @@
 import ChoicePick from '@/components/pick/ChoicePick';
 import { erasedByPick } from '@/lib/erasing';
+import { namedAsPicks } from '@/lib/families';
 import { moneyText } from '@/lib/money';
 import {
     contents,
@@ -10,6 +11,7 @@ import {
     soldContents,
 } from '@/lib/packages';
 import type { CounterLine } from '@/lib/saleLines';
+import type { Family } from '@/lib/variants';
 import type {
     CatalogueItem,
     CounterItem,
@@ -59,6 +61,7 @@ export function PickedContents({
     of,
     parts,
     items,
+    families,
     canPick,
     onPick,
     onErase,
@@ -68,6 +71,7 @@ export function PickedContents({
     of: CounterItem;
     parts: PackagePart[];
     items: CounterItem[];
+    families: Family[];
     canPick: (at: number, item: string) => boolean;
     onPick: (at: number, item: string) => void;
     /** Erases the photos of the single items with these keys. */
@@ -85,7 +89,10 @@ export function PickedContents({
                     key={at}
                     within={of}
                     name={choice.name}
-                    items={items.filter(({ id }) => choice.items.includes(id))}
+                    items={namedAsPicks(
+                        items.filter(({ id }) => choice.items.includes(id)),
+                        families,
+                    )}
                     picked={line.picks[at]}
                     canPick={(item) => canPick(at, item)}
                     erasedBy={(id) =>

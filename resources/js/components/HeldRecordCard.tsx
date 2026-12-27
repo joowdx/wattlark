@@ -178,13 +178,15 @@ function Reason({
     }
 }
 
-/** What of a sale never was so (018, 024). */
+/** What of a sale never was so (018, 024, 025). */
 function partsReason(wrong: WrongParts | null) {
     switch (wrong?.why) {
         case 'alone':
             return `${wrong.item} was never sold on its own before this sale.`;
         case 'offer':
             return `${wrong.item} was never offered so with ${wrong.taken_with} before this sale.`;
+        case 'variants':
+            return `${wrong.item} now comes in variants.`;
         default:
             return `${wrong?.item ?? 'A package'} never had these parts before this sale.`;
     }

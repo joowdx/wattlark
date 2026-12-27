@@ -1,5 +1,5 @@
 //! What never was as a held sale has it: a price, the parts of a package, or how an item was taken
-//! (018, 024).
+//! (018, 024), or an item that is now sold in variants (025).
 
 use std::collections::HashMap;
 
@@ -11,7 +11,7 @@ use super::held_records::money;
 use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages;
 use crate::actions::sales::NewSale;
-use crate::models::{AddOns, CatalogueItem, ItemWays, Shop, Way};
+use crate::models::{AddOns, CatalogueItem, Families, ItemWays, Shop, Way};
 
 type Items = HashMap<Uuid, CatalogueItem>;
 
@@ -38,6 +38,8 @@ pub enum Misfit {
     Alone,
     /// It never was offered with the item, or not so many of it.
     Offer,
+    /// Its item has variants now, and nobody said which one this was.
+    Variants,
 }
 
 /// The first item of `shown` that never had its price before `ms`.
@@ -63,10 +65,20 @@ pub(super) async fn wrong_price(
 
 /// The first item of `sale` that never was sold so before `ms`.
 pub(super) async fn wrong_parts(
+    shop: Uuid,
     items: &Items,
     sale: &NewSale,
     ms: i64,
 ) -> laravel::Result<Option<WrongParts>> {
+    let sold = sale.lines.iter().flat_map(|line| {
+        let add_ons = line.add_ons.iter().map(|a| a.item_id);
+        let parts = line.parts.iter().map(|p| p.item_id);
+        add_ons.chain(parts).chain([line.item_id])
+    });
+    if let Some(wrong) = dropped(items, sold) {
+        return Ok(Some(wrong));
+    }
+    let families = Families::of(shop).await?;
     let ways = ItemWays::of(items.keys().copied()).await?;
     let offers = AddOns::of(sale.lines.iter().map(|l| l.item_id)).await?;
     for line in &sale.lines {
@@ -90,7 +102,8 @@ pub(super) async fn wrong_parts(
             return Ok(Some(wrong(Misfit::Parts)));
         }
         let offers = offers.get(&item.id).map_or(&[][..], Vec::as_slice);
-        let wrong = never_offered(items, item, &line.add_ons, offers, &ways, ms);
+        let values = families.values(item.id);
+        let wrong = never_offered(items, item, &line.add_ons, offers, values, &ways, ms);
         if wrong.is_some() {
             return Ok(wrong);
         }
@@ -98,18 +111,34 @@ pub(super) async fn wrong_parts(
     Ok(None)
 }
 
+/// The first of the items `sold` that has variants now, and is none of them.
+fn dropped(items: &Items, sold: impl IntoIterator<Item = Uuid>) -> Option<WrongParts> {
+    let mut known = sold.into_iter().filter_map(|id| items.get(&id));
+    let item = known.find(|item| item.dropped_ms.is_some())?;
+    Some(WrongParts {
+        item: item.name.clone(),
+        why: Misfit::Variants,
+        taken_with: None,
+    })
+}
+
 /// The first of what was `added` to items that never was offered with it before `ms`.
 pub(super) async fn wrong_offer(
+    shop: Uuid,
     items: &Items,
     added: &[(Uuid, NewAddOn)],
     ms: i64,
 ) -> laravel::Result<Option<WrongParts>> {
+    if let Some(wrong) = dropped(items, added.iter().map(|(_, add_on)| add_on.item_id)) {
+        return Ok(Some(wrong));
+    }
+    let families = Families::of(shop).await?;
     let ways = ItemWays::of(items.keys().copied()).await?;
     let offers = AddOns::of(added.iter().map(|(with, _)| *with)).await?;
     let mut wrong = added.iter().filter_map(|(with, add_on)| {
         let offers = offers.get(with).map_or(&[][..], Vec::as_slice);
-        let add_on = std::slice::from_ref(add_on);
-        never_offered(items, items.get(with)?, add_on, offers, &ways, ms)
+        let (add_on, values) = (std::slice::from_ref(add_on), families.values(*with));
+        never_offered(items, items.get(with)?, add_on, offers, values, &ways, ms)
     });
     Ok(wrong.next())
 }
@@ -119,6 +148,7 @@ fn never_offered(
     with: &CatalogueItem,
     add_ons: &[NewAddOn],
     offers: &[AddOns],
+    values: &[Uuid],
     ways: &ItemWays,
     ms: i64,
 ) -> Option<WrongParts> {
@@ -126,7 +156,7 @@ fn never_offered(
     let known = sent.filter_map(|a| Some((items.get(&a.item_id)?, a.quantity)));
     let mut known = known.filter(|(item, quantity)| {
         let mut before = offers.iter().filter(|o| o.set.from_ms <= ms);
-        let offered = before.any(|o| o.item_ids.contains(&item.id));
+        let offered = before.any(|o| o.has_for(item.id, values));
         let mut ways = ways.until(item, ms).into_iter();
         !(offered && ways.any(|way| !way.one_only || *quantity == 1))
     });

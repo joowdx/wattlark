@@ -2,10 +2,10 @@ import { useForm } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 import Empty from '@/components/Empty';
 import FormError from '@/components/FormError';
-import ItemCards from '@/components/ItemCards';
 import NameField from '@/components/NameField';
 import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
+import SaleItems from '@/components/SaleItems';
 import SaleLineFields from '@/components/SaleLineFields';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import { useSaleLines } from '@/hooks/useSaleLines';
 import type { PictureLimit } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
+import type { Family } from '@/lib/variants';
 import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
 
 /**
@@ -28,6 +29,7 @@ export default function SaleForm({
     shiftId,
     currency,
     items,
+    families = [],
     methods,
     names,
     photoLimit,
@@ -39,6 +41,8 @@ export default function SaleForm({
     shiftId: string | null;
     currency: string;
     items: CounterItem[];
+    /** The items with variants, whose variants are among `items` (025). */
+    families?: Family[];
     methods: CounterMethod[];
     /** The customers' names of the orders in the queue. */
     names: string[];
@@ -55,7 +59,7 @@ export default function SaleForm({
         reference: '',
         name: '',
     });
-    const sale = useSaleLines(items);
+    const sale = useSaleLines(items, families);
     const alone = items.filter(({ sold = 'alone' }) => sold === 'alone');
     const lack =
         sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
@@ -126,8 +130,12 @@ export default function SaleForm({
                 className="grid grid-cols-1 items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]"
                 aria-label="New sale"
             >
-                <ItemCards
+                {/* The search starts anew with the next sale. */}
+                <SaleItems
+                    key={key}
                     items={alone}
+                    families={families}
+                    currency={currency}
                     picked={sale.count}
                     canAdd={sale.canAdd}
                     onPick={sale.add}
@@ -152,6 +160,7 @@ export default function SaleForm({
                                         shopId={shopId}
                                         line={line}
                                         items={items}
+                                        families={families}
                                         currency={currency}
                                         error={(...field) =>
                                             errors[
@@ -177,6 +186,12 @@ export default function SaleForm({
                                         }
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
+                                        }
+                                        canBecome={(variant) =>
+                                            sale.canBecome(line, variant)
+                                        }
+                                        onVariant={(variant) =>
+                                            sale.changeVariant(line, variant)
                                         }
                                         onErase={sale.erase}
                                         addOnLimits={(addOn) =>

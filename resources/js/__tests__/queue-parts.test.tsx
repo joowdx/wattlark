@@ -157,6 +157,7 @@ const queue = (
         released={back}
         to_check={[]}
         items={[]}
+        families={[]}
         photo_limit={PHOTO_LIMIT}
         machines={[]}
         till={{ open_shift: null, methods: [] }}

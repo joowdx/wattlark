@@ -1,5 +1,7 @@
 import { takenNow } from '@/lib/addOns';
 import type { AddOnsOf, TakenAddOn } from '@/lib/addOns';
+import { offersOf } from '@/lib/offers';
+import type { Offers, OnSale } from '@/lib/offers';
 import { boughtTogether } from '@/lib/queue';
 import type { Single } from '@/lib/queue';
 import type { CounterItem, OrderRow } from '@/types';
@@ -12,28 +14,18 @@ type BoughtThing = Pick<CounterItem, 'kind' | 'icon' | 'colour' | 'name'> & {
 };
 
 /** Something bought with an order, and what each single one of it can get now. */
-export type Extended = BoughtThing & {
-    /** In the owner's order. */
-    offered: CounterItem[];
-};
+export type Extended = BoughtThing & Offers;
 
 /** How many new ones each single item gets, by its key. */
 export type Picks = Partial<Record<string, AddOnsOf>>;
 
 export type NewAddOns = { at: number; single: Single; taken: TakenAddOn[] };
 
-/** What an item offers now, in the owner's order. */
-export function offeredWith(itemId: string, items: CounterItem[]) {
-    const find = (id: string) => items.find((item) => item.id === id);
-
-    return (find(itemId)?.add_ons ?? []).flatMap((id) => find(id) ?? []);
-}
-
 /** What the single item with this key was bought as; for what is in a package, that is the package. */
 export function extendedBy(
     { items: bought }: Pick<OrderRow, 'items'>,
     key: string,
-    items: CounterItem[],
+    onSale: OnSale,
 ): Extended | undefined {
     const things = boughtTogether(bought).flatMap(
         ({ package: within, items }): BoughtThing[] =>
@@ -43,7 +35,7 @@ export function extendedBy(
         singles.some((single) => single.key === key),
     );
 
-    return thing && { ...thing, offered: offeredWith(thing.item_id, items) };
+    return thing && { ...thing, ...offersOf(thing.item_id, onSale) };
 }
 
 export const hasAlready = (single: Single, { id }: CounterItem) =>

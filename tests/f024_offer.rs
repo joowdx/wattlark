@@ -112,6 +112,7 @@ async fn f024_as1_4_prices_the_counter_and_the_app_have_them_in_order(app: Appli
     );
     let ariel = row(&app, &kit, "Ariel").await;
     assert_eq!(ariel["picked_in"], json!(["Full"]));
+    let in_order = offered(&[&care.sole, &care.laces, &care.water]);
     let counter = owner_page(&app, &kit, "/counter").await;
     assert_eq!(
         named(&counter, "items", "Deep Cleaning")["add_ons"],
@@ -186,7 +187,7 @@ async fn f024_as1_6_every_item_offers_it_at_its_new_price(app: Application) {
     assert_eq!(sole["price_minor"], 16_000);
     for name in ["Deep Cleaning", "Premium Cleaning"] {
         let offered = &in_catalogue(&app, &token, name).await["add_ons"];
-        assert_eq!(offered, &json!([sole["id"]]));
+        assert_eq!(offered[0]["id"], sole["id"]);
     }
     assert_eq!(sets_of(&care.deep).await, 1);
 }
@@ -204,7 +205,7 @@ async fn f024_as1_7_a_retired_add_on_is_offered_by_none_until_it_is_put_back(app
     assert_eq!(row(&app, &kit, "Deep Cleaning").await["add_ons"], water);
     assert_eq!(
         in_catalogue(&app, &token, "Deep Cleaning").await["add_ons"],
-        water
+        offered(&[&care.water])
     );
 
     // The form sends what it showed, which is no change.

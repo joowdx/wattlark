@@ -20,12 +20,18 @@ fun PickTiles(tiles: List<Tile>, ownUnits: Boolean, modifier: Modifier = Modifie
     val large = largeFont()
     BoxWithConstraints(modifier = modifier.fillMaxWidth().padding(vertical = RingRoom)) {
         val columns = columnsIn(maxWidth, large)
-        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            tiles.chunked(columns).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(Across)) {
-                    row.forEach { PickTile(it, ownUnits, Modifier.weight(1f)) }
-                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+        TileRows(tiles, columns, down = 20.dp) { tile, each -> PickTile(tile, ownUnits, each) }
+    }
+}
+
+/** Equal widths; a last row that is not full keeps them. */
+@Composable
+internal fun <T> TileRows(tiles: List<T>, columns: Int, down: Dp, row: Modifier = Modifier, tile: @Composable (T, Modifier) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(down)) {
+        tiles.chunked(columns).forEach { inRow ->
+            Row(horizontalArrangement = Arrangement.spacedBy(Across), modifier = row) {
+                inRow.forEach { tile(it, Modifier.weight(1f)) }
+                repeat(columns - inRow.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
