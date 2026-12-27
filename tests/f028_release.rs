@@ -1,6 +1,6 @@
 //! 028 US4: an order is given back in parts, by single item and by load.
 
-mod f028_orders;
+use crate::f028_orders;
 
 use app::models::SaleState;
 use app::services::order_replay::Stage;
@@ -306,7 +306,7 @@ async fn f028_fr022_the_30_days_count_from_the_last_release(app: Application) {
     // The first pair of both left 40 days ago; the others of order 1 left 29 days ago.
     let when = async |number: i64, no: usize, ms: i64| {
         let id = order(number).await.now.releases[no].entry;
-        f014::f003::sql::accepted(&format!(
+        crate::f003_common::sql::accepted(&format!(
             "UPDATE queue_entries SET ts_ms = {ms} WHERE id = '{id}'"
         ))
         .await;

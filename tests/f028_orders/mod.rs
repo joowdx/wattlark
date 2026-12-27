@@ -2,8 +2,7 @@
 //! `Shoes` with Cleaning and Drying after its first step, and `Ironing` with only a first step.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f021_common/mod.rs"]
-pub mod f021;
+pub use crate::f021_common as f021;
 
 use std::cell::Cell;
 
