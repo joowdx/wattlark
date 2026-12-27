@@ -2,14 +2,19 @@ import { useState } from 'react';
 import FormOverlay from '@/components/FormOverlay';
 import { OverlayForm } from '@/components/OverlayForm';
 import PaymentChoice, { CASH } from '@/components/PaymentChoice';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useSubmitKey } from '@/hooks/useSubmitKey';
 import { orderText } from '@/lib/queue';
+import { isSomeOut } from '@/lib/queueParts';
 import { laterPayments } from '@/lib/routes';
 import { intoShift, otherShifts } from '@/lib/till';
 import type { OrderRow, Till } from '@/types';
 
-type Paid = Pick<OrderRow, 'id' | 'number' | 'name' | 'owed'>;
+type Paid = Pick<
+    OrderRow,
+    'id' | 'number' | 'name' | 'owed' | 'released' | 'releases'
+>;
 
 /** Takes the whole amount owed for an order, for all its sales, and may release it in one go (014 US8, 024 AS8-6). */
 export default function TakePayment({
@@ -60,6 +65,11 @@ export default function TakePayment({
                         <p className="wrap-anywhere text-muted-foreground">
                             {orderText(order)}
                         </p>
+                        {isSomeOut(order) && (
+                            <Badge variant="outline" className="mt-1">
+                                Some released
+                            </Badge>
+                        )}
                         <p className="mt-2 text-sm text-muted-foreground">
                             Owed
                         </p>

@@ -351,7 +351,10 @@ export function outTexts(
 }
 
 /** Some of an order went home and some did not. */
-export const isSomeOut = ({ released, releases }: OrderRow) =>
+export const isSomeOut = ({
+    released,
+    releases,
+}: Pick<OrderRow, 'released' | 'releases'>) =>
     released === null && releases.length > 0;
 
 /** Where an order is, of each part that it has: `Drying. Shoes: Cleaning`. */

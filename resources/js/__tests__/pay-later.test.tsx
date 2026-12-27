@@ -469,6 +469,26 @@ describe('Queue/Unpaid', () => {
         });
     });
 
+    it('f028 AS4-4 says in the list and in the payment that some of it is released', () => {
+        const release = {
+            id: 'r1',
+            ms: NOW,
+            by: 'jun',
+            device: null,
+            early: false,
+            reason: null,
+            things: [{ line: 1, piece: 1 }],
+        };
+        show([row(27, { releases: [release] })]);
+        expect(screen.getAllByText('Some released')).toHaveLength(1);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Take payment, order 27' }),
+        );
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'Some released',
+        );
+    });
+
     it('says when nothing is owed', () => {
         show([]);
         expect(screen.getByText('Every order is paid.')).toBeTruthy();
