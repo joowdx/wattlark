@@ -168,7 +168,11 @@ export default function Queue({
                 (found.length === 0 ? (
                     <Empty>{nothingText(missing)}</Empty>
                 ) : (
-                    <QueueGroups orders={found} {...list} />
+                    <QueueGroups
+                        orders={found}
+                        saysParts={tabs.length > 1}
+                        {...list}
+                    />
                 ))}
             {!searching &&
                 (tabs.length > 1 ? (

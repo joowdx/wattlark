@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
 import ReleaseSome from '@/components/queues/ReleaseSome';
@@ -38,6 +38,30 @@ function nextView(order: OrderRow, which: Which): View | null {
         : { ask: 'why', keys: keys(left) };
 }
 
+/** The question that still makes sense: another device may have taken the payment or released things meanwhile. */
+function viewNow(asked: View | null, order: OrderRow, next: View | null) {
+    if (asked?.ask === 'pay') {
+        return asked;
+    }
+
+    if (order.released) {
+        return null;
+    }
+
+    if ((asked?.ask === 'owed' || asked?.ask === 'free') && !order.owed) {
+        return next;
+    }
+
+    if (
+        asked?.ask === 'why' &&
+        !leftOf(order).some(({ key }) => asked.keys.includes(key))
+    ) {
+        return { ask: 'list' as const, ticked: [] };
+    }
+
+    return asked;
+}
+
 /** Whether `Release` has something to ask before it releases. */
 export const asksFirst = (order: OrderRow, which: Which) =>
     order.owed !== null || nextView(order, which) !== null;
@@ -67,21 +91,35 @@ export default function ReleaseSteps({
 }) {
     const { close } = useOverlay();
     const next = nextView(order, which);
-    const [view, setView] = useState<View | null>(() =>
+    const [asked, setView] = useState<View | null>(() =>
         order.owed ? { ask: 'owed' } : next,
     );
+    const view = viewNow(asked, order, next);
     /** Why it goes home without payment. */
-    const [unpaid, setUnpaid] = useState<string>();
+    const [whyUnpaid, setWhyUnpaid] = useState<string>();
+    const unpaid = order.owed ? whyUnpaid : undefined;
     const left = leftOf(order);
     const notPaid = `Not paid ${order.owed?.text}.`;
-    const release = (keys: string[], reason = unpaid) =>
+    const release = (keys: string[], reason = unpaid) => {
+        const going = left.filter((t) => keys.includes(t.key));
         onStep({
             step: 'released',
-            ...(keys.length < left.length && {
-                things: sentThings(left.filter((t) => keys.includes(t.key))),
-            }),
+            ...(going.length < left.length && { things: sentThings(going) }),
             ...(reason && { reason }),
         });
+    };
+    const nothingToAsk = view === null;
+    useEffect(() => {
+        if (nothingToAsk) {
+            onBack();
+        }
+    }, [nothingToAsk, onBack]);
+    const notReady = (keys: string[]) =>
+        notReadyText(
+            left.filter((t) => keys.includes(t.key)),
+            queues,
+            thingName,
+        ) ?? 'Ready';
     const backButton = (onClick: () => void) => (
         <Button
             type="button"
@@ -175,7 +213,7 @@ export default function ReleaseSteps({
                             disabled={disabled}
                             onSave={(reason) => {
                                 if (next?.ask === 'list') {
-                                    setUnpaid(reason);
+                                    setWhyUnpaid(reason);
                                     setView(next);
                                 } else {
                                     release(
@@ -192,17 +230,16 @@ export default function ReleaseSteps({
                 {view?.ask === 'why' && (
                     <SheetView
                         title={
-                            notReadyText(
-                                left.filter((t) => view.keys.includes(t.key)),
-                                queues,
-                                thingName,
-                            ) ?? 'Ready'
+                            unpaid
+                                ? `${notReady(view.keys)}. ${notPaid}`
+                                : notReady(view.keys)
                         }
                     >
                         <ReasonForm
                             key="early"
                             label="Why is it released now?"
                             save="Release anyway"
+                            start={unpaid}
                             error={error}
                             disabled={disabled}
                             onSave={(reason) => release(view.keys, reason)}

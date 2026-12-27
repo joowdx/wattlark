@@ -10,6 +10,7 @@ const MOST = 200;
 export default function ReasonForm({
     label = 'Why?',
     save,
+    start = '',
     error,
     disabled,
     children,
@@ -17,6 +18,8 @@ export default function ReasonForm({
 }: {
     label?: string;
     save: string;
+    /** What was written before, to add to. */
+    start?: string;
     /** What the server said about the last one. */
     error?: string;
     disabled: boolean;
@@ -26,7 +29,7 @@ export default function ReasonForm({
 }) {
     const id = useId();
     const form = useRef<HTMLFormElement>(null);
-    const [reason, setReason] = useState('');
+    const [reason, setReason] = useState(start);
     const [missing, setMissing] = useState(false);
     useKept(() => form.current!);
 

@@ -521,6 +521,77 @@ describe('a release of some', () => {
         ]);
     });
 
+    it('f028 AS4-7 sends only what was ticked when a tablet releases one meanwhile', () => {
+        const of = pairs(['ready', 'q1-1', 'q1-1']);
+        const { rerender } = show(of);
+        const now = (order: OrderRow) =>
+            rerender(queue([order], undefined, [SHOES]));
+        press('Release some');
+        tick(/^Shoe cleaning 1/);
+        tick(/^Shoe cleaning 2/);
+        press('Release 2 of 3');
+        write('In a hurry');
+        const without1 = afterRelease(of, { id: 'r1', things: [shoe(1)] });
+        now(without1);
+        press('Release anyway');
+        expect(last().body.steps).toEqual([
+            { step: 'released', things: [shoe(2)], reason: 'In a hurry' },
+        ]);
+
+        now(afterRelease(without1, { id: 'r2', things: [shoe(2)] }));
+        expect(ticks().map(([, on]) => on)).toEqual(['false', 'false']);
+    });
+
+    it('f028 AS4-8 keeps why it is not paid when it asks why it is not ready', () => {
+        const owed = { minor: 60_000, text: '₱600.00' };
+        show(pairs(['ready', 'q1-1'], { owed }));
+        press('Release some');
+        press('Release without payment');
+        write('Pays on Friday');
+        press('Release without payment');
+        tick(/^Shoe cleaning 2/);
+        press('Release 1 of 2');
+
+        expect(sheet().textContent).toContain(
+            'Not ready: Shoe cleaning 2 (Cleaning). Not paid ₱600.00.',
+        );
+        const why = within(sheet()).getByRole<HTMLInputElement>('textbox');
+        expect(why.value).toBe('Pays on Friday');
+        write(`${why.value}, in a hurry`);
+        press('Release anyway');
+        expect(last().body.steps).toEqual([
+            {
+                step: 'released',
+                things: [shoe(2)],
+                reason: 'Pays on Friday, in a hurry',
+            },
+        ]);
+    });
+
+    it.each([
+        ['the payment', []],
+        ['the reason', ['Release without payment']],
+    ])(
+        'f028 AS4-8 goes on from %s when a tablet takes the payment',
+        (_, presses) => {
+            const owed = { minor: 60_000, text: '₱600.00' };
+            const paid = (steps: string[]) => {
+                const { rerender } = show(pairs(steps, { owed }));
+                press('Release');
+                presses.forEach(press);
+                rerender(queue([pairs(steps)], undefined, [SHOES]));
+            };
+            paid(['ready', 'q1-1']);
+            expect(ticks()).toHaveLength(3);
+            cleanup();
+
+            paid(['ready', 'ready']);
+            expect(sheet().textContent).not.toContain('undefined');
+            press('Release');
+            expect(last().body.steps).toEqual([{ step: 'released' }]);
+        },
+    );
+
     it('f028 AS4-9 a release is taken back by itself', () => {
         const first = afterRelease(pairs(['ready', 'ready', 'q1-0']), {
             id: 'r1',
