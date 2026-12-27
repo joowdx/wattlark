@@ -114,4 +114,8 @@ async fn f024_as8_5_the_queue_and_both_sales_show_it(app: Application) {
     assert_eq!(extra["adds_to"]["number"], order.number);
     assert_eq!(extra["adds_to"]["sale_id"], json!(order.sale_id));
     assert_eq!(extra["add_ons"][0]["item_name"], "Rush Service");
+    // What was added later is a line of its own sale only, as its money is.
+    let of_first = first["lines"][0]["add_ons"].as_array().unwrap();
+    let of_first: Vec<_> = of_first.iter().map(|a| &a["item_name"]).collect();
+    assert_eq!(of_first, ["Sole Unyellowing"]);
 }

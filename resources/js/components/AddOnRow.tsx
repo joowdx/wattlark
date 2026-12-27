@@ -19,17 +19,20 @@ export default function AddOnRow({
     amount?: string;
 }) {
     return (
-        <p className="flex min-h-9 items-center gap-2.5 text-sm">
+        <p className="flex items-start gap-2.5 py-0.5 text-sm">
             <Picture kind={kind} icon={icon} colour={colour} size={32} />
-            <span className="min-w-0 flex-1 font-semibold wrap-anywhere">
-                {each || quantity === 1 ? name : times(quantity, name)}
-                {each && (
-                    <span className="block font-normal text-muted-foreground tabular-nums">
-                        {quantity} × {each}
-                    </span>
-                )}
+            {/* In a narrow place the amount goes under the name, so that no name is broken. */}
+            <span className="flex min-h-8 min-w-0 flex-1 flex-wrap content-center items-center gap-x-2.5">
+                <span className="min-w-0 flex-[1_1_7rem] font-semibold wrap-anywhere">
+                    {each || quantity === 1 ? name : times(quantity, name)}
+                    {each && (
+                        <span className="block font-normal text-muted-foreground tabular-nums">
+                            {quantity} × {each}
+                        </span>
+                    )}
+                </span>
+                {amount && <span className="tabular-nums">{amount}</span>}
             </span>
-            {amount && <span className="tabular-nums">{amount}</span>}
         </p>
     );
 }

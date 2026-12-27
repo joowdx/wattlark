@@ -117,6 +117,8 @@ const show = (of: OrderRow) =>
             released_today={[]}
             has_services={false}
             to_check={[]}
+            items={[]}
+            families={[]}
             photo_limit={PHOTO_LIMIT}
             orders={[of]}
             machines={MACHINES}

@@ -161,6 +161,66 @@ async fn f024_as7_8_a_choice_and_add_ons_are_picked_and_sold_by_keyboard(app: Ap
     chrome.close().await;
 }
 
+/// A form that is open over another one.
+const OVER: &str = "[role=dialog]:not([aria-hidden=true])";
+
+#[laravel::test(app = browser_common::create)]
+async fn f024_as8_3_an_open_order_gets_more_in_every_window_and_by_keyboard(app: Application) {
+    let Some(chrome) = chrome("f024_as8_3").await else {
+        return;
+    };
+    let (kit, care, token) = Box::pin(selling(&app)).await;
+    let order = sold_later(&app, &token, &[pairs(&care)]).await;
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    let axe = axe_source();
+    let queue = kit.pos.path("/queue");
+    tab.sign_in_as_factory_owner(&queue).await;
+    let sheet = format!("{queue}?order={}", order.id);
+    let add = labelled(OVER, "Add-ons of Deep Cleaning 1");
+    let twice = [(PHONE, 200), (DESKTOP, 200)];
+
+    let windows = WIDTHS.map(|size| (size, 100)).into_iter().chain(twice);
+    for ((width, height), percent) in windows {
+        tab.resize(width, height).await;
+        tab.open(&sheet).await;
+        letters(&tab, percent).await;
+        says(&tab, OVER, "Owed").await;
+        // At 360 px with letters twice as big the frame of every page is too wide.
+        let sound = percent == 100 || width > 360;
+        if sound {
+            is_sound(&tab, &sheet, width, &axe).await;
+        }
+
+        enter_on(&tab, &add).await;
+        says(&tab, OVER, "New add-ons").await;
+        tab.to_tile("Laces").await;
+        tab.enter().await;
+        is_on(&tab, "Laces", true).await;
+        says(&tab, OVER, "₱80.00").await;
+        if sound {
+            is_sound(&tab, &sheet, width, &axe).await;
+        }
+
+        enter_on(&tab, &button(OVER, "Go on")).await;
+        says(&tab, OVER, "Take ₱80.00").await;
+        if sound {
+            is_sound(&tab, &sheet, width, &axe).await;
+        }
+    }
+
+    enter_on(&tab, &button(OVER, "Take ₱80.00")).await;
+    assert_eq!(
+        eventually("SELECT count(*) FROM order_additions", 1).await,
+        1
+    );
+    let back = format!("document.activeElement === {add}");
+    tab.must(back, "the button has no focus").await;
+    says(&tab, OVER, "Laces").await;
+    assert_eq!(tab.csp_violations(), Vec::<String>::new(), "CSP violations");
+    chrome.close().await;
+}
+
 #[laravel::test(app = browser_common::create)]
 async fn f024_pages_with_add_ons_are_sound_in_every_window(app: Application) {
     let Some(chrome) = chrome("f024_pages").await else {

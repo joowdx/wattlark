@@ -11,7 +11,7 @@ import type { Limits } from '@/lib/addOns';
 import type { PictureLimit, Taken } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { times } from '@/lib/packages';
-import { hasAddOns } from '@/lib/saleLines';
+import { hasOffers } from '@/lib/offers';
 import type { CounterLine } from '@/lib/saleLines';
 import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
@@ -168,7 +168,7 @@ export default function SaleLineFields({
                                 onTake={onTake}
                                 onRemove={part === null ? onTakeOff : undefined}
                                 addOns={
-                                    part === null && hasAddOns(line)
+                                    part === null && hasOffers(line)
                                         ? (at, name) => ({
                                               taken: (
                                                   <AddOnsTaken

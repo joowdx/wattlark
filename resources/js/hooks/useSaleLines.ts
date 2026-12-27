@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAddOns } from '@/hooks/useAddOns';
 import { usePieces } from '@/hooks/usePieces';
+import { onSaleNow } from '@/lib/offers';
 import type { Limits } from '@/lib/addOns';
 import { strictest } from '@/lib/asks';
 import { NOTHING } from '@/lib/linePhotos';
@@ -40,11 +41,8 @@ export function useSaleLines(items: CounterItem[], families: Family[] = []) {
     const [next, setNext] = useState(0);
     const [removed, setRemoved] = useState<Removed>();
     const { piecesOf, change: take, refuse } = usePieces();
-    const byId = new Map(items.map((item) => [item.id, item]));
-    const onSale = {
-        items: byId,
-        families: new Map(families.map((family) => [family.id, family])),
-    };
+    const onSale = onSaleNow(items, families);
+    const { items: byId } = onSale;
     const addOns = useAddOns();
     const lines = drafts.map((d) => lineNow(d, onSale, piecesOf, addOns.of));
     /** All that is in the sale: items, what is in the packages, and add-ons. */

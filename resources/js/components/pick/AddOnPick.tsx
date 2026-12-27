@@ -2,9 +2,9 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import AddOnTiles from '@/components/pick/AddOnTiles';
 import EraseQuestion from '@/components/pick/EraseQuestion';
+import ForWhich from '@/components/pick/ForWhich';
 import PickDialog from '@/components/pick/PickDialog';
 import { Button } from '@/components/ui/button';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useErasing } from '@/hooks/useErasing';
 import type { At, Limits } from '@/lib/addOns';
 import { erasedByAddOn } from '@/lib/erasing';
@@ -106,47 +106,5 @@ export default function AddOnPick({
             </PickDialog>
             <EraseQuestion {...erasing.question} />
         </>
-    );
-}
-
-/** All of them, or one by its number. */
-function ForWhich({
-    name,
-    count,
-    at,
-    onAt,
-}: {
-    name: string;
-    count: number;
-    at: At;
-    onAt: (at: At) => void;
-}) {
-    const pill =
-        'h-11 min-w-11 rounded-full bg-white/10 px-4 font-bold data-[state=on]:bg-primary data-[state=on]:text-primary-foreground';
-
-    return (
-        <ToggleGroup
-            type="single"
-            spacing={2}
-            aria-label="For which one"
-            value={String(at)}
-            onValueChange={(v) => v && onAt(v === 'all' ? v : Number(v))}
-            // A quantity can be 999; the tiles stay in reach.
-            className="max-h-36 shrink-0 flex-wrap overflow-y-auto"
-        >
-            <ToggleGroupItem value="all" className={pill}>
-                All {count}
-            </ToggleGroupItem>
-            {Array.from({ length: count }, (_, i) => (
-                <ToggleGroupItem
-                    key={i}
-                    value={String(i)}
-                    aria-label={`${name} ${i + 1}`}
-                    className={pill}
-                >
-                    {i + 1}
-                </ToggleGroupItem>
-            ))}
-        </ToggleGroup>
     );
 }

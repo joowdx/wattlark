@@ -24,6 +24,7 @@ const TITLE = 'text-xl leading-tight font-bold wrap-anywhere';
 /** What everything is picked in: a dialog, or in a narrow window a sheet from the bottom. */
 export default function PickDialog({
     trigger,
+    onFocusBack,
     open,
     onOpenChange,
     of,
@@ -33,7 +34,9 @@ export default function PickDialog({
     children,
 }: {
     /** The button that opens it, where the keyboard goes back to. */
-    trigger: ReactNode;
+    trigger?: ReactNode;
+    /** Puts the keyboard back when there is no `trigger`. */
+    onFocusBack?: () => void;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     /** What is picked for. */
@@ -45,6 +48,12 @@ export default function PickDialog({
     children: ReactNode;
 }) {
     const wide = useWide(DIALOG_FROM);
+    const focus = onFocusBack && {
+        onCloseAutoFocus: (e: Event) => {
+            e.preventDefault();
+            onFocusBack();
+        },
+    };
     const head = (heading: ReactNode) => (
         <div className="flex items-center gap-3.5 text-left">
             <Picture
@@ -76,8 +85,9 @@ export default function PickDialog({
 
     return wide ? (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogTrigger asChild>{trigger}</DialogTrigger>
+            {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
             <DialogContent
+                {...focus}
                 aria-describedby={undefined}
                 className="flex max-h-[90vh] flex-col gap-0 p-0 sm:max-w-2xl"
             >
@@ -89,8 +99,9 @@ export default function PickDialog({
         </Dialog>
     ) : (
         <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetTrigger asChild>{trigger}</SheetTrigger>
+            {trigger && <SheetTrigger asChild>{trigger}</SheetTrigger>}
             <SheetContent
+                {...focus}
                 side="bottom"
                 aria-describedby={undefined}
                 className="max-h-[92vh] gap-0 rounded-t-2xl"

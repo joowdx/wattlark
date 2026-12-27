@@ -185,6 +185,8 @@ const openOrder = (of: OrderRow) => {
             orders={[of]}
             machines={[]}
             to_check={[]}
+            items={[]}
+            families={[]}
             photo_limit={PHOTO_LIMIT}
             till={TILL}
             server_now_ms={NOW}
@@ -301,6 +303,8 @@ describe('an order that is not paid', () => {
                 released_today={[]}
                 has_services={false}
                 to_check={[]}
+                items={[]}
+                families={[]}
                 photo_limit={PHOTO_LIMIT}
                 orders={stages.map((stage, i) =>
                     order(stage, { id: stage, number: i + 1 }),

@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Field from '@/components/Field';
 import FormOverlay from '@/components/FormOverlay';
@@ -7,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { FieldDescription } from '@/components/ui/field';
 import { VOID_OUTCOMES, withDevice } from '@/lib/labels';
 import { voidRequests } from '@/lib/routes';
-import type { Sale, VoidInfo } from '@/types';
+import { moneyText } from '@/lib/money';
+import type { Sale, SharedProps, VoidInfo } from '@/types';
 
 /** Who asked for the sale's latest void and why, and the owner's answer (003 AS3-1 to AS3-3). */
 export function VoidNote({
@@ -47,6 +49,9 @@ export function VoidNote({
 /** Asking for a void, with the reason the owner will read; the owner's own request voids at once. */
 export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
     const [open, setOpen] = useState(false);
+    const currency = usePage<SharedProps>().props.currentShop?.currency;
+    const later = (sale.order_additions ?? []).filter((a) => !a.voided);
+    const laterMinor = later.reduce((sum, a) => sum + a.total.minor, 0);
     const label = owner ? 'Void sale' : 'Request void';
 
     return (
@@ -73,6 +78,8 @@ export function RequestVoid({ sale, owner }: { sale: Sale; owner: boolean }) {
                                     {owner
                                         ? 'The sale leaves the totals once you void it.'
                                         : 'The owner reads this before answering.'}
+                                    {later.length > 0 &&
+                                        ` This also voids what was added later: ${moneyText(laterMinor, currency ?? 'PHP')}.`}
                                 </FieldDescription>
                                 <Field
                                     id={`void-reason-${sale.id}`}
