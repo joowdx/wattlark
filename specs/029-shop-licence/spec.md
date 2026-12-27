@@ -18,6 +18,8 @@ hard coded as pwd senior. But something flexible for later we can add new discou
 
 And after asking whether one discount for a sale is how it should work: "yes, add picking which lines get the discount."
 After reading that the laws do not list laundry: "Ok, then do not pre define."
+About a Christmas sale: "NOT all are supposed to have sale? Just because we have a sale ALL services and products now are
+subject to it?" Then, to sales with dates on chosen items and one discount for an item: "Yes, add it".
 
 ## Overview
 
@@ -35,20 +37,23 @@ A shop that stops paying never loses a sale or a record. Only the owner's report
 | Grace | The 14 days after that date | Everything, with a notice to the owner |
 | Lapsed | After the grace | Everything but the owner's reports |
 
-The owner also makes the shop's **discounts**: each has a name, and a percentage or an amount in pesos. A shop
-starts with none. The owner adds those they want, such as Senior citizen, Student or Opening week, and can change, rename or
-retire them, without a new version of Wattlark.
+The owner also makes the shop's **discounts**: each has a name, and a percentage or an amount in pesos. A shop starts with
+none. The owner adds those they want, such as Senior citizen, Student or Opening week, and can change, rename or retire
+them, without a new version of Wattlark.
 
-An attendant puts one discount on a sale, and can pick which lines it is for, such as only the senior's own load when a
-neighbour's is in the same sale. They can change how much it is for that sale, which asks for their PIN and is
-flagged for the owner.
+Each discount is for everything, for whole kinds such as Wash, or only for the items the owner picks. All else keeps its
+normal price. It can have a first and a last day, and can apply by itself: that is how a **Christmas sale** is made.
 
-Out of scope for discounts: working out VAT or the VAT exemption; discounts that apply by themselves by day, quantity or
-customer; codes, points and loyalty cards; more than one discount on a sale; a discount on a sale already recorded; checking
-that an ID is real.
+An attendant puts other discounts on a sale by hand, and can pick which lines one is for, such as only the senior's own load
+when a neighbour's is in the same sale. A sale can have several discounts, but **no item gets two**. They can change how
+much it is for that sale, which asks for their PIN and is flagged for the owner.
 
-Out of scope for the licence: the prices; taking the payment for a licence inside Wattlark; a price for each sale; reading a shop's sales
-from outside; the owner's screens from outside the shop; issuing BIR invoices, with the accreditation it needs.
+Out of scope for discounts: working out VAT or the VAT exemption; discounts that apply by themselves by weekday, hour,
+quantity or customer; voucher codes, points and loyalty cards; two discounts on one item; a discount on a sale already
+recorded; checking that an ID is real.
+
+Out of scope for the licence: the prices; taking the payment for a licence inside Wattlark; a price for each sale; reading a
+shop's sales from outside; the owner's screens from outside the shop; issuing BIR invoices, with the accreditation it needs.
 
 ### Why not a price for each sale
 
@@ -59,7 +64,7 @@ the shop's sales to the seller.
 
 | Rule today | With this feature |
 |------------|-------------------|
-| 003, Assumptions: discounts at the counter are not allowed | One discount of the owner's can be on a sale. The prices themselves still cannot be changed |
+| 003, Assumptions: discounts at the counter are not allowed | The owner's discounts can be on a sale, one for an item. The prices themselves still cannot be changed |
 | 018, out of scope: discounts | A package can be discounted as a whole, at its price |
 | 013 FR-024: the PIN only opens the attendant's locked session | It also confirms a changed discount |
 
@@ -180,13 +185,15 @@ Liza opens Setup, then Discounts. The list is empty. She adds Senior citizen, 10
    says what a discount is for, and has a button to add one.
 2. **AS6-2** **Given** Discounts, **When** the owner adds one with a name and a percentage or an amount in pesos, **Then** it
    can be used on Sale like any other.
-3. **AS6-3** **Given** a discount, **When** the owner sets what it is for, **Then** they can pick any of Wash, Dry, Packages,
-   Services and Products, and only those lines are discounted.
+3. **AS6-3** **Given** a discount, **When** the owner sets what it is for, **Then** they pick everything, any of Wash,
+   Dry, Packages, Services and Products, or single items of the price list, and nothing else is ever discounted by it.
 4. **AS6-4** **Given** a discount, **When** the owner turns on Ask for ID number, **Then** a sale with it needs one.
 5. **AS6-5** **Given** a discount that was used, **When** the owner changes, renames or retires it, **Then** the sales already
    made keep the name and the amount they had.
 6. **AS6-6** **Given** a name that another discount has, more than 100%, or nothing off, **When** the owner saves, **Then**
    it is refused with the reason.
+7. **AS6-7** **Given** a discount in pesos, **When** the owner sets it, **Then** they choose whether it is off each item or
+   once for the sale.
 
 ---
 
@@ -205,23 +212,26 @@ the item totals.
 1. **AS7-1** **Given** discounts that are turned on, **When** the attendant picks one, **Then** the sale shows its name, what
    it takes off, and the new total, before anything is paid.
 2. **AS7-2** **Given** a shop with no discount turned on, **When** an attendant sells, **Then** Sale looks as it does today.
-3. **AS7-3** **Given** a sale with a discount, **When** another is picked, **Then** it takes the place of the first.
+3. **AS7-3** **Given** a sale with a discount, **When** another is picked, **Then** both are on the sale, each on its own
+   lines, and no item has two.
 4. **AS7-4** **Given** a discounted sale, **When** it is recorded, **Then** the payment, the cash expected in the shift and
    what is owed go by the lower total.
 5. **AS7-5** **Given** a tablet without a connection, **When** a discount is picked or changed, **Then** it works the same,
    and reaches the server with the sale.
 6. **AS7-6** **Given** a discounted sale, **When** machines are checked against sales, **Then** it counts as many units as
    without the discount.
-7. **AS7-7** **Given** a discount just picked, **When** the attendant looks at the lines, **Then** every line it can be for is
-   ticked, and they can go straight to the payment.
+7. **AS7-7** **Given** a discount just picked, **When** the attendant looks at the lines, **Then** it is ticked on every line
+   it can be for that has no discount or a smaller one, and they can go straight to the payment.
 8. **AS7-8** **Given** a senior's load and a neighbour's in one sale, **When** the attendant unticks the neighbour's,
    **Then** only the senior's is discounted, the new total shows at once, and no PIN is asked.
 9. **AS7-9** **Given** a line of 3 washes, **When** the attendant sets the discount to 1 of them, **Then** only one is
    discounted, and the line says "1 of 3".
-10. **AS7-10** **Given** a line of a kind the owner did not choose for this discount, **When** the attendant looks at it,
+10. **AS7-10** **Given** a line the owner did not choose for this discount, **When** the attendant looks at it,
     **Then** it cannot be ticked, and says why.
 11. **AS7-11** **Given** a recorded sale with a discount, **When** the owner opens it, **Then** it shows which lines were
-    discounted and how many of each.
+    discounted, by which discount and how many of each.
+12. **AS7-12** **Given** an item that has a discount, **When** the attendant ticks it for another, **Then** the new one takes
+    the place of the old on that item only.
 
 ---
 
@@ -247,6 +257,37 @@ Sales that the discount was changed, from what to what, and by whom.
 6. **AS8-6** **Given** a changed discount set back to what the owner set, **When** the sale is recorded, **Then** it is not
    flagged.
 
+---
+
+### User Story 9 - A sale with dates, on chosen items (Priority: P3)
+
+Liza makes Christmas sale: 10% off, for Fabcon and the 8 kg wash, from December 16 to 31, by itself. On the 16th the tablets
+show both at the lower price. A customer buys Fabcon and a dry: only the Fabcon is cheaper. On January 1 all is as before.
+
+**Why this priority**: The other discounts are of use without it.
+
+**Independent Test**: Make one for two items that starts tomorrow, disconnect a tablet, and sell today, tomorrow and after
+the last day.
+
+**Acceptance Scenarios**:
+
+1. **AS9-1** **Given** a discount, **When** the owner gives it a first day, a last day or both, **Then** it can be used only
+   on those days, the last one included, and Discounts says whether it is coming, running or over.
+2. **AS9-2** **Given** a running discount that applies by itself, **When** an item it is for is put in a sale, **Then** it is
+   discounted without a tap. An item it is not for has its normal price.
+3. **AS9-3** **Given** the same, **When** the attendant looks at the items on Sale, **Then** those on sale show the normal and
+   the lower price and the name of the discount.
+4. **AS9-4** **Given** a tablet that got the discount and lost its connection, **When** its first day comes and its last day
+   is over, **Then** it starts and stops there too.
+5. **AS9-5** **Given** Fabcon on Christmas sale and a senior's wash in one sale, **When** the attendant picks Senior citizen,
+   **Then** the wash has the senior's discount and the Fabcon keeps whichever takes more off.
+6. **AS9-6** **Given** two discounts that apply by themselves to one item, **When** it is sold, **Then** it gets the one that
+   takes more off. When saving, the owner was told which items have both.
+7. **AS9-7** **Given** a discount that applies by itself, **When** the attendant changes how much it is, **Then** it asks for
+   the PIN and is flagged, as in US8.
+8. **AS9-8** **Given** a running discount, **When** the owner ends it early or changes its items, **Then** sales made after
+   that follow it, and the sales already made stay as they were.
+
 ### Edge Cases
 
 - A discount in pesos is more than what it is for: it takes off that much and no more, so a total is never below zero.
@@ -254,14 +295,20 @@ Sales that the discount was changed, from what to what, and by whom.
 - Nothing in the sale is what the discount is for: it cannot be picked, and says why.
 - The owner changes a discount while a tablet is offline: a sale keeps what the tablet had when it was made. It is not
   flagged for that, as nobody at the counter changed it.
-- An item is added to an order later (024): that is a sale of its own, so it needs its own discount.
+- An item is added to an order later (024): that is a sale of its own, with the discounts of that day.
 - A customer shows an ID after the sale was recorded: the sale is voided and made again, as with any mistake.
-- A customer is a senior and has a disability: one discount, as only one can be on a sale.
-- A senior and a person with a disability pay together, each with their own load: two sales, as each has their own discount.
-- The attendant unticks every line: the discount comes off the sale.
+- A customer is a senior and has a disability: one of the two on each item, as no item gets two.
+- A senior and a person with a disability pay together, each with their own load: one sale, with
+  each discount on its own load. Two seniors with two ID numbers are two sales.
+- The attendant unticks every line: the discount comes off the sale. What applies by itself comes back on those items.
 - An item is added after the lines were picked by hand: it is not ticked, so nothing is discounted unseen. If the lines were
   left as they were, it is ticked like the others.
-- Another discount is picked after the lines were picked by hand: it starts with every line it can be for.
+- A wash is on sale and is also a part of a package: the package keeps its price, unless it was chosen itself.
+- An item is added to the price list during a sale: it is on sale when its kind or everything was chosen, not when single
+  items were.
+- A sale is open when the day changes: the app shows the new total before it can be paid.
+- A sale made offline on the last day reaches the server later: it keeps its discount, by the time it was made.
+- A sale comes in with a discount that was not running when it was made: it is kept, and flagged.
 - The attendant forgot the PIN: they use their password, as for the lock.
 - The licence lapsed: discounts, PINs and flags work as before. The flags are read on the sale, which is not a report.
 - The shop's clock is set back: the licence goes by the latest time the server has recorded, so no days are gained.
@@ -318,11 +365,12 @@ Sales that the discount was changed, from what to what, and by whom.
 - **FR-021**: The owner MUST be able to add, change, order, turn on and off, and retire discounts of a shop. No name, kind of
   customer or amount may be built in: a new discount MUST need no new version of the server or the app.
 - **FR-022**: A discount MUST have a name that no other of the shop has, a percentage above 0 and up to 100 or an amount in
-  pesos, the kinds of items it is for, and whether it asks for an ID number.
+  pesos, what it is for (FR-039), and whether it asks for an ID number.
 - **FR-023**: Every shop MUST start with no discounts. The system MUST NOT add, suggest or fill in one by itself.
-- **FR-024**: A sale MUST have at most one discount, put on before it is recorded. It MUST keep the discount's name, how it
-  was set, what was given, what it took off and the ID number, whatever changes later.
-- **FR-025**: A discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
+- **FR-024**: A unit of an item MUST have at most one discount. A sale MAY have several, each once, put on before it is
+  recorded. It MUST keep for each the name, how it was set, what was given, what it took off and the ID number, whatever
+  changes later.
+- **FR-025**: Each discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
 - **FR-026**: Item totals MUST share what was taken off over the units it was for, in proportion to their prices, and MUST add
   up to what was charged.
 - **FR-027**: Shifts and the owner's totals MUST show how much was given in discounts, for each discount.
@@ -341,21 +389,38 @@ Sales that the discount was changed, from what to what, and by whom.
 
 **Which lines**
 
-- **FR-035**: A discount MUST start on every line of the kinds it is for. The attendant MUST be able to take lines off and
-  put them back, and to choose how many of a line's units it is for, until the sale is recorded.
-- **FR-036**: Picking lines MUST NOT ask for a PIN or flag the sale, and MUST NOT put the discount on a kind the owner did not
-  choose. A package is one line and is discounted whole.
-- **FR-037**: Before payment the sale MUST show which lines are discounted and how many of each. The sale MUST keep this, and
+- **FR-035**: A discount MUST start on every line it is for that has no discount, or one that takes less off. An amount once
+  for the sale MUST start only on lines without one. The attendant MUST be able to take lines off and put them back, and to
+  choose how many of a line's units it is for, until the sale is recorded.
+- **FR-036**: Picking lines MUST NOT ask for a PIN or flag the sale, and MUST NOT put the discount on an item the owner did
+  not choose. A package is one line and is discounted whole. Ticking an item that has a discount MUST replace it.
+- **FR-037**: Before payment the sale MUST show which lines are discounted, by which discount and how many of each. The sale MUST keep this, and
   the owner MUST see it.
-- **FR-038**: A percentage MUST be taken from the picked units only. An amount in pesos MUST be taken once for the sale, and
-  MUST NOT be more than the picked units cost.
+- **FR-038**: A percentage MUST be taken from the picked units only. An amount in pesos MUST be taken from each picked
+  unit or once for the sale, as the owner set, and MUST NOT be more than the picked units cost.
+
+**Chosen items and dates**
+
+- **FR-039**: A discount MUST be for everything, for one or more kinds, or for single items of the price list, as the owner
+  chooses. An item it is not for MUST keep its normal price in every sale.
+- **FR-040**: A discount MAY have a first day, a last day or both, by the days of the shop. Outside them it MUST NOT be
+  offered or applied. It MUST start and stop by itself, also on a tablet without a connection that got it before.
+- **FR-041**: A discount MAY apply by itself. It then MUST be on every unit it is for, without a tap. It MUST NOT ask for an ID
+  number, and an amount in pesos MUST be off each item.
+- **FR-042**: When several that apply by themselves are for one item, the one that takes most off MUST be used; when equal,
+  the first in the owner's order. The owner MUST be told of such items when saving.
+- **FR-043**: Where items are picked for a sale, those on sale MUST show both prices and the name of the discount, in words
+  and not by colour alone.
+- **FR-044**: Whether a discount was running MUST be decided by the time the sale was made. A sale with one that was not MUST
+  be kept and flagged.
+- **FR-045**: A discount MUST NOT change the price list. The normal price MUST stay on the sale beside what was taken off.
 
 ### Key Entities
 
 - **Licence**: belongs to one shop; an end date or for good; a number of machines; when it was put in and by whom.
 - **Shop at the seller**: a shop the seller knows, with its licences. No sales.
-- **Discount**: belongs to one shop; name, percentage or pesos, the kinds it is for, asks for an ID number or not, on, off or
-  retired. What it was before stays on record.
+- **Discount**: belongs to one shop; name, percentage or pesos, the kinds or items it is for, its days, by itself or by hand,
+  asks for an ID number or not, on, off or retired. What it was before stays on record.
 - **Discount of a sale**: which discount, as it was set, as it was given, the lines and units it was for, what it took
   off, the ID number, and who changed it.
 - **Seen mark**: who looked at a flagged sale, and when.
@@ -377,6 +442,10 @@ Sales that the discount was changed, from what to what, and by whom.
 - **SC-009**: In 100% of tested cases, sales with a changed discount are flagged, and those with a set one are not.
 - **SC-010**: In 100% of tested cases, payments, shifts and item totals of discounted sales add up to the same amount.
 - **SC-011**: From a discounted sale of five lines, an attendant leaves the discount on only one of them within 10 seconds.
+- **SC-012**: In 100% of tested cases, items that were not chosen are sold at their normal price, and no item has two
+  discounts.
+- **SC-013**: In 100% of tested cases, a discount with dates is used on its first and last day and not on the day before or
+  after, on tablets with and without a connection.
 
 ## Assumptions
 
@@ -390,12 +459,15 @@ Sales that the discount was changed, from what to what, and by whom.
 - The PIN is the attendant's own, because the owner has none on the tablet and may be away. It shows who changed the
   discount; the flag is what lets the owner act. An approval by the owner before the sale is not part of this.
 - Picking lines asks no PIN because it can never make a discount larger than the owner allows.
-- One discount for a sale follows RA 9994 and RA 10754, under which these discounts are not combined with each other or with
+- One discount for an item follows RA 9994 and RA 10754, under which these discounts are not combined with each other or with
   a promotion. The laws give them for the person's own use, which is why lines can be picked.
+- One for an item, not for a sale, because a sale on a few items would else take away a discount on the others.
+- Voucher codes are for later. A code used once cannot be checked by a tablet without a connection, so it needs its own rules.
+- Some sales promotions need a permit of the DTI. Whether a price cut inside one shop does is not confirmed; the owner asks.
 - A reason for a changed discount is not asked, as it was not requested.
 - No discount is ready-made, for seniors and PWD either: RA 9994 and RA 10754 do not list laundry among the services that
-  must give one, so each owner decides. An accountant has to confirm this, and
-  whether the separate discount on basic necessities, which name detergent, touches a laundry shop.
+  must give one, so each owner decides. An accountant has to confirm this, and whether the separate discount on basic
+  necessities, which name detergent, touches a laundry shop.
 - Discounts do not depend on the licence and can be built before it, or without it.
 - The rules above follow constitution principles II, III and VI: records are never lost, machines are always counted, and
   the shop needs no internet. A service of the seller outside the shop may need an amendment; the plan decides.
