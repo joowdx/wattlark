@@ -67,6 +67,16 @@ pub struct QueueEntry {
     pub submit_key: String,
     /// Its place in its submission, from 1.
     pub position: i64,
+    /// The queue of a step in it, and the steps it goes from and to; a finished one goes to Ready. Read
+    /// with [`Movement::of`](super::Movement::of), as older rows have none of them (028).
+    pub queue_id: Option<Uuid>,
+    pub from_step_id: Option<Uuid>,
+    pub to_step_id: Option<Uuid>,
+    /// What the step it goes to was called then.
+    pub step_name: Option<String>,
+    /// Whether something of the order stayed in the shop after this release.
+    #[default]
+    pub leaves_some: bool,
 }
 
 impl QueueEntry {

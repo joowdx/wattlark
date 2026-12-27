@@ -82,6 +82,8 @@ pub struct CatalogueItem {
     /// Whether a sale of this service goes in the queue.
     #[default]
     pub tracked: bool,
+    /// Which queue; read with `queue::followed_in` (028).
+    pub queue_id: Option<Uuid>,
     #[default]
     pub active: bool,
     pub created_ms: i64,

@@ -11,6 +11,8 @@ pub struct Shop {
     #[default]
     pub currency: String,
     pub created_ms: i64,
+    /// The kinds of items in the owner's order, with commas; None while it was never changed (028).
+    pub kind_order: Option<String>,
 }
 
 #[factory(Shop)]

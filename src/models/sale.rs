@@ -1,3 +1,4 @@
+mod parts;
 mod shares;
 mod sold_items;
 mod totals;
@@ -15,6 +16,7 @@ use crate::models::{
     Shop, User,
 };
 
+pub use parts::SaleLinePart;
 pub use sold_items::{SoldItem, SoldPackage, TakenWith};
 pub use totals::{ItemTotal, ItemTotals};
 
@@ -93,70 +95,12 @@ pub struct SaleLine {
     /// Whether it was a service followed in the queue (021).
     #[default]
     pub tracked: bool,
+    /// The queue it went to; read with `queue::followed_in` (028).
+    pub queue_id: Option<Uuid>,
     /// As sold.
     #[default]
     pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
-}
-
-/// What was in the package of a line when it was sold, copied like the line itself (018).
-#[model]
-pub struct SaleLinePart {
-    pub id: Uuid,
-    pub shop_id: Uuid,
-    pub sale_line_id: Uuid,
-    pub part_no: i64,
-    pub item_id: Uuid,
-    pub item_name: String,
-    pub item_kind: ItemKind,
-    pub variant: Option<String>,
-    /// In one package.
-    pub quantity: i64,
-    /// The item's own price at the time of the sale.
-    pub unit_price_minor: i64,
-    /// The name of the choice it was picked in; None for a fixed part.
-    pub choice_name: Option<String>,
-    #[default]
-    pub tracked: bool,
-    #[default]
-    pub asks_photo: Asks,
-    pub no_photo: Option<NoPhoto>,
-}
-
-impl SaleLinePart {
-    /// `parts` by the line they are of, in their order.
-    pub fn by_line(mut parts: Vec<Self>) -> HashMap<Uuid, Vec<Self>> {
-        parts.sort_by_key(|p| p.part_no);
-        let mut of_line: HashMap<Uuid, Vec<Self>> = HashMap::new();
-        for part in parts {
-            of_line.entry(part.sale_line_id).or_default().push(part);
-        }
-        of_line
-    }
-
-    /// The parts of every package among `lines`.
-    pub async fn of(lines: &[SaleLine]) -> laravel::Result<Vec<Self>> {
-        let packages = lines.iter().filter(|l| l.item_kind == ItemKind::Package);
-        Self::query()
-            .filter(Self::sale_line_id.is_in(packages.map(|l| l.id)))
-            .get()
-            .await
-    }
-
-    /// The name of the package that each of the parts `ids` was sold in.
-    pub async fn packages(
-        ids: impl IntoIterator<Item = Uuid>,
-    ) -> laravel::Result<HashMap<Uuid, String>> {
-        let parts = Self::query().filter(Self::id.is_in(ids)).get().await?;
-        let lines = SaleLine::query()
-            .filter(SaleLine::id.is_in(parts.iter().map(|p| p.sale_line_id)))
-            .get()
-            .await?;
-        let names: HashMap<Uuid, &str> =
-            lines.iter().map(|l| (l.id, l.item_name.as_str())).collect();
-        let named = |p: &Self| Some((p.id, (*names.get(&p.sale_line_id)?).to_owned()));
-        Ok(parts.iter().filter_map(named).collect())
-    }
 }
 
 impl Sale {
@@ -252,6 +196,7 @@ impl SaleFactory {
                             unit_price_minor: line.unit_price_minor,
                             line_total_minor: line.quantity * line.unit_price_minor,
                             tracked: item.tracked,
+                            queue_id: item.queue_id,
                         })
                         .await?;
                     }

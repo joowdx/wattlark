@@ -5,6 +5,7 @@ mod asks;
 pub mod audit_entry;
 mod catalogue_item;
 mod cycle;
+mod entry_thing;
 mod event;
 mod fitting;
 mod held_decision;
@@ -33,6 +34,7 @@ mod phone_record;
 mod phone_session;
 mod phone_sign_in;
 mod phone_stretch;
+pub mod queue;
 mod queue_entry;
 mod reading;
 mod reading_minute;
@@ -68,6 +70,7 @@ pub use catalogue_item::{
 pub use cycle::{
     Closing as CycleClosing, Cycle, CycleFlag, CycleGap, CycleStatus, IncompleteReason, Witness,
 };
+pub use entry_thing::EntryThing;
 pub use event::{Closing, Event, EventFilter, EventKind, GapCause};
 pub use fitting::Fitting;
 pub use held_decision::{HeldDecision, HeldDecisionFactory, HeldOutcome, HeldRecordPolicy};
@@ -104,6 +107,7 @@ pub use phone_record::{
 pub use phone_session::{EndReason, PhoneSession, PhoneSessionFactory};
 pub use phone_sign_in::{PhoneSignIn, PhoneSignInFactory, SignInEnd};
 pub use phone_stretch::{PhoneStretch, PhoneStretchFactory};
+pub use queue::{Movement, OwnQueue, OwnStep, Queue, QueueFactory, QueuePolicy};
 pub use queue_entry::{Others, QueueEntry, QueueStep, Running};
 pub use reading::{RAW_KEPT_MS, Reading};
 pub use reading_minute::ReadingMinute;

@@ -7,6 +7,7 @@ use laravel::str::Uuid;
 
 use super::shares::shares;
 use super::{SaleLine, SaleLinePart};
+use crate::models::queue::followed_in;
 use crate::models::{Asks, ItemKind, MachineKind, NoPhoto, SaleAddOn, SoldVariant};
 
 /// An item that left the shop's shelves or machines with a sale, alone or in a package.
@@ -34,6 +35,8 @@ pub struct SoldItem {
     pub part_no: Option<i64>,
     /// Whether it was a service followed in the queue (021).
     pub tracked: bool,
+    /// Which queue it goes to, that of the shop's start included; None when it is not followed (028).
+    pub queue_id: Option<Uuid>,
     /// As it was when it was sold (021).
     pub asks_photo: Asks,
     /// Why it has no photo although one was required (021).
@@ -213,6 +216,7 @@ impl SoldItem {
             part_id: None,
             part_no: None,
             tracked: line.tracked,
+            queue_id: followed_in(line.shop_id, line.tracked, line.queue_id),
             asks_photo: line.asks_photo,
             no_photo: line.no_photo,
         }
@@ -238,6 +242,7 @@ impl SoldItem {
             part_id: Some(part.id),
             part_no: Some(part.part_no),
             tracked: part.tracked,
+            queue_id: followed_in(part.shop_id, part.tracked, part.queue_id),
             asks_photo: part.asks_photo,
             no_photo: part.no_photo,
         }
@@ -265,6 +270,7 @@ impl SoldItem {
             part_id: None,
             part_no: None,
             tracked: add_on.tracked,
+            queue_id: followed_in(add_on.shop_id, add_on.tracked, add_on.queue_id),
             asks_photo: add_on.asks_photo,
             no_photo: add_on.no_photo,
         }

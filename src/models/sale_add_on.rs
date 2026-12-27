@@ -27,6 +27,8 @@ pub struct SaleAddOn {
     pub unit_price_minor: i64,
     #[default]
     pub tracked: bool,
+    /// As in [`SaleLine`].
+    pub queue_id: Option<Uuid>,
     #[default]
     pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
