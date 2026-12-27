@@ -398,6 +398,18 @@ class ShownQueueTest {
         assertEquals("Ben", orders.released.first().release?.by)
     }
 
+    @Test
+    fun f028_as2_4_a_sale_that_waits_is_in_the_queue_it_was_sold_for() = runTest {
+        away.value = true
+        made(sold(number = 30, lines = listOf(shoes.copy(queueId = "shoes"))))
+        assertEquals("shoes", order(30).now.queues.single().queue.id)
+
+        cache.keep(Answer.InQueue, ApiResult.Ok(Queue(2, listOf(toWash), ownQueues), through = 0))
+
+        val part = order(30).now.queues.single()
+        assertEquals("Shoes" to "todo", part.queue.name to part.step)
+    }
+
     private suspend fun given(through: Long) {
         cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, listOf(toWash, washing)), through))
         cache.keep(Answer.Released, ApiResult.Ok(ReleasedOrders(1, listOf(released)), through))

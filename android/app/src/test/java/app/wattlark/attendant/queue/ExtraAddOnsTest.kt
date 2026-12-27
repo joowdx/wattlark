@@ -4,7 +4,9 @@ import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.Order
+import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.PackageLine
+import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
@@ -69,6 +71,14 @@ class ExtraAddOnsTest {
         assertTrue(all.isNew(sole, null))
         assertEquals("and off again", listOf(0L, 0L), all.tapped(sole, null).each(sole).counts)
         assertEquals("what it had stays", 1, all.tapped(sole, null).have(sole))
+    }
+
+    @Test
+    fun f028_as4_4_nothing_is_added_to_what_went_home() {
+        val release = OrderEntry("r", "r", QueueStep.Released, tsMs = 2_000, things = listOf(shoe(1)))
+        val left = order.copy(items = listOf(deep.copy(tracked = true, line = 1)), entries = listOf(release))
+
+        assertEquals(listOf(2), left.draftOf(cleaning, catalogue, left.now(emptyList()))!!.places.map { it.number })
     }
 
     @Test

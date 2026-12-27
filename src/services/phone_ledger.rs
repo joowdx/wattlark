@@ -67,11 +67,12 @@ impl Entry {
     }
 
     /// The entry of something `row` stored. The owner's name is on what they accepted. A sale also
-    /// writes the step that names its order.
+    /// writes the step that names its order, and a payment the release of what is given with it.
     fn stored_by(&self, row: &PhoneRecord) -> bool {
-        let names = (row.kind, self.kind) == (Some(RecordKind::Sale), Some(RecordKind::Queue));
+        let with_step = matches!(row.kind, Some(RecordKind::Sale | RecordKind::Payment))
+            && self.kind == Some(RecordKind::Queue);
         self.records(row.shop_id, &named(row))
-            && (self.kind == row.kind || names)
+            && (self.kind == row.kind || with_step)
             && (row.outcome == RecordOutcome::Held || self.actor == row.user_id)
     }
 

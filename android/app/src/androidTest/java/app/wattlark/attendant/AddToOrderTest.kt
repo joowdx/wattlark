@@ -39,7 +39,7 @@ class AddToOrderTest : ScreenTest() {
         see(hasContentDescription(OF_FIRST))
         see(hasContentDescription("Add-ons of Deep Cleaning 2"))
         tap(sheetButton("Release"))
-        see("41 is released")
+        see("Order 41: released")
 
         find(spoken("Order 41"))
         tap(spoken("Order 41"))

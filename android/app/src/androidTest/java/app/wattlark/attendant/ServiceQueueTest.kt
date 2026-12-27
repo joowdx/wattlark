@@ -19,7 +19,9 @@ import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderEntry
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.QueueStep
+import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.api.StepOfQueue
 import app.wattlark.attendant.ui.home.HomeScreen
 import kotlinx.serialization.encodeToString
 import org.junit.Assert.assertEquals
@@ -52,7 +54,7 @@ class ServiceQueueTest : ScreenTest() {
         see(spoken("Laundry, 0")).assertIsSelected()
         see("No laundry waiting.")
         tap(spoken("Services, 1"))
-        see(spoken("Order 27, Dina, to do, Shoe cleaning, Since"))
+        see(spoken("Order 27, Dina, To do, Shoe cleaning, Since"))
         see("1 photo")
         tap(spoken("Order 27"))
         see(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
@@ -63,20 +65,20 @@ class ServiceQueueTest : ScreenTest() {
         shop.answerPicture("GET service-photos/p1/small", receiptPicture())
         openServices(shoes(now))
         see(spoken("To do, 1"))
-        see(spoken("Order 41, Ben, to do, Shoe cleaning, Since"))
+        see(spoken("Order 41, Ben, To do, Shoe cleaning, Since"))
         sent("GET service-photos/p1/small")
         shop.cutOff()
 
         tap(hasContentDescription("Start, order 41"))
-        see("41 is started")
-        see(spoken("Order 41, Ben, in progress, Shoe cleaning, Started"))
+        see("Order 41: Shoe cleaning is in In progress")
+        see(spoken("Order 41, Ben, In progress, Shoe cleaning, Since"))
         tap(hasContentDescription("Done, order 41"))
-        see("41 is done")
-        see(spoken("Order 41, Ben, ready, Shoe cleaning, Ready since"))
+        see("Order 41: Shoe cleaning is ready")
+        see(spoken("Order 41, Ben, Ready, Shoe cleaning, Since"))
         tap(hasContentDescription("Release, order 41"))
-        see("41 is released")
+        see("Order 41: released")
 
-        see("No services waiting.")
+        see("Nothing is waiting in Services.")
         see(spoken("Released today, 1"))
         see(spoken("Order 41, Ben, Released today"))
     }
@@ -90,7 +92,7 @@ class ServiceQueueTest : ScreenTest() {
         tap(button("Undo"))
 
         see(hasContentDescription("Start, order 41"))
-        see(spoken("Order 41, Ben, to do"))
+        see(spoken("Order 41, Ben, To do"))
     }
 
     @Test
@@ -126,17 +128,15 @@ class ServiceQueueTest : ScreenTest() {
         see(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
         see(TAKE_MORE)
 
-        tap(sheetButton("Start"))
-        see("Started. The photos can no longer be changed.")
-        tap(spoken("Order 41"))
+        tap(spoken("Start, Shoe cleaning"))
+        see(spoken("Undo In progress, Shoe cleaning"))
         gone(TAKE_MORE)
         tap(hasContentDescription("Photo 1 of 1, Shoe cleaning"))
         see(hasContentDescription("Close the photo"))
         gone(button("Take again"))
         tap(hasContentDescription("Close the photo"))
 
-        tap(sheetButton("Undo last step"))
-        tap(spoken("Order 41, Ben, to do"))
+        tap(spoken("Undo In progress, Shoe cleaning"))
         see(TAKE_MORE)
     }
 
@@ -157,15 +157,15 @@ class ServiceQueueTest : ScreenTest() {
     }
 
     @Test
-    fun f021_as4_13_start_stays_in_sight_below_ten_items_with_five_photos_each() {
+    fun f021_as4_13_the_release_stays_in_sight_below_ten_items_with_five_photos_each() {
         val photos = (1..10).flatMap { piece -> (1..5).map { ItemPhoto("p$piece-$it", "$piece$it".padEnd(64, '0'), PhotoState.Here, piece = piece) } }
         val order = shoes(now)
         openServices(order.copy(items = order.items.map { it.copy(quantity = 10, photos = photos) }))
         tap(spoken("Order 41"))
 
-        see(sheetButton("Start")).assertIsDisplayed()
+        see(sheetButton("Release")).assertIsDisplayed()
         see(hasContentDescription("Photo 1 of 5, Shoe cleaning 10")).performScrollTo().assertIsDisplayed()
-        see(sheetButton("Start")).assertIsDisplayed()
+        see(sheetButton("Release")).assertIsDisplayed()
         gone(hasContentDescription("Take one more photo of Shoe cleaning 10"))
     }
 
@@ -173,23 +173,25 @@ class ServiceQueueTest : ScreenTest() {
     fun f021_as4_4_an_order_with_both_is_in_each_list_and_says_what_is_not_ready() {
         openServices(washAndShoes(now))
         shop.cutOff()
-        see(spoken("Order 42, Carla, to do, Shoe cleaning, Since"))
-        see("Laundry is not ready yet")
+        see(spoken("Order 42, Carla, To do, Shoe cleaning, Since"))
+        see("Laundry · To wash")
         tap(hasContentDescription("Start, order 42"))
         tap(hasContentDescription("Done, order 42"))
-        see(hasContentDescription("Release now, order 42"))
+        see(hasContentDescription("Release, order 42"))
 
         tap(spoken("Laundry, 1"))
         see(spoken("Order 42, Carla, to wash, Wash"))
-        see("Shoe cleaning · Ready")
+        see("Services · Ready")
         tap(spoken("Order 42"))
         see("Laundry: to wash")
-        see("Services: ready")
-        tap(sheetButton("Release now"))
-        see("Not done yet: Wash.")
+        tap(sheetButton("Release"))
+        see(sheetButton("Release 1 of 2"))
+        tap(sheetButton("Laundry"))
+        tap(sheetButton("Release all"))
+        see("Not ready: Load (To wash)")
         type("Why is it released now?", "Customer in a hurry")
         tap(button("Release anyway"))
-        see("42 is released")
+        see("Order 42: released")
     }
 
     @Test
@@ -243,6 +245,62 @@ class ServiceQueueTest : ScreenTest() {
         assertTrue(button.touchBoundsInRoot.height >= with(density) { 48.dp.toPx() } - 1f)
     }
 
+    @Test
+    fun f028_as3_5_one_of_three_goes_on_and_the_order_is_at_both_steps() {
+        openShoes()
+        tap(hasContentDescription("Start, order 22"))
+        see("Which one goes to Cleaning?")
+        see(sheetButton("All 3"))
+        tap(sheetButton("Shoe Cleaning 2"))
+
+        see("Order 22: Shoe Cleaning 2 is in Cleaning")
+        see(spoken("Order 22, Fe, To do, 2 of 3: Shoe Cleaning 1, 3"))
+        see(spoken("Order 22, Fe, Cleaning, 1 of 3: Shoe Cleaning 2"))
+        see(hasContentDescription("Drying, order 22"))
+    }
+
+    @Test
+    fun f028_as3_9_the_opened_order_moves_each_item_and_takes_it_back() {
+        openShoes()
+        tap(spoken("Order 22"))
+        tap(spoken("Start, Shoe Cleaning 2"))
+        tap(spoken("Drying, Shoe Cleaning 2"))
+        see(spoken("Undo Drying, Shoe Cleaning 2"))
+        tap(spoken("Undo Drying, Shoe Cleaning 2"))
+
+        see(spoken("Undo Cleaning, Shoe Cleaning 2"))
+        see(spoken("Start, Shoe Cleaning 1"))
+    }
+
+    @Test
+    fun f028_as4_4_one_pair_goes_home_and_can_be_put_back() {
+        openShoes()
+        tap(spoken("Order 22"))
+        tap(sheetButton("Release some"))
+        see("Order 22: what goes home now?")
+        tap(sheetButton("Shoe Cleaning 1"))
+        tap(sheetButton("Release 1 of 3"))
+        see("Not ready: Shoe Cleaning 1 (To do)")
+        type("Why is it released now?", "Customer in a hurry")
+        tap(button("Release anyway"))
+
+        see("Order 22: 1 released")
+        see("1 of 3 released")
+        tap(spoken("Order 22"))
+        tap(button("Not released"))
+        see("Why is it back?")
+    }
+
+    private fun openShoes() {
+        shop.container.clock.heard(now)
+        val pairs = SoldItem(ItemKind.Service, "Shoe Cleaning", 3, tracked = true, line = 1, queueId = SHOES.id)
+        shop.hasInQueue(Order("o22", number = 22, name = "Fe", soldMs = now - 10 * MINUTE, items = listOf(pairs), machines = emptyList()), queues = listOf(SHOES))
+        showHome()
+        openTab("Queue")
+        tap(spoken("Shoes, 1"))
+        shop.cutOff()
+    }
+
     private fun open(vararg orders: Order, home: @Composable () -> Unit = { HomeScreen(shop.container) }) {
         shop.container.clock.heard(now)
         shop.hasInQueue(*orders)
@@ -258,6 +316,10 @@ class ServiceQueueTest : ScreenTest() {
     companion object {
         private const val MINUTE = 60_000L
         private const val DAY = 24 * 60 * MINUTE
+        private val SHOES = ShopQueue(
+            "shoes", "Shoes", place = 2, hasServices = true,
+            steps = listOf(StepOfQueue("todo", "To do", 0), StepOfQueue("cleaning", "Cleaning", 1), StepOfQueue("drying", "Drying", 2)),
+        )
         private val TAKE_FIRST = hasContentDescription("Take a photo of Shoe cleaning")
         private val TAKE_MORE = hasContentDescription("Take one more photo of Shoe cleaning")
 

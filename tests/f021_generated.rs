@@ -1,6 +1,5 @@
 //! 021 over generated cases: a required photo or name is there or its reason is, photos taken
-//! offline end up with their sale, and what steps make of an order with both parts, which the app's
-//! tests read too.
+//! offline end up with their sale, and an order with several parts is as far as they all are.
 
 use crate::f014_examples;
 use crate::f021_common;
@@ -8,10 +7,9 @@ use crate::f021_common;
 use std::time::{Duration, Instant};
 
 use app::actions::order_numbers;
-use app::models::{MachineKind, Phone, PhoneRecord, RecordKind, ServicePhoto, ServicePhotoFile};
-use app::services::order_replay::{Sold, replay};
+use app::models::{Phone, PhoneRecord, RecordKind, ServicePhoto, ServicePhotoFile};
 use app::support::now_ms;
-use f014_examples::{agree, made, steps};
+use f014_examples::agree;
 use f021_common::f018::f014::f010::f003::{count, last_sale};
 use f021_common::f018::f014::f010::{PHONE_TOKEN, api_get};
 use f021_common::f018::f014::f013::{SECOND_TOKEN, outcomes_from, second_tablet, sign_in_on};
@@ -157,110 +155,29 @@ async fn f021_fr007_a_sale_with_twenty_photos_is_recorded_in_a_second(app: Appli
     assert_eq!(kept.len(), 20);
 }
 
-/// The steps that anyone may have marked on an order, fitting or not.
-fn any_steps(rng: &mut StdRng, sold: Sold) -> Value {
-    let mut entries: Vec<Value> = Vec::new();
-    let mut ts_ms = 0;
-    for id in 1..=rng.random_range(3..13) {
-        ts_ms += rng.random_range(0..4) * 10;
-        let now = replay(sold, &[], &steps(&json!(entries)));
-        let kinds = [
-            (MachineKind::Washer, sold.washes),
-            (MachineKind::Dryer, sold.dries),
-        ];
-        let (kind, count) = one_of(rng, &kinds);
-        let run = json!({ "kind": kind, "no": rng.random_range(1..=count) });
-        let next: Vec<_> = [&now.laundry, &now.services]
-            .into_iter()
-            .filter_map(|part| part.as_ref()?.undoes_next)
-            .collect();
-        let step = one_of(
-            rng,
-            &[
-                "put_in", "put_in", "put_in", "move", "take_out", "take_out", "take_out",
-                "still_in", "not_done", "packed", "packed", "started", "started", "finished",
-                "finished", "released", "undo", "undo",
-            ],
-        );
-        let mut entry = json!({
-            "id": id,
-            "submission": format!("s{id:02}"),
-            "position": 0,
-            "step": step,
-            "ts_ms": ts_ms,
-            "arrived_ms": ts_ms + one_of(rng, &[0, 0, 0, 25]),
-        });
-        match step {
-            "put_in" | "move" => {
-                entry["run"] = run;
-                entry["machine"] = json!(rng.random_range(1..4));
-            }
-            "take_out" | "still_in" => entry["run"] = run,
-            "not_done" => {
-                entry["run"] = run;
-                entry["reason"] = json!("not wanted");
-            }
-            "released" => entry["reason"] = json!("in a hurry"),
-            "undo" => {
-                let last = next.last().map(|id| id.as_u128() as i64);
-                let any = rng.random_range(1..=id);
-                entry["undoes"] = json!(last.filter(|_| rng.random_bool(0.8)).unwrap_or(any));
-                entry["reason"] = json!("wrong order");
-            }
-            _ => {}
-        }
-        entries.push(entry);
-    }
-    json!(entries)
-}
-
-/// 200 orders with laundry and a tracked service, as `fixtures/queue_orders.json` has its orders.
-fn generated() -> String {
-    let rng = &mut StdRng::seed_from_u64(2021);
-    let orders = (1..=200).map(|n| {
-        let sold = Sold {
-            washes: rng.random_range(1..3),
-            dries: rng.random_range(1..3),
-            tracked: true,
-            ms: 0,
-        };
-        let entries = any_steps(rng, sold);
-        let mut order = made(&replay(sold, &[], &steps(&entries)));
-        order["what"] = json!(format!("generated {n}"));
-        order["washes"] = json!(sold.washes);
-        order["dries"] = json!(sold.dries);
-        order["tracked"] = json!(true);
-        order["sold_ms"] = json!(0);
-        order["entries"] = entries;
-        order.to_string()
-    });
-    let orders: Vec<String> = orders.collect();
-    format!("{{\"orders\":[\n{}\n]}}\n", orders.join(",\n"))
-}
-
 #[test]
 fn f021_as4_3_generated_orders_with_both_parts_are_as_the_app_reads_them() {
-    let made = generated();
-    if std::env::var_os("WRITE_EXAMPLES").is_some() {
-        std::fs::write("tests/fixtures/queue_generated.json", &made).unwrap();
-    }
-    let kept = std::fs::read_to_string("tests/fixtures/queue_generated.json").unwrap();
-    assert!(made == kept, "run this test with WRITE_EXAMPLES=1");
-    assert_eq!(agree(&kept), 200);
-
-    let orders: Value = serde_json::from_str(&kept).unwrap();
+    let text = include_str!("fixtures/queue_generated.json");
+    assert_eq!(agree(text), 200);
+    let orders: Value = serde_json::from_str(text).unwrap();
     let mut seen = std::collections::HashSet::new();
     for order in orders["orders"].as_array().unwrap() {
-        let of = |part: &str| order[part]["stage"].as_str().unwrap().to_owned();
-        let (laundry, services) = (of("laundry"), of("services"));
+        let parts = order["queues"].as_array().unwrap().iter();
+        let mut at: Vec<String> = parts.map(|part| part["step"].to_string()).collect();
+        let laundry = order["laundry"]["stage"].as_str();
+        at.extend(laundry.map(|stage| format!("{stage:?}")));
         let stage = order["stage"].as_str().unwrap();
-        let both_ready = laundry == "ready" && services == "ready";
-        assert_eq!(stage == "ready", both_ready, "{order}");
-        assert_eq!(stage == "released", laundry == "released", "{order}");
-        assert_eq!(laundry == "released", services == "released", "{order}");
-        seen.insert((laundry, services));
+        let done = |part: &String| part == "\"ready\"" || part == "\"released\"";
+        let released = at.iter().all(|part| part == "\"released\"");
+        assert_eq!(stage == "released", released, "{order}");
+        assert_eq!(
+            stage == "ready",
+            at.iter().all(done) && !released,
+            "{order}"
+        );
+        seen.insert(at);
     }
-    assert!(seen.len() > 8, "{seen:?}");
+    assert!(seen.len() > 30, "{seen:?}");
 }
 
 /// A step or a change of photos, as one of the two tablets made it.
@@ -549,7 +466,7 @@ async fn f021_fr007_many_items_with_five_photos_are_quick(app: Application) {
         );
     }
     let start = Instant::now();
-    let page = owner_page(&app, &f.kit, "queue?part=services").await;
+    let page = owner_page(&app, &f.kit, "queue").await;
     let took = start.elapsed();
     page.assert_inertia().has_count("orders", 50);
     assert!(took < Duration::from_secs(1), "the page took {took:?}");

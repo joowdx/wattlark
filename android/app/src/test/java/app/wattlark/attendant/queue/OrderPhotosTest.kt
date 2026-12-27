@@ -178,6 +178,14 @@ class OrderPhotosTest {
     }
 
     @Test
+    fun f028_as3_6_only_the_photos_of_the_item_that_started_are_closed() = offline {
+        shop.hasInQueue(shown().order.copy(items = listOf(pairs(2).copy(asksPhoto = Asks.Optional)), entries = listOf(moved("m1", 2_000, "todo", "cleaning", shoe(1)))), queues = ownQueues)
+        queue.state.first { it.queues.isNotEmpty() }
+
+        assertEquals(listOf(false, true), listOf(1, 2).map(::isOpen))
+    }
+
+    @Test
     fun f021_as4_15_laundry_is_open_until_the_first_load_is_in_a_machine() = offline(washAndDry(1, 0).single().copy(line = 1, asksPhoto = Asks.Optional), helmets.copy(line = 2)) {
         val (wash, helmet) = shown().order.items
         start()
