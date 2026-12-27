@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { shownOf } from '@/lib/queueParts';
 import Bought from '@/components/Bought';
 import HeldRecordCard from '@/components/HeldRecordCard';
 import OrderRow from '@/components/OrderRow';
@@ -21,7 +22,7 @@ import type {
     SoldAddOn,
     SoldPackage,
 } from '@/types';
-import { bought } from './queueRows';
+import { bought, partOf, SERVICES, thingNow } from './queueRows';
 
 // What was taken on top, wherever something sold is shown (024 US5).
 
@@ -70,6 +71,7 @@ const inQueue = (
     colour: null,
     quantity: 1,
     tracked: false,
+    queue_id: null,
     asks_photo: 'no',
     no_photo: null,
     ...more,
@@ -135,6 +137,7 @@ const care: SoldPackage = {
     icon: null,
     colour: null,
     quantity: 2,
+    queue_id: null,
     photos: [],
 };
 const order = (more: Partial<Order> = {}): Order => ({
@@ -146,7 +149,15 @@ const order = (more: Partial<Order> = {}): Order => ({
     sold_ms: NOW,
     last_entry: null,
     laundry: null,
-    services: { stage: 'in_progress', since_ms: NOW, undoes_next: null },
+    queues: [
+        partOf(
+            SERVICES,
+            [1, 2].map((piece) =>
+                thingNow('services-1', { line: 1, piece }, { since_ms: NOW }),
+            ),
+        ),
+    ],
+    releases: [],
     items: [bought('service', 'Deep Cleaning', { quantity: 2, tracked: true })],
     runs: [],
     void: null,
@@ -238,20 +249,21 @@ describe('the sheet of an order', () => {
 
 describe('the row of an order', () => {
     const show = (names: string[]) => {
+        const of = order({
+            items: [
+                bought('service', 'Deep Cleaning', {
+                    quantity: 2,
+                    queue_id: SERVICES.id,
+                    add_ons: names.map((name, i) => inQueue((i % 2) + 1, name)),
+                }),
+            ],
+        });
         render(
             <OrderRow
-                order={order({
-                    items: [
-                        bought('service', 'Deep Cleaning', {
-                            quantity: 2,
-                            tracked: true,
-                            add_ons: names.map((name, i) =>
-                                inQueue((i % 2) + 1, name),
-                            ),
-                        }),
-                    ],
-                })}
-                part="services"
+                order={of}
+                part={SERVICES.id}
+                queues={[SERVICES]}
+                here={shownOf(of, SERVICES.id, [SERVICES])}
                 machines={[]}
                 now={NOW}
                 tz={TZ}

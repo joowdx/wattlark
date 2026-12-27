@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderSheet from '@/components/OrderSheet';
 import { onSaleNow } from '@/lib/offers';
 import type { OrderRow, ServicePhoto, SoldItem } from '@/types';
-import { bought, PHOTO_LIMIT } from './queueRows';
+import { bought, PHOTO_LIMIT, SERVICES, servicesAt } from './queueRows';
 
 // The owner changes the photos of an order until its work starts (021 US4, contracts/owner-web.md).
 
@@ -68,9 +68,10 @@ const photo = (id: string, piece = 1): ServicePhoto => ({
 const helmets = (more: Partial<SoldItem> = {}) =>
     bought('service', 'Helmet cleaning', {
         tracked: true,
+        queue_id: SERVICES.id,
         quantity: 2,
         asks_photo: 'required',
-        photos_open: true,
+        open_pieces: [1, 2],
         photos: [photo('a'), photo('b', 2), photo('c', 2)],
         ...more,
     });
@@ -78,7 +79,7 @@ const wash = (more: Partial<SoldItem> = {}) =>
     bought('washer', 'Wash', {
         line: 2,
         asks_photo: 'optional',
-        photos_open: true,
+        open_pieces: [1],
         ...more,
     });
 const sheet = (items: SoldItem[], more: Partial<OrderRow> = {}) => (
@@ -97,12 +98,14 @@ const sheet = (items: SoldItem[], more: Partial<OrderRow> = {}) => (
                 owed: null,
                 released: null,
                 laundry: null,
-                services: { stage: 'to_do', since_ms: NOW, undoes_next: null },
+                queues: [servicesAt('to_do', NOW)],
+                releases: [],
                 items,
                 ...more,
             } as OrderRow
         }
         orders={[]}
+        queues={[SERVICES]}
         machines={[]}
         till={{} as never}
         onSale={onSaleNow([], [])}
@@ -290,7 +293,7 @@ describe('The photos of an opened order', () => {
         const { rerender } = render(sheet([helmets()]));
         screen.getByText(open);
 
-        rerender(sheet([helmets({ photos_open: false })]));
+        rerender(sheet([helmets({ open_pieces: [] })]));
         screen.getByText(shut);
         expect(screen.queryByText(open)).toBeNull();
         noButton(/Add photo/);
@@ -311,7 +314,7 @@ describe('The photos of an opened order', () => {
         button('Add photo of Wash');
 
         // The services have started and the laundry has not.
-        rerender(sheet([helmets({ photos_open: false }), wash()]));
+        rerender(sheet([helmets({ open_pieces: [] }), wash()]));
         screen.getByText(until);
         expect(screen.queryByText(/^Started/)).toBeNull();
     });

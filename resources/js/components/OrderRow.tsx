@@ -2,20 +2,21 @@ import type { ReactNode } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
-import ServicePicture from '@/components/ServicePicture';
+import ThingPicture from '@/components/ThingPicture';
+import { LAUNDRY } from '@/lib/orderThings';
+import { shortNames, VOID_TEXT, waitingNames } from '@/lib/queue';
 import {
-    addOnNames,
-    otherPartText,
-    PARTS,
+    isPartOut,
+    otherPartsText,
+    outTexts,
+    partName,
     partsOf,
-    servicesText,
-    shortNames,
+    rowAddOns,
+    rowNames,
     spokenOrder,
     statusLines,
-    VOID_TEXT,
-    waitingNames,
-} from '@/lib/queue';
-import type { Part } from '@/lib/queue';
+} from '@/lib/queueParts';
+import type { RowOf } from '@/lib/queueParts';
 import { cn } from '@/lib/utils';
 import type { Money, OrderRow as Order, QueueMachine } from '@/types';
 
@@ -23,17 +24,16 @@ import type { Money, OrderRow as Order, QueueMachine } from '@/types';
 export default function OrderRow({
     order,
     part,
+    queues,
+    here,
     saysParts = false,
     action,
     machines,
     now,
     tz,
     onOpen,
-}: {
-    order: Order;
-    /** The part of it that the list shows. */
-    part: Part;
-    /** The list has both parts, so a row says which it has. */
+}: RowOf & {
+    /** The list has all parts, so a row says which it has. */
     saysParts?: boolean;
     /** Its next step, done from the list. */
     action?: ReactNode;
@@ -42,12 +42,14 @@ export default function OrderRow({
     tz: string;
     onOpen: () => void;
 }) {
-    const lines = statusLines(order, part, machines, useLabels(), now, tz);
-    const other = otherPartText(order, part);
-    const addOns = addOnNames(order);
+    const row = { order, part, queues, here };
+    const lines = statusLines(row, machines, useLabels(), now, tz);
+    const others = otherPartsText(order, part, queues);
+    const out = outTexts(order, part, queues);
+    const addOns = rowAddOns(row);
     const places = saysParts
         ? partsOf(order)
-              .map((p) => PARTS[p])
+              .map((p) => partName(p, queues))
               .join(' and ')
         : null;
 
@@ -60,7 +62,7 @@ export default function OrderRow({
                 onClick={onOpen}
             >
                 <span className="sr-only">
-                    {spokenOrder(order, part, lines, [other, places])}
+                    {spokenOrder(row, lines, [...others, ...out, places])}
                 </span>
                 <span aria-hidden="true" className="contents">
                     <span className="min-w-12 shrink-0 text-4xl leading-none font-bold tracking-[-.04em] tabular-nums">
@@ -72,12 +74,12 @@ export default function OrderRow({
                                 {order.name}
                             </span>
                         )}
-                        {part === 'services' ? (
-                            <span className="text-sm wrap-anywhere">
-                                {servicesText(order)}
-                            </span>
+                        {part === LAUNDRY ? (
+                            !isPartOut(order, part) && <Names order={order} />
                         ) : (
-                            !order.released && <Names order={order} />
+                            <span className="text-sm wrap-anywhere">
+                                {rowNames(row)}
+                            </span>
                         )}
                         {addOns.length > 0 && (
                             <span className="text-sm font-semibold wrap-anywhere">
@@ -92,16 +94,24 @@ export default function OrderRow({
                                 {shown}
                             </span>
                         ))}
-                        {other && (
-                            <span className="text-sm wrap-anywhere">
+                        {others.map((other) => (
+                            <span key={other} className="text-sm wrap-anywhere">
                                 {other}
                             </span>
-                        )}
-                        {places && <Badge variant="outline">{places}</Badge>}
+                        ))}
+                        {[...out, ...(places ? [places] : [])].map((text) => (
+                            <Badge
+                                key={text}
+                                variant="outline"
+                                className="max-w-full whitespace-normal"
+                            >
+                                {text}
+                            </Badge>
+                        ))}
                         {order.owed && <OwedBadge owed={order.owed} />}
                         {order.void && <VoidBadge state={order.void} />}
                     </span>
-                    {part === 'services' && <ServicePicture order={order} />}
+                    {part !== LAUNDRY && <ThingPicture things={here} />}
                 </span>
             </Button>
             {action && <div className="px-4 pb-3">{action}</div>}

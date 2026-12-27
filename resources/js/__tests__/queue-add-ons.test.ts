@@ -1,18 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import {
-    boughtTogether,
-    photosUntil,
-    servicePhotosOf,
-    servicesText,
-} from '@/lib/queue';
+import { photosOf } from '@/lib/orderThings';
+import { boughtTogether } from '@/lib/queue';
+import { photosUntil, rowNames, shownOf } from '@/lib/queueParts';
 import type {
     OrderRow,
     ServicePhoto,
     SoldAddOn,
     SoldItem,
     SoldPackage,
+    Thing,
 } from '@/types';
-import { bought } from './queueRows';
+import { bought, partOf, SERVICES, thingNow } from './queueRows';
 
 // What add-ons change of an order's photos and services (024 AS2-10), as `SoldItem::photo_asked` and
 // `is_followed` in src/models/sale/sold_items.rs.
@@ -34,6 +32,7 @@ const addOn = (piece: number, more: Partial<SoldAddOn> = {}): SoldAddOn => ({
     icon: null,
     colour: null,
     quantity: 1,
+    queue_id: null,
     tracked: false,
     asks_photo: 'no',
     no_photo: null,
@@ -48,6 +47,7 @@ const care = (more: Partial<SoldPackage> = {}): SoldPackage => ({
     icon: null,
     colour: null,
     quantity: 2,
+    queue_id: null,
     photos: [],
     ...more,
 });
@@ -65,7 +65,7 @@ describe('a single item with add-ons', () => {
             singles(
                 cleaning({
                     asks_photo: own,
-                    photos_open: true,
+                    open_pieces: [1, 2],
                     add_ons: [
                         addOn(2, { asks_photo: 'optional' }),
                         addOn(2, { asks_photo: 'required' }),
@@ -80,7 +80,7 @@ describe('a single item with add-ons', () => {
     it('f024 AS2-10 takes no photo when only the other one asks', () => {
         const [first, second] = singles(
             cleaning({
-                photos_open: true,
+                open_pieces: [1, 2],
                 add_ons: [addOn(2, { asks_photo: 'required' })],
             }),
         );
@@ -101,7 +101,7 @@ describe('a single item with add-ons', () => {
     it('f024 AS2-10 is not changed by what was taken with its package', () => {
         const item = inCare({
             asks_photo: 'optional',
-            photos_open: true,
+            open_pieces: [1, 2],
             add_ons: [addOn(1, { asks_photo: 'required', no_photo: 'space' })],
         });
         expect(singles(item)).toMatchObject([
@@ -113,14 +113,17 @@ describe('a single item with add-ons', () => {
 
 describe('until when the photos can change', () => {
     it('f024 AS2-10 is said when only an add-on asks, and only it is followed', () => {
-        const asking = addOn(2, { asks_photo: 'required', tracked: true });
-        const item = cleaning({ photos_open: true, add_ons: [asking] });
+        const asking = addOn(2, {
+            asks_photo: 'required',
+            queue_id: 'services',
+        });
+        const item = cleaning({ open_pieces: [1, 2], add_ons: [asking] });
         expect(until(item)).toEqual([UNTIL_START]);
-        expect(until({ ...item, photos_open: false })).toEqual([
+        expect(until({ ...item, open_pieces: [] })).toEqual([
             'Started. The photos can no longer be changed.',
         ]);
         expect(
-            until({ ...item, add_ons: [{ ...asking, tracked: false }] }),
+            until({ ...item, add_ons: [{ ...asking, queue_id: null }] }),
         ).toEqual([]);
         expect(
             until({ ...item, add_ons: [{ ...asking, asks_photo: 'no' }] }),
@@ -128,44 +131,79 @@ describe('until when the photos can change', () => {
     });
 
     it('f024 AS2-10 is not said for the photos of a package itself', () => {
-        const asking = addOn(1, { asks_photo: 'required', tracked: true });
+        const asking = addOn(1, {
+            asks_photo: 'required',
+            queue_id: 'services',
+        });
         expect(until(inCare({ add_ons: [asking] }))).toEqual([]);
     });
 });
 
-describe('the services that the queue follows', () => {
-    const text = (...items: SoldItem[]) => servicesText({ items });
-    const tracked = [addOn(2, { tracked: true })];
+describe('what the queue follows', () => {
+    /** An order of these, with this many single items of the last line followed. */
+    const followed = (items: SoldItem[], things: Thing[]) =>
+        ({
+            items,
+            runs: [],
+            laundry: null,
+            queues: [
+                partOf(
+                    SERVICES,
+                    things.map((t) => thingNow('services-0', t)),
+                ),
+            ],
+            releases: [],
+            released: null,
+        }) as unknown as OrderRow;
+    const here = (order: OrderRow) => shownOf(order, SERVICES.id, [SERVICES]);
+    const text = (order: OrderRow) =>
+        rowNames({
+            order,
+            part: SERVICES.id,
+            queues: [SERVICES],
+            here: here(order),
+        });
+    const each = (more: Omit<Thing & { line: number }, 'piece'>): Thing[] => [
+        { ...more, piece: 1 },
+        { ...more, piece: 2 },
+    ];
 
-    it('f024 AS2-10 have an item of which an add-on is tracked', () => {
-        expect(text(cleaning({ add_ons: tracked }))).toBe('2 × Deep Cleaning');
-        expect(text(cleaning({ add_ons: [addOn(1)] }))).toBe('');
+    it('f024 AS2-10 has an item of which an add-on is followed', () => {
+        expect(text(followed([cleaning()], [{ line: 1, piece: 2 }]))).toBe(
+            'Deep Cleaning',
+        );
+        expect(text(followed([cleaning()], each({ line: 1 })))).toBe(
+            '2 × Deep Cleaning',
+        );
     });
 
-    it('f024 AS2-10 have the package, not its first item, for an add-on of its own', () => {
-        const first = inCare({ add_ons: tracked });
+    it('f024 AS2-10 has the package, not its first item, for an add-on of its own', () => {
         const polish = bought('service', 'Polish', {
             part: 2,
             package: care(),
-            tracked: true,
         });
-        expect(text(first)).toBe('2 × Shoe Care');
-        expect(text(first, polish)).toBe('2 × Shoe Care, Polish');
+
+        expect(text(followed([inCare()], each({ line: 1 })))).toBe(
+            '2 × Shoe Care',
+        );
+        expect(
+            text(
+                followed(
+                    [inCare(), polish],
+                    [...each({ line: 1 }), { line: 1, part: 2, piece: 1 }],
+                ),
+            ),
+        ).toBe('2 × Shoe Care, Polish');
     });
 
-    it('f024 AS2-10 show the photos that their add-ons asked for', () => {
+    it('f024 AS2-10 shows the photos that their add-ons asked for', () => {
         const of = (item: SoldItem) =>
-            servicePhotosOf({ items: [item] } as OrderRow).map(({ id }) => id);
+            photosOf(here(followed([item], each({ line: 1 })))).map(
+                ({ id }) => id,
+            );
+        expect(of(cleaning({ photos: [photo('a', 2)] }))).toEqual(['a']);
         expect(
-            of(cleaning({ add_ons: tracked, photos: [photo('a', 2)] })),
-        ).toEqual(['a']);
-        expect(
-            of(
-                inCare({
-                    add_ons: tracked,
-                    package: care({ photos: [photo('b', 2)] }),
-                }),
-            ),
+            of(inCare({ package: care({ photos: [photo('b', 2)] }) })),
         ).toEqual(['b']);
     });
 });

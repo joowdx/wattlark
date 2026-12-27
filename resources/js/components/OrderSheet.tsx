@@ -12,16 +12,17 @@ import type { Doubt } from '@/components/MachinePicker';
 import NameForm from '@/components/NameForm';
 import NotReached from '@/components/NotReached';
 import OrderStages from '@/components/OrderStages';
-import OrderEnd from '@/components/OrderEnd';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
 import { VoidBadge } from '@/components/OrderRow';
 import OwedNow from '@/components/OwedNow';
 import PackedQuestions from '@/components/PackedQuestions';
 import ReasonForm from '@/components/ReasonForm';
-import ReleasedOrder from '@/components/ReleasedOrder';
-import ReleaseForm from '@/components/ReleaseForm';
-import ServiceSteps from '@/components/ServiceSteps';
-import type { StartWith } from '@/components/ServiceButton';
+import WhichItem from '@/components/queues/WhichItem';
+import QueueSteps from '@/components/QueueSteps';
+import Releases from '@/components/Releases';
+import ReleaseSteps, { asksFirst } from '@/components/ReleaseSteps';
+import type { Which } from '@/components/ReleaseSteps';
+import type { StartWith } from '@/components/StepButton';
 import SheetView from '@/components/SheetView';
 import TakePayment from '@/components/TakePayment';
 import { Button } from '@/components/ui/button';
@@ -31,10 +32,13 @@ import { useOverlay } from '@/hooks/useOverlay';
 import { offersOf } from '@/lib/offers';
 import type { OnSale } from '@/lib/offers';
 import type { PictureLimit } from '@/lib/linePhotos';
-import { photosUntil, runName, runOf, unmarkedRuns } from '@/lib/queue';
+import { isOut, leftOf } from '@/lib/orderThings';
+import { runName, runOf, unmarkedRuns } from '@/lib/queue';
+import { photosUntil } from '@/lib/queueParts';
 import { orders as orderPages } from '@/lib/routes';
 import type {
     OrderRow as Order,
+    Queue as OwnQueue,
     QueueMachine,
     SharedProps,
     StepSent,
@@ -43,6 +47,7 @@ import type {
 
 type Queue = {
     orders: Order[];
+    queues: OwnQueue[];
     machines: QueueMachine[];
     now: number;
     tz: string;
@@ -51,13 +56,14 @@ type Queue = {
 
 type View =
     | (Asked & { doubt?: Doubt })
-    | { ask: 'packed' | 'release' | 'name' }
-    | { ask: 'pay'; release: boolean }
+    | { ask: 'packed' | 'name' | 'pay' }
+    | { ask: 'release'; which: Which }
     | null;
 
 /** An order of the queue, over the page: where it is, its next step, and what else can be done. */
 export default function OrderSheet({
     order,
+    startWith,
     onClose,
     ...queue
 }: Queue & {
@@ -70,7 +76,15 @@ export default function OrderSheet({
 }) {
     return (
         <FormOverlay title={`Order ${order.number}`} onClose={onClose}>
-            <Steps order={order} {...queue} />
+            {typeof startWith === 'object' ? (
+                <WhichItem order={order} {...startWith} />
+            ) : (
+                <Steps
+                    order={order}
+                    releasing={startWith === 'release'}
+                    {...queue}
+                />
+            )}
         </FormOverlay>
     );
 }
@@ -79,20 +93,23 @@ function Steps({
     order,
     till,
     photoLimit,
-    startWith,
+    releasing,
     ...queue
 }: Queue & {
     order: Order;
     till: Till;
     photoLimit: PictureLimit;
-    startWith?: StartWith;
+    /** It starts with the release. */
+    releasing: boolean;
 }) {
     const { close, setBusy } = useOverlay();
     const boughtId = useId();
     const { currentShop } = usePage<SharedProps>().props;
     /** The single item that gets more, by its key. */
     const [addingTo, setAddingTo] = useState<string>();
-    const [view, setView] = useState<View>(() => startView(startWith));
+    const [view, setView] = useState<View>(
+        releasing ? { ask: 'release', which: 'all' } : null,
+    );
     const busy = {
         onStart: () => setBusy(true),
         onFinish: () => setBusy(false),
@@ -102,7 +119,7 @@ function Steps({
         ...busy,
         onMarked: close,
         onRefused: ({ _code }, [step]) => {
-            if (_code === 'order_changed') {
+            if (_code === 'order_changed' || _code === 'already_released') {
                 // The page has the order as it is now, so the steps start over from there.
                 setView(null);
             } else if (_code === 'machine_running' && 'machine_id' in step) {
@@ -126,18 +143,47 @@ function Steps({
     }
 
     if (view?.ask === 'pay') {
-        return <TakePayment order={order} till={till} release={view.release} />;
+        return <TakePayment order={order} till={till} />;
     }
+
+    const trouble = (
+        <>
+            <FormError errors={formError(errors)} />
+            {unreached && <NotReached />}
+        </>
+    );
+
+    if (view?.ask === 'release') {
+        return (
+            <ReleaseSteps
+                order={order}
+                queues={queue.queues}
+                till={till}
+                which={view.which}
+                error={reasonError(errors)}
+                disabled={sending}
+                trouble={trouble}
+                onStep={send}
+                onBack={back}
+            />
+        );
+    }
+
+    const release = (which: Which) =>
+        asksFirst(order, which)
+            ? setView({ ask: 'release', which })
+            : send({ step: 'released' });
+    const left = leftOf(order).length;
 
     return (
         <>
             <OverlayBody>
-                <FormError errors={formError(errors)} />
-                {unreached && <NotReached />}
+                {trouble}
                 {view === null && (
                     <>
                         <Heading
                             order={order}
+                            queues={queue.queues}
                             disabled={sending}
                             onRename={() => setView({ ask: 'name' })}
                         />
@@ -157,6 +203,8 @@ function Steps({
                                               offers: (id) =>
                                                   offersOf(id, queue.onSale)
                                                       .offered.length > 0,
+                                              isOut: (single) =>
+                                                  isOut(order, single),
                                               onAdd: ({ key }) =>
                                                   setAddingTo(key),
                                           }
@@ -176,63 +224,48 @@ function Steps({
                             <OwedNow
                                 owed={order.owed}
                                 disabled={sending}
-                                onPay={
-                                    order.released || order.stage === 'ready'
-                                        ? undefined
-                                        : () =>
-                                              setView({
-                                                  ask: 'pay',
-                                                  release: false,
-                                              })
-                                }
+                                onPay={() => setView({ ask: 'pay' })}
                             />
                         )}
-                        {order.released && (
-                            <ReleasedOrder
-                                order={order}
-                                released={order.released}
-                                now={queue.now}
-                                tz={queue.tz}
-                                error={reasonError(errors)}
-                                disabled={sending}
-                                onStep={send}
-                                onPay={() =>
-                                    setView({ ask: 'pay', release: false })
-                                }
-                            />
+                        {order.laundry && !order.released && (
+                            <>
+                                {order.queues.length > 0 && (
+                                    <h3 className="font-bold">Laundry</h3>
+                                )}
+                                <LoadSteps
+                                    order={order}
+                                    machines={queue.machines}
+                                    now={queue.now}
+                                    tz={queue.tz}
+                                    disabled={sending}
+                                    onAsk={setView}
+                                    onStep={send}
+                                    onPacked={packed}
+                                />
+                            </>
                         )}
-                    </>
-                )}
-                {view === null && !order.released && (
-                    <>
-                        {order.laundry && (
-                            <LoadSteps
-                                order={order}
-                                machines={queue.machines}
-                                now={queue.now}
-                                tz={queue.tz}
-                                disabled={sending}
-                                onAsk={setView}
-                                onStep={send}
-                                onPacked={packed}
-                            />
-                        )}
-                        {order.services && (
-                            <ServiceSteps
-                                order={order}
-                                now={queue.now}
-                                tz={queue.tz}
-                                disabled={sending}
-                                onStep={send}
-                            />
-                        )}
-                        <OrderEnd
+                        {queue.queues
+                            .filter(({ id }) =>
+                                order.queues.some((q) => q.queue_id === id),
+                            )
+                            .map((own) => (
+                                <QueueSteps
+                                    key={own.id}
+                                    order={order}
+                                    queue={own}
+                                    now={queue.now}
+                                    tz={queue.tz}
+                                    disabled={sending}
+                                    onStep={send}
+                                />
+                            ))}
+                        <Releases
                             order={order}
+                            now={queue.now}
+                            tz={queue.tz}
+                            error={reasonError(errors)}
                             disabled={sending}
                             onStep={send}
-                            onPacked={packed}
-                            onRelease={() => setView({ ask: 'release' })}
-                            onPay={() => setView({ ask: 'pay', release: true })}
                         />
                     </>
                 )}
@@ -286,15 +319,6 @@ function Steps({
                         </ReasonForm>
                     </SheetView>
                 )}
-                {view?.ask === 'release' && (
-                    <ReleaseForm
-                        order={order}
-                        error={reasonError(errors)}
-                        disabled={sending}
-                        onStep={send}
-                        onBack={back}
-                    />
-                )}
                 {view?.ask === 'packed' && (
                     <PackedQuestions
                         {...queue}
@@ -305,7 +329,22 @@ function Steps({
                     />
                 )}
             </OverlayBody>
-            <OverlayDone label="Close" />
+            <OverlayDone label="Close">
+                {view === null && left > 0 && (
+                    <Button disabled={sending} onClick={() => release('all')}>
+                        Release
+                    </Button>
+                )}
+                {view === null && left > 1 && (
+                    <Button
+                        variant="outline"
+                        disabled={sending}
+                        onClick={() => release('some')}
+                    >
+                        Release some
+                    </Button>
+                )}
+            </OverlayDone>
             {addingTo !== undefined && (
                 <AddToOrder
                     order={order}
@@ -322,23 +361,14 @@ function Steps({
 
 const canGetMore = (order: Order) => !order.released && order.void !== 'voided';
 
-function startView(startWith?: StartWith): View {
-    switch (startWith) {
-        case 'release':
-            return { ask: 'release' };
-        case 'pay':
-            return { ask: 'pay', release: true };
-        default:
-            return null;
-    }
-}
-
 function Heading({
     order,
+    queues,
     disabled,
     onRename,
 }: {
     order: Order;
+    queues: OwnQueue[];
     disabled: boolean;
     onRename: () => void;
 }) {
@@ -356,7 +386,7 @@ function Heading({
                         <span className="text-muted-foreground">No name</span>
                     )}
                 </p>
-                <OrderStages order={order} />
+                <OrderStages order={order} queues={queues} />
                 {order.void && <VoidBadge state={order.void} />}
                 <Link
                     href={orderPages.show.url(order.id)}

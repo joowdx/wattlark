@@ -16,7 +16,7 @@ import type {
     Sale,
     SalePhotoChange,
 } from '@/types';
-import { bought, laundryOnly } from './queueRows';
+import { afterRelease, bought, laundryOnly, pairsOf, SHOES } from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // An order's own page, and the orders given back (014 US5, contracts/owner-web.md).
@@ -149,13 +149,14 @@ const open = (
 ) =>
     render(
         <OrderPage
-            order={order(more)}
+            order={{ ...order(more), ...more }}
             sale={sold}
             steps={steps}
             till={{ open_shift: null, methods: [] }}
             shop_id="s1"
             time_zone="Asia/Manila"
             can_mark={canMark}
+            queues={[SHOES]}
             server_now_ms={NOW}
         />,
     );
@@ -405,5 +406,49 @@ describe('released orders', () => {
 
         expect(screen.getByText('This is not a day.')).toBeTruthy();
         expect(screen.queryByText('No order was released.')).toBeNull();
+    });
+});
+
+describe('an order in a queue of the owner', () => {
+    const shoes = (of: OrderRow, more: Partial<OrderStep>[]) =>
+        open(
+            more.map((s, i) =>
+                step(`s${i}`, { run: null, machine: null, ...s }),
+            ),
+            of,
+        );
+
+    it('f028 AS3-3 has every step under the name that it had then', () => {
+        shoes(pairsOf(27, ['q1-1', 'q1-0'], NOW), [
+            {
+                step: 'started',
+                step_name: 'Washing',
+                things: [{ line: 1, piece: 1 }],
+            },
+            {
+                step: 'undo',
+                undoes: 's0',
+                things: [{ line: 1, piece: 1 }],
+            },
+        ]);
+
+        expect(steps()[0]).toContain('Washing: Shoe cleaning 1');
+        expect(steps()[1]).toContain('Washing');
+    });
+
+    it('f028 AS4-4 says of which some is released, what, when and by whom', () => {
+        const of = afterRelease(pairsOf(27, ['ready', 'q1-1'], NOW), {
+            ms: NOW,
+            by: 'ana',
+            things: [{ line: 1, piece: 1 }],
+        });
+        shoes(of, []);
+
+        expect(screen.getByText('Some released')).toBeTruthy();
+        const released = screen.getByRole('region', { name: 'Released' });
+        expect(released.textContent).toContain('Shoe cleaning 1');
+        expect(released.textContent).toContain(
+            'Released today, 2:05 PM, by ana.',
+        );
     });
 });

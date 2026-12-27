@@ -9,20 +9,22 @@ import QueueGroups from '@/components/QueueGroups';
 import QueueParts from '@/components/QueueParts';
 import QueueTabs from '@/components/QueueTabs';
 import ReleasedGroup from '@/components/ReleasedGroup';
-import type { StartWith } from '@/components/ServiceButton';
+import type { StartWith } from '@/components/StepButton';
 import StepDone from '@/components/StepDone';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
 import { onSaleNow } from '@/lib/offers';
+import { LAUNDRY } from '@/lib/orderThings';
 import { isFound } from '@/lib/queue';
-import type { Part } from '@/lib/queue';
+import { isPartOut, partName, partsOf, tabsOf } from '@/lib/queueParts';
+import type { Part } from '@/lib/queueParts';
 import { refresh } from '@/lib/refresh';
 import type { Flash, OrderRow, QueuePage, SharedProps } from '@/types';
 
 const SHOWN = [
     'orders',
     'released_today',
-    'has_services',
+    'queues',
     'machines',
     'to_check',
     'till',
@@ -38,7 +40,7 @@ type Open = { id: string; startWith?: StartWith };
 export default function Queue({
     orders,
     released_today,
-    has_services,
+    queues,
     machines,
     to_check,
     till,
@@ -57,10 +59,11 @@ export default function Queue({
 
         return id === null ? null : { id };
     });
-    const [chosen, setChosen] = useState<Part>(() =>
-        params.get('part') === 'services' ? 'services' : 'laundry',
+    const [chosen, setChosen] = useState<Part>(
+        () => params.get('in') ?? LAUNDRY,
     );
-    const part = has_services ? chosen : 'laundry';
+    const tabs = tabsOf(queues, orders);
+    const part = tabs.includes(chosen) ? chosen : LAUNDRY;
     const [earlier, setEarlier] = useState(false);
     const [query, setQuery] = useState('');
     const searching = query.trim() !== '';
@@ -70,7 +73,8 @@ export default function Queue({
     const all = [...orders, ...back];
     const order = all.find((o) => o.id === open?.id);
     const found = searching ? all.filter((o) => isFound(o, query)) : [];
-    const shown = orders.filter((o) => o[part] !== null);
+    const inPart = orders.filter((o) => partsOf(o).includes(part));
+    const shown = inPart.filter((o) => !isPartOut(o, part));
     // Another device may have released the order that is open here.
     const gone = open !== null && !waiting.has(open.id);
     const looksBack = searching || gone || earlier;
@@ -96,7 +100,7 @@ export default function Queue({
             preserveFlash: true,
         });
     const addressOf = (part: Part) =>
-        part === 'services' ? `${address}?part=services` : address;
+        part === LAUNDRY ? address : `${address}?in=${part}`;
     const close = () => {
         setOpen(null);
 
@@ -111,19 +115,29 @@ export default function Queue({
     };
     const onOpen = ({ id }: OrderRow, startWith?: StartWith) =>
         setOpen({ id, startWith });
-    const list = { machines, now, tz, onOpen };
+    const list = { queues, machines, now, tz, onOpen };
     const queue = (
         <>
             {shown.length === 0 ? (
-                <Empty>{emptyText(has_services, part)}</Empty>
+                <Empty>
+                    {tabs.length > 1
+                        ? `Nothing is waiting in ${partName(part, queues)}.`
+                        : 'Nothing in the queue.'}
+                </Empty>
             ) : (
                 <QueueGroups orders={shown} part={part} {...list} />
             )}
             <ReleasedGroup
                 today={released_today}
-                earlier={earlier ? released : undefined}
+                earlier={
+                    earlier
+                        ? released?.filter((o) => !waiting.has(o.id))
+                        : undefined
+                }
                 loading={earlier}
+                still={inPart.filter((o) => isPartOut(o, part))}
                 part={part}
+                queues={queues}
                 now={now}
                 tz={tz}
                 onEarlier={() => setEarlier(true)}
@@ -154,15 +168,17 @@ export default function Queue({
                 (found.length === 0 ? (
                     <Empty>{nothingText(missing)}</Empty>
                 ) : (
-                    <QueueGroups
-                        orders={found}
-                        saysParts={has_services}
-                        {...list}
-                    />
+                    <QueueGroups orders={found} {...list} />
                 ))}
             {!searching &&
-                (has_services ? (
-                    <QueueParts part={part} orders={orders} onPart={choose}>
+                (tabs.length > 1 ? (
+                    <QueueParts
+                        part={part}
+                        parts={tabs}
+                        queues={queues}
+                        orders={orders}
+                        onPart={choose}
+                    >
                         {queue}
                     </QueueParts>
                 ) : (
@@ -173,6 +189,7 @@ export default function Queue({
                     key={order.id}
                     order={order}
                     orders={orders}
+                    queues={queues}
                     machines={machines}
                     onSale={onSaleNow(items, families)}
                     till={till}
@@ -186,9 +203,6 @@ export default function Queue({
         </div>
     );
 }
-
-const emptyText = (choice: boolean, part: Part) =>
-    choice ? `No ${part} waiting.` : 'Nothing in the queue.';
 
 const nothingText = (missing: boolean) =>
     missing ? 'Looking in the released orders…' : 'No order found.';

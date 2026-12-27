@@ -181,7 +181,7 @@ const openOrder = (of: OrderRow) => {
     render(
         <Queue
             released_today={[]}
-            has_services={false}
+            queues={[]}
             orders={[of]}
             machines={[]}
             to_check={[]}
@@ -301,7 +301,7 @@ describe('an order that is not paid', () => {
         render(
             <Queue
                 released_today={[]}
-                has_services={false}
+                queues={[]}
                 to_check={[]}
                 items={[]}
                 families={[]}
@@ -322,9 +322,7 @@ describe('an order that is not paid', () => {
 
     it('f014 AS8-5 is paid first when it is ready, and released in one go', () => {
         openOrder(order('ready'));
-        expect(
-            within(sheet()).queryByRole('button', { name: 'Released' }),
-        ).toBeNull();
+        press('Release');
         press('Take payment');
         expect(sheet().textContent).toContain("Goes into ana's open shift.");
         press('Take ₱140.00 and release');
@@ -410,6 +408,7 @@ describe('an order that is not paid', () => {
 
     it('f014 AS8-6 is released without payment only with a reason', () => {
         openOrder(order('ready'));
+        press('Release');
         press('Release without payment');
         expect(sheet().textContent).toContain('Not paid ₱140.00.');
         fireEvent.change(within(sheet()).getByRole('textbox'), {

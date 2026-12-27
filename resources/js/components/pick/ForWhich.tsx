@@ -6,11 +6,14 @@ export default function ForWhich({
     name,
     count,
     at,
+    out = [],
     onAt,
 }: {
     name: string;
     count: number;
     at: At;
+    /** The places, from 0, that cannot be chosen any more. */
+    out?: number[];
     onAt: (at: At) => void;
 }) {
     const pill =
@@ -27,18 +30,20 @@ export default function ForWhich({
             className="max-h-36 shrink-0 flex-wrap overflow-y-auto"
         >
             <ToggleGroupItem value="all" className={pill}>
-                All {count}
+                All {count - out.length}
             </ToggleGroupItem>
-            {Array.from({ length: count }, (_, i) => (
-                <ToggleGroupItem
-                    key={i}
-                    value={String(i)}
-                    aria-label={`${name} ${i + 1}`}
-                    className={pill}
-                >
-                    {i + 1}
-                </ToggleGroupItem>
-            ))}
+            {Array.from({ length: count }, (_, i) => i)
+                .filter((i) => !out.includes(i))
+                .map((i) => (
+                    <ToggleGroupItem
+                        key={i}
+                        value={String(i)}
+                        aria-label={`${name} ${i + 1}`}
+                        className={pill}
+                    >
+                        {i + 1}
+                    </ToggleGroupItem>
+                ))}
         </ToggleGroup>
     );
 }

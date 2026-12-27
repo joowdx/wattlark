@@ -27,6 +27,7 @@ export default function ExtraTiles({
     picks: Picks;
     onPick: (picks: Picks) => void;
 }) {
+    const inShop = of.singles.filter((_, i) => !of.out.includes(i));
     const rows = newWith(of, picks).flatMap(({ taken }) => taken);
     /** Of the single items that can still get it: which of them, and what they get. */
     const still = (addOn: CounterItem) => {
@@ -49,7 +50,7 @@ export default function ExtraTiles({
     };
     const tileFor = (addOn: CounterItem): CountedTile => {
         const { has, at: place, limits, give } = still(addOn);
-        const inView = at === 'all' ? of.singles : [of.singles[at]];
+        const inView = at === 'all' ? inShop : [of.singles[at]];
         const had = inView.every((single) => hasAlready(single, addOn));
 
         if (has.length === 0 || place === -1) {
@@ -77,12 +78,12 @@ export default function ExtraTiles({
                 taken.some(({ item }) => item.id === addOn.id),
             )
             .map(({ single }) => single);
-        const have = of.singles.filter(
+        const have = inShop.filter(
             (single) => gets.includes(single) || hasAlready(single, addOn),
         ).length;
 
         return at === 'all' && !tile.picked && have > 0
-            ? { ...tile, some: `${have} of ${of.singles.length}` }
+            ? { ...tile, some: `${have} of ${inShop.length}` }
             : tile;
     };
 

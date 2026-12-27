@@ -16,10 +16,13 @@ export default function TakePayment({
     order,
     till: { open_shift, methods },
     release = false,
+    onSaved,
 }: {
     order: Paid;
     till: Till;
     release?: boolean;
+    /** Goes on in the overlay, which else closes. */
+    onSaved?: () => void;
 }) {
     const [payBy, setPayBy] = useState(CASH);
     const [reference, setReference] = useState('');
@@ -48,6 +51,7 @@ export default function TakePayment({
             }}
             save={release ? `${take} and release` : take}
             saving="Saving…"
+            onSaved={onSaved}
             unchanged={payBy !== CASH && !method}
         >
             {({ errors }) => (

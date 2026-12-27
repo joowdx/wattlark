@@ -138,7 +138,7 @@ const show = (orders: OrderRow[], machines = MACHINES) =>
     render(
         <Queue
             released_today={[]}
-            has_services={false}
+            queues={[]}
             to_check={[]}
             items={[]}
             families={[]}
@@ -505,7 +505,7 @@ describe('an order in the queue', () => {
         rerender(
             <Queue
                 released_today={[]}
-                has_services={false}
+                queues={[]}
                 to_check={[]}
                 items={[]}
                 families={[]}
@@ -731,7 +731,7 @@ describe('a machine that runs', () => {
     const shown = (machines: QueueMachine[]) => (
         <Queue
             released_today={[]}
-            has_services={false}
+            queues={[]}
             to_check={[]}
             items={[]}
             families={[]}
@@ -831,7 +831,7 @@ describe('after a step', () => {
         const queue = () => (
             <Queue
                 released_today={[]}
-                has_services={false}
+                queues={[]}
                 to_check={[]}
                 items={[]}
                 families={[]}

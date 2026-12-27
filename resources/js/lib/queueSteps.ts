@@ -1,3 +1,4 @@
+import { namesOf } from '@/lib/orderThings';
 import { runName } from '@/lib/queue';
 import type {
     NoEffect,
@@ -25,19 +26,21 @@ function runText({ kind, no }: RunSent, runs: RunRow[] = []) {
 export function stepText(
     step: OrderStep,
     steps: OrderStep[],
-    order: Pick<OrderRow, 'runs'>,
+    order: OrderRow,
 ): string {
     const undone = steps.find((s) => s.id === step.undoes);
 
     return undone
         ? `Took back: ${stepText(undone, steps, order)}`
-        : plainStepText(step, order.runs);
+        : plainStepText(step, order.runs, namesOf(order, step.things ?? []));
 }
 
 /** The same without the order: which step an undo takes back is not known. */
 export function plainStepText(
-    step: Pick<OrderStep, 'step' | 'run' | 'machine'>,
+    step: Pick<OrderStep, 'step' | 'run' | 'machine' | 'step_name'>,
     runs?: RunRow[],
+    /** Of what it was marked on, when that is known. */
+    names = '',
 ): string {
     const run = step.run ? runText(step.run, runs) : '';
     const machine = step.machine ?? 'an unknown machine';
@@ -56,17 +59,20 @@ export function plainStepText(
         case 'packed':
             return 'Packed';
         case 'started':
-            return 'Services started';
+            return markText(names, step.step_name ?? 'Started');
         case 'finished':
-            return 'Services done';
+            return markText(names, step.step_name ?? 'Ready');
         case 'released':
-            return 'Released';
+            return names ? `Released: ${names}` : 'Released';
         case 'named':
             return 'Name written';
         case 'undo':
             return 'Took a step back';
     }
 }
+
+const markText = (names: string, to: string) =>
+    names ? `${names}: ${to}` : to;
 
 /** What was said about the machine of a step, after its text. */
 export const SAID: Record<Running, string> = {
@@ -85,8 +91,8 @@ export const WHY: Record<NoEffect, string> = {
     released: 'the order was already released.',
     not_last: 'other steps were marked after that one.',
     no_such_run: 'the order has no such wash or dry.',
-    no_service: 'the order has no service to follow.',
-    already_started: 'the services were already started.',
-    not_started: 'the services were not started yet.',
-    already_finished: 'the services were already done.',
+    no_service: 'the order has nothing in that queue.',
+    already_started: 'it was already in that step or further.',
+    not_started: 'it was not in the step before yet.',
+    already_finished: 'it was already ready.',
 };

@@ -1,16 +1,19 @@
 import OrderRow from '@/components/OrderRow';
 import StageSign from '@/components/StageSign';
 import { Button } from '@/components/ui/button';
-import type { Part } from '@/lib/queue';
+import { lastReleaseOf, partsOf, shownOf } from '@/lib/queueParts';
+import type { Part } from '@/lib/queueParts';
 import { dayText, localDate } from '@/lib/time';
-import type { OrderRow as Order } from '@/types';
+import type { OrderRow as Order, Queue } from '@/types';
 
 /** The orders released today below the queue, the last one first, and earlier ones when asked for (021 FR-023). */
 export default function ReleasedGroup({
     today,
     earlier,
+    still = [],
     loading,
     part,
+    queues,
     now,
     tz,
     onEarlier,
@@ -19,16 +22,23 @@ export default function ReleasedGroup({
     today: Order[];
     /** Those of the last 30 days, once they are there. */
     earlier?: Order[];
+    /** Those with nothing left in this part, but something in another (028 AS4-6). */
+    still?: Order[];
     /** They were asked for. */
     loading: boolean;
     part: Part;
+    queues: Queue[];
     now: number;
     tz: string;
     onEarlier: () => void;
     onOpen: (order: Order) => void;
 }) {
-    const orders = (earlier ?? today)
-        .filter((order) => order[part] !== null)
+    const releasedMs = (order: Order) =>
+        lastReleaseOf(order, part)?.ms ?? order.since_ms;
+    const isToday = (order: Order) =>
+        localDate(releasedMs(order), tz) === localDate(now, tz);
+    const orders = [...(earlier ?? today), ...still]
+        .filter((order) => partsOf(order).includes(part))
         .toSorted((a, b) => releasedMs(b) - releasedMs(a));
 
     return (
@@ -43,7 +53,9 @@ export default function ReleasedGroup({
             >
                 <StageSign stage="released" />
                 <span>
-                    {earlier ? 'Released' : 'Released today'}{' '}
+                    {earlier || !still.every(isToday)
+                        ? 'Released'
+                        : 'Released today'}{' '}
                     <span className="text-muted-foreground tabular-nums">
                         {orders.length}
                     </span>
@@ -56,7 +68,7 @@ export default function ReleasedGroup({
                         : 'Nothing released today.'}
                 </p>
             )}
-            {byDay(orders, tz).map(({ day, orders: ofDay }) => (
+            {byDay(orders, releasedMs, tz).map(({ day, orders: ofDay }) => (
                 <div key={day} className="flex flex-col gap-2">
                     {earlier && (
                         <h3 className="font-bold text-muted-foreground">
@@ -71,6 +83,8 @@ export default function ReleasedGroup({
                                 <OrderRow
                                     order={order}
                                     part={part}
+                                    queues={queues}
+                                    here={shownOf(order, part, queues)}
                                     machines={[]}
                                     now={now}
                                     tz={tz}
@@ -95,10 +109,12 @@ export default function ReleasedGroup({
     );
 }
 
-const releasedMs = ({ released, since_ms }: Order) => released?.ms ?? since_ms;
-
 /** The orders by the shop's day of their release, in the order they are in. */
-function byDay(orders: Order[], tz: string) {
+function byDay(
+    orders: Order[],
+    releasedMs: (order: Order) => number,
+    tz: string,
+) {
     const days: { day: string | null; orders: Order[] }[] = [];
 
     for (const order of orders) {
