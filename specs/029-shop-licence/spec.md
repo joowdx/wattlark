@@ -20,7 +20,7 @@ And after asking whether one discount for a sale is how it should work: "yes, ad
 After reading that the laws do not list laundry: "Ok, then do not pre define."
 About a Christmas sale: "NOT all are supposed to have sale? Just because we have a sale ALL services and products now are
 subject to it?" Then, to sales with dates on chosen items and one discount for an item: "Yes, add it".
-And last: "add the voucher codes too".
+Then: "add the voucher codes too", and: "i meant XMAS10, but next year still XMAS10? how would it work out?"
 
 ## Overview
 
@@ -194,7 +194,7 @@ Liza opens Setup, then Discounts. The list is empty. She adds Senior citizen, 10
 4. **AS6-4** **Given** a discount, **When** the owner turns on Ask for ID number, **Then** a sale with it needs one.
 5. **AS6-5** **Given** a discount that was used, **When** the owner changes, renames or retires it, **Then** the sales already
    made keep the name and the amount they had.
-6. **AS6-6** **Given** a name that another discount has, more than 100%, or nothing off, **When** the owner saves, **Then**
+6. **AS6-6** **Given** a name that another discount has on the same days, more than 100%, or nothing off, **When** the owner saves, **Then**
    it is refused with the reason.
 7. **AS6-7** **Given** a discount in pesos, **When** the owner sets it, **Then** they choose whether it is off each item or
    once for the sale.
@@ -291,6 +291,9 @@ the last day.
    the PIN and is flagged, as in US8.
 8. **AS9-8** **Given** a running discount, **When** the owner ends it early or changes its items, **Then** sales made after
    that follow it, and the sales already made stay as they were.
+9. **AS9-9** **Given** the Christmas sale of last year, **When** the owner picks Use again and sets the new days, **Then** a
+   new discount is made with the same name, items and amount, to be changed as they like. That of last year stays as it was,
+   with its own totals.
 
 ---
 
@@ -324,6 +327,11 @@ one of the others twice. Only the last use is refused.
    to be used elsewhere before, both sales are kept and the later one is flagged.
 9. **AS10-9** **Given** an attendant, **When** they look anywhere in the app, **Then** they find no list of codes, and no code
    that a customer did not give.
+10. **AS10-10** **Given** XMAS10 of last year, which is over, **When** the owner uses it again for this December, **Then** the
+    code may be XMAS10 again. Typed this December it gives this year's discount, and in between it says that it is not good
+    today.
+11. **AS10-11** **Given** codes that work once, **When** the owner uses their discount again, **Then** new codes are made, and
+    those left from last year do not work.
 
 ### Edge Cases
 
@@ -351,6 +359,8 @@ one of the others twice. Only the last use is refused.
 - A sale with a used code is voided: the code can be used again until its last day.
 - What the code is for is not in the sale: the app says what it is for, and the code is not used.
 - Codes were made while a tablet had no connection: the tablet does not know them and says that it cannot check them now.
+- XMAS10 is made for days on which another XMAS10 is good: it is refused, and the other one is named with its days.
+- A sale made offline with last year's XMAS10 arrives this year: it counts for last year's, by the time it was made.
 - A code is typed in small letters or with spaces: it is the same code.
 - The owner changes a discount whose codes are handed out: the codes follow the change. The owner is told before saving.
 - A voucher makes the sale ₱0: it is recorded without a payment, as with any discount.
@@ -409,8 +419,8 @@ one of the others twice. Only the last use is refused.
 
 - **FR-021**: The owner MUST be able to add, change, order, turn on and off, and retire discounts of a shop. No name, kind of
   customer or amount may be built in: a new discount MUST need no new version of the server or the app.
-- **FR-022**: A discount MUST have a name that no other of the shop has, a percentage above 0 and up to 100 or an amount in
-  pesos, what it is for (FR-039), and whether it asks for an ID number.
+- **FR-022**: A discount MUST have a name that no other of the shop has on the same days, a percentage above 0 and up to 100
+  or an amount in pesos, what it is for (FR-039), and whether it asks for an ID number.
 - **FR-023**: Every shop MUST start with no discounts. The system MUST NOT add, suggest or fill in one by itself.
 - **FR-024**: A unit of an item MUST have at most one discount. A sale MAY have several, each once, or once for each voucher
   code, put on before it is recorded. It MUST keep for each the name, how it was set, what was given, what it took off and
@@ -464,8 +474,10 @@ one of the others twice. Only the last use is refused.
 
 - **FR-046**: A discount MAY ask for a code: one for everyone, typed by the owner, or codes that work once, made by the system.
   It then MUST NOT be put on without a good code, and MUST NOT apply by itself. All other rules of discounts MUST hold.
-- **FR-047**: Two codes of a shop MUST NOT be the same. Codes MUST be the same without regard to capitals and spaces. Those the
-  system makes MUST NOT be guessable from each other, and MUST have no letters and digits that look alike.
+- **FR-047**: A code for everyone MUST NOT be good for two discounts on the same day, but MAY be used again on other days. A
+  code that works once MUST NOT be the same as any other of the shop, ever. Codes MUST be the same without regard to
+  capitals and spaces. Those the system makes MUST NOT be guessable from each other, and MUST have no letters and digits
+  that look alike.
 - **FR-048**: The owner MUST be able to set how many items a code is good for, or all that the discount is for. The attendant
   MUST be able to choose which of the items these are.
 - **FR-049**: A code that works once MUST be used when its sale is recorded, and MUST be free again when that sale is voided.
@@ -477,6 +489,11 @@ one of the others twice. Only the last use is refused.
 - **FR-052**: Only the owner may see codes that are not used. The app MUST only say whether a typed code is good. Codes MUST NOT
   be readable on the tablet.
 - **FR-053**: A typed code MUST NOT ask for a PIN or flag the sale. Changing how much it takes off MUST, as in FR-030 and FR-031.
+
+**Used again**
+
+- **FR-054**: The owner MUST be able to use a discount again with new days. This MUST make a new discount, and MUST NOT change
+  the old one, its sales or its totals. A discount without days counts as being on every day until it is retired.
 
 ### Key Entities
 
