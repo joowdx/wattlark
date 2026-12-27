@@ -11,6 +11,8 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.ShopQueue
+import app.wattlark.attendant.api.Thing
 import app.wattlark.attendant.api.UndoState
 import app.wattlark.attendant.queue.ExtraDraft
 import app.wattlark.attendant.queue.RunState
@@ -54,11 +56,17 @@ sealed interface QueueSheet {
 
     data class Rename(override val of: Which) : QueueSheet
 
-    /** Asks why an order goes back that is not ready. */
-    data class Release(override val of: Which) : QueueSheet
+    /** Asks which of the several items at [step] of a queue goes on (028 AS3-5). */
+    data class WhichItem(override val of: Which, val queueId: String, val step: String) : QueueSheet
 
-    /** Asks why a released order is back in the shop. */
-    data class PutBack(override val of: Which) : QueueSheet
+    /** Picks what goes home now (028 AS4-2). */
+    data class ReleaseSome(override val of: Which, val ticked: Set<Thing> = emptySet()) : QueueSheet
+
+    /** Asks why something goes back that is not ready: what was picked in [from], or all without it. */
+    data class Release(override val of: Which, val from: ReleaseSome? = null) : QueueSheet
+
+    /** Asks why what went home with [release], the key of its entry, is back in the shop. */
+    data class PutBack(override val of: Which, val release: String) : QueueSheet
 
     /** Money is taken, in place of the tabs. */
     sealed interface Paying : QueueSheet {
@@ -118,11 +126,18 @@ sealed interface QueueProblem {
     data class Refused(val message: String?) : QueueProblem
 }
 
-/** A step that was just recorded; [undo] takes it back. [photoLost] is about the payment that came before it. [closedPhotos] is said after a start from the opened order. */
+/**
+ * A step that was just recorded; [undo] takes it back. It was of [what], one single item, or of [count] things, and [to] is the
+ * step they are in, null for Ready. [photoLost] is about the payment that came before it. [closedPhotos] is said after a step
+ * from the opened order.
+ */
 data class StepDone(
     val number: Long,
     val step: QueueStep,
     val machine: String?,
+    val what: String? = null,
+    val count: Int? = null,
+    val to: String? = null,
     val undo: Entry.StepUndone? = null,
     val photoLost: Boolean = false,
     val closedPhotos: Boolean = false,
@@ -149,48 +164,70 @@ data class QueueScreenState(
     val busy: Boolean = false,
     val problem: QueueProblem? = null,
     val done: StepDone? = null,
-    /** Whether the price list has a service that is followed here. */
-    val tracksServices: Boolean = false,
-    val chosen: QueuePart = QueuePart.Laundry,
+    /** Of the shop, also those that were removed. */
+    val queues: List<ShopQueue> = emptyList(),
+    /** The id of the queue whose tab is chosen; null for the laundry. */
+    val chosen: String? = null,
     /** Whether the released orders of the days before today are shown too. */
     val earlier: Boolean = false,
 ) {
-    /** A shop without followed services, and without such an order, has only its laundry (021 AS4-9). */
-    val hasChoice: Boolean get() = tracksServices || (orders + released).any { it.now.services != null }
+    /** The queues with a tab beside Laundry: what the price list sells for them, or an order has in them (028 AS3-1). */
+    val tabs: List<ShopQueue>
+        get() = (queues + orders.flatMap { it.now.queues }.map { it.queue }).distinctBy { it.id }
+            .filter { it.hasServices && it.removedMs == null || count(it) > 0 }
+            .sortedBy { it.place }
 
-    val part: QueuePart get() = if (hasChoice) chosen else QueuePart.Laundry
+    /** A shop without any has only its laundry (021 AS4-9). */
+    val hasChoice: Boolean get() = tabs.isNotEmpty()
 
-    /** Whether orders are sought, which is in both parts and among the released. */
+    /** Null for the laundry, also when the chosen one has no tab any more. */
+    val tab: ShopQueue? get() = tabs.find { it.id == chosen }
+
+    /** Whether orders are sought, which is in all queues and among the released. */
     val seeks: Boolean get() = search.isNotBlank()
 
     /** The order that the sheet is about, as it is now. */
     val open: ShownOrder? get() = sheet?.let { find(it.of) }
 
-    /** The part of the queue that is chosen, or what is sought. */
-    val found: List<ShownOrder>
+    /** Those in the shop by their step in the chosen queue, and what is sought by the stage of the whole order. */
+    val groups: List<QueueGroup>
         get() = when {
-            seeks -> (orders + released).filter { it.isFound(search) }
-            hasChoice -> orders.filter { it.now.of(part) != null }.sortedWith(compareBy({ stageOf(it) }, { it.now.of(part)?.sinceMs }))
-            else -> orders
+            seeks -> (orders + released).filter { it.isFound(search) }.byStage(Listed.Whole) { it.now.stage }
+            else -> tab?.let(orders::byStepOf) ?: laundryGroups
         }
 
-    /** [found] by the stage of the part that is chosen, and what is sought by the stage of the whole order. */
-    val groups: List<Pair<Stage, List<ShownOrder>>> get() = found.groupBy(::stageOf).toList()
+    private val laundryGroups: List<QueueGroup>
+        get() {
+            if (!hasChoice) return orders.byStage(Listed.Laundry) { it.now.stage }
+            val laundry = orders.mapNotNull { order -> order.now.laundry?.takeIf { it.stage != Stage.Released }?.let { order to it } }
+            return laundry.sortedWith(compareBy({ (_, at) -> at.stage }, { (_, at) -> at.sinceMs })).map { it.first }
+                .byStage(Listed.Laundry) { it.now.laundry?.stage ?: it.now.stage }
+        }
 
-    /** How many orders of [part] are in the shop. */
-    fun count(part: QueuePart): Int = orders.count { it.now.of(part) != null }
+    /** How many orders have something in the shop for [queue], or for the laundry with null. */
+    fun count(queue: ShopQueue?): Int = orders.count { order ->
+        if (queue == null) order.now.laundry.let { it != null && it.stage != Stage.Released } else order.now.partOf(queue.id)?.step != null
+    }
 
-    /** Those of today, or of the last 30 days with the [earlier] ones, by the day in the shop; the last first. */
+    /** What the rows of the released ones are about. */
+    val releasedOf: Listed get() = if (!hasChoice) Listed.Whole else tab?.let { Listed.In(it.id, step = null) } ?: Listed.Laundry
+
+    /** All of whose things there went home, today or in the last 30 days with the [earlier] ones, by the day in the shop; the last first (028 AS4-6). */
     fun releasedByDay(nowMs: Long, timeZone: String): List<Pair<LocalDate, List<ShownOrder>>> {
         val today = shopDay(nowMs, timeZone)
         val from = if (earlier) today.minusDays(RELEASED_DAYS) else today
-        return released.filter { !hasChoice || it.now.of(part) != null }
-            .groupBy { shopDay(it.now.sinceMs, timeZone) }
+        return (orders + released).filter { it.isOut(releasedOf) }
+            .sortedByDescending(::releasedMs)
+            .groupBy { shopDay(releasedMs(it), timeZone) }
             .filterKeys { it >= from }
             .toList()
     }
 
-    private fun stageOf(order: ShownOrder): Stage = order.now.of(part)?.stage.takeUnless { seeks } ?: order.now.stage
+    private fun releasedMs(order: ShownOrder): Long = when (val of = releasedOf) {
+        Listed.Whole -> order.now.sinceMs
+        Listed.Laundry -> order.now.laundry?.sinceMs
+        is Listed.In -> order.now.partOf(of.queueId)?.sinceMs
+    } ?: order.now.sinceMs
 
     fun find(which: Which): ShownOrder? = (orders + released).find { it.order.isThe(which) }
 

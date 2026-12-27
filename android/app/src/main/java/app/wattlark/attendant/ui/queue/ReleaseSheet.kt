@@ -8,23 +8,30 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.api.MachineKind
+import app.wattlark.attendant.api.OrderEntry
+import app.wattlark.attendant.api.Thing
+import app.wattlark.attendant.queue.LoadNow
+import app.wattlark.attendant.queue.READY
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
-import app.wattlark.attendant.queue.unfinishedServices
+import app.wattlark.attendant.queue.singles
 import app.wattlark.attendant.queue.unmarked
 import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.OutlinedPill
-import app.wattlark.attendant.ui.components.quantityOf
 import app.wattlark.attendant.ui.theme.AppColors
 
-/** An order that goes back before it is ready: says what is not done and asks why (014 AS3-3, 021 FR-019). */
+/** Something goes back before it is ready: says what is not done and asks why (014 AS3-3, 028 AS4-7). */
 @Composable
-fun ReleaseSheet(order: ShownOrder, busy: Boolean, problem: String?, onRelease: (String) -> Unit, onBack: () -> Unit) {
+fun ReleaseSheet(order: ShownOrder, from: QueueSheet.ReleaseSome?, busy: Boolean, problem: String?, onRelease: (String) -> Unit, onBack: () -> Unit) {
+    val going = order.now.left.filter { from == null || it in from.ticked }
     ConfirmSheet(
-        title = listOfNotNull(openLaundry(order), openServices(order)).joinToString(" "),
+        title = openLaundry(order).takeIf { from == null } ?: stringResource(R.string.release_not_ready, notReady(order, going).joinToString()),
         confirmLabel = stringResource(R.string.release_anyway),
         cancelLabel = stringResource(R.string.order_back),
         reasonLabel = stringResource(R.string.release_why),
@@ -35,7 +42,7 @@ fun ReleaseSheet(order: ShownOrder, busy: Boolean, problem: String?, onRelease: 
     )
 }
 
-/** Null when it is packed, or none was sold. */
+/** Of the only load that is left; null when that is not the laundry. */
 @Composable
 private fun openLaundry(order: ShownOrder): String? {
     if ((order.now.laundry?.stage ?: Stage.Ready) >= Stage.Ready) return null
@@ -43,10 +50,31 @@ private fun openLaundry(order: ShownOrder): String? {
     return if (open.isEmpty()) stringResource(R.string.release_not_packed) else stringResource(R.string.release_open, soldNames(order, open).joinToString())
 }
 
-/** "Not finished yet: Shoe cleaning." */
+/** "Load 1 (Drying)", "Shoe Cleaning 2 (Drying)". */
 @Composable
-fun openServices(order: ShownOrder): String? =
-    order.unfinishedServices.map { quantityOf(it.quantity, it.name) }.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.release_not_finished, it.joinToString()) }
+private fun notReady(order: ShownOrder, things: List<Thing>): List<String> {
+    val loads = order.now.loads
+    val laundry = if (order.now.laundry?.stage == Stage.Ready) emptyList() else loads.filter { load -> load.things.any { it in things } }
+    val items = order.order.singles.filter { it.thing in things && !order.now.isReady(it.thing) }
+    return laundry.map { stringResource(R.string.release_thing_at, loadName(it.no.takeIf { loads.size > 1 }), stringResource(loadStage(order, it).label)) } +
+        items.map { single ->
+            val steps = order.now.queues.flatMap { part -> part.things.filter { it.thing == single.thing && it.step != READY }.map { part.queue to it.step } }
+            stringResource(R.string.release_thing_at, single.label, steps.map { (queue, step) -> stepName(queue, step) }.joinToString())
+        }
+}
+
+/** How far one load is by itself; the order is packed as a whole. */
+internal fun loadStage(order: ShownOrder, load: LoadNow): Stage {
+    if (order.now.laundry?.stage == Stage.Ready) return Stage.Ready
+    fun has(kind: MachineKind, state: RunState) = load.runs.any { it.run.kind == kind && it.state == state }
+    return when {
+        has(MachineKind.Washer, RunState.Waiting) -> Stage.ToWash
+        has(MachineKind.Washer, RunState.In) -> Stage.Washing
+        has(MachineKind.Dryer, RunState.Waiting) -> Stage.ToDry
+        has(MachineKind.Dryer, RunState.In) -> Stage.Drying
+        else -> Stage.ToFold
+    }
+}
 
 /** A released order that is in the shop after all (014 AS3-5). */
 @Composable
@@ -61,19 +89,28 @@ fun PutBackSheet(busy: Boolean, problem: String?, onPutBack: (String) -> Unit, o
     onDismiss = onBack,
 )
 
-/** What a released order still says, and its way back into the queue. */
+/** Each release that stands, with its own way back (028 AS4-9). */
 @Composable
-fun Released(order: ShownOrder, nowMs: Long, timeZone: String, enabled: Boolean, onNotReleased: () -> Unit) {
-    val release = order.release
-    val notDone = order.now.runs.filter { it.state == RunState.NotDone }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        listOfNotNull(
-            releasedText(order.now.sinceMs, release?.by, nowMs, timeZone),
-            release?.reason?.let { stringResource(R.string.released_reason, it) },
-            notDone.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.released_not_done, soldNames(order, it).joinToString()) },
-        ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
+fun Releases(order: ShownOrder, nowMs: Long, timeZone: String, enabled: Boolean, onNotReleased: (OrderEntry) -> Unit) {
+    val isWhole = order.now.stage == Stage.Released
+    val notDone = if (isWhole) order.now.runs.filter { it.state == RunState.NotDone } else emptyList()
+    order.now.releases.forEach { release ->
+        val entry = release.entry
+        val names = if (isWhole && order.now.releases.size == 1) null else namesOf(order, release.things).joinToString()
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            names?.let { Text(it, style = MaterialTheme.typography.titleSmall) }
+            listOfNotNull(
+                releasedText(entry.tsMs, entry.by, nowMs, timeZone),
+                entry.reason?.let { stringResource(R.string.released_reason, it) },
+            ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText) }
+            val label = stringResource(R.string.order_not_released)
+            val spoken = names?.let { stringResource(R.string.order_for, label, it) } ?: label
+            OutlinedPill(label, { onNotReleased(entry) }, Modifier.fillMaxWidth().semantics { contentDescription = spoken }, enabled = enabled)
+        }
     }
-    OutlinedPill(stringResource(R.string.order_not_released), onNotReleased, Modifier.fillMaxWidth(), enabled = enabled)
+    if (notDone.isNotEmpty()) {
+        Text(stringResource(R.string.released_not_done, soldNames(order, notDone).joinToString()), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText)
+    }
 }
 
 /** "Released today, 2:05 PM, by Ana." */

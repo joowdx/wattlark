@@ -49,7 +49,7 @@ class BagsTest {
         val items = listOf(SoldItem(ItemKind.Washer, "Wash", 1), SoldItem(ItemKind.Washer, "Hot wash", 1), SoldItem(ItemKind.Dryer, "Dry", 1))
         val order = Order("o1", number = 27, soldMs = 1_000, items = items)
 
-        val names = order.now.bags.map { bag -> bag.runs.map { order.nameOf(it.run) } }
+        val names = order.now(emptyList()).bags.map { bag -> bag.runs.map { order.nameOf(it.run) } }
 
         assertEquals(listOf(listOf("Wash", "Dry"), listOf("Hot wash", "Dry")), names)
     }
@@ -59,7 +59,7 @@ class BagsTest {
     private fun step(step: QueueStep, run: Run) = (++steps).let { OrderEntry("e$it", "k$it", step, run, Ref("m${run.kind}${run.no}", "M"), tsMs = 1_000L + it) }
 
     private fun order(washes: Long, dries: Long, vararg entries: OrderEntry) =
-        Order("o1", number = 27, soldMs = 1_000, items = washAndDry(washes, dries), entries = entries.toList()).now
+        Order("o1", number = 27, soldMs = 1_000, items = washAndDry(washes, dries), entries = entries.toList()).now(emptyList())
 
     private fun wash(no: Int) = Run(MachineKind.Washer, no)
 

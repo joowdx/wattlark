@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.queue
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,40 +27,43 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Shop
+import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.photos.ShownPhotos
 import app.wattlark.attendant.queue.AddOnNames
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
-import app.wattlark.attendant.queue.services
+import app.wattlark.attendant.queue.singlesOf
+import app.wattlark.attendant.ui.components.PillButton
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.largeFont
 import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.LocalTablet
+import app.wattlark.attendant.ui.theme.PillShape
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
 /**
- * The number, the name, how it is and what is still owed, all one control. [part] is the list that it is in; one that
- * was sought says where it is found when there are two lists ([saysWhere]). In the services its next step is a button of its own.
+ * The number, the name, how it is and what is still owed, all one control. [listed] is what of it the row is about; one that
+ * was sought says where it is found when there are several lists ([saysWhere]). In a queue its next step is a button of its own.
  */
 @Composable
 fun OrderRow(
     order: ShownOrder,
-    part: QueuePart?,
+    listed: Listed,
     shop: Shop,
     nowMs: Long,
     pictures: PriceListPictures,
     photos: ShownPhotos,
     saysWhere: Boolean,
     onOpen: () -> Unit,
-    onServe: () -> Unit,
+    onServe: (queueId: String, step: String) -> Unit,
 ) {
-    val said = orderWords(order, part, shop, nowMs)
-    val where = if (saysWhere) order.parts.map { stringResource(it.label) }.joinToString(stringResource(R.string.part_and)) else null
-    val pictured = if (part == QueuePart.Laundry) order.order.photographedLaundry else order.order.services.ifEmpty { order.order.photographedLaundry }
+    val said = orderWords(order, listed, shop, nowMs)
+    val where = if (saysWhere) partNames(order).joinToString(stringResource(R.string.part_and)) else null
+    val pictured = order.pictured(listed)
     val counted = pictured.photosToShow.size.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.queue_photos, it, it) }
     val warnings = moneyLines(order, shop.currency) + listOfNotNull(stringResource(R.string.sale_state_waiting).takeIf { order.unsent.isNotEmpty() })
     val spoken = listOfNotNull(stringResource(R.string.order_spoken, order.order.number), order.order.name, where) + said.spoken + warnings + listOfNotNull(counted)
-    WithService(order.takeIf { part == QueuePart.Services }, onServe) { modifier ->
+    WithNext(order, listed, onServe) { modifier ->
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -81,6 +85,7 @@ fun OrderRow(
                 if (said.names.isNotEmpty()) TwoLines(said.names)
                 if (said.addOns.all.isNotEmpty()) Text(addOnsText(said.addOns), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 said.lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
+                said.tags.forEach { Tag(it) }
                 warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
             }
             if (pictured.isNotEmpty()) SoldPicture(pictured, pictures, photos, Modifier.clearAndSetSemantics {})
@@ -90,19 +95,48 @@ fun OrderRow(
 
 private val NumberWidth = 52.dp
 
-/** The next step of the services of [order]: at the end of [row] on a tablet, and otherwise below its text. */
 @Composable
-private fun WithService(order: ShownOrder?, onServe: () -> Unit, row: @Composable (Modifier) -> Unit) {
-    val next = order?.nextService
-    when {
-        next == null -> row(Modifier)
-        LocalTablet.current && !largeFont() -> Row(verticalAlignment = Alignment.CenterVertically) {
+private fun Tag(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.labelLarge,
+    modifier = Modifier.padding(top = 4.dp).border(1.dp, AppColors.Edge, PillShape).padding(horizontal = 10.dp, vertical = 2.dp),
+)
+
+@Composable
+private fun partNames(order: ShownOrder): List<String> =
+    listOfNotNull(order.now.laundry?.let { stringResource(R.string.part_laundry) }) + order.now.queues.map { it.queue.name }
+
+/** Only what the row is about, each with its own photos. */
+private fun ShownOrder.pictured(listed: Listed): List<SoldItem> {
+    val things = when (listed) {
+        Listed.Laundry -> return order.photographedLaundry
+        Listed.Whole -> now.things
+        is Listed.In -> now.partOf(listed.queueId)?.things.orEmpty().filter { !it.isHere || listed.step == null || it.step == listed.step }
+            .let { all -> all.filter { it.isHere }.ifEmpty { all } }.map { it.thing }
+    }
+    return order.singlesOf(things).map { it.pictured }.ifEmpty { order.photographedLaundry }
+}
+
+/** The next step of what is at one step of a queue: at the end of [row] on a tablet, and otherwise below its text. */
+@Composable
+private fun WithNext(order: ShownOrder, listed: Listed, onServe: (String, String) -> Unit, row: @Composable (Modifier) -> Unit) {
+    val at = listed as? Listed.In
+    val queue = at?.let { order.now.partOf(it.queueId)?.queue }
+    if (queue == null || at.step == null) return row(Modifier)
+    val label = nextLabel(queue, at.step)
+    val spoken = stringResource(R.string.order_for_number, label, order.order.number)
+    val button = @Composable { modifier: Modifier ->
+        PillButton(label, { onServe(at.queueId, at.step) }, modifier.semantics { contentDescription = spoken })
+    }
+    if (LocalTablet.current && !largeFont()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             row(Modifier.weight(1f))
-            ServiceButton(order, next, onServe, Modifier.padding(end = ScreenMargin).widthIn(min = 144.dp))
+            button(Modifier.padding(end = ScreenMargin).widthIn(min = 144.dp, max = 240.dp))
         }
-        else -> Column {
+    } else {
+        Column {
             row(Modifier)
-            ServiceButton(order, next, onServe, Modifier.padding(start = ScreenMargin + NumberWidth + 16.dp, end = ScreenMargin, bottom = 8.dp))
+            button(Modifier.padding(start = ScreenMargin + NumberWidth + 16.dp, end = ScreenMargin, bottom = 8.dp))
         }
     }
 }

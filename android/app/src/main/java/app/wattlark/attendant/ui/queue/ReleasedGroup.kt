@@ -26,12 +26,12 @@ import java.time.LocalDate
 fun LazyListScope.releasedGroup(state: QueueScreenState, nowMs: Long, timeZone: String, onEarlier: () -> Unit, row: @Composable (ShownOrder) -> Unit) {
     val days = state.releasedByDay(nowMs, timeZone)
     item(key = Stage.Released) {
-        StageHead(Stage.Released, stringResource(if (state.earlier) R.string.stage_released else R.string.released_today_title), days.sumOf { it.second.size })
+        StageHead({ StageSign(Stage.Released) }, stringResource(if (state.earlier) R.string.stage_released else R.string.released_today_title), days.sumOf { it.second.size })
     }
     if (days.isEmpty()) item(key = "none released") { NoneReleased(state.earlier) }
     days.forEach { (day, orders) ->
         if (state.earlier) item(key = "released on $day") { DayHead(day, isToday = day == shopDay(nowMs, timeZone)) }
-        items(orders, key = ShownOrder::rowKey) { row(it) }
+        items(orders, key = { "out ${it.rowKey}" }) { row(it) }
     }
     if (!state.earlier) {
         item(key = "earlier") {

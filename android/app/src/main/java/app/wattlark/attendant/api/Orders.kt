@@ -81,15 +81,6 @@ data class SoldItem(
 ) {
     /** What was taken with it and not with its package. */
     val ownAddOns: List<SoldAddOn> get() = if (inPackage == null) addOns else emptyList()
-
-    /** Whether the queue follows it as a service, for itself or for what was taken with it. */
-    val isFollowed: Boolean get() = tracked || ownAddOns.any { it.tracked }
-
-    /** Whether it gives the order a service to do, also through the package that it was in. */
-    val hasService: Boolean get() = tracked || addOns.any { it.tracked }
-
-    /** The same as it was sold, without what was added later. */
-    val hadService: Boolean get() = tracked || addOns.any { it.tracked && it.saleId == null }
 }
 
 /** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
@@ -202,9 +193,9 @@ data class OrderSale(
     val voided: Boolean = false,
 )
 
-/** When something was added to an order, and whether that gives its services more to do (024). */
+/** When something was added to an order (024). */
 @Serializable
-data class Addition(@SerialName("ts_ms") val tsMs: Long, val tracked: Boolean)
+data class Addition(@SerialName("ts_ms") val tsMs: Long)
 
 /** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */
 @Serializable

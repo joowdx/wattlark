@@ -9,6 +9,9 @@ import app.wattlark.attendant.api.MachineKind
 data class Bag(val no: Int, val wash: RunNow?, val dry: RunNow?, private val sharesDry: Boolean) {
     val runs: List<RunNow> = listOfNotNull(wash, dry)
 
+    /** Both went home, with or without the rest of the order. */
+    val isReleased: Boolean = runs.all { it.released != null }
+
     /** The run that is in a machine now. */
     val inside: RunNow? = listOfNotNull(wash, dry.takeUnless { sharesDry }).find { it.state == RunState.In }
 

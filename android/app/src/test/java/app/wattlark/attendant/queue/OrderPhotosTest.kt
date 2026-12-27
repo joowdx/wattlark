@@ -156,23 +156,23 @@ class OrderPhotosTest {
     fun f021_as4_15_after_start_they_are_closed_until_undo() = offline {
         photos.remove(shown(), one(1), right)
         settled()
-        assertTrue(shown().canChangePhotos(helmets))
+        assertTrue(isOpen(1))
 
         queue.show(QueueSheet.Steps(Which(id = "o28")))
-        queue.serve(shown())
+        start()
         val done = queue.state.first { it.done != null && !it.busy }.done!!
         assertTrue("said after the start", done.closedPhotos)
-        assertFalse("the start waits on this tablet", shown().canChangePhotos(helmets))
+        assertFalse("the start waits on this tablet", isOpen(1))
         assertEquals("the change before it stands", listOf(left), one(1).photos)
 
         queue.undo(done)
         queue.state.first { it.orders.single().now.stage == Stage.ToDo }
-        assertTrue(shown().canChangePhotos(helmets))
+        assertTrue(isOpen(1))
     }
 
     @Test
     fun f021_as4_15_a_start_from_the_row_says_only_what_started() = offline {
-        queue.serve(shown())
+        start()
 
         assertFalse(queue.state.first { it.done != null }.done!!.closedPhotos)
     }
@@ -180,11 +180,11 @@ class OrderPhotosTest {
     @Test
     fun f021_as4_15_laundry_is_open_until_the_first_load_is_in_a_machine() = offline(washAndDry(1, 0).single().copy(line = 1, asksPhoto = Asks.Optional), helmets.copy(line = 2)) {
         val (wash, helmet) = shown().order.items
-        queue.serve(shown())
+        start()
         queue.state.first { it.done != null && !it.busy }
 
-        assertEquals("each by its own part", listOf(true, false), listOf(wash, helmet).map { shown().canChangePhotos(it) })
-        assertFalse("it asks for none", shown().canChangePhotos(wash.copy(asksPhoto = Asks.No)))
+        assertEquals("each by its own part", listOf(true, false), listOf(wash, helmet).map { shown().canChangeAny(it) })
+        assertFalse("it asks for none", shown().canChangeAny(wash.copy(asksPhoto = Asks.No)))
     }
 
     @Test
@@ -263,8 +263,7 @@ class OrderPhotosTest {
     fun f024_as2_10_only_the_single_item_whose_add_on_asks_can_get_a_photo() = offline(shoes(noPhoto = NoPhoto.Camera)) {
         val item = shown().order.items.single()
 
-        assertEquals("the add-on is followed", OrderPart.Services, item.orderPart)
-        assertTrue(shown().canChangePhotos(item))
+        assertEquals("the add-on is followed", listOf(false, true), listOf(1, 2).map(::isOpen))
         assertEquals(listOf(null, SoldPlace(1, piece = 2)), listOf(one(1), one(2)).map { it.place })
         assertEquals(listOf(Asks.No, Asks.Required), listOf(one(1), one(2)).map { it.asksPhoto })
         assertEquals(listOf(null, NoPhoto.Camera), listOf(one(1), one(2)).map { it.noPhoto })
@@ -278,14 +277,14 @@ class OrderPhotosTest {
         assertNull("nor is there a reason with its add-on", shown().order.items.single().addOns.single().noPhoto)
         assertTrue(one(2).needsItsPhoto)
 
-        queue.serve(shown())
+        start()
         queue.state.first { it.done != null && !it.busy }
-        assertFalse("its work started", shown().canChangePhotos(item))
+        assertFalse("its work started", shown().canChangeAny(item))
     }
 
     @Test
     fun f024_as2_10_an_add_on_that_asks_nothing_opens_no_photos() = offline(shoes(Asks.No)) {
-        assertFalse(shown().canChangePhotos(shown().order.items.single()))
+        assertFalse(shown().canChangeAnyPhotos)
     }
 
     @Test
@@ -295,22 +294,27 @@ class OrderPhotosTest {
 
         assertEquals("numbered through all the lines", listOf(4), together.addOns.map { it.piece })
         assertEquals(listOf(null, null, null, SoldPlace(3, piece = 2)), both.onesOf(together).map { it.place })
-        assertTrue(ShownOrder(both, both.now, emptyList(), after = null, unsent = emptySet()).canChangePhotos(together))
+        assertTrue(ShownOrder(both, both.now(emptyList()), emptyList(), after = null, unsent = emptySet()).canChangeAny(together))
     }
 
     @Test
     fun f024_as2_10_what_was_taken_with_a_package_asks_nothing_of_what_is_in_it() {
         val inFull = shoes().copy(inPackage = "Full", packageLine = PackageLine(1, "full", 2), part = 1)
         val full = order.copy(items = listOf(inFull))
-        val shown = ShownOrder(full, full.now, emptyList(), after = null, unsent = emptySet())
+        val shown = ShownOrder(full, full.now(emptyList()), emptyList(), after = null, unsent = emptySet())
 
-        assertEquals("the order has work", Stage.ToDo, full.now.services?.stage)
-        assertNull("but not on this part", inFull.orderPart)
-        assertFalse(shown.canChangePhotos(inFull))
+        assertEquals("the order has work", Stage.ToDo, full.now(emptyList()).queues.single().stage)
+        assertFalse("but not on this part", shown.canChangeAny(inFull))
         assertEquals(listOf(Asks.No, Asks.No), full.onesOf(inFull).map { it.asksPhoto })
     }
 
     private val photos get() = queue.photos
+
+    private fun start() = queue.serve(shown(), ORIGINAL_QUEUE.id, ORIGINAL_QUEUE.firstStep)
+
+    private fun isOpen(number: Int) = shown().canChangePhotos(shown().order.items.last(), one(number))
+
+    private fun ShownOrder.canChangeAny(item: SoldItem) = order.onesOf(item).any { canChangePhotos(item, it) }
 
     private fun camera() = photos.state.value.camera.also { assertNotNull(it) }!!
 

@@ -1,6 +1,5 @@
 package app.wattlark.attendant.ui.queue
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import app.wattlark.attendant.R
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.queue.ShownOrder
-import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.ui.components.Account
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.ScreenHeader
@@ -58,9 +56,9 @@ fun QueueScreen(state: QueueScreenState, viewModel: QueueViewModel, shop: Shop, 
         LazyColumn(state = list, contentPadding = PaddingValues(bottom = ScreenMargin), modifier = Modifier.fillMaxSize()) {
             item(key = "head") { Head(state, account, viewModel) }
             nowMs?.let { now ->
-                val row = @Composable { order: ShownOrder -> RowOf(order, state, shop, now, viewModel) }
-                state.groups.forEach { (stage, orders) -> group(stage, orders, row) }
-                if (!state.seeks) releasedGroup(state, now, shop.timeZone, viewModel::showEarlier, row)
+                val row = @Composable { order: ShownOrder, listed: Listed -> RowOf(order, listed, state, shop, now, viewModel) }
+                state.groups.forEach { group(it, row) }
+                if (!state.seeks) releasedGroup(state, now, shop.timeZone, viewModel::showEarlier) { row(it, state.releasedOf) }
             }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
@@ -85,39 +83,45 @@ private fun Head(state: QueueScreenState, account: Account, viewModel: QueueView
         hint = stringResource(R.string.queue_search),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Search),
     )
-    if (state.hasChoice) QueueParts(state.part, state::count, viewModel::choose)
-    if (state.found.isEmpty()) Text(stringResource(state.emptyText), style = MaterialTheme.typography.bodyLarge)
-}
-
-@get:StringRes
-private val QueueScreenState.emptyText: Int
-    get() = when {
-        seeks -> R.string.queue_none_found
-        !hasChoice -> R.string.queue_empty
-        part == QueuePart.Laundry -> R.string.queue_no_laundry
-        else -> R.string.queue_no_services
-    }
-
-private fun LazyListScope.group(stage: Stage, orders: List<ShownOrder>, row: @Composable (ShownOrder) -> Unit) {
-    item(key = stage) { StageHead(stage, stringResource(stage.label), orders.size) }
-    items(orders, key = ShownOrder::rowKey) { row(it) }
+    if (state.hasChoice) QueueParts(state.tabs, state.tab, state::count, viewModel::choose)
+    if (state.groups.isEmpty()) Text(emptyText(state), style = MaterialTheme.typography.bodyLarge)
 }
 
 @Composable
-private fun RowOf(order: ShownOrder, state: QueueScreenState, shop: Shop, nowMs: Long, viewModel: QueueViewModel) = OrderRow(
+private fun emptyText(state: QueueScreenState): String {
+    val tab = state.tab
+    return when {
+        state.seeks -> stringResource(R.string.queue_none_found)
+        !state.hasChoice -> stringResource(R.string.queue_empty)
+        tab == null -> stringResource(R.string.queue_no_laundry)
+        else -> stringResource(R.string.queue_none_in, tab.name)
+    }
+}
+
+private fun LazyListScope.group(group: QueueGroup, row: @Composable (ShownOrder, Listed) -> Unit) {
+    val step = group.step
+    item(key = group.key) {
+        val sign = @Composable { if (step == null || step.at == 0) StageSign(group.stage) else StairSign(step.at) }
+        StageHead(sign, step?.name ?: stringResource(group.stage.label), group.orders.size)
+    }
+    items(group.orders, key = { "${group.key} ${it.rowKey}" }) { row(it, group.listed) }
+}
+
+@Composable
+private fun RowOf(order: ShownOrder, listed: Listed, state: QueueScreenState, shop: Shop, nowMs: Long, viewModel: QueueViewModel) = OrderRow(
     order,
-    state.part.takeUnless { state.seeks },
+    listed,
     shop,
     nowMs,
     state.pictures,
     viewModel.photos.shown,
     saysWhere = state.seeks && state.hasChoice,
     onOpen = { viewModel.show(QueueSheet.Steps(order.which)) },
-    onServe = { viewModel.serve(order) },
+    onServe = { queueId, step -> viewModel.serve(order, queueId, step) },
 )
 
 @Composable
-fun StageHead(stage: Stage, name: String, count: Int) {
+fun StageHead(sign: @Composable () -> Unit, name: String, count: Int) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -130,7 +134,7 @@ fun StageHead(stage: Stage, name: String, count: Int) {
                 contentDescription = "$name, $count"
             },
     ) {
-        StageSign(stage)
+        sign()
         Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
         Text(count.toString(), style = MaterialTheme.typography.titleLarge, color = AppColors.SecondaryText)
     }
@@ -142,7 +146,6 @@ private fun StepRecorded(done: StepDone?, viewModel: QueueViewModel, snackbar: S
     val text = done?.let {
         when {
             it.photoLost -> "${stepText(it)}. ${stringResource(R.string.photo_not_saved)}"
-            it.closedPhotos && it.step == QueueStep.Started -> stringResource(R.string.order_started_photos)
             it.closedPhotos -> "${stepText(it)}. ${stringResource(R.string.order_photos_closed)}"
             else -> stepText(it)
         }
@@ -168,9 +171,19 @@ private fun stepText(done: StepDone): String {
         QueueStep.TakeOut -> stringResource(R.string.step_taken_out, done.number, machine)
         QueueStep.NotDone -> stringResource(R.string.step_not_done, done.number)
         QueueStep.Packed -> stringResource(R.string.step_packed, done.number)
-        QueueStep.Started -> stringResource(R.string.step_started, done.number)
-        QueueStep.Finished -> stringResource(R.string.step_finished, done.number)
-        QueueStep.Released -> stringResource(R.string.step_released, done.number)
+        QueueStep.Started, QueueStep.Finished -> movedText(done)
+        QueueStep.Released -> done.count?.let { stringResource(R.string.step_released_some, done.number, it) } ?: stringResource(R.string.step_released, done.number)
         QueueStep.Named, QueueStep.Undo -> stringResource(R.string.step_changed, done.number)
+    }
+}
+
+/** "Order 22: Shoe Cleaning 2 is in Cleaning". */
+@Composable
+private fun movedText(done: StepDone): String {
+    val count = done.count ?: 1
+    val what = done.what ?: stringResource(R.string.order_spoken, done.number)
+    return when (done.to) {
+        null -> if (count > 1) stringResource(R.string.step_all_ready, done.number, count) else stringResource(R.string.step_one_ready, done.number, what)
+        else -> if (count > 1) stringResource(R.string.step_all_in, done.number, count, done.to) else stringResource(R.string.step_one_in, done.number, what, done.to)
     }
 }

@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
-import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.OrderVoid
@@ -14,13 +13,21 @@ import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.api.Thing
 import app.wattlark.attendant.photos.RecordedWithPhoto
+import app.wattlark.attendant.queue.ORIGINAL_QUEUE
+import app.wattlark.attendant.queue.READY
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.queue.Stage
+import app.wattlark.attendant.queue.ThingNow
 import app.wattlark.attendant.queue.canChangeAnyPhotos
+import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.queue.owes
+import app.wattlark.attendant.queue.parcels
 import app.wattlark.attendant.queue.salesToPay
+import app.wattlark.attendant.queue.stepAfter
+import app.wattlark.attendant.queue.thingsAt
 import app.wattlark.attendant.queue.unmarked
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
@@ -102,7 +109,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     fun search(text: String) = _state.update { it.copy(search = text) }
 
-    fun choose(part: QueuePart) = _state.update { it.copy(chosen = part) }
+    /** The queue with this id, or the laundry. */
+    fun choose(queueId: String?) = _state.update { it.copy(chosen = queueId) }
 
     fun showEarlier() = _state.update { it.copy(earlier = true) }
 
@@ -156,21 +164,85 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 
     fun wasNotDone(asked: Run, reason: String) = answer(asked) { run -> Mark(QueueStep.NotDone, run, reason = reason) }
 
-    /** The next step of its services, also from its row. */
-    fun serve(order: ShownOrder) = when (order.nextService) {
-        ServiceAction.Start -> send(order, listOf(Mark(QueueStep.Started)))
-        ServiceAction.Done -> send(order, listOf(Mark(QueueStep.Finished)))
-        ServiceAction.Release, ServiceAction.ReleaseNow -> release(order)
-        null -> Unit
+    /** From its row: the one item at [step] of a queue goes on, or which one is asked (028 AS3-2, AS3-5). */
+    fun serve(order: ShownOrder, queueId: String, step: String) {
+        val here = order.now.thingsAt(queueId, step)
+        when {
+            step == READY -> release(order)
+            here.size > 1 && queueId != ORIGINAL_QUEUE.id -> show(QueueSheet.WhichItem(order.which, queueId, step))
+            else -> move(order, queueId, step, here.map { it.thing })
+        }
+    }
+
+    /** The picked ones of [QueueSheet.WhichItem]. */
+    fun moveOn(things: List<Thing>) = ofOpen { order ->
+        val asked = _state.value.sheet as? QueueSheet.WhichItem ?: return@ofOpen
+        move(order, asked.queueId, asked.step, things)
+    }
+
+    /** From the opened order, which stays open. */
+    fun moveOn(queueId: String, thing: ThingNow) = ofOpen { move(it, queueId, thing.step, listOf(thing.thing), stays = true) }
+
+    /** Only those that are still at [step]: another tablet may have moved some. */
+    private fun move(order: ShownOrder, queueId: String, step: String, things: List<Thing>, stays: Boolean = false) {
+        val queue = order.now.partOf(queueId)?.queue ?: return
+        val going = order.now.thingsAt(queueId, step).map { it.thing }.filter { it in things || queueId == ORIGINAL_QUEUE.id }.ifEmpty { return }
+        val next = queue.stepAfter(step)
+        val mark = Mark(
+            if (next == null) QueueStep.Finished else QueueStep.Started,
+            queueId = queueId, fromStepId = step, toStepId = next?.id, stepName = next?.name ?: queue.nameOf(READY), things = going,
+        )
+        send(order, listOf(mark), stays)
+    }
+
+    /** The last step of one single item (028 AS3-3). */
+    fun undoStep(thing: ThingNow) = ofOpen { order ->
+        thing.undoesNext?.let { record(order, order.undo(it, listOf(thing.thing)), stays = true) }
     }
 
     fun release() = ofOpen(::release)
 
-    /** At once when nothing is left to do; otherwise the reason is asked for. */
-    private fun release(order: ShownOrder) =
-        if (order.now.stage == Stage.Ready) release(order, Mark(QueueStep.Released)) else show(QueueSheet.Release(order.which))
+    /** At once when nothing is left to do; otherwise what is ready is picked, and with one thing only the reason is asked for (028 AS4-1, AS4-3). */
+    private fun release(order: ShownOrder) {
+        val parcels = order.now.parcels
+        val ready = parcels.filter { it.isReady }
+        when {
+            ready.size == parcels.size -> release(order, Mark(QueueStep.Released))
+            parcels.size == 1 -> show(QueueSheet.Release(order.which))
+            else -> show(QueueSheet.ReleaseSome(order.which, ready.ifEmpty { parcels }.flatMap { it.things }.toSet()))
+        }
+    }
 
-    fun releaseEarly(reason: String) = ofOpen { release(it, Mark(QueueStep.Released, reason = reason)) }
+    fun releaseSome() = ofOpen { show(QueueSheet.ReleaseSome(it.which)) }
+
+    /** Takes [things] off when all are picked, and picks them otherwise. */
+    fun tick(things: List<Thing>) = _state.update { state ->
+        val sheet = state.sheet as? QueueSheet.ReleaseSome
+        if (sheet == null || state.busy) return@update state
+        state.copy(sheet = sheet.copy(ticked = if (sheet.ticked.containsAll(things)) sheet.ticked - things.toSet() else sheet.ticked + things), problem = null)
+    }
+
+    /** What is picked, after the reason when some of it is not ready (028 AS4-7, AS4-10). */
+    fun releaseTicked() = ofOpen { order ->
+        val picked = _state.value.sheet as? QueueSheet.ReleaseSome ?: return@ofOpen
+        val going = order.now.left.filter { it in picked.ticked }
+        when {
+            going.isEmpty() -> Unit
+            going.all(order.now::isReady) -> release(order, order.releaseOf(picked))
+            else -> show(QueueSheet.Release(order.which, picked))
+        }
+    }
+
+    fun releaseEarly(reason: String) = ofOpen { order ->
+        val sheet = _state.value.sheet as? QueueSheet.Release
+        release(order, order.releaseOf(sheet?.from).copy(reason = reason))
+    }
+
+    /** Without things when it is all that is left. */
+    private fun ShownOrder.releaseOf(picked: QueueSheet.ReleaseSome?): Mark {
+        val going = picked?.let { now.left.filter { thing -> thing in it.ticked } }
+        return Mark(QueueStep.Released, things = going.takeUnless { it == now.left })
+    }
 
     /** Nobody's clothes go back unpaid (014 AS8-5, AS8-6). */
     private fun release(order: ShownOrder, mark: Mark) = if (order.order.owedMinor == null) send(order, listOf(mark)) else askPayment(order, mark)
@@ -217,7 +289,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
             if (result.isOnRecord && sheet.release != null) {
                 val marks = listOf(sheet.release)
                 val step = order.marked(marks)
-                settle(order, step, container.record(step), photoLost) { stepped(order, order.done(marks).copy(photoLost = photoLost)) }
+                settle(order, step, container.record(step), photoLost) { stepped(order, marks, photoLost) }
             } else {
                 settle(order, money, result) { copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.PhotoLost.takeIf { photoLost }) }
             }
@@ -243,18 +315,22 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         return null
     }
 
-    fun requestVoid(reason: String) = ofOpen { order -> record(order, Entry.VoidAsked(order.whichSale, reason, order.which), done = null) }
+    fun requestVoid(reason: String) = ofOpen { order -> record(order, Entry.VoidAsked(order.whichSale, reason, order.which)) }
 
-    fun putBack(reason: String) = ofOpen { order -> order.undo(order.mainPart, reason)?.let { record(order, it, done = null) } }
+    fun putBack(reason: String) = ofOpen { order ->
+        val asked = _state.value.sheet as? QueueSheet.PutBack ?: return@ofOpen
+        val release = order.now.releases.find { it.entry.key == asked.release } ?: return@ofOpen close()
+        record(order, order.undo(release.entry, reason = reason))
+    }
 
-    fun rename(name: String) = ofOpen { order -> record(order, Entry.OrderNamed(order.which, name.trim()), done = null) }
+    fun rename(name: String) = ofOpen { order -> record(order, Entry.OrderNamed(order.which, name.trim())) }
 
-    fun undoLast(part: QueuePart) = ofOpen { order -> order.undo(part)?.let { record(order, it, done = null) } }
+    fun undoLaundry() = ofOpen { order -> order.laundryUndo?.let { record(order, order.undo(it)) } }
 
     fun undo(done: StepDone) {
         val undo = done.undo ?: return
         val order = _state.value.find(undo.order) ?: return
-        record(order, undo, done = null)
+        record(order, undo)
     }
 
     /** Unless another step was recorded in the meantime. */
@@ -277,12 +353,13 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         send(order, listOf(Mark(step, picking.run, machine, others = others, running = running)))
     }
 
-    private fun send(order: ShownOrder, marks: List<Mark>) = record(order, order.marked(marks), order.done(marks))
+    private fun send(order: ShownOrder, marks: List<Mark>, stays: Boolean = false) = record(order, order.marked(marks), marks, stays)
 
     private fun ofOpen(does: (ShownOrder) -> Unit) = _state.value.open?.let(does) ?: Unit
 
-    private fun record(order: ShownOrder, entry: Entry, done: StepDone?) = recording {
-        settle(order, entry, container.record(entry)) { stepped(order, done) }
+    /** The opened order [stays] open, which then shows what was done. */
+    private fun record(order: ShownOrder, entry: Entry, marks: List<Mark> = emptyList(), stays: Boolean = false) = recording {
+        settle(order, entry, container.record(entry)) { if (stays) copy(sheet = QueueSheet.Steps(order.which)) else stepped(order, marks) }
     }
 
     private fun recording(does: suspend () -> Unit) {
@@ -309,7 +386,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         val orders = container.queue.orders.first()
         val prices = container.figures.prices.first()
         _state.update { state ->
-            val now = state.pricedBy(prices).copy(orders = orders.queue, released = orders.released, busy = false)
+            val now = state.pricedBy(prices).copy(orders = orders.queue, released = orders.released, queues = orders.queues, busy = false)
             val settled = when (result) {
                 is Recorded.Stored, Recorded.Kept -> now.onRecord()
                 Recorded.Full -> now.copy(sheet = now.sheetAfter(entry, order.which), problem = QueueProblem.TabletFull)
@@ -320,20 +397,33 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         if ((result as? Recorded.Refused)?.why?.code == ErrorCode.AlreadyPaid) container.refreshQueue()
     }
 
-    private fun QueueScreenState.stepped(order: ShownOrder, done: StepDone?) =
-        find(order.which).let { now ->
-            val closed = sheet != null && order.canChangeAnyPhotos && now?.canChangeAnyPhotos == false
-            copy(sheet = null, done = done?.copy(undo = now?.undo(now.partOf(done.step)), closedPhotos = closed))
-        }
+    /** Says what [marks] did to [order], as it was before them. */
+    private fun QueueScreenState.stepped(order: ShownOrder, marks: List<Mark>, photoLost: Boolean = false): QueueScreenState {
+        val now = find(order.which)
+        val closed = sheet != null && order.canChangeAnyPhotos && now?.canChangeAnyPhotos == false
+        val done = if (marks.isEmpty()) null else order.done(marks).copy(undo = now?.undoOf(marks.last()), photoLost = photoLost, closedPhotos = closed)
+        return copy(sheet = null, done = done)
+    }
 
     /** Another tablet may have taken the money or sold more while the payment is on screen here, or the owner voided the order. */
     private fun QueueScreenState.showing(orders: ShownOrders): QueueScreenState {
-        val now = copy(orders = orders.queue, released = orders.released).withAddOnsOfNow()
+        val now = copy(orders = orders.queue, released = orders.released, queues = orders.queues).withAddOnsOfNow().withThingsOfNow()
         val payment = (sheet as? QueueSheet.Payment)?.takeUnless { busy } ?: return now
         val paying = now.open?.takeUnless { it.order.owes(payment.owedMinor, payment.sales) } ?: return now
         val isPaid = paying.order.owedMinor == null && paying.order.void != OrderVoid.Voided
         val problem = if (isPaid) QueueProblem.AlreadyPaid else QueueProblem.OrderChanged
         return now.copy(sheet = QueueSheet.Steps(paying.which), problem = problem)
+    }
+
+    /** Another tablet may have moved, or released, all that is asked about. */
+    private fun QueueScreenState.withThingsOfNow(): QueueScreenState {
+        val order = open?.takeUnless { busy } ?: return this
+        val isGone = when (val sheet = sheet) {
+            is QueueSheet.WhichItem -> order.now.thingsAt(sheet.queueId, sheet.step).isEmpty()
+            is QueueSheet.ReleaseSome, is QueueSheet.Release -> order.now.stage == Stage.Released
+            else -> false
+        }
+        return if (isGone) copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.OrderChanged) else this
     }
 
     private fun QueueScreenState.offering(methods: List<PaymentMethod>?): QueueScreenState {
@@ -349,7 +439,6 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         catalogue = prices?.value,
         ownUnits = prices?.own == true,
         machines = prices?.value?.machines.orEmpty(),
-        tracksServices = prices?.value?.items.orEmpty().any(CatalogueItem::tracked),
         pictures = PriceListPictures(prices?.value),
     )
 

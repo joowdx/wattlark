@@ -292,7 +292,7 @@ class ShownQueueTest {
 
         val order = order(30)
 
-        assertEquals(Stage.ToDo to Stage.ToDo, order.now.stage to order.now.services?.stage)
+        assertEquals(Stage.ToDo to Stage.ToDo, order.now.stage to order.now.queues.single().stage)
         assertNull("it has no laundry", order.now.laundry)
         assertEquals("Rico", order.order.name)
     }
@@ -325,7 +325,7 @@ class ShownQueueTest {
         made(marked(order, Mark(QueueStep.Finished)))
 
         val now = order(30).now
-        assertEquals(Stage.Washing to Stage.Ready, now.laundry?.stage to now.services?.stage)
+        assertEquals(Stage.Washing to Stage.Ready, now.laundry?.stage to now.queues.single().stage)
         assertEquals("the part with the most left to do", Stage.Washing, now.stage)
     }
 
@@ -335,13 +335,13 @@ class ShownQueueTest {
         val order = Which(key = made(sold(number = 30, lines = listOf(washed, shoes))))
         made(marked(order, Mark(QueueStep.Started)))
         val putIn = made(marked(order, Mark(QueueStep.PutIn, wash, washer1)))
-        val started = order(30).now.services?.undoesNext?.key!!
+        val started = order(30).now.queues.single().things.single().undoesNext?.key!!
         assertEquals(putIn, order(30).now.laundry?.undoesNext?.key)
 
         made(Entry.StepUndone(order, after = null, undoes = Which(key = started)))
 
         val now = order(30).now
-        assertEquals(Stage.Washing to Stage.ToDo, now.laundry?.stage to now.services?.stage)
+        assertEquals(Stage.Washing to Stage.ToDo, now.laundry?.stage to now.queues.single().stage)
     }
 
     @Test
@@ -355,7 +355,7 @@ class ShownQueueTest {
         made(marked(order, Mark(QueueStep.Released, reason = "In a hurry")))
 
         val gone = shown.orders.first().released.first()
-        assertEquals(listOf(Stage.Released, Stage.Released), listOf(gone.now.laundry?.stage, gone.now.services?.stage))
+        assertEquals(listOf(Stage.Released, Stage.Released), listOf(gone.now.laundry?.stage, gone.now.queues.single().stage))
         assertEquals("In a hurry", gone.release?.reason)
     }
 
