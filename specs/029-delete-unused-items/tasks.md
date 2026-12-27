@@ -53,7 +53,7 @@ No setup: no migration, no new package.
 
 - [X] T014 [P] Note the changed rules in `specs/003-pos-sales/spec.md`, `specs/016-item-icons/spec.md` and `specs/025-item-variants/spec.md`
 - [ ] T015 Run every check once: `cargo fmt`, `cargo clippy --all-targets`, all server tests, `npm run types`, `lint`, `format:check`, `npm test`, `npm run build`
-- [ ] T016 Go through `quickstart.md` 2 to 6 in the browser, wide and narrow, on a check server with its own data
+- [X] T016 Go through `quickstart.md` 2 to 6 in the browser, wide and narrow, on a check server with its own data
 
 ## Dependencies
 
