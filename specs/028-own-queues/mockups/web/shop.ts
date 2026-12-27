@@ -16,12 +16,12 @@ export type Item = {
     queue?: string;
 };
 export type Mark = { step: string; when: string; by: string };
-/** What an order has in one queue, and where that is. */
-export type Part = { in: string; at: string; marks: Mark[] };
-/** What a customer can take home by itself: a single item, or a load. */
+/** What a customer can take home by itself: a single item with its own step, or a load. Loads go together. */
 export type Thing = {
     key: string;
     in: string;
+    at: string;
+    marks: Mark[];
     name: string;
     no?: number;
     item?: string;
@@ -33,7 +33,6 @@ export type Order = {
     no: number;
     name: string;
     owed?: string;
-    parts: Part[];
     things: Thing[];
     releases: Release[];
 };
@@ -64,22 +63,32 @@ export const KINDS: Record<SoldKind, string> = {
 const steps = (id: string, ...names: string[]) =>
     names.map((name, i) => ({ id: `${id}-${i}`, name }));
 const mark = (step: string, when: string, by = 'Ana'): Mark => ({ step, when, by });
-const load = (no: number, what: string, release?: number): Thing => ({
+type Stand = [at: string, ...marks: Mark[]];
+const load = (no: number, [at, ...marks]: Stand, release?: number): Thing => ({
     key: `load-${no}`,
     in: LAUNDRY,
+    at,
+    marks,
     name: 'Load',
     no,
-    with: what,
+    with: 'Wash, Dry',
     release,
 });
-const single = (queue: string, item: string, name: string, no?: number, more: Partial<Thing> = {}): Thing => ({
+const single = (queue: string, item: string, name: string, no: number | undefined, [at, ...marks]: Stand, more: Partial<Thing> = {}): Thing => ({
     key: `${item}-${no ?? 1}`,
     in: queue,
+    at,
+    marks,
     name,
     no,
     item,
     ...more,
 });
+const shoe = (no: number | undefined, stand: Stand, more?: Partial<Thing>) => single('shoes', 'shoe', 'Shoe Cleaning', no, stand, more);
+const cleaning = (when: string, by?: string): Stand => ['shoes-1', mark('Cleaning', when, by)];
+const airing = (clean: string, dry: string, by?: string): Stand => ['shoes-2', mark('Cleaning', clean), mark('Drying', dry, by)];
+const shined = (clean: string, dry: string, ready: string, by?: string): Stand => ['ready', mark('Cleaning', clean), mark('Drying', dry), mark('Ready', ready, by)];
+const TO_DO: Stand = ['shoes-0'];
 
 export const SHOP: Shop = {
     kinds: ['washer', 'dryer', 'package', 'service', 'product'],
@@ -104,62 +113,51 @@ export const SHOP: Shop = {
     orders: [
         {
             no: 31, name: 'Ana', releases: [],
-            parts: [
-                { in: LAUNDRY, at: 'washing', marks: [mark('Washing', '1:50 PM', 'Jun')] },
-                { in: 'shoes', at: 'ready', marks: [mark('Cleaning', '10:15 AM'), mark('Drying', '11:40 AM'), mark('Ready', '1:45 PM', 'Jun')] },
+            things: [
+                load(1, ['washing', mark('Washing', '1:50 PM', 'Jun')]),
+                load(2, ['washing', mark('Washing', '1:50 PM', 'Jun')]),
+                shoe(1, shined('10:15 AM', '11:40 AM', '1:45 PM', 'Jun'), { with: 'Water Repellent' }),
+                shoe(2, shined('10:50 AM', '12:10 PM', '1:55 PM')),
             ],
-            things: [load(1, 'Wash, Dry'), load(2, 'Wash, Dry'), single('shoes', 'shoe', 'Shoe Cleaning', 1, { with: 'Water Repellent' }), single('shoes', 'shoe', 'Shoe Cleaning', 2)],
         },
-        {
-            no: 30, name: 'Carla', owed: '₱398.00', releases: [],
-            parts: [{ in: 'shoes', at: 'shoes-0', marks: [] }],
-            things: [single('shoes', 'shoe', 'Shoe Cleaning', 1), single('shoes', 'shoe', 'Shoe Cleaning', 2)],
-        },
-        {
-            no: 29, name: 'Mark', releases: [],
-            parts: [{ in: 'shoes', at: 'shoes-1', marks: [mark('Cleaning', '12:20 PM', 'Jun')] }],
-            things: [single('shoes', 'shoe', 'Shoe Cleaning')],
-        },
+        { no: 30, name: 'Carla', owed: '₱398.00', releases: [], things: [shoe(1, TO_DO), shoe(2, TO_DO)] },
+        { no: 29, name: 'Mark', releases: [], things: [shoe(undefined, cleaning('12:20 PM', 'Jun'))] },
         {
             no: 28, name: 'Ben', releases: [],
-            parts: [{ in: 'big', at: 'big-2', marks: [mark('Soaking', '9:10 AM'), mark('Washing', '11:05 AM')] }],
-            things: [single('big', 'blanket', 'Blanket Cleaning')],
+            things: [single('big', 'blanket', 'Blanket Cleaning', undefined, ['big-2', mark('Soaking', '9:10 AM'), mark('Washing', '11:05 AM')])],
         },
         {
             no: 27, name: 'Liza', releases: [{ id: 1, when: '1:20 PM', by: 'Jun' }],
-            parts: [
-                { in: LAUNDRY, at: 'drying', marks: [mark('Washing', '12:05 PM'), mark('Drying', '1:10 PM')] },
-                { in: 'shoes', at: 'ready', marks: [mark('Cleaning', '9:30 AM'), mark('Drying', '10:20 AM'), mark('Ready', '12:50 PM')] },
+            things: [
+                load(1, ['drying', mark('Washing', '12:05 PM'), mark('Drying', '1:10 PM')]),
+                shoe(undefined, shined('9:30 AM', '10:20 AM', '12:50 PM'), { release: 1 }),
             ],
-            things: [load(1, 'Wash, Dry'), single('shoes', 'shoe', 'Shoe Cleaning', undefined, { release: 1 })],
         },
-        {
-            no: 26, name: 'Joy', releases: [],
-            parts: [{ in: 'ironing', at: 'ironing-0', marks: [] }],
-            things: [single('ironing', 'iron', 'Ironing')],
-        },
+        { no: 26, name: 'Joy', releases: [], things: [1, 2, 3, 4, 5, 6].map((no) => single('ironing', 'iron', 'Ironing', no, ['ironing-0'])) },
         {
             no: 25, name: 'Rico', releases: [],
-            parts: [{ in: 'shoes', at: 'shoes-2', marks: [mark('Cleaning', '10:40 AM'), mark('Drying', '1:05 PM', 'Jun')] }],
-            things: [single('shoes', 'shoe', 'Shoe Cleaning', 1), single('shoes', 'shoe', 'Shoe Cleaning', 2)],
+            things: [shoe(1, airing('10:40 AM', '1:05 PM', 'Jun')), shoe(2, airing('11:30 AM', '1:40 PM'))],
         },
         {
             no: 24, name: 'Lito', releases: [],
-            parts: [
-                { in: LAUNDRY, at: 'ready', marks: [mark('Washing', '9:00 AM'), mark('Drying', '9:50 AM'), mark('Ready', '1:10 PM')] },
-                { in: 'ironing', at: 'ready', marks: [mark('Ready', '1:30 PM', 'Jun')] },
+            things: [
+                load(1, ['ready', mark('Washing', '9:00 AM'), mark('Drying', '9:50 AM'), mark('Ready', '1:10 PM')]),
+                load(2, ['ready', mark('Washing', '9:00 AM'), mark('Drying', '9:50 AM'), mark('Ready', '1:10 PM')]),
+                single('ironing', 'iron', 'Ironing', undefined, ['ready', mark('Ready', '1:30 PM', 'Jun')]),
             ],
-            things: [load(1, 'Wash, Dry'), load(2, 'Wash, Dry'), single('ironing', 'iron', 'Ironing')],
         },
+        { no: 22, name: 'Paolo', releases: [], things: [shoe(1, cleaning('1:40 PM', 'Jun')), shoe(2, TO_DO), shoe(3, TO_DO)] },
         {
-            no: 22, name: 'Paolo', releases: [{ id: 1, when: '11:15 AM', by: 'Ana' }],
-            parts: [{ in: 'shoes', at: 'ready', marks: [mark('Cleaning', '8:30 AM'), mark('Drying', '9:20 AM'), mark('Ready', '10:05 AM')] }],
-            things: [single('shoes', 'shoe', 'Shoe Cleaning', 1, { release: 1 }), single('shoes', 'shoe', 'Shoe Cleaning', 2), single('shoes', 'shoe', 'Shoe Cleaning', 3)],
+            no: 21, name: 'Dan', releases: [{ id: 1, when: '11:15 AM', by: 'Ana' }],
+            things: [
+                shoe(1, shined('8:30 AM', '9:20 AM', '10:05 AM'), { release: 1 }),
+                shoe(2, shined('9:40 AM', '10:45 AM', '1:15 PM')),
+                shoe(3, airing('11:10 AM', '12:40 PM', 'Jun')),
+            ],
         },
         {
             no: 20, name: 'Nina', releases: [{ id: 1, when: '10:40 AM', by: 'Jun' }],
-            parts: [{ in: 'shoes', at: 'ready', marks: [mark('Cleaning', '8:10 AM'), mark('Drying', '8:50 AM'), mark('Ready', '10:00 AM')] }],
-            things: [single('shoes', 'shoe', 'Shoe Cleaning', undefined, { release: 1 })],
+            things: [shoe(undefined, shined('8:10 AM', '8:50 AM', '10:00 AM'), { release: 1 })],
         },
     ],
 };
@@ -169,12 +167,12 @@ export const queueName = (shop: Shop, id: string) =>
 export const stepsOf = (shop: Shop, id: string): Step[] =>
     id === LAUNDRY ? [...LOAD_STEPS, READY] : [...(shop.queues.find((q) => q.id === id)?.steps ?? []), READY];
 export const thingName = (t: Thing) => (t.no ? `${t.name} ${t.no}` : t.name);
-export const partOf = (o: Order, queue: string) => o.parts.find((p) => p.in === queue);
-export const stepName = (shop: Shop, o: Order, queue: string) =>
-    stepsOf(shop, queue).find((s) => s.id === partOf(o, queue)?.at)?.name ?? '';
+export const stepName = (shop: Shop, t: Thing) => stepsOf(shop, t.in).find((s) => s.id === t.at)?.name ?? '';
+export const queuesOf = (o: Order) => [...new Set(o.things.map((t) => t.in))];
 export const left = (o: Order, queue?: string) =>
     o.things.filter((t) => !t.release && (!queue || t.in === queue));
-export const isReady = (o: Order, t: Thing) => partOf(o, t.in)?.at === READY.id;
+export const inStep = (o: Order, queue: string, step: string) => left(o, queue).filter((t) => t.at === step);
+export const isReady = (t: Thing) => t.at === READY.id;
 export const waiting = (shop: Shop, queue: string) => shop.orders.filter((o) => left(o, queue).length > 0);
 /** The queues with a service on the price list or an order not released. */
 export const tabs = (shop: Shop) => [
@@ -182,22 +180,44 @@ export const tabs = (shop: Shop) => [
     ...shop.queues.filter((q) => shop.items.some((i) => i.queue === q.id) || waiting(shop, q.id).length > 0).map((q) => q.id),
 ];
 
-/** What the next mark of a part says. */
-export function nextMark(shop: Shop, part: Part) {
-    const all = stepsOf(shop, part.in);
-    const at = all.findIndex((s) => s.id === part.at);
+/** What the button says that takes things of a queue from this step to the next. */
+export function nextMark(shop: Shop, queue: string, step: string) {
+    const all = stepsOf(shop, queue);
+    const at = all.findIndex((s) => s.id === step);
     const to = all[at + 1];
 
     if (!to) {
         return undefined;
     }
 
-    if (part.in === LAUNDRY) {
+    if (queue === LAUNDRY) {
         return { to, text: LOAD_STEPS[at].mark };
     }
 
     return { to, text: to === READY ? 'Done' : at === 0 ? 'Start' : to.name };
 }
+
+const change = (order: Order, keys: string[], to: (t: Thing) => Partial<Thing>): Order => ({
+    ...order,
+    things: order.things.map((t) => (keys.includes(t.key) ? { ...t, ...to(t) } : t)),
+});
+export const keysOf = (things: Thing[]) => things.map((t) => t.key);
+
+/** The order with these things one step further. */
+export const stepOn = (shop: Shop, order: Order, keys: string[]) =>
+    change(order, keys, (t) => {
+        const { to } = nextMark(shop, t.in, t.at)!;
+
+        return { at: to.id, marks: [...t.marks, mark(to.name, '2:05 PM', 'Liza')] };
+    });
+
+/** The order with the last step of these things taken back. */
+export const stepBack = (shop: Shop, order: Order, keys: string[]) =>
+    change(order, keys, (t) => {
+        const all = stepsOf(shop, t.in);
+
+        return { at: all[all.findIndex((s) => s.id === t.at) - 1].id, marks: t.marks.slice(0, -1) };
+    });
 
 /** "Shoe Cleaning 1, Shoe Cleaning 2" as "2 × Shoe Cleaning". */
 export function countedNames(things: Thing[]) {
@@ -208,4 +228,16 @@ export function countedNames(things: Thing[]) {
 
         return n > 1 ? `${n} × ${name}` : name;
     }).join(', ');
+}
+
+/** "1 of 3: Shoe Cleaning 2" for some of an order, "3 × Shoe Cleaning" for all of it. */
+export function someNames(here: Thing[], all: Thing[]) {
+    if (here.length === all.length) {
+        return countedNames(all);
+    }
+
+    const names = [...new Set(here.map((t) => t.name))];
+    const each = names.map((name) => [name, here.filter((t) => t.name === name && t.no).map((t) => t.no).join(', ')].join(' ').trim());
+
+    return `${here.length} of ${all.length}: ${each.join(', ')}`;
 }

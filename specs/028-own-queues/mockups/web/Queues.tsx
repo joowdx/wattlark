@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from '@/components/ui/item';
 import QueueForm from './QueueForm';
 import { useMove } from './parts';
-import { LAUNDRY, READY, partOf, stepsOf, waiting } from './shop';
+import { LAUNDRY, READY, inStep, stepsOf, waiting } from './shop';
 import type { Queue, Shop } from './shop';
 
 type Props = { shop: Shop; onChange: (shop: Shop) => void; onGo: (page: string) => void };
@@ -27,7 +27,7 @@ export default function Queues({ shop, onChange, onGo }: Props) {
             queues: old ? shop.queues.map((q) => (q === old ? queue : q)) : [...shop.queues, queue],
             orders: shop.orders.map((o) => ({
                 ...o,
-                parts: o.parts.map((p) => (p.in === queue.id && !kept.has(p.at) ? { ...p, at: before(p.at) } : p)),
+                things: o.things.map((t) => (t.in === queue.id && !kept.has(t.at) ? { ...t, at: before(t.at) } : t)),
             })),
         });
         close();
@@ -59,7 +59,7 @@ export default function Queues({ shop, onChange, onGo }: Props) {
                 <QueueForm
                     queue={open.form ?? undefined}
                     taken={['Laundry', ...shop.queues.filter((q) => q !== open.form).map((q) => q.name)]}
-                    ordersIn={(step) => shop.orders.filter((o) => open.form && partOf(o, open.form.id)?.at === step).length}
+                    ordersIn={(step) => shop.orders.filter((o) => open.form && inStep(o, open.form.id, step).length > 0).length}
                     onSave={save}
                     onClose={close}
                 />

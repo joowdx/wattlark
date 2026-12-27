@@ -35,7 +35,8 @@ Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate).
   56 dp. A tap on a row moves that item and closes the sheet.
 - Below, always in view: `All 3` moves all of them, and `Back`.
 - The title says the step it goes to: `Which one goes to Cleaning?`, or `Which one is ready?`.
-- The snackbar says `Shoe Cleaning 2 is in Cleaning`, or `All 3 are in Cleaning`, with `Undo` for all that the tap moved.
+- The snackbar says `Order 22: Shoe Cleaning 2 is in Cleaning`, or `Order 22: all 3 are in Cleaning`, with `Undo` for all
+  that the tap moved.
 
 ## The opened order
 

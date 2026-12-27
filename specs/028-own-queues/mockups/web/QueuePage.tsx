@@ -5,10 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ItemPicture } from './Prices';
-import OrderSheet, { stepOn } from './OrderSheet';
+import OrderSheet from './OrderSheet';
 import type { Asks } from './OrderSheet';
 import { StepSign } from './parts';
-import { LAUNDRY, countedNames, isReady, left, nextMark, partOf, queueName, stepsOf, tabs, waiting } from './shop';
+import { LAUNDRY, inStep, isReady, keysOf, left, nextMark, queueName, queuesOf, someNames, stepOn, stepsOf, tabs, waiting } from './shop';
 import type { Order, Shop } from './shop';
 
 type Props = { shop: Shop; start?: string; onChange: (shop: Shop) => void };
@@ -26,9 +26,9 @@ export default function QueuePage({ shop, start, onChange }: Props) {
     }, [queue]);
     const change = (order: Order) => onChange({ ...shop, orders: shop.orders.map((o) => (o.no === order.no ? order : o)) });
     const sought = query.trim().toLowerCase();
-    const found = shop.orders.filter((o) => partOf(o, queue) && (String(o.no).startsWith(sought) || o.name.toLowerCase().includes(sought)));
+    const found = shop.orders.filter((o) => queuesOf(o).includes(queue) && (String(o.no).startsWith(sought) || o.name.toLowerCase().includes(sought)));
     const groups = [
-        ...stepsOf(shop, queue).map((step, at) => ({ ...step, at, orders: found.filter((o) => left(o, queue).length > 0 && partOf(o, queue)!.at === step.id).reverse() })),
+        ...stepsOf(shop, queue).map((step, at) => ({ ...step, at, orders: found.filter((o) => inStep(o, queue, step.id).length > 0).reverse() })),
         { id: 'released', name: 'Released', at: 9, orders: found.filter((o) => left(o, queue).length === 0) },
     ].filter((g) => g.orders.length > 0);
     const list = groups.length === 0 ? (
@@ -43,7 +43,7 @@ export default function QueuePage({ shop, start, onChange }: Props) {
                     </h2>
                     <ul className="flex flex-col gap-2">
                         {g.orders.map((o) => (
-                            <li key={o.no}><Row shop={shop} order={o} queue={queue} onChange={change} onOpen={(asks) => setOpen({ no: o.no, asks })} /></li>
+                            <li key={o.no}><Row shop={shop} order={o} queue={queue} step={g.id} onChange={change} onOpen={(asks) => setOpen({ no: o.no, asks })} /></li>
                         ))}
                     </ul>
                 </section>
@@ -75,16 +75,24 @@ export default function QueuePage({ shop, start, onChange }: Props) {
     );
 }
 
-function Row({ shop, order, queue, onChange, onOpen }: { shop: Shop; order: Order; queue: string; onChange: (order: Order) => void; onOpen: (asks?: Asks) => void }) {
-    const part = partOf(order, queue)!;
-    const here = order.things.filter((t) => t.in === queue);
+/** An order in one step: what of it is there, and the button that takes that on. */
+function Row({ shop, order, queue, step, onChange, onOpen }: { shop: Shop; order: Order; queue: string; step: string; onChange: (order: Order) => void; onOpen: (asks?: Asks) => void }) {
+    const all = order.things.filter((t) => t.in === queue);
     const inside = left(order, queue);
-    const out = here.length - inside.length;
-    const next = nextMark(shop, part);
-    const last = part.marks.at(-1);
-    const elsewhere = order.parts.filter((p) => p.in !== queue && left(order, p.in).length === 0);
+    const here = inside.length > 0 ? inStep(order, queue, step) : all;
+    const out = all.length - inside.length;
+    const next = nextMark(shop, queue, step);
+    const last = here[0].marks.at(-1);
+    const elsewhere = queuesOf(order).filter((q) => q !== queue && left(order, q).length === 0);
     const item = shop.items.find((i) => i.id === here[0]?.item);
-    const allReady = left(order).every((t) => isReady(order, t));
+    const allReady = left(order).every(isReady);
+    const go = () => {
+        if (next) {
+            return here.length > 1 ? onOpen({ queue, step }) : onChange(stepOn(shop, order, keysOf(here)));
+        }
+
+        return allReady && !order.owed ? onChange(release(order, keysOf(left(order)))) : onOpen('release');
+    };
 
     return (
         <div className="overflow-hidden rounded-[10px] bg-[#1c1c1c]">
@@ -92,19 +100,19 @@ function Row({ shop, order, queue, onChange, onOpen }: { shop: Shop; order: Orde
                 <span className="min-w-12 shrink-0 text-4xl leading-none font-bold tracking-[-.04em] tabular-nums">{order.no}</span>
                 <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
                     <span className="text-base font-semibold wrap-anywhere">{order.name}</span>
-                    <span className="text-sm wrap-anywhere">{queue === LAUNDRY ? `${here.length} ${here.length > 1 ? 'loads' : 'load'}` : countedNames(here)}</span>
+                    <span className="text-sm wrap-anywhere">{queue === LAUNDRY ? `${here.length} ${here.length > 1 ? 'loads' : 'load'}` : someNames(here, all)}</span>
                     {here.some((t) => t.with && t.item) && <span className="text-sm font-semibold wrap-anywhere">{here.find((t) => t.with)!.with}</span>}
                     {last && inside.length > 0 && <span className="text-sm text-muted-foreground">Since {last.when}</span>}
                     {inside.length === 0 && <span className="text-sm text-muted-foreground">{order.releases.at(-1)!.when}, by {order.releases.at(-1)!.by}</span>}
-                    {out > 0 && inside.length > 0 && <Badge variant="outline">{out} of {here.length} released</Badge>}
-                    {elsewhere.map((p) => <Badge key={p.in} variant="outline" className="max-w-full whitespace-normal">{queueName(shop, p.in)} released</Badge>)}
+                    {out > 0 && inside.length > 0 && <Badge variant="outline">{out} of {all.length} released</Badge>}
+                    {elsewhere.map((q) => <Badge key={q} variant="outline" className="max-w-full whitespace-normal">{queueName(shop, q)} released</Badge>)}
                     {order.owed && <Badge variant="outline" className="max-w-full px-2 whitespace-normal text-warning">Not paid {order.owed}</Badge>}
                 </span>
                 {item && <ItemPicture of={item} size={52} />}
             </Button>
             {inside.length > 0 && queue !== LAUNDRY && (
                 <div className="px-4 pb-3">
-                    <Button size="sm" aria-label={`${next?.text ?? 'Release'}, order ${order.no}`} onClick={() => (next ? onChange(stepOn(shop, order, part)) : allReady && !order.owed ? onChange(release(order, left(order).map((t) => t.key))) : onOpen('release'))}>
+                    <Button size="sm" aria-label={`${next?.text ?? 'Release'}, order ${order.no}`} onClick={go}>
                         {next?.text ?? 'Release'}
                     </Button>
                 </div>

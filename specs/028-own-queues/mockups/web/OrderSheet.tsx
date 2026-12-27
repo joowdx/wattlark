@@ -8,41 +8,33 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { cn } from '@/lib/utils';
 import { ItemPicture } from './Prices';
 import { release } from './QueuePage';
-import { LAUNDRY, isReady, left, nextMark, queueName, stepName, stepsOf, thingName } from './shop';
-import type { Order, Part, Shop, Thing } from './shop';
+import { LAUNDRY, READY, inStep, isReady, keysOf, left, nextMark, queueName, queuesOf, stepBack, stepName, stepOn, stepsOf, thingName } from './shop';
+import type { Order, Shop, Thing } from './shop';
 
-export type Asks = 'release' | 'some';
+type Out = 'release' | 'some';
+/** What the sheet opens with: a release, or which things of a step go on. */
+export type Asks = Out | { queue: string; step: string };
 type Props = { shop: Shop; order: Order; asks?: Asks; onChange: (order: Order) => void; onClose: () => void };
-type View = { ask: 'pay' | 'free'; next: Asks } | { ask: 'list'; ticked: string[] } | { ask: 'why'; keys: string[]; back?: string[] };
-
-export function stepOn(shop: Shop, order: Order, part: Part): Order {
-    const { to } = nextMark(shop, part)!;
-
-    return { ...order, parts: order.parts.map((p) => (p === part ? { ...p, at: to.id, marks: [...p.marks, { step: to.name, when: '2:05 PM', by: 'Liza' }] } : p)) };
-}
-
-function stepBack(shop: Shop, order: Order, part: Part): Order {
-    const all = stepsOf(shop, part.in);
-    const before = all[all.findIndex((s) => s.id === part.at) - 1];
-
-    return { ...order, parts: order.parts.map((p) => (p === part ? { ...p, at: before.id, marks: p.marks.slice(0, -1) } : p)) };
-}
+type View = { ask: 'pay' | 'free'; next: Out } | { ask: 'list'; ticked: string[] } | { ask: 'why'; keys: string[]; back?: string[] };
 
 export default function OrderSheet({ onClose, ...of }: Props) {
     return (
         <FormOverlay title={`Order ${of.order.no}`} onClose={onClose}>
-            <Inside {...of} />
+            {typeof of.asks === 'object' ? (
+                <WhichOne {...of} {...of.asks} onClose={onClose} />
+            ) : (
+                <Inside {...of} asks={of.asks} />
+            )}
         </FormOverlay>
     );
 }
 
-function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose'>) {
+function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose' | 'asks'> & { asks?: Out }) {
     const inside = left(order);
-    const ready = inside.filter((t) => isReady(order, t));
-    const keysOf = (things: Thing[]) => things.map((t) => t.key);
+    const ready = inside.filter(isReady);
 
     /** What Release and Release some open; without a view it is released at once. */
-    const viewOf = (which: Asks, paid = !order.owed): View | undefined => {
+    const viewOf = (which: Out, paid = !order.owed): View | undefined => {
         if (!paid) {
             return { ask: 'pay', next: which };
         }
@@ -61,7 +53,7 @@ function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose'>) {
         setReason(undefined);
         back();
     };
-    const ask = (which: Asks, paid?: boolean) => {
+    const ask = (which: Out, paid?: boolean) => {
         const next = viewOf(which, paid);
         setView(next);
 
@@ -116,7 +108,7 @@ function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose'>) {
     }
 
     if (view?.ask === 'why') {
-        const names = inside.filter((t) => view.keys.includes(t.key) && !isReady(order, t)).map((t) => `${thingName(t)} (${stepName(shop, order, t.in)})`);
+        const names = inside.filter((t) => view.keys.includes(t.key) && !isReady(t)).map((t) => `${thingName(t)} (${stepName(shop, t)})`);
 
         return (
             <OverlayBody>
@@ -152,7 +144,7 @@ function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose'>) {
                         {order.owed && <p className="font-semibold text-warning">Not paid {order.owed}</p>}
                     </div>
                 </div>
-                {order.parts.map((part) => <PartSteps key={part.in} shop={shop} order={order} part={part} onChange={onChange} />)}
+                {queuesOf(order).map((q) => <PartSteps key={q} shop={shop} order={order} queue={q} onChange={onChange} />)}
                 {order.releases.length > 0 && (
                     <section aria-labelledby="releases" className="flex flex-col gap-2">
                         <h3 id="releases" className="font-bold">Released</h3>
@@ -184,45 +176,98 @@ function Inside({ shop, order, asks, onChange }: Omit<Props, 'onClose'>) {
     );
 }
 
-/** What an order has in one queue: its things, how far they are, and the next step. */
-function PartSteps({ shop, order, part, onChange }: { shop: Shop; order: Order; part: Part; onChange: (order: Order) => void }) {
-    const things = order.things.filter((t) => t.in === part.in);
-    const over = left(order, part.in).length === 0;
-    const steps = [...stepsOf(shop, part.in), { id: 'released', name: 'Released' }];
-    const at = over ? steps.length - 1 : steps.findIndex((s) => s.id === part.at);
-    const next = nextMark(shop, part);
-    const last = part.marks.at(-1);
-    const id = `part-${part.in}`;
+/** The things of an order that are in one step: a tap takes that one on. */
+function WhichOne({ shop, order, queue, step, onChange, onClose }: Props & { queue: string; step: string }) {
+    const here = inStep(order, queue, step);
+    const { to } = nextMark(shop, queue, step)!;
+    const go = (things: Thing[]) => {
+        onChange(stepOn(shop, order, keysOf(things)));
+        onClose();
+    };
+
+    return (
+        <>
+            <OverlayBody>
+                <SheetView title={to === READY ? 'Which one is ready?' : `Which one goes to ${to.name}?`}>
+                    <ul className="flex flex-col gap-2">
+                        {here.map((t) => (
+                            <li key={t.key}>
+                                <Button variant="secondary" className="h-auto min-h-16 w-full justify-start gap-3 rounded-[10px] px-3 py-2 text-left whitespace-normal" onClick={() => go([t])}>
+                                    <Photo shop={shop} thing={t} size={48} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block font-semibold wrap-anywhere">{thingName(t)}</span>
+                                        {t.with && <span className="block text-sm font-normal text-muted-foreground">{t.with}</span>}
+                                    </span>
+                                </Button>
+                            </li>
+                        ))}
+                    </ul>
+                </SheetView>
+            </OverlayBody>
+            <OverlayFooter>
+                <Button onClick={() => go(here)}>All {here.length}</Button>
+                <Button variant="outline" onClick={onClose}>Back</Button>
+            </OverlayFooter>
+        </>
+    );
+}
+
+/** What an order has in one queue: how far its things are, and the next step of each. Loads go together. */
+function PartSteps({ shop, order, queue, onChange }: { shop: Shop; order: Order; queue: string; onChange: (order: Order) => void }) {
+    const things = order.things.filter((t) => t.in === queue);
+    const inside = left(order, queue);
+    const steps = [...stepsOf(shop, queue), { id: 'released', name: 'Released' }];
+    const count = (id: string) => things.filter((t) => (t.release ? 'released' : t.at) === id).length;
+    const id = `part-${queue}`;
+    const buttons = (of: Thing[], name?: string) => {
+        const next = nextMark(shop, queue, of[0].at);
+        const last = of[0].marks.at(-1);
+        const about = name && `, ${name}`;
+
+        return (next || last) && (
+            <div className="flex flex-wrap gap-2">
+                {next && <Button size="sm" aria-label={about && next.text + about} onClick={() => onChange(stepOn(shop, order, keysOf(of)))}>{next.text}</Button>}
+                {last && <Button size="sm" variant="outline" aria-label={about && `Undo ${last.step}${about}`} onClick={() => onChange(stepBack(shop, order, keysOf(of)))}>Undo {last.step}</Button>}
+            </div>
+        );
+    };
+    const since = (t: Thing) => {
+        const release = order.releases.find((r) => r.id === t.release);
+        const last = t.marks.at(-1);
+
+        return release ? `Released ${release.when}, by ${release.by}` : last ? `${last.step} since ${last.when}, by ${last.by}` : stepName(shop, t);
+    };
 
     return (
         <section aria-labelledby={id} className="flex flex-col gap-3">
-            <h3 id={id} className="font-bold wrap-anywhere">{queueName(shop, part.in)}</h3>
-            <ul className="flex flex-col gap-2">
+            <h3 id={id} className="font-bold wrap-anywhere">{queueName(shop, queue)}</h3>
+            <ol aria-label={`Steps of ${queueName(shop, queue)}`} className="grid gap-1.5 text-sm" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+                {steps.map((s) => {
+                    const here = count(s.id);
+
+                    return (
+                        <li key={s.id} aria-current={here > 0 ? 'step' : undefined} className={cn('border-t-4 pt-1.5', here > 0 ? 'border-primary font-bold' : 'text-muted-foreground', steps.length > 5 && here === 0 && 'max-sm:*:sr-only')}>
+                            <span className={here > 0 && steps.length > 5 ? 'max-sm:whitespace-nowrap' : 'wrap-anywhere'}>{s.name}{here > 0 && things.length > 1 && <span className={steps.length > 5 ? 'max-sm:inline sm:block' : 'block'}> {here}</span>}</span>
+                        </li>
+                    );
+                })}
+            </ol>
+            <ul className="flex flex-col gap-4">
                 {things.map((t) => (
-                    <li key={t.key} className={cn('flex items-center gap-3', t.release && 'text-muted-foreground')}>
+                    <li key={t.key} className={cn('flex items-start gap-3', t.release && 'text-muted-foreground')}>
                         <Photo shop={shop} thing={t} size={44} />
-                        <span className="min-w-0 flex-1">
-                            <span className="block font-semibold wrap-anywhere">{thingName(t)}</span>
-                            {t.with && <span className="block text-sm">{t.with}</span>}
-                        </span>
-                        {t.release && <span className="text-sm">Released {order.releases.find((r) => r.id === t.release)?.when}</span>}
+                        <div className="flex min-w-0 flex-1 flex-col gap-2">
+                            <div>
+                                <p className="font-semibold wrap-anywhere">{thingName(t)}</p>
+                                {t.with && <p className="text-sm">{t.with}</p>}
+                                <p className="text-sm text-muted-foreground">{since(t)}</p>
+                            </div>
+                            {!t.release && queue !== LAUNDRY && buttons([t], thingName(t))}
+                        </div>
                     </li>
                 ))}
             </ul>
-            <ol aria-label={`Steps of ${queueName(shop, part.in)}`} className="grid gap-1.5 text-sm" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
-                {steps.map((s, i) => (
-                    <li key={s.id} aria-current={i === at ? 'step' : undefined} className={cn('border-t-4 pt-1.5', i === at ? 'border-primary font-bold' : 'text-muted-foreground', steps.length > 5 && i !== at && 'max-sm:*:sr-only')}>
-                        <span className={i === at && steps.length > 5 ? 'max-sm:whitespace-nowrap' : 'wrap-anywhere'}>{s.name}</span>
-                    </li>
-                ))}
-            </ol>
-            {last && <p className="text-sm text-muted-foreground">{last.step} since {last.when}, by {last.by}</p>}
-            {!over && (next || last) && (
-                <div className="flex flex-wrap gap-2">
-                    {next && <Button size="sm" onClick={() => onChange(stepOn(shop, order, part))}>{next.text}</Button>}
-                    {last && <Button size="sm" variant="outline" onClick={() => onChange(stepBack(shop, order, part))}>Undo {last.step}</Button>}
-                </div>
-            )}
+            {queue === LAUNDRY && inside.length > 0 && buttons(inside)}
         </section>
     );
 }
@@ -242,17 +287,17 @@ function ReleaseList({ shop, order, ticked, onTick, onRelease, onBack }: { shop:
         <>
             <OverlayBody>
                 <SheetView title="What goes home now?">
-                    {order.parts.filter((p) => left(order, p.in).length > 0).map((part) => {
-                        const things = left(order, part.in);
-                        const keys = things.map((t) => t.key);
+                    {queuesOf(order).filter((q) => left(order, q).length > 0).map((queue) => {
+                        const things = left(order, queue);
+                        const keys = keysOf(things);
                         const on = keys.filter((k) => ticked.includes(k)).length;
 
                         return (
-                            <fieldset key={part.in} className="flex flex-col">
-                                <legend className="sr-only">{queueName(shop, part.in)}</legend>
+                            <fieldset key={queue} className="flex flex-col">
+                                <legend className="sr-only">{queueName(shop, queue)}</legend>
                                 <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b font-bold">
-                                    <Checkbox aria-label={`All of ${queueName(shop, part.in)}`} checked={on === keys.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={(to) => turn(keys, to === true)} />
-                                    <span className="wrap-anywhere">{queueName(shop, part.in)}</span>
+                                    <Checkbox aria-label={`All of ${queueName(shop, queue)}`} checked={on === keys.length ? true : on > 0 ? 'indeterminate' : false} onCheckedChange={(to) => turn(keys, to === true)} />
+                                    <span className="wrap-anywhere">{queueName(shop, queue)}</span>
                                 </label>
                                 {things.map((t) => (
                                     <label key={t.key} className="flex min-h-15 cursor-pointer items-center gap-3 py-1.5 pl-6">
@@ -262,7 +307,7 @@ function ReleaseList({ shop, order, ticked, onTick, onRelease, onBack }: { shop:
                                             <span className="block font-semibold wrap-anywhere">{thingName(t)}</span>
                                             {t.with && <span className="block text-sm text-muted-foreground">{t.with}</span>}
                                         </span>
-                                        <span className={cn('text-sm', isReady(order, t) ? 'font-semibold text-primary' : 'text-muted-foreground')}>{stepName(shop, order, t.in)}</span>
+                                        <span className={cn('text-sm', isReady(t) ? 'font-semibold text-primary' : 'text-muted-foreground')}>{stepName(shop, t)}</span>
                                     </label>
                                 ))}
                             </fieldset>
