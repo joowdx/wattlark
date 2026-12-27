@@ -1,7 +1,7 @@
 use laravel::prelude::*;
 
 use crate::http::guards::current_session;
-use crate::http::resources::{AppOrder, AppQueue, AppReader};
+use crate::http::resources::{AppOrder, AppQueue, AppReader, QueueResource};
 use crate::models::{Shop, User};
 use crate::services::recorder::Recorder;
 use crate::services::{Clock, QueueNews};
@@ -22,6 +22,11 @@ pub async fn show(
         live: &recorder.live().snapshot(),
         now_ms: clock.wall_ms(),
     };
+    let queues = QueueResource::all_of(shop.id).await?;
     let orders = AppOrder::queue(&reader).await?;
-    Ok(Json(AppQueue { revision, orders }))
+    Ok(Json(AppQueue {
+        revision,
+        queues,
+        orders,
+    }))
 }

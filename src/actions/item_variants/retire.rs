@@ -56,6 +56,7 @@ fn shared(changes: &ItemChanges) -> Option<&'static str> {
         ("asks_photo", asked.photo.is_some()),
         ("asks_name", asked.name.is_some()),
         ("tracked", asked.tracked.is_some()),
+        ("queue_id", asked.queue.is_some()),
         ("sold", way.sold.is_some()),
         ("one_only", way.one_only.is_some()),
         ("add_ons", changes.add_ons.is_some()),

@@ -10,6 +10,9 @@ pub struct Carried {
     pub set: &'static [(&'static str, &'static str)],
     /// Columns that older data does not have, each with what it gets instead of its default.
     pub missing: &'static [(&'static str, &'static str)],
+    /// Whether the database makes rows of its own with each shop, which those of the data before
+    /// take the place of (028).
+    pub made: bool,
 }
 
 /// Stands for the time of the rebuild in [`Carried::set`].
@@ -25,6 +28,7 @@ const fn some(table: &'static str, rows: &'static str) -> Carried {
         rows,
         set: &[],
         missing: &[],
+        made: false,
     }
 }
 
@@ -46,6 +50,14 @@ macro_rules! may_be_given {
 pub const CARRIED: &[Carried] = &[
     all("shops"),
     all("shop_icons"),
+    Carried {
+        made: true,
+        ..all("queues")
+    },
+    Carried {
+        made: true,
+        ..all("queue_steps")
+    },
     Carried {
         // Signing in on the web again is left to each person, as `sessions` are left out.
         set: &[("remember_token", "NULL")],
@@ -195,6 +207,7 @@ pub const LEFT_OUT: &[&str] = &[
     "service_photo_files",
     "orders",
     "queue_entries",
+    "entry_things",
     "sale_names",
     "held_names",
     "shifts",

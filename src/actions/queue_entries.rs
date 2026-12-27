@@ -69,7 +69,7 @@ pub(super) async fn store(
     })
     .await?;
     let things = keep(&entry, &details.things).await?;
-    let mut data = queue_ledger::entry_data(&entry);
+    let mut data = queue_ledger::entry_data(&entry, &things);
     by.made.stamp(&mut data);
     AuditEntry::append(NewAuditEntry {
         actor: Some(by.made.actor(by.user)),

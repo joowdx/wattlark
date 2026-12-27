@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use super::order_things::ThingResource;
 use super::orders::FOUND_MS;
-use super::{OrderRow, SaleResource, Till};
+use super::{OrderRow, QueueResource, SaleResource, Till};
 use crate::actions::is_late;
 use crate::models::{Machine, Order, Phone, QueueEntry, QueueStep, Running, Shop, User};
 use crate::services::order_replay::{Outcome, Run};
@@ -21,6 +21,8 @@ pub struct OrderPage {
     pub sale: SaleResource,
     /// The oldest first.
     pub steps: Vec<StepRow>,
+    /// All of the shop, for the steps that name one.
+    pub queues: Vec<QueueResource>,
     pub till: Till,
     pub shop_id: Uuid,
     pub time_zone: String,
@@ -89,6 +91,7 @@ impl OrderPage {
             order: row,
             sale,
             steps,
+            queues: QueueResource::all_of(shop.id).await?,
             till,
             shop_id: shop.id,
             time_zone: shop.time_zone,

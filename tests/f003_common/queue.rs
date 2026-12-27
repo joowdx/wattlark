@@ -151,7 +151,7 @@ impl Step {
         })
         .await
         .unwrap();
-        let data = queue_ledger::entry_data(&entry);
+        let data = queue_ledger::entry_data(&entry, &[]);
         record(sale, AuditEntity::QueueEntry, entry.id, data).await;
         entry
     }

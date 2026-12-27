@@ -2,7 +2,7 @@
 
 use laravel::str::Uuid;
 
-use super::{CatalogueItem, Families, ItemPrice, ItemWays};
+use super::{CatalogueItem, Families, ItemPrice, ItemWays, Shop};
 
 impl CatalogueItem {
     /// The shop's active items with their current prices, by kind and then name, a variant
@@ -40,7 +40,9 @@ impl CatalogueItem {
         let ways = ItemWays::of(items.iter().map(|item| item.id)).await?;
         items.retain(|item| ways.now(item).is_sold() == sold);
         let families = Families::of(shop).await?;
-        items.sort_by_cached_key(|item| (item.kind.place(), families.place(item)));
+        let kinds = Shop::find_or_fail(shop).await?.kinds();
+        let kind = |item: &Self| kinds.iter().position(|kind| *kind == item.kind);
+        items.sort_by_cached_key(|item| (kind(item), families.place(item)));
         Ok(items)
     }
 }

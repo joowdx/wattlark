@@ -2,6 +2,7 @@
 //! as money, and none of the times, ids and codes an entry keeps for the server's own checks.
 
 mod added;
+mod queues;
 
 use std::collections::HashMap;
 
@@ -93,7 +94,7 @@ fn what(e: &AuditEntry, added: Option<&String>, currency: &str) -> String {
 }
 
 fn details(data: &Map<String, Value>, currency: &str) -> String {
-    if let Some(said) = family_changes::in_words(data) {
+    if let Some(said) = family_changes::in_words(data).or_else(|| queues::in_words(data)) {
         return said;
     }
     let mut shown: Vec<_> = data.iter().filter(|(k, _)| tells(k)).collect();

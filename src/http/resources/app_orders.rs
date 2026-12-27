@@ -6,12 +6,12 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::Named;
 use super::app_order_sales::{AppAddition, AppOrderSale};
 use super::order_things::ThingResource;
 use super::orders::FOUND_MS;
 use super::photo_changes::WaitingChanges;
 use super::sold_items::{AppSoldItem, BoughtPhotos};
+use super::{Named, QueueResource};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{
@@ -300,6 +300,7 @@ impl AppVoid {
 #[derive(Debug, Serialize)]
 pub struct AppQueue {
     pub revision: i64,
+    pub queues: Vec<QueueResource>,
     pub orders: Vec<AppOrder>,
 }
 

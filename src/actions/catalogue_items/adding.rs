@@ -7,8 +7,8 @@ use serde_json::json;
 
 use super::{NewItem, add_price, audit, pricing};
 use crate::actions::{
-    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_uses, item_ways, left_out,
-    opening_stock, package_parts,
+    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_queues, item_uses, item_ways,
+    left_out, opening_stock, package_parts,
 };
 use crate::models::{AskedFor, AuditAction, CatalogueItem, ItemKind, VariantValue, item_picture};
 use crate::services::sales_ledger;
@@ -52,6 +52,7 @@ pub(in crate::actions) async fn add(
     now_ms: i64,
 ) -> laravel::Result<CatalogueItem> {
     let asked = new.asked.on(AskedFor::start(new.kind), new.kind)?;
+    item_queues::check(shop, new.asked).await?;
     let unit = new.unit.as_deref().map(str::trim).filter(|u| !u.is_empty());
     let plain = item_picture::plain_icon(new.kind).map(str::to_owned);
     let colour = match new.colour {
@@ -73,6 +74,7 @@ pub(in crate::actions) async fn add(
         asks_photo: asked.photo,
         asks_name: asked.name,
         tracked: asked.tracked,
+        queue_id: asked.queue,
         created_ms: now_ms,
         family_id: of.map(|of| of.family),
     })
@@ -104,6 +106,7 @@ pub(in crate::actions) async fn add(
         data["values"] = json!(of.names);
     }
     audit(actor, &item, AuditAction::Create, data).await?;
+    item_queues::after_save(&item, None).await?;
     if item.kind.stocked() {
         opening_stock::write(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
     }

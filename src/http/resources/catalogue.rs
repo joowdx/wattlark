@@ -24,6 +24,8 @@ pub struct CatalogueRow {
     pub asks_photo: Asks,
     pub asks_name: Asks,
     pub tracked: bool,
+    /// The queue that a service goes to (028).
+    pub queue_id: Option<Uuid>,
     pub active: bool,
     /// A variant that comes back when its item is put back (025).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -70,11 +72,18 @@ pub struct PartResource {
     pub name: Option<String>,
     pub items: Vec<Uuid>,
     pub usual: Option<Uuid>,
+    /// The queue of its item; of the usual one, or none, when there is a choice (028).
+    pub queue_id: Option<Uuid>,
 }
 
-impl From<SetPart> for PartResource {
-    fn from(part: SetPart) -> Self {
+impl PartResource {
+    fn new(part: SetPart, queues: &HashMap<Uuid, Option<Uuid>>) -> Self {
+        let only = match part.items.as_slice() {
+            [one] => Some(one.item_id),
+            _ => part.usual(),
+        };
         Self {
+            queue_id: only.and_then(|item| *queues.get(&item)?),
             usual: part.usual(),
             items: part.items.iter().map(|i| i.item_id).collect(),
             quantity: part.part.quantity,
@@ -89,10 +98,15 @@ impl PartResource {
         items: impl Iterator<Item = &'a CatalogueItem> + Clone,
     ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
         let place: HashMap<Uuid, usize> = items.clone().map(|i| i.id).zip(0..).collect();
+        let queues = items.clone().map(|i| (i.id, i.queue())).collect();
         let packages = items.filter(|i| i.kind == ItemKind::Package);
         let sets = PartSet::present(packages.map(|i| i.id)).await?;
         let of_set = |set: PartSet| -> Vec<Self> {
-            let mut parts: Vec<Self> = set.parts.into_iter().map(Into::into).collect();
+            let mut parts: Vec<Self> = set
+                .parts
+                .into_iter()
+                .map(|part| Self::new(part, &queues))
+                .collect();
             for part in &mut parts {
                 part.items.sort_by_key(|id| place.get(id));
             }
@@ -144,6 +158,7 @@ impl CatalogueRow {
             left_out: uses.left_out(item.id),
             pack: item.pack(),
             low: on_hand.is_some_and(|units| item.is_low(units)),
+            queue_id: item.queue(),
             id: item.id,
             kind: item.kind,
             icon: item.icon,

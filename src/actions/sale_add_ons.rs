@@ -10,6 +10,7 @@ use super::sale_photos::Taken;
 use super::sale_pricing::{Faults, unknown_price};
 use super::single_items::AskingAddOn;
 use super::{Made, Refusal, item_asks, item_ways};
+use crate::models::queue::followed_in;
 use crate::models::{
     AddOns, AskedFor, Asks, CatalogueItem, Families, HeldReason, ItemKind, ItemWays, NoPhoto,
     SaleAddOn, SaleLine, Shop, SoldVariant,
@@ -239,6 +240,7 @@ pub(super) async fn save(
                 quantity: add_on.quantity,
                 unit_price_minor: add_on.unit.0,
                 tracked: add_on.asked.tracked,
+                queue_id: followed_in(line.shop_id, add_on.asked.tracked, add_on.asked.queue),
                 asks_photo: add_on.asked.photo,
                 no_photo: add_on.no_photo,
             })

@@ -7,7 +7,8 @@ use serde::Serialize;
 
 use super::item_uses::LeftOutPart;
 use super::{
-    AppShopIcon, FamilyResource, OfferResource, PartResource, UsedProduct, VariantResource,
+    AppShopIcon, FamilyResource, OfferResource, PartResource, QueueResource, UsedProduct,
+    VariantResource,
 };
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::meter_states::{self, MeterState};
@@ -22,6 +23,10 @@ use crate::services::offers::Offers;
 #[derive(Debug, Serialize)]
 pub struct AppCatalogue {
     pub families: Vec<FamilyResource>,
+    /// The kinds in the owner's order, in which the items come too (028).
+    pub kinds: Vec<ItemKind>,
+    /// All queues of the shop, also those that were removed.
+    pub queues: Vec<QueueResource>,
     pub items: Vec<AppItem>,
     pub machines: Vec<AppMachine>,
     pub shop_icon: Option<AppShopIcon>,
@@ -56,6 +61,8 @@ pub struct AppItem {
     pub asks_photo: Asks,
     pub asks_name: Asks,
     pub tracked: bool,
+    /// The queue that it goes to (028).
+    pub queue_id: Option<Uuid>,
     #[serde(flatten)]
     pub offer: OfferResource,
     #[serde(flatten)]
@@ -121,6 +128,8 @@ impl AppCatalogue {
             .collect();
         Ok(Self {
             families: FamilyResource::list(families),
+            kinds: shop.kinds(),
+            queues: QueueResource::all_of(shop.id).await?,
             items,
             machines,
             shop_icon: AppShopIcon::of(shop.id).await?,
@@ -143,6 +152,7 @@ impl AppItem {
             low: on_hand.map(|units| item.is_low(units)),
             low_stock: item.low_stock,
             below_zero: on_hand.map(|units| units < 0),
+            queue_id: item.queue(),
             id: item.id,
             kind: item.kind,
             price_minor: price.map(|price| price.price_minor),

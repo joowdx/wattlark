@@ -73,6 +73,7 @@ fn line_data(
         "photos": photo_data(photos, line.id, None),
     });
     tell_variant(&mut data, line.variant.as_deref());
+    tell_queue(&mut data, line.queue_id);
     if line.item_kind == ItemKind::Package {
         data["parts"] = parts.iter().map(|p| part_data(p, photos)).collect();
     }
@@ -86,6 +87,13 @@ fn line_data(
 fn tell_variant(data: &mut Value, column: Option<&str>) {
     if let Some(column) = column {
         data["variant"] = serde_json::from_str(column).unwrap_or_else(|_| json!(column));
+    }
+}
+
+/// Nor is a queue named where none is stored (028).
+fn tell_queue(data: &mut Value, queue: Option<Uuid>) {
+    if let Some(queue) = queue {
+        data["queue_id"] = json!(queue);
     }
 }
 
@@ -103,6 +111,7 @@ pub(super) fn add_on_data(add_on: &SaleAddOn) -> Value {
         "no_photo": add_on.no_photo,
     });
     tell_variant(&mut data, add_on.variant.as_deref());
+    tell_queue(&mut data, add_on.queue_id);
     data
 }
 
@@ -121,6 +130,7 @@ fn part_data(part: &SaleLinePart, photos: &[ServicePhoto]) -> Value {
         "photos": photo_data(photos, part.sale_line_id, Some(part.id)),
     });
     tell_variant(&mut data, part.variant.as_deref());
+    tell_queue(&mut data, part.queue_id);
     data
 }
 

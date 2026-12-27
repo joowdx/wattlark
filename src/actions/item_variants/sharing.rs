@@ -27,10 +27,13 @@ impl Save<'_> {
             one_only: shared.way.one_only.or(Some(way.one_only)),
         };
         if self.kind == ItemKind::Service {
+            let sent = shared.asked.tracked.is_some() || shared.asked.queue.is_some();
+            let queue = item.queue_id.filter(|_| !sent).map(Some);
             shared.asked = AskedChanges {
                 photo: shared.asked.photo.or(Some(item.asks_photo)),
                 name: shared.asked.name.or(Some(item.asks_name)),
                 tracked: shared.asked.tracked.or(Some(item.tracked)),
+                queue: shared.asked.queue.or(queue),
             };
         }
         Ok(shared)

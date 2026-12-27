@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::http::requests::days::Refused;
 use crate::http::requests::orders::ReleasedFilter;
-use crate::http::resources::{AttendantOption, OrderRow};
+use crate::http::resources::{AttendantOption, OrderRow, QueueResource};
 use crate::models::{Shop, User};
 use crate::services::queue_view::QueueView;
 use crate::services::{Clock, order_states};
@@ -34,6 +34,7 @@ pub async fn index(
     let status = if fields.is_empty() { 200 } else { 400 };
     let page = props! {
         orders,
+        queues => QueueResource::all_of(shop.id).await?,
         people => AttendantOption::many(&people),
         filters,
         fields,

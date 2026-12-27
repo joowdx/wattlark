@@ -16,7 +16,7 @@ use super::sale_add_ons::{self, MOST, NewAddOn, PricedAddOn, With, only_one};
 use super::sale_payments::{self, NewPayment};
 use super::sale_photos::Taken;
 use super::sale_pricing::Faults;
-use super::{Made, Refusal, sale_stock, sales};
+use super::{Made, Refusal, item_queues, sale_stock, sales};
 use crate::models::{
     AdditionReason, AskedFor, Asks, CatalogueItem, Families, ItemWays, Order, OrderAddition, Sale,
     SaleLine, Shop, SoldItem, User,
@@ -95,6 +95,8 @@ async fn store(
         return Err(refuse(&state, reason));
     }
     let (lines, added) = checked(&shop, order, &new.add_ons, made).await?;
+    let asked = added.iter().flat_map(|a| &a.add_ons).map(|a| a.asked);
+    item_queues::check_sold(shop.id, asked, FIELD).await?;
     let ways = ItemWays::of(new.add_ons.iter().map(|a| a.add_on.item_id)).await?;
     let repeated = repeated(&state, &added, &ways, made)?;
     let takes = added
@@ -190,6 +192,7 @@ async fn checked(
                 photo: line.asks_photo,
                 name: Asks::No,
                 tracked: line.tracked,
+                queue: line.queue_id,
             },
             taken: &Taken::default(),
             field: FIELD.to_owned(),

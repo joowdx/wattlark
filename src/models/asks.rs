@@ -1,4 +1,5 @@
 use laravel::prelude::*;
+use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
 use crate::models::ItemKind;
@@ -28,6 +29,8 @@ pub struct AskedFor {
     pub photo: Asks,
     pub name: Asks,
     pub tracked: bool,
+    /// As it is stored: read with `queue::followed_in` (028).
+    pub queue: Option<Uuid>,
 }
 
 impl AskedFor {
@@ -35,6 +38,7 @@ impl AskedFor {
         photo: Asks::No,
         name: Asks::No,
         tracked: false,
+        queue: None,
     };
 
     /// What a new item of `kind` starts with (FR-002).
@@ -47,6 +51,7 @@ impl AskedFor {
             photo: Asks::No,
             name,
             tracked: false,
+            queue: None,
         }
     }
 }

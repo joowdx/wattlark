@@ -3,7 +3,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::resources::{CheckRow, CounterItem, OrderRow, QueuePage, Till};
+use crate::http::resources::{CheckRow, CounterItem, OrderRow, QueuePage, QueueResource, Till};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
@@ -27,6 +27,7 @@ pub async fn show(
         orders,
         released_today,
         machines,
+        queues => QueueResource::all_of(shop.id).await?,
         server_now_ms,
         to_check => CheckRow::many(&shop, now_ms).await?,
         till => Till::of(&shop).await?,
