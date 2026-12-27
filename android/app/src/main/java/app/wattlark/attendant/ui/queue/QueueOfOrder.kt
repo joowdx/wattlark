@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,8 +32,8 @@ import app.wattlark.attendant.queue.ThingNow
 import app.wattlark.attendant.queue.nameOf
 import app.wattlark.attendant.queue.ownSteps
 import app.wattlark.attendant.queue.singles
-import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.PillButton
+import app.wattlark.attendant.ui.components.RoundButton
 import app.wattlark.attendant.ui.components.formatShopTimeSince
 import app.wattlark.attendant.ui.components.quantityOf
 import app.wattlark.attendant.ui.theme.AppColors
@@ -74,19 +75,18 @@ internal fun SingleName(single: Single) {
     if (with.isNotEmpty()) Text(with.joinToString(), style = MaterialTheme.typography.bodySmall)
 }
 
-/** Several rows have the same buttons, so each says what it is for. */
+/** The way back, then the next step, in one line. Several rows have the same buttons, so each says what it is for. */
 @Composable
 private fun ThingSteps(part: QueuePart, thing: ThingNow, label: String, enabled: Boolean, viewModel: QueueViewModel) =
-    Column(horizontalAlignment = Alignment.End) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (thing.undoesNext != null) {
+            val undo = stringResource(R.string.thing_undo, markedAs(part, thing))
+            RoundButton(R.drawable.ic_undo, stringResource(R.string.order_for, undo, label), { viewModel.undoStep(thing) }, enabled = enabled)
+        }
         if (thing.step != READY) {
             val next = nextLabel(part.queue, thing.step)
             val spoken = stringResource(R.string.order_for, next, label)
-            PillButton(next, { viewModel.moveOn(part.queue.id, thing) }, Modifier.semantics { contentDescription = spoken }, enabled)
-        }
-        if (thing.undoesNext != null) {
-            val undo = stringResource(R.string.thing_undo, markedAs(part, thing))
-            val spoken = stringResource(R.string.order_for, undo, label)
-            OutlinedPill(undo, { viewModel.undoStep(thing) }, Modifier.semantics { contentDescription = spoken }, enabled)
+            PillButton(next, { viewModel.moveOn(part.queue.id, thing) }, Modifier.widthIn(min = 96.dp).semantics { contentDescription = spoken }, enabled)
         }
     }
 

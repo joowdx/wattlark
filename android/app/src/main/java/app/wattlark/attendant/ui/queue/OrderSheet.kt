@@ -250,8 +250,10 @@ private fun OtherSteps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean,
     val canPack = order.canPack
     val packIsNext = order.packIsNext
     if (canPack && bags.size == 1) {
-        if (packIsNext) BagNext(order, bags.single(), main = false, enabled, viewModel)
-        BagOthers(order, bags.single(), enabled, viewModel)
+        Pills {
+            if (packIsNext) BagNext(order, bags.single(), main = false, enabled, viewModel)
+            BagOthers(order, bags.single(), enabled, viewModel)
+        }
     }
     if (canPack && bags.size > 1) {
         bags.forEach { bag ->
@@ -261,8 +263,10 @@ private fun OtherSteps(order: ShownOrder, mayAskVoid: Boolean, enabled: Boolean,
                 Text(stringResource(R.string.order_load, bag.no, names), style = MaterialTheme.typography.titleSmall)
                 Text(whereabouts(order, bag, nowMs), style = MaterialTheme.typography.bodyMedium, color = AppColors.SecondaryText)
             }
-            BagNext(order, bag, main = false, enabled, viewModel)
-            BagOthers(order, bag, enabled, viewModel)
+            Pills {
+                BagNext(order, bag, main = false, enabled, viewModel)
+                BagOthers(order, bag, enabled, viewModel)
+            }
         }
         HorizontalDivider(color = AppColors.Divider)
     }
@@ -316,7 +320,7 @@ private fun BagNext(order: ShownOrder, bag: Bag, main: Boolean, enabled: Boolean
 }
 
 @Composable
-private fun BagOthers(order: ShownOrder, bag: Bag, enabled: Boolean, viewModel: QueueViewModel) = Pills {
+private fun BagOthers(order: ShownOrder, bag: Bag, enabled: Boolean, viewModel: QueueViewModel) {
     val other = @Composable { label: String, run: RunNow, onClick: () -> Unit -> OutlinedPill(label, onClick, order.about(label, bag, run), enabled) }
     val waiting = bag.waiting
     val inside = bag.inside

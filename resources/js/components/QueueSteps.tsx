@@ -1,3 +1,4 @@
+import { Undo2 } from 'lucide-react';
 import { useId } from 'react';
 import ThingPicture from '@/components/ThingPicture';
 import { Button } from '@/components/ui/button';
@@ -101,13 +102,13 @@ export default function QueueSteps({
                     <li
                         key={thing.key}
                         className={cn(
-                            'flex items-start gap-3',
+                            'flex items-center gap-3',
                             thing.released && 'text-muted-foreground',
                         )}
                     >
                         <ThingPicture things={[thing]} size={44} />
-                        <div className="flex min-w-0 flex-1 flex-col gap-2">
-                            <div>
+                        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+                            <div className="min-w-32 flex-1">
                                 <p className="font-semibold wrap-anywhere">
                                     {thingName(thing)}
                                 </p>
@@ -153,18 +154,34 @@ function ThingButtons({
 }) {
     const next = nextStep(queue, thing.step);
     const { undoes_next: undoes } = thing;
+    const undo = `Undo ${thing.step_name}`;
     const said = (text: string) =>
-        named ? `${text}, ${thingName(thing)}` : undefined;
+        named ? `${text}, ${thingName(thing)}` : text;
 
     if (!next && !undoes) {
         return null;
     }
 
     return (
-        <div className="flex flex-wrap gap-2 *:h-auto *:min-h-11 *:max-w-full *:whitespace-normal">
+        <div className="ml-auto flex max-w-full items-center justify-end gap-2">
+            {undoes && (
+                <Button
+                    size="icon"
+                    variant="secondary"
+                    aria-label={said(undo)}
+                    title={undo}
+                    disabled={disabled}
+                    onClick={() =>
+                        onStep({ step: 'undo', undoes, things: thing.things })
+                    }
+                >
+                    <Undo2 />
+                </Button>
+            )}
             {next && (
                 <Button
                     size="sm"
+                    className="h-auto min-h-11 min-w-24 shrink whitespace-normal"
                     aria-label={said(next.text)}
                     disabled={disabled}
                     onClick={() =>
@@ -172,19 +189,6 @@ function ThingButtons({
                     }
                 >
                     {next.text}
-                </Button>
-            )}
-            {undoes && (
-                <Button
-                    size="sm"
-                    variant="outline"
-                    aria-label={said(`Undo ${thing.step_name}`)}
-                    disabled={disabled}
-                    onClick={() =>
-                        onStep({ step: 'undo', undoes, things: thing.things })
-                    }
-                >
-                    Undo {thing.step_name}
                 </Button>
             )}
         </div>
