@@ -25,7 +25,8 @@ async fn listed(app: &Application, s: &Store, path: &str, name: &str) -> bool {
     let page = f024::owner_page(app, &s.kit, path).await;
     let props = page.prop("items").or(page.prop("rows"));
     let rows = props.expect(path).as_array().unwrap();
-    rows.iter().any(|row| row["name"] == name)
+    rows.iter()
+        .any(|row| row["name"] == name || row["item"]["name"] == name)
 }
 
 /// Prices offers deleting `item`, and it works.
