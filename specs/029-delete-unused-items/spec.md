@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft
+**Status**: Approved 2026-12-27
 
 **Input**: User description: "we should be able to delete A product/service/package/wash/dry... ONLY IF there are no
 sales attached to it. So, instead of retire, we use delete. Like I could have added an item there but changed my mind
