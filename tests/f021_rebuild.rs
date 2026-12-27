@@ -71,6 +71,7 @@ async fn f021_items_from_before_the_settings_start_as_new_ones_do() {
             photo: item.asks_photo,
             name: item.asks_name,
             tracked: item.tracked,
+            queue: None,
         };
         assert_eq!(has, AskedFor::start(item.kind), "{}", item.name);
     }

@@ -1,16 +1,21 @@
 //! Rows ⇄ audit entries for orders and their steps (014 data-model.md "Change history"). No entry
 //! holds a customer's name.
 
+mod setup;
+
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
 use serde_json::{Value, json};
 
+use crate::models::queue::followed_in;
 use crate::models::{
-    AuditEntry, ChainStatus, MachineKind, Order, OrderAddition, QueueEntry, QueueStep, SaleAddOn,
-    SaleLine, SaleLinePart, SoldItem,
+    AuditEntry, ChainStatus, EntryThing, MachineKind, Order, OrderAddition, QueueEntry, QueueStep,
+    SaleAddOn, SaleLine, SaleLinePart, SoldItem,
 };
 use crate::services::ledger::{Ledger, broken, unrecorded};
+
+pub use setup::{as_at_first, places_data, queue_data};
 
 pub fn order_data(order: &Order, sold: &[SoldItem]) -> Value {
     let runs = |kind| SoldItem::runs(sold, kind).len();
@@ -23,8 +28,20 @@ pub fn order_data(order: &Order, sold: &[SoldItem]) -> Value {
     })
 }
 
-pub fn entry_data(entry: &QueueEntry) -> Value {
-    json!({
+/// What a mark says since the queues of the owner (028), each only when it has a value: a mark
+/// from before looks as it did.
+const SINCE_QUEUES: [&str; 6] = [
+    "queue_id",
+    "from_step_id",
+    "to_step_id",
+    "step_name",
+    "leaves_some",
+    "things",
+];
+
+/// The mark `entry`, which takes `things`.
+pub fn entry_data(entry: &QueueEntry, things: &[EntryThing]) -> Value {
+    let mut data = json!({
         "order_id": entry.order_id,
         "step": entry.step,
         "run_kind": entry.run_kind,
@@ -41,12 +58,41 @@ pub fn entry_data(entry: &QueueEntry) -> Value {
         "phone_id": entry.phone_id,
         "submit_key": entry.submit_key,
         "position": entry.position,
-    })
+    });
+    let things: Vec<Value> = things.iter().map(thing_data).collect();
+    let values = [
+        json!(entry.queue_id),
+        json!(entry.from_step_id),
+        json!(entry.to_step_id),
+        json!(entry.step_name),
+        json!(entry.leaves_some.then_some(true)),
+        json!((!things.is_empty()).then_some(things)),
+    ];
+    for (field, value) in SINCE_QUEUES.into_iter().zip(values) {
+        if !value.is_null() {
+            data[field] = value;
+        }
+    }
+    data
+}
+
+fn thing_data(thing: &EntryThing) -> Value {
+    if let Some(run) = thing.run_kind {
+        return json!({ "run": run, "no": thing.run_no });
+    }
+    let mut data = json!({ "sale_line_id": thing.sale_line_id, "piece": thing.piece });
+    if let Some(part) = thing.sale_part_id {
+        data["sale_part_id"] = json!(part);
+    }
+    data
 }
 
 /// The first mismatch between orders with their steps and their entries, or a sale of something
 /// to do without its order; None when all agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
+    if let Some(mismatch) = setup::check().await? {
+        return Ok(Some(mismatch));
+    }
     let mut ledger = Ledger::read(slot).await?;
     let lines = SaleLine::query().get().await?;
     let parts = SaleLinePart::query().get().await?;
@@ -68,14 +114,19 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
         }
         of_order.insert(id, sold);
     }
-    for step in QueueEntry::query()
-        .order_by(QueueEntry::ts_ms)
-        .get()
-        .await?
-    {
-        let (id, shop, data) = (step.id, step.shop_id, entry_data(&step));
+    let steps = QueueEntry::query().order_by(QueueEntry::ts_ms);
+    let mut things =
+        EntryThing::by_entry(EntryThing::query().order_by(EntryThing::no).get().await?);
+    for step in steps.get().await? {
+        let takes = things.remove(&step.id).unwrap_or_default();
+        let (id, shop, data) = (step.id, step.shop_id, entry_data(&step, &takes));
         match ledger.take("queue_entries", id, shop, Slot::Step(id), &data) {
-            Ok(entry) if !was_sold(&step, of_order.get(&step.order_id)) => {
+            Ok(entry)
+                if !was_sold(&step, of_order.get(&step.order_id))
+                    || SINCE_QUEUES
+                        .iter()
+                        .any(|f| entry.data.get(f) != data.get(f)) =>
+            {
                 return Ok(Some(broken(entry.id)));
             }
             Ok(_) => {}
@@ -96,7 +147,8 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
 fn was_sold(step: &QueueEntry, sold: Option<&Vec<SoldItem>>) -> bool {
     let Some(sold) = sold else { return false };
     if matches!(step.step, QueueStep::Started | QueueStep::Finished) {
-        return SoldItem::any_tracked(sold);
+        let queue = followed_in(step.shop_id, true, step.queue_id);
+        return sold.iter().any(|item| item.queue_id == queue);
     }
     let run = step.run_kind.zip(step.run_no);
     run.is_none_or(|(kind, no)| no <= SoldItem::runs(sold, kind).len() as i64)

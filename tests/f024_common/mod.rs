@@ -80,6 +80,7 @@ pub async fn asks(kit: &Kit, item: &CatalogueItem, photo: Asks, name: Asks, trac
         photo: Some(photo),
         name: Some(name),
         tracked: Some(tracked),
+        queue: None,
     };
     let changes = ItemChanges {
         asked,

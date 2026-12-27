@@ -20,6 +20,7 @@ pub mod payment_methods;
 pub mod payments_taken;
 pub mod people;
 pub mod phones;
+pub mod queues;
 pub mod receipt_photos;
 pub mod received_payments;
 pub mod reconciliations;

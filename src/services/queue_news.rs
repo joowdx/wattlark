@@ -103,6 +103,15 @@ pub async fn after_save(order: &Order) -> laravel::Result<()> {
     .await
 }
 
+/// Tells that the queues of `shop` changed, or which services go to them, once that is committed.
+pub async fn after_setup(shop: Uuid) -> laravel::Result<()> {
+    db::after_commit(async move || {
+        laravel::resolve::<QueueNews>().await?.tell(shop);
+        Ok(())
+    })
+    .await
+}
+
 /// The same for a change of a sale, which may have no order.
 pub async fn after_save_of_sale(sale: Uuid) -> laravel::Result<()> {
     match Order::with_sale(sale).await? {

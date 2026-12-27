@@ -5,15 +5,16 @@ use laravel::prelude::*;
 use crate::http::handlers::{
     account_passwords, attendant_passwords, attendants, audit_verifications, catalogue_items,
     code_trials, counters, held_decisions, held_records, home, item_sales, item_variants,
-    later_payments, machine_channels, machine_readings, machine_reconciliations, machines,
-    meter_channels, meter_enablements, meter_passwords, meter_scans, meters, no_shift_sales,
-    order_additions, order_names, order_photos, order_steps, orders, payment_code_readings,
-    payment_method_codes, payment_methods, payment_photos, payment_undo_decisions,
-    payment_undo_requests, payments_taken, phone_enrolments, phones, queues, receipt_photos,
-    received_payments, reconciliations, released_orders, sales, service_photos, sessions, setup,
-    shift_closings, shift_reconciliations, shifts, shop_events, shop_icons, shop_live_feeds,
-    shop_statuses, shops, small_photos, smaller_photos, stock, stock_entries,
-    stock_entry_reversals, system, unpaid_orders, void_decisions, void_requests,
+    kind_orders, later_payments, machine_channels, machine_readings, machine_reconciliations,
+    machines, meter_channels, meter_enablements, meter_passwords, meter_scans, meters,
+    no_shift_sales, order_additions, order_names, order_photos, order_steps, orders,
+    payment_code_readings, payment_method_codes, payment_methods, payment_photos,
+    payment_undo_decisions, payment_undo_requests, payments_taken, phone_enrolments, phones,
+    queue_orders, queues, receipt_photos, received_payments, reconciliations, released_orders,
+    sales, service_photos, sessions, setup, shift_closings, shift_reconciliations, shifts,
+    shop_events, shop_icons, shop_live_feeds, shop_queues, shop_statuses, shops, small_photos,
+    smaller_photos, stock, stock_entries, stock_entry_reversals, system, unpaid_orders,
+    void_decisions, void_requests,
 };
 use crate::http::middleware::{
     HandleInertiaRequests, audit_ok, enabled_only, owner_only, pages_for_guests, setup_done,
@@ -67,6 +68,7 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/attendants", attendants::index);
                 route.get("/shops/{shop}/devices", phones::index);
                 route.get("/shops/{shop}/prices", catalogue_items::index);
+                route.get("/shops/{shop}/queues", shop_queues::index);
                 route.get("/shops/{shop}/payments", payment_methods::index);
                 route.get("/shops/{shop}/payments/taken", payments_taken::index);
                 route.post("/shops/{shop}/codes", payment_code_readings::store);
@@ -143,6 +145,11 @@ pub fn routes(route: &mut Router) {
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
                     route.delete("/items/{catalogue_item}", catalogue_items::destroy);
                     route.put("/items/{catalogue_item}/variants", item_variants::update);
+                    route.put("/shops/{shop}/kind-order", kind_orders::update);
+                    route.post("/shops/{shop}/queues", shop_queues::store);
+                    route.patch("/queues/{queue}", shop_queues::update);
+                    route.delete("/queues/{queue}", shop_queues::destroy);
+                    route.put("/shops/{shop}/queue-order", queue_orders::update);
                     route.post("/shops/{shop}/payments", payment_methods::store);
                     route.patch("/methods/{payment_method}", payment_methods::update);
                     route.delete("/methods/{payment_method}", payment_methods::destroy);

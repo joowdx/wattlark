@@ -10,6 +10,7 @@ use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemFamily, NewAuditEntry,
 };
 use crate::services::item_usage::ItemUsage;
+use crate::services::queue_news;
 use crate::support::transaction;
 
 /// Deletes `item`, or the whole item that it is a variant of, and gives its name.
@@ -26,6 +27,9 @@ pub async fn delete(actor: Uuid, item: &CatalogueItem, now_ms: i64) -> laravel::
         item_uses::remove(actor, shop, &rows, now_ms).await?;
         for row in &rows {
             drop_row(*row, now_ms).await?;
+        }
+        if item.tracked {
+            queue_news::after_setup(shop).await?;
         }
         if let Some(family) = &family {
             update!(ItemFamily::query().filter(ItemFamily::id.eq(family.id)) {

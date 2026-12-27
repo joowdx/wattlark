@@ -111,6 +111,7 @@ impl Examples {
             part_id: None,
             part_no: None,
             tracked: false,
+            queue_id: None,
             asks_photo: Asks::No,
             no_photo: None,
         }

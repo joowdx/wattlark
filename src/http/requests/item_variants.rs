@@ -127,6 +127,7 @@ impl From<&StoreItem> for Shared {
                 photo: sent.asks_photo,
                 name: sent.asks_name,
                 tracked: sent.tracked,
+                queue: sent.queue_id.present().copied(),
             },
             way: WayChanges {
                 sold: sent.sold,
@@ -154,6 +155,7 @@ pub struct UpdateVariants {
     pub asks_photo: Sometimes<Asks>,
     pub asks_name: Sometimes<Asks>,
     pub tracked: Sometimes<bool>,
+    pub queue_id: Sometimes<Option<Uuid>>,
     pub sold: Sometimes<SoldAs>,
     pub one_only: Sometimes<bool>,
     pub add_ons: Sometimes<Vec<Uuid>>,
@@ -181,6 +183,7 @@ impl UpdateVariants {
                     photo: self.asks_photo.present().copied(),
                     name: self.asks_name.present().copied(),
                     tracked: self.tracked.present().copied(),
+                    queue: self.queue_id.present().copied(),
                 },
                 way: WayChanges {
                     sold: self.sold.present().copied(),

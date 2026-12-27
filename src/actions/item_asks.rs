@@ -1,6 +1,7 @@
 //! What an item asks for when it is sold, and whether it is followed in the queue (021 FR-001 to
 //! FR-006): which kinds have a say in it, and its place in the change history.
 
+use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::Refusal;
@@ -12,6 +13,8 @@ pub struct AskedChanges {
     pub photo: Option<Asks>,
     pub name: Option<Asks>,
     pub tracked: Option<bool>,
+    /// The queue it goes to, or none, which also says whether it is followed (028).
+    pub queue: Option<Option<Uuid>>,
 }
 
 impl AskedChanges {
@@ -20,15 +23,22 @@ impl AskedChanges {
         if let Some((field, message)) = self.refused(kind) {
             return Err(Refusal::invalid(field, message));
         }
+        let tracked = self.tracked.unwrap_or(now.tracked);
+        let (tracked, queue) = match self.queue {
+            Some(queue) => (queue.is_some(), queue),
+            None => (tracked, now.queue.filter(|_| tracked)),
+        };
         Ok(AskedFor {
             photo: self.photo.unwrap_or(now.photo),
             name: self.name.unwrap_or(now.name),
-            tracked: self.tracked.unwrap_or(now.tracked),
+            tracked,
+            queue,
         })
     }
 
     fn refused(self, kind: ItemKind) -> Option<(&'static str, &'static str)> {
-        let tracked = self.tracked.map(|_| "tracked");
+        let queue = self.queue.flatten().map(|_| "queue_id");
+        let tracked = queue.or(self.tracked.map(|_| "tracked"));
         let photo = self.photo.map(|_| "asks_photo");
         let sent = photo.or(self.name.map(|_| "asks_name")).or(tracked);
         match kind {
@@ -49,6 +59,7 @@ pub(super) fn misfit(asked: AskedFor, kind: ItemKind) -> Option<(&'static str, &
         photo: sent(asked.photo),
         name: sent(asked.name),
         tracked: asked.tracked.then_some(true),
+        queue: None,
     };
     sent.refused(kind)
 }
@@ -58,6 +69,9 @@ pub fn tell(item: &CatalogueItem, entry: &mut Value) {
     entry["asks_photo"] = json!(item.asks_photo);
     entry["asks_name"] = json!(item.asks_name);
     entry["tracked"] = json!(item.tracked);
+    if let Some(queue) = item.queue_id {
+        entry["queue_id"] = json!(queue);
+    }
 }
 
 /// Puts what `next` changes on `item` in the entry of the change.

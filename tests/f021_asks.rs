@@ -97,6 +97,7 @@ fn asked(photo: Asks, name: Asks) -> AskedFor {
         photo,
         name,
         tracked: false,
+        queue: None,
     }
 }
 

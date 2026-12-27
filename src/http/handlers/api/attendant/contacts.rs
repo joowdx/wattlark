@@ -7,7 +7,7 @@ use crate::actions::contacts::{self, Contact};
 use crate::actions::phone_records;
 use crate::http::guards::{PhoneTokens, SessionState, app_version, session_state};
 use crate::http::requests::contacts::StoreContact;
-use crate::models::{PaymentMethodVersion, Phone, PhoneSignIn};
+use crate::models::{PaymentMethodVersion, Phone, PhoneSignIn, Shop};
 use crate::services::{AuditGate, QueueNews};
 use crate::support::now_ms;
 
@@ -26,6 +26,8 @@ pub struct Standing {
     /// As that of `GET /queue` and of `GET /released-orders` (014 research R16).
     queue_revision: i64,
     released_revision: i64,
+    /// Another than that of the kept price list: the app reads it again (028 research R11).
+    setup_revision: i64,
 }
 
 pub async fn store(
@@ -56,6 +58,7 @@ pub async fn store(
         methods_revision: PaymentMethodVersion::revision(phone.shop_id).await?,
         queue_revision: news.revision(phone.shop_id),
         released_revision: news.released_revision(phone.shop_id),
+        setup_revision: Shop::setup_revision(phone.shop_id).await?,
     }))
 }
 

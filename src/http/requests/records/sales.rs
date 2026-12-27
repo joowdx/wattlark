@@ -2,15 +2,15 @@ use laravel::str::Uuid;
 use serde_json::Value;
 
 use super::NamedInput;
+use super::asked::{TakenInput, asked, taken};
 use super::receipts::receipt;
 use crate::actions::order_additions::{AddedOn, NewAddition};
 use crate::actions::phone_records::Work;
 use crate::actions::sale_add_ons::NewAddOn;
 use crate::actions::sale_packages::NewLinePart;
 use crate::actions::sale_payments::{NewPayment, NewPhoto, NewReference};
-use crate::actions::sale_photos::{self, Taken};
 use crate::actions::sales::{NewLine, NewSale};
-use crate::models::{AskedFor, Asks, NoPhoto, Payment, RefSource};
+use crate::models::{Asks, NoPhoto, Payment, RefSource};
 
 #[laravel::input]
 #[validate(anyone)]
@@ -55,6 +55,7 @@ struct LineData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    queue_id: Option<Uuid>,
     photos: Option<Vec<TakenInput>>,
     #[validate(one_of("camera", "space"))]
     no_photo: Option<NoPhoto>,
@@ -77,6 +78,7 @@ struct AddOnData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    queue_id: Option<Uuid>,
     /// Only when this requires a photo and its line does not.
     #[validate(one_of("camera", "space"))]
     no_photo: Option<NoPhoto>,
@@ -99,6 +101,7 @@ struct AddedOnData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    queue_id: Option<Uuid>,
 }
 
 /// One part of a package, with the pick for a choice.
@@ -111,21 +114,10 @@ struct PartData {
     asks_photo: Option<Asks>,
     asks_name: Option<Asks>,
     tracked: Option<bool>,
+    queue_id: Option<Uuid>,
     photos: Option<Vec<TakenInput>>,
     #[validate(one_of("camera", "space"))]
     no_photo: Option<NoPhoto>,
-}
-
-/// A photo taken for a line or a part. Its file comes later, on its own.
-#[laravel::input]
-struct TakenInput {
-    /// The single item; the sale knows how many there are.
-    #[validate(required, min_value(1))]
-    piece: i64,
-    #[validate(required, regex(r"\A[0-9a-f]{64}\z"))]
-    sha256: String,
-    #[validate(required, min_value(0), max_value(86_400_000))]
-    before_ms: i64,
 }
 
 #[laravel::input]
@@ -190,7 +182,12 @@ impl From<LineData> for NewLine {
             quantity: line.quantity,
             shown_minor: line.shown_minor,
             parts: line.parts.into_iter().flatten().map(Into::into).collect(),
-            asked: Some(asked(line.asks_photo, line.asks_name, line.tracked)),
+            asked: Some(asked(
+                line.asks_photo,
+                line.asks_name,
+                line.tracked,
+                line.queue_id,
+            )),
             taken: taken(line.photos, line.no_photo),
             add_ons: line.add_ons.into_iter().flatten().map(Into::into).collect(),
         }
@@ -204,7 +201,12 @@ impl From<AddOnData> for NewAddOn {
             item_id: add_on.item_id,
             quantity: add_on.quantity,
             shown_minor: add_on.shown_minor,
-            asked: Some(asked(add_on.asks_photo, add_on.asks_name, add_on.tracked)),
+            asked: Some(asked(
+                add_on.asks_photo,
+                add_on.asks_name,
+                add_on.tracked,
+                add_on.queue_id,
+            )),
             no_photo: add_on.no_photo,
         }
     }
@@ -219,7 +221,12 @@ impl From<AddedOnData> for AddedOn {
                 item_id: added.item_id,
                 quantity: added.quantity,
                 shown_minor: added.shown_minor,
-                asked: Some(asked(added.asks_photo, added.asks_name, added.tracked)),
+                asked: Some(asked(
+                    added.asks_photo,
+                    added.asks_name,
+                    added.tracked,
+                    added.queue_id,
+                )),
                 no_photo: None,
             },
         }
@@ -231,31 +238,14 @@ impl From<PartData> for NewLinePart {
         Self {
             item_id: part.item_id,
             quantity: part.quantity,
-            asked: Some(asked(part.asks_photo, part.asks_name, part.tracked)),
+            asked: Some(asked(
+                part.asks_photo,
+                part.asks_name,
+                part.tracked,
+                part.queue_id,
+            )),
             taken: taken(part.photos, part.no_photo),
         }
-    }
-}
-
-/// What the tablet asked for when it sold; what it does not say it did not ask (021 FR-020).
-fn asked(photo: Option<Asks>, name: Option<Asks>, tracked: Option<bool>) -> AskedFor {
-    AskedFor {
-        photo: photo.unwrap_or(Asks::No),
-        name: name.unwrap_or(Asks::No),
-        tracked: tracked.unwrap_or(false),
-    }
-}
-
-fn taken(photos: Option<Vec<TakenInput>>, no_photo: Option<NoPhoto>) -> Taken {
-    let photos = photos.into_iter().flatten();
-    let photos = photos.map(|photo| sale_photos::NewPhoto {
-        piece: photo.piece,
-        sha256: photo.sha256,
-        before_ms: photo.before_ms,
-    });
-    Taken {
-        photos: photos.collect(),
-        no_photo,
     }
 }
 

@@ -34,6 +34,13 @@ pub struct Priced {
 }
 
 impl Priced {
+    /// What it asked for, with each of its parts and add-ons.
+    pub(super) fn all_asked(&self) -> impl Iterator<Item = AskedFor> {
+        let parts = self.parts.iter().map(|part| part.asked);
+        let add_ons = self.add_ons.iter().map(|add_on| add_on.asked);
+        parts.chain(add_ons).chain([self.asked])
+    }
+
     /// What the line itself asks for, with its add-ons.
     pub(super) fn single_items(&self) -> SingleItems {
         SingleItems {

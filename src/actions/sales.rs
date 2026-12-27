@@ -15,9 +15,10 @@ use super::sale_asks;
 use super::sale_packages::{self, NewLinePart};
 use super::sale_payments::{self, NewPayment, Paid};
 use super::sale_photos::{self, Taken};
-use super::sale_pricing::price_lines;
+use super::sale_pricing::{Priced, price_lines};
 use super::sale_stock;
-use super::{Made, Refusal, order_names, orders, receipt_details};
+use super::{Made, Refusal, item_queues, order_names, orders, receipt_details};
+use crate::models::queue::followed_in;
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, ReceiptDetail, Sale,
     SaleLine, Shop, SoldItem, SoldVariant, User,
@@ -92,6 +93,8 @@ async fn store(
     let priced = price_lines(&shop, &new.lines, made).await?;
     let name = order_names::checked(new.name.clone())?;
     sale_asks::check(&priced, name.as_deref(), made)?;
+    let asked = priced.iter().flat_map(Priced::all_asked);
+    item_queues::check_sold(shop.id, asked, "lines").await?;
     sale_stock::check(&shop, &sale_stock::of_lines(&priced), made).await?;
     let paid = sale_payments::check(&shop, &new.payment, made).await?;
     let amounts = priced.iter().flat_map(|line| {
@@ -121,6 +124,7 @@ async fn store(
             unit_price_minor: sold.unit.0,
             line_total_minor: sold.total.0,
             tracked: sold.asked.tracked,
+            queue_id: followed_in(shop.id, sold.asked.tracked, sold.asked.queue),
             asks_photo: sold.asked.photo,
             no_photo: sold.taken.no_photo,
         })

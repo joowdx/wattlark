@@ -31,10 +31,15 @@ impl EntryThing {
         let things = Self::query()
             .filter(Self::entry_id.is_in(entries))
             .order_by(Self::no);
+        Ok(Self::by_entry(things.get().await?))
+    }
+
+    /// `things`, those of each mark together.
+    pub fn by_entry(things: Vec<Self>) -> HashMap<Uuid, Vec<Self>> {
         let mut of_entry: HashMap<Uuid, Vec<Self>> = HashMap::new();
-        for thing in things.get().await? {
+        for thing in things {
             of_entry.entry(thing.entry_id).or_default().push(thing);
         }
-        Ok(of_entry)
+        of_entry
     }
 }

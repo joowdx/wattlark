@@ -144,10 +144,17 @@ async fn carry(from_table: &str, carried: &Carried, now_ms: i64) -> laravel::Res
         into.push(format!("\"{}\"", column.name));
     }
     let rows = format!(
-        "INSERT INTO main.\"{table}\" ({}) SELECT {} FROM old.\"{from_table}\" o WHERE {}",
+        "INSERT {} INTO main.\"{table}\" ({}) SELECT {} FROM old.\"{from_table}\" o WHERE {} {}",
+        if carried.made { "OR REPLACE" } else { "" },
         into.join(", "),
         from.join(", "),
-        carried.rows
+        carried.rows,
+        // Those that take the place of a row go first: another one may have its name by now.
+        if carried.made {
+            "ORDER BY o.id <> o.shop_id"
+        } else {
+            ""
+        },
     );
     let connection = db::default_connection()?;
     connection.query(AssertSqlSafe(rows)).statement().await?;

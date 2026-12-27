@@ -9,6 +9,7 @@ use laravel::str::Uuid;
 use super::sale_photos::Taken;
 use super::single_items::SingleItems;
 use super::{Made, item_asks};
+use crate::models::queue::followed_in;
 use crate::models::{
     AskedFor, CatalogueItem, Families, HeldReason, ItemKind, ItemPrice, PartSet, SaleLine,
     SaleLinePart, SetPart, SoldVariant,
@@ -166,6 +167,7 @@ pub async fn save(line: &SaleLine, parts: &[PricedPart]) -> laravel::Result<Vec<
                 choice_name: part.choice.clone(),
                 variant: part.variant.as_ref().map(SoldVariant::column),
                 tracked: part.asked.tracked,
+                queue_id: followed_in(line.shop_id, part.asked.tracked, part.asked.queue),
                 asks_photo: part.asked.photo,
                 no_photo: part.taken.no_photo,
             })

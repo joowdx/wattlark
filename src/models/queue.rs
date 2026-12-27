@@ -3,6 +3,7 @@
 
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::prelude::*;
 use laravel::str::Uuid;
 
 use crate::models::{QueueEntry, QueueStep, Shop, User};
@@ -51,6 +52,16 @@ pub fn followed_in(shop: Uuid, tracked: bool, queue: Option<Uuid>) -> Option<Uui
     tracked.then(|| queue.unwrap_or(shop))
 }
 
+impl Queue {
+    /// Also one that was removed.
+    pub async fn of_shop(shop: Uuid, id: Uuid) -> laravel::Result<Option<Self>> {
+        let queue = Self::query()
+            .filter(Self::shop_id.eq(shop))
+            .filter(Self::id.eq(id));
+        queue.first().await
+    }
+}
+
 impl OwnQueue {
     /// All of `shop`, also those that were removed, in the order of the tabs.
     pub async fn all_of(shop: Uuid) -> laravel::Result<Vec<Self>> {
@@ -72,6 +83,12 @@ impl OwnQueue {
             queue,
         };
         Ok(queues.get().await?.into_iter().map(with_steps).collect())
+    }
+
+    /// One of `shop`, also when it was removed.
+    pub async fn find(shop: Uuid, id: Uuid) -> laravel::Result<Self> {
+        let queues = Self::all_of(shop).await?;
+        queues.into_iter().find(|q| q.queue.id == id).or_abort(404)
     }
 
     /// Those of `shop` in use, in the order of the tabs.

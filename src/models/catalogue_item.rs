@@ -7,6 +7,7 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
+use crate::models::queue::followed_in;
 use crate::models::{AskedFor, Asks, MachineKind, Shop, User, item_picture};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
@@ -33,14 +34,24 @@ impl ItemKind {
         }
     }
 
-    /// Its place on the counter: washing and drying first (014 FR-026), then packages (018 FR-010).
-    pub fn place(self) -> u8 {
+    /// Their order until the owner sets one (028): washing and drying first (014 FR-026), then
+    /// packages (018 FR-010).
+    pub const AT_FIRST: [Self; 5] = [
+        Self::Washer,
+        Self::Dryer,
+        Self::Package,
+        Self::Service,
+        Self::Product,
+    ];
+
+    /// As it is stored.
+    pub fn code(self) -> &'static str {
         match self {
-            Self::Washer => 0,
-            Self::Dryer => 1,
-            Self::Package => 2,
-            Self::Service => 3,
-            Self::Product => 4,
+            Self::Washer => "washer",
+            Self::Dryer => "dryer",
+            Self::Package => "package",
+            Self::Service => "service",
+            Self::Product => "product",
         }
     }
 
@@ -138,11 +149,23 @@ impl CatalogueItem {
         Self::shop_id.eq(shop) & Self::dropped_ms.is_null()
     }
 
+    /// The queue that it goes to, also while it is retired.
+    pub fn queue(&self) -> Option<Uuid> {
+        followed_in(self.shop_id, self.tracked, self.queue_id)
+    }
+
+    /// The queue that it goes to when it is sold now; None for a retired one too.
+    pub fn queue_now(&self) -> Option<Uuid> {
+        self.queue()
+            .filter(|_| self.active && self.dropped_ms.is_none())
+    }
+
     pub fn asked_for(&self) -> AskedFor {
         AskedFor {
             photo: self.asks_photo,
             name: self.asks_name,
             tracked: self.tracked,
+            queue: self.queue_id,
         }
     }
 
