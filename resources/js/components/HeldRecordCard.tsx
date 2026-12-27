@@ -23,6 +23,7 @@ import {
 } from '@/lib/routes';
 import type {
     HeldContent,
+    HeldAddOn,
     HeldOrder,
     HeldPhotos,
     HeldRecordRow,
@@ -31,6 +32,7 @@ import type {
     SalePayment,
     SaleRef,
     SharedProps,
+    WrongParts,
 } from '@/types';
 
 const link = 'underline underline-offset-4';
@@ -138,7 +140,7 @@ function Reason({
                 ? `${record.wrong_price.item} never had the price ${record.wrong_price.price.text}`
                 : 'An item never had this price';
         case 'unknown_parts':
-            return `${record.wrong_parts?.item ?? 'A package'} never had these parts before this sale.`;
+            return partsReason(record.wrong_parts);
         case 'shift_already_closed':
             return 'This shift is already closed';
         case 'void_live':
@@ -173,6 +175,18 @@ function Reason({
                     photoReason(record.content, decided)) ||
                 'The server could not read or store it'
             );
+    }
+}
+
+/** What of a sale never was so (018, 024). */
+function partsReason(wrong: WrongParts | null) {
+    switch (wrong?.why) {
+        case 'alone':
+            return `${wrong.item} was never sold on its own before this sale.`;
+        case 'offer':
+            return `${wrong.item} was never offered so with ${wrong.taken_with} before this sale.`;
+        default:
+            return `${wrong?.item ?? 'A package'} never had these parts before this sale.`;
     }
 }
 
@@ -238,6 +252,17 @@ function Content({
                                 {l.quantity} × {l.name}, {l.unit_price.text}{' '}
                                 each
                                 <SoldContents parts={l.parts} />
+                                {l.add_ons.map((a, at) => (
+                                    <HeldAddOnText
+                                        key={at}
+                                        add_on={a}
+                                        of={
+                                            l.quantity > 1
+                                                ? `${l.name} ${a.piece}`
+                                                : null
+                                        }
+                                    />
+                                ))}
                                 {[l, ...l.parts].map((sold, at) => (
                                     <PhotosTaken
                                         key={at}
@@ -248,6 +273,20 @@ function Content({
                             </li>
                         ))}
                     </ul>
+                    {content.add_ons.length > 0 && (
+                        <>
+                            <OrderLink order={content.adds_to} added />
+                            <div>
+                                {content.add_ons.map((a, i) => (
+                                    <HeldAddOnText
+                                        key={i}
+                                        add_on={a}
+                                        of={a.with && `${a.with} ${a.piece}`}
+                                    />
+                                ))}
+                            </div>
+                        </>
+                    )}
                     {content.order_number !== null && (
                         <p>
                             Order {content.order_number}
@@ -378,19 +417,43 @@ const howPaid = ({ payment, method, reference }: SalePayment) =>
               .filter(Boolean)
               .join(', ');
 
-function OrderLink({ order }: { order: HeldOrder | null }) {
+function OrderLink({
+    order,
+    added = false,
+}: {
+    order: HeldOrder | null;
+    /** The sale added to it. */
+    added?: boolean;
+}) {
     return (
         <p>
             {order ? (
-                <Link href={orders.show.url(order.id)} className={link}>
-                    Order {orderText(order)}
-                </Link>
+                <>
+                    {added && 'Added to '}
+                    <Link href={orders.show.url(order.id)} className={link}>
+                        {added ? 'order' : 'Order'} {orderText(order)}
+                    </Link>
+                </>
             ) : (
-                'For a held sale'
+                `${added ? 'Added to' : 'For'} a held sale`
             )}
         </p>
     );
 }
+
+/** Something taken with a single item, which is named by `of` where that is not clear (024). */
+const HeldAddOnText = ({
+    add_on: { quantity, item_name, unit_price },
+    of,
+}: {
+    add_on: HeldAddOn;
+    of: string | null;
+}) => (
+    <span className="block pl-5 wrap-anywhere text-muted-foreground">
+        {of && `${of}: `}
+        {quantity} × {item_name}, {unit_price.text} each
+    </span>
+);
 
 /**
  * One record that a tablet sent and the server did not store by itself (013 AS6-4): what it is, why

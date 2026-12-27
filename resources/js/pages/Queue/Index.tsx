@@ -25,6 +25,7 @@ const SHOWN = [
     'machines',
     'to_check',
     'till',
+    'items',
     'server_now_ms',
     'unpaidOrders',
 ];
@@ -41,6 +42,7 @@ export default function Queue({
     till,
     server_now_ms,
     photo_limit,
+    items,
     released,
 }: QueuePage) {
     const { props, url, flash } = usePage<SharedProps>();
@@ -169,6 +171,7 @@ export default function Queue({
                     order={order}
                     orders={orders}
                     machines={machines}
+                    items={items}
                     till={till}
                     photoLimit={photo_limit}
                     now={now}

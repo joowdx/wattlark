@@ -1,11 +1,13 @@
 package app.wattlark.attendant.ui.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -57,6 +59,9 @@ class ItemRow(
     val why: String?,
 )
 
+/** The add-ons of one single item: those [taken], and the way to more unless [onOpen] is null. */
+class RowAddOns(val onOpen: (() -> Unit)?, val taken: @Composable () -> Unit)
+
 /** What does not fit on the one line of photos is counted on the last. [photo] draws one, by its place; without [onTake] there are all. */
 @Composable
 fun ItemPhotos(
@@ -65,12 +70,20 @@ fun ItemPhotos(
     onTake: (() -> Unit)?,
     onRemove: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    addOns: RowAddOns? = null,
     photo: @Composable (at: Int, size: Dp) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier.fillMaxWidth()) {
-        row.number?.let { Number(it) }
-        Box(modifier = Modifier.weight(1f)) {
-            if (row.photos == 0) WithoutPhoto(row, onTake) else OneLine(row, onOpen, onTake, photo)
+    // With add-ons a row can be high: its number and × stay level with the first of them.
+    Row(
+        verticalAlignment = if (addOns == null) Alignment.CenterVertically else Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        row.number?.let { Number(it, spoken = row.label.takeIf { addOns != null && addOns.onOpen == null }, if (addOns == null) Modifier else Modifier.padding(top = 8.dp)) }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+            addOns?.taken?.invoke()
+            if (row.photos > 0) OneLine(row, onOpen, onTake, photo)
+            RowButtons(row, onTake.takeIf { row.photos == 0 }, addOns?.onOpen)
         }
         onRemove?.let {
             CompositionLocalProvider(LocalContentColor provides AppColors.SecondaryOnColor) {
@@ -80,10 +93,13 @@ fun ItemPhotos(
     }
 }
 
-/** Not read: each photo and button of the row says it. */
+/** Not read without [spoken]: each photo and button of the row says it, but add-ons alone do not. */
 @Composable
-private fun Number(number: Int) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.defaultMinSize(32.dp, 32.dp).clip(CircleShape).background(AppColors.Control).clearAndSetSemantics {}) {
+private fun Number(number: Int, spoken: String?, modifier: Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.defaultMinSize(32.dp, 32.dp).clip(CircleShape).background(AppColors.Control).clearAndSetSemantics { spoken?.let { contentDescription = it } },
+    ) {
         Text("$number", style = MaterialTheme.typography.titleSmall)
     }
 }
@@ -139,39 +155,46 @@ private fun OneMore(label: String, size: Dp, onClick: () -> Unit) {
     }
 }
 
+/** Without photos the first one can be taken here, or it is said why there is none. */
 @Composable
-private fun WithoutPhoto(row: ItemRow, onTake: (() -> Unit)?) {
+private fun RowButtons(row: ItemRow, onTake: (() -> Unit)?, onAddOns: (() -> Unit)?) {
+    val why = row.why?.takeIf { row.photos == 0 }
+    if (onTake == null && why == null && onAddOns == null) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         onTake?.let { TakePhotoPill(row, it) }
-        row.why?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) }
+        why?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) }
+        onAddOns?.let { IconPill(R.drawable.ic_more, stringResource(R.string.add_ons), stringResource(R.string.add_ons_of, row.label), it) }
     }
 }
 
 @Composable
-private fun TakePhotoPill(row: ItemRow, onClick: () -> Unit) {
-    val spoken = stringResource(R.string.service_photo_take, row.label)
-    val needed = stringResource(R.string.service_photo_needed)
-    val color = if (row.lacksPhoto) AppColors.Warning else AppColors.Text
+private fun TakePhotoPill(row: ItemRow, onClick: () -> Unit) = IconPill(
+    R.drawable.ic_camera,
+    stringResource(R.string.service_photo_take_one),
+    stringResource(R.string.service_photo_take, row.label),
+    onClick,
+    needed = if (row.lacksPhoto) stringResource(R.string.service_photo_needed) else null,
+)
+
+/** An outlined button of a row; [needed] says why nothing goes on without it. */
+@Composable
+private fun IconPill(@DrawableRes icon: Int, label: String, spoken: String, onClick: () -> Unit, needed: String? = null) {
+    val color = if (needed != null) AppColors.Warning else AppColors.Text
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .clip(PillShape)
-            .border(if (row.lacksPhoto) 2.dp else 1.dp, if (row.lacksPhoto) AppColors.Warning else AppColors.Edge, PillShape)
+            .border(if (needed != null) 2.dp else 1.dp, if (needed != null) AppColors.Warning else AppColors.Edge, PillShape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = spoken
-                if (row.lacksPhoto) stateDescription = needed
+                needed?.let { stateDescription = it }
             }
             .heightIn(min = 48.dp)
             .padding(horizontal = 18.dp),
     ) {
-        Icon(painterResource(R.drawable.ic_camera), contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
-        Text(
-            stringResource(R.string.service_photo_take_one),
-            style = MaterialTheme.typography.titleSmall,
-            color = color,
-            modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {},
-        )
+        Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+        Text(label, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
     }
 }

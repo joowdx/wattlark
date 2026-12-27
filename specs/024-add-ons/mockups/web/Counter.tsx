@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { QuantityField } from '@/components/SaleLineFields';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { ITEMS, ThingPicture, notWith, pesos, priceRange, thing } from './data';
+import { ITEMS, ThingPicture, costOf, notWith, pesos, priceRange, priceWith, thing } from './data';
 import type { Thing } from './data';
 import { AddOnPicking, ChoicePicking, VariantPicking } from './Picking';
 import type { Extras } from './Picking';
@@ -11,9 +11,9 @@ import type { Extras } from './Picking';
 type Line = { key: number; of: string; values: string[]; picks: string[]; ones: Extras[] };
 type Open = { what: 'variant'; of: string; values: string[]; line?: number } | { what: 'choice'; line: number; at: number } | { what: 'addons'; line: number; at: number | 'all' };
 
-const priceOf = (l: Line) => thing(l.of).variants?.[l.values.join()]?.price ?? thing(l.of).price;
+const priceOf = (l: Line) => priceWith(thing(l.of), l.values);
 const taken = (o: Extras) => Object.entries(o).filter(([, n]) => n > 0);
-const amountOf = (l: Line) => l.ones.reduce((sum, o) => sum + priceOf(l) + taken(o).reduce((s, [id, n]) => s + n * thing(id).price, 0), 0);
+const amountOf = (l: Line) => l.ones.reduce((sum, o) => sum + priceOf(l) + costOf(o), 0);
 /** Lines of the same thing with the same values and picks are one. */
 const merge = (lines: Line[]) =>
     lines.reduce<Line[]>((done, l) => {
@@ -73,7 +73,7 @@ export default function Counter() {
     return (
         <div className="grid items-start gap-4 min-[821px]:grid-cols-[minmax(0,1fr)_20.625rem] wide:grid-cols-[minmax(0,1fr)_23.25rem]">
             <section aria-label="Items" className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-1 min-[821px]:-mx-3 phone:grid-cols-2">
-                {ITEMS.filter((t) => !t.addOnOnly).map((t) => (
+                {ITEMS.filter((t) => (t.sold ?? 'alone') === 'alone').map((t) => (
                     <Button key={t.id} type="button" variant="ghost" disabled={t.onHand === 0} onClick={() => (t.options ? setOpen({ what: 'variant', of: t.id, values: [] }) : add(t))} className="relative flex-col items-start justify-start gap-0 rounded-lg p-3 text-left font-normal whitespace-normal hover:bg-muted active:bg-accent phone:p-2">
                         <ThingPicture of={t} className="mb-2.5 w-full shadow-[0_8px_24px_rgba(0,0,0,.4)]" />
                         <span className="font-bold wrap-anywhere">{t.name}</span>

@@ -361,6 +361,7 @@ const line = (
     no_photo: null,
     photos: [],
     parts,
+    add_ons: [],
 });
 const SALE: Sale = {
     id: 'sale-1',
@@ -458,8 +459,11 @@ describe('what was in the packages of a sale', () => {
                         unit_price: money(18_000),
                         ...NOTHING,
                         parts: IN_FULL.map((p) => ({ ...p, ...NOTHING })),
+                        add_ons: [],
                     },
                 ],
+                adds_to: null,
+                add_ons: [],
             },
             raw: null,
             clash: null,

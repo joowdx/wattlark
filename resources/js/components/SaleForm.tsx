@@ -56,6 +56,7 @@ export default function SaleForm({
         name: '',
     });
     const sale = useSaleLines(items);
+    const alone = items.filter(({ sold = 'alone' }) => sold === 'alone');
     const lack =
         sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
     const { data, processing } = form;
@@ -105,7 +106,7 @@ export default function SaleForm({
         });
     };
 
-    if (items.length === 0) {
+    if (alone.length === 0) {
         return (
             <Empty
                 action={{
@@ -126,13 +127,15 @@ export default function SaleForm({
                 aria-label="New sale"
             >
                 <ItemCards
-                    items={items}
+                    items={alone}
                     picked={sale.count}
                     canAdd={sale.canAdd}
                     onPick={sale.add}
                 />
-                {/* On a phone this box is only its parts, so that the total can stay in view. */}
-                <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:flex-col min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
+                {/* On a phone this box is only its parts, so that the total can stay in view. Beside the
+                    items it scrolls by itself: what sticks and is higher than the window has an end
+                    that nobody can reach. */}
+                <div className="min-[821px]:sticky min-[821px]:top-4 min-[821px]:flex min-[821px]:max-h-[calc(100dvh-2rem)] min-[821px]:flex-col min-[821px]:overflow-y-auto min-[821px]:rounded-[10px] min-[821px]:bg-[#1c1c1c] min-[821px]:p-4.5 phone:contents">
                     <div className="flex flex-col gap-3 phone:rounded-[10px] phone:bg-[#1c1c1c] phone:p-4">
                         {sale.lines.length === 0 ? (
                             <p className="py-2 text-muted-foreground">
@@ -149,12 +152,16 @@ export default function SaleForm({
                                         shopId={shopId}
                                         line={line}
                                         items={items}
-                                        amount={moneyText(line.minor, currency)}
+                                        currency={currency}
                                         error={(...field) =>
                                             errors[
                                                 ['lines', i, ...field].join('.')
                                             ]
                                         }
+                                        addOnErrors={errorsUnder(
+                                            errors,
+                                            `lines.${i}.add_ons.`,
+                                        )}
                                         photoLimit={photoLimit}
                                         hasMore={sale.hasMore(line)}
                                         canPick={(at, product) =>
@@ -170,6 +177,13 @@ export default function SaleForm({
                                         }
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
+                                        }
+                                        onErase={sale.erase}
+                                        addOnLimits={(addOn) =>
+                                            sale.addOnLimits(line, addOn)
+                                        }
+                                        onAddOn={(addOn, has) =>
+                                            sale.setAddOn(line, addOn, has)
                                         }
                                         onRemove={() => removeLine(line.key)}
                                     />
@@ -278,6 +292,18 @@ export default function SaleForm({
         </>
     );
 }
+
+/** What the server said about the fields whose names start with `field`, each once. */
+const errorsUnder = (
+    errors: Partial<Record<string, string>>,
+    field: string,
+) => [
+    ...new Set(
+        Object.entries(errors).flatMap(([name, said]) =>
+            name.startsWith(field) && said ? [said] : [],
+        ),
+    ),
+];
 
 const recordText = (payBy: string) =>
     payBy === LATER ? 'Record, not paid' : 'Record sale';

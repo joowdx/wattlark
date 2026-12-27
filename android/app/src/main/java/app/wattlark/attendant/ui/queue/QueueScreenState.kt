@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.queue
 
+import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.Machine
 import app.wattlark.attendant.api.Order
@@ -11,9 +12,11 @@ import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.api.UndoState
+import app.wattlark.attendant.queue.ExtraDraft
 import app.wattlark.attendant.queue.RunState
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
+import app.wattlark.attendant.queue.isFirstPaid
 import app.wattlark.attendant.queue.isThe
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
@@ -57,8 +60,33 @@ sealed interface QueueSheet {
     /** Asks why a released order is back in the shop. */
     data class PutBack(override val of: Which) : QueueSheet
 
-    /** Takes what is owed; with a [release] the order goes back to its customer right after. */
-    data class Payment(override val of: Which, val owedMinor: Long, val release: Mark?, val payment: SalePayment) : QueueSheet
+    /** Money is taken, in place of the tabs. */
+    sealed interface Paying : QueueSheet {
+        val payment: SalePayment
+
+        fun with(payment: SalePayment): Paying
+    }
+
+    /** Takes what is owed, for several [sales] at once when something was added; with a [release] the order goes back to its customer right after. */
+    data class Payment(
+        override val of: Which,
+        val owedMinor: Long,
+        val release: Mark?,
+        override val payment: SalePayment,
+        val sales: List<Which> = emptyList(),
+    ) : Paying {
+        override fun with(payment: SalePayment) = copy(payment = payment)
+    }
+
+    /** Takes new add-ons, of one thing in the order, for its single item [piece] or for all with null (024 US8). */
+    data class AddOns(override val of: Which, val draft: ExtraDraft, val piece: Int?) : QueueSheet
+
+    /** Sells the new ones that were taken in [from]. */
+    data class PayAddOns(val from: AddOns, override val payment: SalePayment) : Paying {
+        override val of: Which get() = from.of
+
+        override fun with(payment: SalePayment) = copy(payment = payment)
+    }
 
     /** Asks why the order's sale has to be voided. */
     data class Void(override val of: Which) : QueueSheet
@@ -76,6 +104,8 @@ sealed interface QueueProblem {
     data class AlreadyReleased(val ms: Long, val by: String?) : QueueProblem
 
     data object AlreadyPaid : QueueProblem
+
+    data object Voided : QueueProblem
 
     data class ReferenceUsed(val used: UsedReference) : QueueProblem
 
@@ -105,6 +135,10 @@ data class QueueScreenState(
     val search: String = "",
     val machines: List<Machine> = emptyList(),
     val pictures: PriceListPictures = PriceListPictures(),
+    /** What can be added to an order, at the prices of now; null until the tablet has received it once. */
+    val catalogue: Catalogue? = null,
+    /** Whether its units count what this tablet has not sent yet. */
+    val ownUnits: Boolean = false,
     /** The attendant's own; without one no money is taken. */
     val shift: ShownShift? = null,
     /** Null until the tablet has received once what the shop takes. */
@@ -170,7 +204,7 @@ data class QueueScreenState(
     fun mayAskVoid(order: ShownOrder): Boolean {
         val shift = shift?.shift ?: return false
         return order.order.void == null && (
-            order.order.owedMinor != null ||
+            !order.order.isFirstPaid ||
                 shift.earlier.any { it.isOf(order.order) } ||
                 shift.sales.any { it.isPaidHere(order.order) }
             )
@@ -182,8 +216,9 @@ private const val RELEASED_DAYS = 30L
 
 private fun OrderRef.isOf(order: Order) = id == order.id || id == order.key
 
-private fun LaterPayment.isOf(paid: Order) = order.isOf(paid) && undo != UndoState.Undone
+/** Of the first sale: a payment of only what was added says nothing about it. */
+private fun LaterPayment.isOf(paid: Order) = order.isOf(paid) && undo != UndoState.Undone && sale?.addsTo == null
 
 /** Only the owner voids the owner's sales (011 AS1-7). */
 private fun Sale.isPaidHere(sold: Order) =
-    !byOwner && order?.isOf(sold) == true && (paid == PaidWhen.AtOnce || taken?.isOf(sold) == true)
+    !byOwner && addsTo == null && order?.isOf(sold) == true && (paid == PaidWhen.AtOnce || taken?.isOf(sold) == true)

@@ -17,7 +17,11 @@ import type {
 // What the tests of the Setup pages share: a stand-in for Inertia, and rows as the server sends them.
 
 /** What `usePage` gives; a test sets it before it draws a page. */
-export const page = { props: {} as Partial<SharedProps> & Shared, flash: {} };
+export const page = {
+    url: '/',
+    props: {} as Partial<SharedProps> & Shared,
+    flash: {},
+};
 type Shared = { errors?: Record<string, string> };
 
 type Refused = Record<string, string>;
@@ -119,6 +123,7 @@ export const inertia = {
     ),
     router: {
         post,
+        reload: () => {},
         replace: ({ url }: { url: string }) =>
             history.replaceState(null, '', url),
     },

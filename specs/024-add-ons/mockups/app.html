@@ -214,6 +214,16 @@ figcaption{font-weight:600;font-size:14px;color:#d0d0d4;margin:0 0 8px 8px}
 
 .got .for{display:flex;flex-direction:column;line-height:1.2}.got .for small{font-size:14px;font-weight:400;color:#B8B8B8}
 @container (max-width:419px){.ones>li{gap:8px}.extra{gap:8px}.extra .cov{width:32px}.tiles{grid-template-columns:repeat(3,1fr);gap:18px 12px;padding:6px 0}}
+/* the Queue: what was bought, then its add-ons */
+.order{display:flex;align-items:center;padding-right:16px}
+.order .row{flex:1;min-width:0;align-items:flex-start}
+.order .t>*{display:block}.order .t>.what{font-size:15px;line-height:1.35}.order .adds{font-weight:600;font-size:15px;line-height:1.35}
+.order .cov{width:52px}.order>.pill{min-width:116px}
+.had .pic .cov{box-shadow:0 0 0 3px #242424,0 0 0 6px #b3b3b3}
+.owed{color:#FFC247}
+.steps{padding:10px 16px 20px}
+@container (max-width:599px){.order{flex-direction:column;align-items:flex-start;padding:0 0 10px}.order .row{width:100%;padding-bottom:4px}.order>.pill{margin-left:80px}}
+@media (max-width:480px){body{padding:12px 0}.top,.group>h2,.group>p{padding:0 12px}figure{width:360px;max-width:100%}}
 </style>
 </head>
 <body class="tablets">
@@ -259,8 +269,20 @@ const allows=(l,a)=>!(by(a).not&&l.vals.includes(by(a).not));
 const named=l=>[by(l.id).n,...l.vals].join(', ');
 const sameLine=(a,b)=>a.id===b.id&&a.vals.join()===b.vals.join()&&(by(a.id).parts||[]).every(p=>!p.name||pickOf(a,p)===pickOf(b,p));
 
+/** The add-ons of an order, each named once: two, and how many more. */
+const addOnsText=l=>{const a=[...new Set(l.ones.flatMap(Object.keys))].map(x=>by(x).n);return a.slice(0,2).join(', ')+(a.length>2?` and ${a.length-2} more`:'')};
+const STAGES={todo:{title:'To do',next:'Start'},doing:{title:'In progress',next:'Done'},ready:{title:'Ready',next:'Release'}};
+const costs=l=>l.ones.reduce((t,o)=>t+priceOf(l)+extras(o),0);
+const queue=()=>[
+ {no:35,name:'Ben',stage:'todo',status:'Waiting since 1:05 PM',line:L('shoes',{vals:['Premium','White'],ones:[{sole:1,reglue:1,rush:1,laces:2}]}),unpaid:1},
+ {no:36,name:'Mia',stage:'todo',status:'Waiting since 1:20 PM',line:L('shoes',{vals:['Basic','Colored']})},
+ {no:33,name:'Ana',stage:'doing',status:'Started 2:41 PM',line:L('shoes',{vals:['Deep','White'],ones:[{},{repel:1}]})},
+ {no:31,name:'Liza',stage:'ready',status:'Ready since 11:30 AM',line:L('shoes',{vals:['Deep','Colored'],ones:[{rush:1},{rush:1,repel:1},{rush:1}]}),unpaid:1}
+].map(q=>({...q,owed:q.unpaid?costs(q.line):0}));
+
 function App(el,s){
- s={tab:'sell',lines:[],over:null,vals:[],...s};
+ s={tab:'sell',lines:[],over:null,vals:[],payBy:'Cash',list:queue(),...s};
+ if(s.no){s.cur=s.list.find(q=>q.no===s.no);s.order=L(s.cur.line.id,{vals:s.cur.line.vals,ones:s.added||s.cur.line.ones.map(()=>({}))})}
  const total=()=>s.lines.reduce((t,l)=>t+priceOf(l)*l.ones.length+l.ones.reduce((x,o)=>x+extras(o),0),0);
  const inSale=i=>{const n=s.lines.filter(l=>l.id===i.id).reduce((t,l)=>t+l.ones.length,0);return n?`<span class="n">${n}</span>`:''};
  const nav=()=>`<nav class="nav">${['sell','queue','shift','stock'].map(t=>`<button class="${s.tab===t?'on':''}" data-a="tab:${t}">${icon(t)}${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</nav>`;
@@ -277,10 +299,16 @@ function App(el,s){
     <h3 class="sec">Packages</h3><div class="two">${pk.map(i=>`<button class="pk press" data-a="tap:${i.id}">${cov(i)}<span class="t"><b>${i.n}</b><span style="font-weight:600;font-size:14px">${peso(i.p)}</span><span class="mut in">${i.parts.map(p=>by(p.of).n).join(', ')}</span></span>${inSale(i)}</button>`).join('')}</div>
     <h3 class="sec">Services and products</h3><div class="cards">${rest.map(i=>`<button class="card press" data-a="tap:${i.id}">${cov(i,inSale(i))}<b>${i.n}</b><span class="mut">${i.opts?range(i):peso(i.p)}</span>${'q' in i?`<span class="${i.q?'mut':'flag'}">${i.q?i.q+' on hand':'None on hand'}</span>`:''}</button>`).join('')}</div></div>
     ${s.lines.length?`<div class="bar" style="background:${shades(by(s.lines.at(-1).id))[1]}"><button class="open" data-a="sale">${cov(by(s.lines.at(-1).id))}<span class="t"><b>${named(s.lines.at(-1))}</b><span>${s.lines.reduce((n,l)=>n+l.ones.length,0)} in the sale</span></span></button><button class="pill" data-a="sale">${peso(total())}</button></div>`:''}${nav()}`},
-  queue:()=>`<div class="scroll">${wash('#7a3e0a')}${head('Queue')}<button class="row" data-a="order"><span class="no">33</span><span class="t"><b>Ana</b><span class="mut">2 × Shoe Cleaning, Deep, White</span></span></button></div>${nav()}`};
+  queue:()=>`<div class="scroll">${wash('#7a3e0a')}${head('Queue')}${Object.entries(STAGES).map(([stage,{title}])=>{const at=s.list.filter(q=>q.stage===stage);
+   return at.length?`<h3 class="sec">${title} <span class="mut" style="font-size:inherit">${at.length}</span></h3>${at.map(orderRow).join('')}`:''}).join('')}</div>${nav()}`};
+ const orderRow=q=>{const adds=addOnsText(q.line),{next}=STAGES[q.stage];return `<div class="order"><button class="row wrap" data-a="order:${q.no}"><span class="no">${q.no}</span><span class="t"><b>${q.name}</b><span class="what">${q.line.ones.length} × ${named(q.line)}</span>${adds?`<span class="adds">${adds}</span>`:''}<span class="mut">${q.status}</span>${q.owed?`<span class="flag">Not paid ${peso(q.owed)}</span>`:''}</span>${cov(by(q.line.id))}</button><button class="pill" data-a="next:${q.no}" aria-label="${next}, order ${q.no}">${next}</button></div>`};
  V.shift=V.stock=()=>`<div class="scroll">${head(s.tab==='shift'?'Your shift':'Stock')}</div>${nav()}`;
 
- const extraRows=o=>Object.entries(o).map(([a,n])=>`<div class="extra">${cov(by(a))}<span class="t">${n>1?n+' × ':''}${by(a).n}</span><span class="amt">${peso(by(a).p*n)}</span></div>`).join('');
+ /** What an order has from before; one that is One only is not taken twice. */
+ const hadAt=(k,a)=>s.order?s.cur.line.ones[k][a]:0;
+ const places=()=>s.one==='all'?(s.order||s.lines[s.at]).ones.map((_,k)=>k):[s.one];
+ const freeAt=a=>places().filter(k=>!(by(a).one&&hadAt(k,a)));
+ const extraRows=(o,paid=true)=>Object.entries(o).map(([a,n])=>`<div class="extra">${cov(by(a))}<span class="t">${n>1?n+' × ':''}${by(a).n}</span>${paid?`<span class="amt">${peso(by(a).p*n)}</span>`:''}</div>`).join('');
  const under=(l,j)=>{const i=by(l.id);
   if(i.parts)return `<div class="parts"><span class="fixed">${i.parts.filter(p=>!p.name).map(p=>by(p.of).n).join(', ')}</span>${i.parts.map(p=>{if(!p.name)return'';const of=pickOf(l,p);
    return of?`<button class="got press" data-a="choice:${j}:${p.name}" aria-label="${p.name}: ${by(of).n}, change">${cov(by(of))}<span class="for"><small>${p.name}</small>${by(of).n}</span>${icon('down')}</button>`:`<button class="got need" data-a="choice:${j}:${p.name}">Choose ${p.name.toLowerCase()}${icon('down')}</button>`}).join('')}</div>`;
@@ -289,7 +317,7 @@ function App(el,s){
  const saleLine=(l,j)=>{const i=by(l.id);return `<div class="row wrap">${cov(i)}<span class="t">${i.opts?`<button class="name" data-a="change:${j}" aria-label="${named(l)}, change"><b>${i.n}</b><span class="what">${l.vals.join(', ')}${icon('down')}</span></button>`:`<b>${i.n}</b>`}<span class="mut" style="color:#d2d2d2">${peso(priceOf(l)*l.ones.length)}</span></span><span class="st"><button class="rb" aria-label="One less ${i.n}" data-a="less:${j}:${l.ones.length-1}">−</button><i>${l.ones.length}</i><button class="rb" aria-label="One more ${i.n}" data-a="more:${j}">+</button></span></div>${under(l,j)}`};
 
  /** A thing with a picture: on, how many, or why it cannot be picked. */
- const tile=(i,{act,on,mark='',line='',off,many=''})=>`<div class="tile ${on?'on':''} ${off?'off':''}"><span class="pic"><button class="press" style="display:block;width:100%" ${off?'disabled':`data-a="${act}"`} aria-pressed="${!!on}" aria-label="${i.n}">${cov(i)}${mark}</button>${many}</span><b>${i.n}</b>${off?`<span class="flag">${off}</span>`:line}</div>`;
+ const tile=(i,{act,on,had,mark='',line='',off,many=''})=>`<div class="tile ${on?'on':had?'had':''} ${off?'off':''}"><span class="pic"><button class="press" style="display:block;width:100%" ${off||!act?'disabled':`data-a="${act}"`} aria-pressed="${!!(on||had)}" aria-label="${i.n}">${cov(i)}${mark}</button>${many}</span><b>${i.n}</b>${off?`<span class="flag">${off}</span>`:line}</div>`;
  const none=i=>'q' in i&&!i.q&&'None on hand';
 
  const O={
@@ -307,27 +335,30 @@ function App(el,s){
      return `<button class="val press ${on?'on':''} ${off?'off':''}" ${off?'disabled':`data-a="val:${n}:${x}"`} aria-pressed="${on}"><b>${x}</b><span class="p ${sure?'':'from'}">${sure||f.length<2?'':'from '}${peso(p)}</span>${sure&&q!=null?`<span class="${q?'mut':'flag'}">${q?q+' on hand':'None on hand'}</span>`:''}${on?disc(tick):''}</button>`}).join('')}</div>`).join('');
    const foot=change&&i.opts.length>1?`<div class="foot"><div><strong>${peso(i.v[vals.join()][0])}</strong>${[...new Set(s.lines[s.at].ones.flatMap(Object.keys))].filter(a=>!allows(s.lines[s.at],a)).map(a=>`<span class="flag">${by(a).n} comes off: not with ${by(a).not}</span>`).join('')}</div><button class="pill" data-a="back">Done</button></div>`:'';
    return (change?O.sale():'')+sheet(i,i.n,i.opts.length>1?range(i):i.opts[0][0],`<div class="in">${body}</div>`,foot)},
-  addons(){const l=s.order||s.lines[s.at],i=by(l.id),n=l.ones.length,all=s.one==='all',had=a=>s.order&&!all?s.had[s.one][a]:0;
-   const body=i.addons.map(a=>[a,allows(l,a)]).sort((x,y)=>y[1]-x[1]).map(([a,ok])=>{const t=by(a),k=all?l.ones.filter(o=>o[a]).length:l.ones[s.one][a]||0,on=all?k===n:k>0;
-     const mark=had(a)?disc(tick,'had'):all&&k&&k<n?disc(`${k} of ${n}`,'some'):on?disc(t.one||all?tick:k):'';
-     return tile(t,{act:`take:${a}`,on:on&&!had(a),mark,off:!ok?`Not with ${t.not}`:none(t),line:`<span class="mut">${peso(t.p)}</span>${had(a)?'<span class="mut">Already taken</span>':t.q!=null?`<span class="mut">${t.q} on hand</span>`:''}`,
-      many:on&&!all&&!t.one&&!had(a)?`<span class="many"><button aria-label="One less ${t.n}" data-a="step:${a}:-1">−</button><button aria-label="One more ${t.n}" data-a="step:${a}:1">+</button></span>`:''})}).join('');
+  addons(){const l=s.order||s.lines[s.at],i=by(l.id),n=l.ones.length,all=s.one==='all';
+   const body=i.addons.map(a=>[a,allows(l,a)]).sort((x,y)=>y[1]-x[1]).map(([a,ok])=>{const t=by(a),free=freeAt(a),now=free.filter(k=>l.ones[k][a]).length,on=free.length>0&&now===free.length,had=places().every(k=>hadAt(k,a)),k=all?places().length-free.length+now:l.ones[s.one][a]||0,counts=on&&!all&&!t.one;
+     const mark=on?disc(counts?k:tick):had?disc(tick,'had'):all&&k?disc(`${k} of ${n}`,'some'):'';
+     return tile(t,{act:free.length&&`take:${a}`,on,had,mark,off:!ok?`Not with ${t.not}`:none(t),line:`<span class="mut">${peso(t.p)}</span>${had?'<span class="mut">Has it already</span>':t.q!=null?`<span class="mut">${t.q} on hand</span>`:''}`,
+      many:counts?`<span class="many"><button aria-label="One less ${t.n}" data-a="step:${a}:-1">−</button><button aria-label="One more ${t.n}" data-a="step:${a}:1">+</button></span>`:''})}).join('');
    const who=n>1?`<div class="who" role="radiogroup" aria-label="For which one"><button class="chip ${all?'on':''}" data-a="who:all">All ${n}</button>${l.ones.map((_,k)=>`<button class="chip ${s.one===k?'on':''}" data-a="who:${k}" aria-label="${i.n} ${k+1}">${k+1}</button>`).join('')}</div>`:'';
-   const now=s.order?l.ones.reduce((t,o,k)=>t+extras(o)-extras(s.had[k]),0):l.ones.reduce((t,o)=>t+extras(o),0);
-   const foot=`<div class="foot"><div><span class="mut">${s.order?'To pay now':n>1?`Add-ons for all ${n}`:'Add-ons'}</span><strong>${peso(now)}</strong></div>${s.order?`<button class="pill" data-a="pay" ${now?'':'disabled'}>Continue</button>`:'<button class="pill" data-a="back">Done</button>'}</div>`;
+   const now=l.ones.reduce((t,o)=>t+extras(o),0);
+   const foot=`<div class="foot"><div><span class="mut">${s.order?'New add-ons':n>1?`Add-ons for all ${n}`:'Add-ons'}</span><strong>${peso(now)}</strong></div>${s.order?`<button class="pill" data-a="pay" ${now?'':'disabled'}>Go on</button>`:'<button class="pill" data-a="back">Done</button>'}</div>`;
    return (s.order?O.order():O.sale())+sheet(i,'Add-ons',named(l),`${who}<div class="in"><div class="tiles">${body}</div></div>`,foot)},
-  order(){const l=s.order;return `<button class="scrim" aria-label="Close" data-a="close"></button><div class="sheet pickers" style="height:86%"><div class="grab"></div><div class="head"><span class="no">33</span><div><h3>Ana</h3><p>Today, 2:41 PM, paid</p></div></div><div class="in" style="padding:0"><div class="row wrap">${cov(by(l.id))}<span class="t"><b>${by(l.id).n}</b><span class="mut">${l.vals.join(', ')}</span></span><span class="mut">× 2</span></div>
-    <ul class="ones">${s.had.map((o,k)=>`<li><span class="num">${k+1}</span><div class="body">${Object.keys(o).map(a=>`<div class="extra">${cov(by(a))}<span class="t">${by(a).n}</span></div>`).join('')}<div class="btns"><button class="line-btn" data-a="addons:0:${k}">${icon('plus')}Add-ons</button></div></div></li>`).join('')}</ul></div></div>`},
-  pay(){const l=s.order,now=l.ones.reduce((t,o,k)=>t+extras(o)-extras(s.had[k]),0);
-   return `<div class="full" style="--tint:${shades(by(l.id))[1]}"><div class="fh"><button class="x" aria-label="Back" data-a="addons:0:${s.one}">${icon('down')}</button><b>Add to order 33</b></div><div class="tot"><span class="mut" style="color:#ddd">Total</span><strong>${peso(now)}</strong></div><div class="scroll"><div class="row wrap">${cov(by(l.id))}<span class="t"><b>${by(l.id).n}</b><span class="mut" style="color:#d2d2d2">${l.vals.join(', ')}, in order 33</span></span></div><ul class="ones">${l.ones.map((o,k)=>{const x=Object.fromEntries(Object.entries(o).filter(([a])=>!s.had[k][a]));return Object.keys(x).length?`<li><span class="num">${k+1}</span><div class="body">${extraRows(x)}</div></li>`:''}).join('')}</ul></div>
-    <div class="pays three"><button class="pay on">Cash</button><button class="pay">GCash</button><button class="pay">Pay later</button></div><div class="ft"><button class="pill w" data-a="close">Confirm ${peso(now)}</button></div></div>`}};
+  order(){const q=s.cur,l=q.line,i=by(l.id),n=l.ones.length;return `<button class="scrim" aria-label="Close" data-a="close"></button><div class="sheet pickers" role="dialog" aria-label="Order ${q.no}" style="height:86%"><div class="grab"></div><div class="head"><span class="no">${q.no}</span><div><h3>${q.name}</h3><p>${STAGES[q.stage].title}. ${q.status}</p></div></div><div class="in" style="padding:0;flex:1"><h4 class="sub">Bought</h4><div class="row wrap">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut">${l.vals.join(', ')}</span></span><span class="mut">× ${n}</span></div>
+    <ul class="ones">${l.ones.map((o,k)=>`<li>${n>1?`<span class="num">${k+1}</span>`:''}<div class="body">${extraRows(o,false)}<div class="btns"><button class="line-btn">${icon('cam')}Take photo</button><button class="line-btn" data-a="addons:0:${k}" aria-label="Add-ons, ${i.n} ${k+1}">${icon('plus')}Add-ons</button></div></div></li>`).join('')}</ul></div>
+    ${q.owed?`<div class="foot"><div><span class="mut">Owed</span><strong class="owed">${peso(q.owed)}</strong></div><button class="pill ghost" data-a="owed">Take payment</button></div>`:''}${q.owed&&q.stage==='ready'?'':`<div class="steps"><button class="pill w" data-a="next:${q.no}">${STAGES[q.stage].next}</button></div>`}</div>`},
+  pay(){const l=s.order,i=by(l.id),now=l.ones.reduce((t,o)=>t+extras(o),0);
+   return till(`Add to order ${s.cur.no}`,`addons:0:${s.one}`,'Total',now,['Cash','GCash','Pay later'],s.payBy==='Pay later'?'Add, pay later':`Confirm ${peso(now)}`,'record',`<div class="row wrap">${cov(i)}<span class="t"><b>${i.n}</b><span class="mut" style="color:#d2d2d2">${l.vals.join(', ')}</span></span></div><ul class="ones">${l.ones.map((o,k)=>Object.keys(o).length?`<li>${l.ones.length>1?`<span class="num">${k+1}</span>`:''}<div class="body">${extraRows(o)}</div></li>`:'').join('')}</ul>`)},
+  owed:()=>till(`Order ${s.cur.no}`,'show','Owed',s.cur.owed,['Cash','GCash'],`Take ${peso(s.cur.owed)}`,'paid')};
+ const till=(title,back,label,amount,ways,yes,act,body='')=>`<div class="full" style="--tint:${shades(by(s.cur.line.id))[1]}"><div class="fh"><button class="x" aria-label="Back" data-a="${back}">${icon('down')}</button><b>${title}</b></div><div class="tot"><span class="mut" style="color:#ddd">${label}</span><strong>${peso(amount)}</strong></div><div class="scroll">${body}</div>
+    <div class="pays ${ways.length===3?'three':''}">${ways.map(w=>`<button class="pay ${s.payBy===w?'on':''}" aria-pressed="${s.payBy===w}" data-a="way:${w}">${w}</button>`).join('')}</div><div class="ft"><button class="pill w" data-a="${act}">${yes}</button></div></div>`;
 
  const draw=()=>{const y=[...el.querySelectorAll('.scroll,.in')].map(n=>n.scrollTop);el.innerHTML=`<div class="app">${V[s.tab]()}${s.over?O[s.over]():''}</div>`;el.querySelectorAll('.scroll,.in').forEach((n,i)=>{n.scrollTop=y[i]||0})};
  const add=x=>{const l=s.lines.find(l=>sameLine(l,x));if(l)l.ones.push(...x.ones);else s.lines.push(x)};
  const merge=()=>{const all=s.lines;all.forEach(l=>{l.ones=l.ones.map(o=>Object.fromEntries(Object.entries(o).filter(([a])=>allows(l,a))))});s.lines=[];all.forEach(add)};
  const go={
-  tab(x){s.tab=x;s.over=null},sale(){s.over='sale'},close(){s.over=null},
-  back(){s.over=s.order?'order':s.at==null?null:'sale';if(!s.order)merge();s.at=null},
+  tab(x){s.tab=x;s.over=s.order=null},sale(){s.over='sale'},close(){s.over=s.order=null},
+  back(){if(s.order)return go.order(s.cur.no);s.over=s.at==null?null:'sale';merge();s.at=null},
   tap(x){if(by(x).opts){s.item=x;s.vals=[];s.at=null;s.over='variant'}else add(L(x))},
   val(n,x){s.vals[n]=x;const i=by(s.item);if(s.at!=null){const l=s.lines[s.at];l.vals=[...s.vals];if(i.opts.length===1)go.back()}
    else if(i.opts.every((_,m)=>s.vals[m])){add(L(s.item,{vals:[...s.vals]}));s.over=null}},
@@ -335,14 +366,19 @@ function App(el,s){
   choice(j,name){s.at=+j;s.name=name;s.over='choice'},set(x){const l=s.lines[s.at];l.picks={...l.picks,[s.name]:x};go.back()},
   more(j){s.lines[j].ones.push({})},less(j,k){s.lines[j].ones.splice(k,1);if(!s.lines[j].ones.length)s.lines.splice(j,1)},
   addons(j,k){s.at=+j;s.one=+k;s.over='addons'},who(k){s.one=k==='all'?k:+k},
-  take(a){const l=s.order||s.lines[s.at];if(s.one==='all'){const every=l.ones.every(o=>o[a]);l.ones.forEach((o,k)=>{if(every){if(!(s.order&&s.had[k][a]))delete o[a]}else o[a]=o[a]||1})}else{if(s.order&&s.had[s.one][a])return;const o=l.ones[s.one];if(!o[a])o[a]=1;else if(by(a).one)delete o[a]}},
+  take(a){const l=s.order||s.lines[s.at],free=freeAt(a),every=free.every(k=>l.ones[k][a]);if(every&&s.one!=='all'&&!by(a).one)return;free.forEach(k=>{const o=l.ones[k];if(every)delete o[a];else o[a]=o[a]||1})},
   step(a,d){const o=(s.order||s.lines[s.at]).ones[s.one];o[a]+=+d;if(!o[a])delete o[a]},
-  order(){if(s.order)s.over='order'},pay(){s.over='pay'}};
+  order(no){s.cur=s.list.find(q=>q.no===+no);s.order=L(s.cur.line.id,{vals:s.cur.line.vals,ones:s.cur.line.ones.map(()=>({}))});s.payBy='Cash';s.over='order'},show(){go.order(s.cur.no)},
+  pay(){s.over='pay'},owed(){s.payBy='Cash';s.over='owed'},way(w){s.payBy=w},
+  record(){const q=s.cur;s.order.ones.forEach((o,k)=>Object.entries(o).forEach(([a,n])=>{q.line.ones[k][a]=(q.line.ones[k][a]||0)+n;if(s.payBy==='Pay later')q.owed+=by(a).p*n}));go.show()},
+  paid(){s.cur.owed=0;go.show()},
+  next(no){const q=s.list.find(q=>q.no===+no);if(q.stage==='ready'){if(q.owed){go.order(no);go.owed()}else{s.list=s.list.filter(o=>o!==q);go.close()}}
+   else [q.stage,q.status]=q.stage==='todo'?['doing','Started just now']:['ready','Ready just now']}};
  el.onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const [a,...x]=b.dataset.a.split(':');go[a](...x);draw()};
  draw()}
 
 const deep=['Deep','White'],pairs=()=>[L('shoes',{vals:deep,ones:[{},{sole:1,repel:1},{}]})];
-const order=()=>({tab:'queue',order:L('shoes',{vals:deep,ones:[{},{repel:1}]}),had:[{},{repel:1}]});
+const order=added=>({tab:'queue',no:33,added});
 [['Choice','One of the list, always. The usual one is already picked. The package shows what is picked with its picture; a tap opens the list, and the next tap picks and closes.',[
   ['In the sale',{lines:[L('full'),L('fold')],over:'sale'}],['After a tap on Ariel',{lines:[L('full'),L('fold')],over:'choice',at:0,name:'Detergent'}]]],
  ['Variant','One of each option. Nothing is picked before. Each tile says what it will cost, and the tap that completes it adds it to the sale.',[
@@ -350,12 +386,16 @@ const order=()=>({tab:'queue',order:L('shoes',{vals:deep,ones:[{},{repel:1}]}),h
  ['Add-ons','None, one or several. The list stays open until Done. The numbers at the top say for which pair, and All gives it to every pair at once.',[
   ['In the sale: three pairs, the second with add-ons',{lines:pairs(),over:'sale'}],['Add-ons of pair 2',{lines:pairs(),over:'addons',at:0,one:1}],['All 3: one tap on Rush Service',{lines:[L('shoes',{vals:deep,ones:[{rush:1},{sole:1,repel:1,rush:1},{rush:1}]})],over:'addons',at:0,one:'all'}],
   ['More than one of an add-on; one that Premium already has',{lines:[L('shoes',{vals:['Premium','White'],ones:[{laces:2,sole:1}]})],over:'addons',at:0,one:0}]]],
+ ['Queue','A row names the add-ons after what was bought. The ones that do not fit are counted. Tap an order to see which pair gets what.',[
+  ['The list',{tab:'queue'}],['After a tap on order 35',{tab:'queue',no:35,over:'order'}]]],
  ['Added after the sale','Yellow soles seen while cleaning: open the order, tap Add-ons of that pair. It becomes a sale of its own that belongs to the order.',[
-  ['The order in the Queue',{...order(),over:'order'}],['What the pair has, and one more',{...order(),order:L('shoes',{vals:deep,ones:[{},{repel:1,sole:1}]}),over:'addons',at:0,one:1}],['Only the new one is paid',{...order(),order:L('shoes',{vals:deep,ones:[{},{repel:1,sole:1}]}),over:'pay',one:1}]]],
+  ['The order in the Queue',{...order(),over:'order'}],['What the pair has, and one more',{...order([{},{sole:1}]),over:'addons',at:0,one:1}],['Only the new one is paid',{...order([{},{sole:1}]),over:'pay',one:1}],
+  ['After Pay later: what is owed',{tab:'queue',no:33,over:'order',list:queue().map(q=>q.no===33?{...q,owed:150,line:L('shoes',{vals:deep,ones:[{},{repel:1,sole:1}]})}:q)}]]],
  ['Sell','An item with variants is there once. Tap Shoe Cleaning or Linen Spray.',[['Sell',{lines:pairs()}]]]
 ].forEach(([t,p,list])=>{const g=document.createElement('section');g.className='group';g.innerHTML=`<h2>${t}</h2><p>${p}</p><div class="wall"></div>`;wall.append(g);
  list.forEach(([c,s])=>{const f=document.createElement('figure');f.innerHTML=`<figcaption>${c}</figcaption><div class="dev"></div>`;g.lastChild.append(f);App(f.lastChild,s)})});
 document.querySelector('.switch').onclick=e=>{const d=e.target.dataset.d;if(!d)return;document.body.className=d;document.querySelectorAll('.switch .chip').forEach(b=>b.classList.toggle('on',b.dataset.d===d))};
+if(innerWidth<600)document.querySelector('[data-d=phones]').click();
 
 </script>
 </body>

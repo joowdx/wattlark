@@ -30,11 +30,46 @@ data class SoldItem(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     /** The owner has not decided yet about a change of one of its photos. */
     @SerialName("change_waiting") val changeWaiting: Boolean = false,
+    /** Those of a package are with its first part, and their pieces count its packages. */
+    @SerialName("add_ons") val addOns: List<SoldAddOn> = emptyList(),
+) {
+    /** What was taken with it and not with its package. */
+    val ownAddOns: List<SoldAddOn> get() = if (inPackage == null) addOns else emptyList()
+
+    /** Whether the queue follows it as a service, for itself or for what was taken with it. */
+    val isFollowed: Boolean get() = tracked || ownAddOns.any { it.tracked }
+
+    /** Whether it gives the order a service to do, also through the package that it was in. */
+    val hasService: Boolean get() = tracked || addOns.any { it.tracked }
+
+    /** The same as it was sold, without what was added later. */
+    val hadService: Boolean get() = tracked || addOns.any { it.tracked && it.saleId == null }
+}
+
+/** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
+@Serializable
+data class SoldAddOn(
+    val piece: Int,
+    @SerialName("item_id") val itemId: String,
+    @SerialName("item_name") val itemName: String,
+    @SerialName("item_kind") val itemKind: ItemKind,
+    val quantity: Long,
+    @SerialName("sale_id") val saleId: String? = null,
+    val tracked: Boolean = false,
+    @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
+    /** Why there is no photo, when this requires one and the item itself does not. */
+    @SerialName("no_photo") val noPhoto: NoPhoto? = null,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
 @Serializable
-data class PackageLine(@SerialName("line_no") val lineNo: Int, @SerialName("item_id") val itemId: String, val quantity: Long)
+data class PackageLine(
+    @SerialName("line_no") val lineNo: Int,
+    @SerialName("item_id") val itemId: String,
+    val quantity: Long,
+    /** Of the package itself, which its add-ons asked for; only with its first part. */
+    val photos: List<ItemPhoto> = emptyList(),
+)
 
 /** A photo of the single item [piece], from 1; without an [id] while only this tablet knows of its sale. */
 @Serializable
@@ -101,6 +136,20 @@ data class Load(
     @SerialName("old_run_until_ms") val oldRunUntilMs: Long? = null,
 )
 
+/** One sale of an order: the first, or one that added to it (024). While only this tablet has it, [id] is its [key]. */
+@Serializable
+data class OrderSale(
+    val id: String,
+    val key: String? = null,
+    @SerialName("total_minor") val totalMinor: Long,
+    val paid: Boolean,
+    val voided: Boolean = false,
+)
+
+/** When something was added to an order, and whether that gives its services more to do (024). */
+@Serializable
+data class Addition(@SerialName("ts_ms") val tsMs: Long, val tracked: Boolean)
+
 /** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */
 @Serializable
 data class Order(
@@ -114,8 +163,11 @@ data class Order(
     @SerialName("sold_ms") val soldMs: Long,
     /** In the order of the sale; its washes and its dries are numbered in it. */
     val items: List<SoldItem>,
-    /** Null when it is paid. */
+    /** For all its sales; null when they are paid. */
     @SerialName("owed_minor") val owedMinor: Long? = null,
+    /** The first one first; empty from a server that knows of only one. */
+    val sales: List<OrderSale> = emptyList(),
+    val additions: List<Addition> = emptyList(),
     val void: OrderVoid? = null,
     val entries: List<OrderEntry> = emptyList(),
     val machines: List<Load>? = null,

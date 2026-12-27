@@ -164,12 +164,38 @@
     <string name="package_now_price">Now %1$s, was %2$s</string>
     <string name="package_now_with">Now with %1$s</string>
     <string name="package_no_longer_with">No longer with %1$s</string>
+    <string name="add_on_now_price">%1$s is now %2$s, was %3$s</string>
+    <string name="add_on_gone">%1$s is no longer offered</string>
+    <string name="add_on_only_one">Only one %1$s can be taken with each</string>
     <string name="package_now_so_many">Now %1$d × %2$s</string>
     <string name="package_changed">%1$s: %2$s</string>
     <string name="pick_change">%1$s: %2$s, change</string>
     <string name="pick_choose">Choose %1$s</string>
+    <string name="pick_same_price">In %1$s, at the same price</string>
     <string name="pick_none_on_hand">None on hand</string>
+    <string name="tile_on_hand">%1$d on hand</string>
+    <string name="tile_only_on_hand">Only %1$d on hand</string>
+    <string name="tile_picked">Picked</string>
+    <string name="tile_taken">%1$d taken</string>
+    <string name="tile_some">%1$d of %2$d</string>
     <string name="pay_choose_first">Prices changed — go back and choose %1$s</string>
+    <string name="add_ons">Add-ons</string>
+    <string name="add_ons_of">Add-ons of %1$s</string>
+    <string name="add_ons_all">All %1$d</string>
+    <string name="add_ons_for_which">For which one</string>
+    <string name="add_ons_for_all">Add-ons for all %1$d</string>
+    <string name="add_ons_done">Done</string>
+    <string name="add_ons_new">New add-ons</string>
+    <string name="add_ons_go_on">Go on</string>
+    <string name="add_ons_had">Has it already</string>
+    <string name="add_ons_limit">%1$d add-ons is the most</string>
+    <string name="show_more">Show more</string>
+    <plurals name="photos_will_go">
+        <item quantity="one">The photo of %1$s will be erased.</item>
+        <item quantity="other">The photos of %1$s will be erased.</item>
+    </plurals>
+    <string name="photos_go_on">Go on</string>
+    <string name="photos_keep">Keep</string>
     <string name="sale_name">Name on the bag</string>
     <string name="sale_name_needed">Type the name on the bag</string>
     <string name="sale_photo_needed">%1$s needs a photo</string>
@@ -191,6 +217,9 @@
     <string name="sold_quantity_lower">%1$d × %2$s, %3$s on its own</string>
     <string name="times">× %1$d</string>
     <string name="sold_by_owner">Sold by %1$s (owner)</string>
+    <string name="sold_added_to">Added to order %1$d</string>
+    <string name="sold_added_later">Added later</string>
+    <string name="sold_show_order">Show order</string>
     <string name="sold_needs_connection">This needs the connection. The sale was made in an earlier shift.</string>
 
     <string name="pay_with">Pay with %1$s</string>
@@ -266,6 +295,7 @@
 
     <string name="void_request">Request void</string>
     <string name="void_title">Request a void</string>
+    <string name="void_also_later">This also voids what was added later: %1$s.</string>
     <string name="void_message">The sale of %1$s still counts until the owner approves.</string>
     <string name="void_reason">Reason</string>
     <string name="void_confirm">Send request</string>

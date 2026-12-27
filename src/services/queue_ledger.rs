@@ -7,8 +7,8 @@ use laravel::str::Uuid;
 use serde_json::{Value, json};
 
 use crate::models::{
-    AuditEntry, ChainStatus, MachineKind, Order, QueueEntry, QueueStep, SaleLine, SaleLinePart,
-    SoldItem,
+    AuditEntry, ChainStatus, MachineKind, Order, OrderAddition, QueueEntry, QueueStep, SaleAddOn,
+    SaleLine, SaleLinePart, SoldItem,
 };
 use crate::services::ledger::{Ledger, broken, unrecorded};
 
@@ -48,11 +48,20 @@ pub fn entry_data(entry: &QueueEntry) -> Value {
 /// to do without its order; None when all agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     let mut ledger = Ledger::read(slot).await?;
-    let (lines, parts) = (SaleLine::query(), SaleLinePart::query());
-    let mut sales = SoldItem::by_sale(lines.get().await?, parts.get().await?);
+    let lines = SaleLine::query().get().await?;
+    let parts = SaleLinePart::query().get().await?;
+    let add_ons = SaleAddOn::query().get().await?;
+    let mut sales = SoldItem::by_sale(lines, parts, add_ons);
+    // What was added to an order later belongs to it: such a sale makes no order of its own.
+    let mut added: HashMap<Uuid, Vec<SoldItem>> = HashMap::new();
+    for addition in OrderAddition::query().get().await? {
+        let sold = sales.remove(&addition.sale_id).unwrap_or_default();
+        added.entry(addition.order_id).or_default().extend(sold);
+    }
     let mut of_order = HashMap::new();
     for order in Order::query().get().await? {
-        let sold = sales.remove(&order.sale_id).unwrap_or_default();
+        let mut sold = sales.remove(&order.sale_id).unwrap_or_default();
+        sold.extend(added.remove(&order.id).unwrap_or_default());
         let (id, shop, data) = (order.id, order.shop_id, order_data(&order, &sold));
         if let Err(status) = ledger.take("orders", id, shop, Slot::Order(id), &data) {
             return Ok(Some(status));

@@ -1,7 +1,6 @@
-//! Every payment of a shop as one list, whether the sale was paid at once or later (026 research R1).
+//! Every payment of a shop as one list, whether the sale was paid at once or later (026 research R1). One that
+//! paid several sales of an order is one row, that of the first of them (024 research R9).
 //! Nothing is copied: a row is worked out from the sale or the later payment.
-
-use std::collections::HashMap;
 
 use laravel::db::{self, Builder, Raw, col};
 use laravel::str::Uuid;
@@ -9,7 +8,8 @@ use laravel::time::civil::Date;
 use serde::Serialize;
 
 use crate::models::{ReceiptState, RefSource, Shop};
-use crate::services::money_taken::{self, Left};
+use crate::services::joined_payments::NotCounted;
+use crate::services::money_taken::Left;
 use crate::support::shop_time;
 
 /// A payment. Its `id` is that of the later payment, or of the sale when it was paid at once.
@@ -27,6 +27,7 @@ pub struct PaymentRow {
     /// None for cash.
     pub version_id: Option<Uuid>,
     pub method_id: Option<Uuid>,
+    /// All that was paid in one go.
     pub amount_minor: i64,
     pub payment_ref: Option<String>,
     pub ref_source: Option<RefSource>,
@@ -67,27 +68,29 @@ impl PaymentRow {
 #[derive(Clone, Debug)]
 pub struct PaymentRows {
     shop: Uuid,
-    left: HashMap<Uuid, Left>,
+    left: NotCounted,
 }
 
 impl PaymentRows {
     pub async fn of(shop: Uuid) -> laravel::Result<Self> {
-        let left = money_taken::left_out(shop).await?;
+        let left = NotCounted::of(shop).await?;
         Ok(Self { shop, left })
     }
 
     /// Why a payment does not count; None for one that does.
     pub fn left(&self, payment: Uuid) -> Option<Left> {
-        self.left.get(&payment).copied()
+        self.left.payments.get(&payment).copied()
     }
 
     /// All of them, in no order.
     pub fn query(&self) -> Builder {
-        db::table(source(&json(self.left.keys()))).filter(col("shop_id").eq(self.shop))
+        let left = json(self.left.payments.keys());
+        let rows = json(&self.left.later_rows);
+        db::table(source(&left, &rows)).filter(col("shop_id").eq(self.shop))
     }
 
     pub fn counts(&self) -> Raw {
-        let left = json(self.left.keys());
+        let left = json(self.left.payments.keys());
         db::raw!("id NOT IN (SELECT value FROM json_each({left}))")
     }
 
@@ -98,20 +101,15 @@ impl PaymentRows {
     }
 }
 
-/// Those with one of the ids `keys` in `column`. One bound value, because SQLite takes at most 32,766
+/// The payments that `ids` are of: a sale paid at once, or any row of a later payment. One bound value, because SQLite takes at most 32,766
 /// of them; PostgreSQL has `json_array_elements_text` for it.
-pub fn one_of(column: Column, keys: impl IntoIterator<Item = Uuid>) -> Raw {
-    let keys = json(keys);
-    match column {
-        Column::Payment => db::raw!("id IN (SELECT value FROM json_each({keys}))"),
-        Column::Sale => db::raw!("sale_id IN (SELECT value FROM json_each({keys}))"),
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum Column {
-    Payment,
-    Sale,
+pub fn one_of(ids: impl IntoIterator<Item = Uuid>) -> Raw {
+    let ids = json(ids);
+    db::raw!(
+        "(id IN (SELECT value FROM json_each({ids}))
+          OR id IN (SELECT w.with_id FROM later_payments w
+                    WHERE w.id IN (SELECT value FROM json_each({ids})) AND w.with_id IS NOT NULL))"
+    )
 }
 
 /// Paid by a method and not ticked. To be used with [`PaymentRows::counts`].
@@ -161,9 +159,10 @@ fn json(keys: impl IntoIterator<Item = impl Serialize>) -> String {
 }
 
 /// The list as a table. The keys of references are written as `support::reference::key_sql` writes them,
-/// or the indexes on them are not used. `left` are those that do not count: they are nobody's twin.
+/// or the indexes on them are not used. `left` are those that do not count: they are nobody's twin,
+/// and `rows_left` the rows of later payments that do not: `counted_minor` is without them.
 /// The `+` before `ts_ms` keeps SQLite from walking the index on the time instead of that on the key.
-fn source(left: &str) -> Raw {
+fn source(left: &str, rows_left: &str) -> Raw {
     db::raw!(
         "(SELECT p.*, v.method_id,
                  d.id IS NOT NULL AS has_details, d.reference AS read_reference,
@@ -190,17 +189,24 @@ fn source(left: &str) -> Raw {
                  ) AS twin_id
           FROM (SELECT id, shop_id, id AS sale_id, NULL AS later_payment_id, recorded_by AS user_id,
                        phone_id, ts_ms, arrived_ms, time_certain, payment_version_id AS version_id,
-                       total_minor AS amount_minor, payment_ref,
+                       total_minor AS amount_minor, total_minor AS counted_minor, payment_ref,
                        upper(replace(replace(payment_ref, ' ', ''), '-', '')) AS ref_key,
                        ref_source, ref_read, photo_sha256, amount_read_minor
                 FROM sales WHERE payment <> 'later'
                 UNION ALL
                 SELECT id, shop_id, sale_id, id, user_id,
                        phone_id, ts_ms, arrived_ms, time_certain, payment_version_id,
-                       amount_minor, payment_ref,
+                       amount_minor + coalesce((SELECT sum(w.amount_minor) FROM later_payments w
+                                                WHERE w.with_id = l.id), 0),
+                       CASE WHEN id IN (SELECT value FROM json_each({rows_left})) THEN 0
+                            ELSE amount_minor END
+                         + coalesce((SELECT sum(w.amount_minor) FROM later_payments w
+                                     WHERE w.with_id = l.id
+                                       AND w.id NOT IN (SELECT value FROM json_each({rows_left}))), 0),
+                       payment_ref,
                        upper(replace(replace(payment_ref, ' ', ''), '-', '')),
                        ref_source, ref_read, photo_sha256, amount_read_minor
-                FROM later_payments) p
+                FROM later_payments l WHERE with_id IS NULL) p
           LEFT JOIN payment_method_versions v ON v.id = p.version_id
           LEFT JOIN receipt_details d
             ON d.sale_id = p.sale_id AND d.payment_id IS NOT DISTINCT FROM p.later_payment_id

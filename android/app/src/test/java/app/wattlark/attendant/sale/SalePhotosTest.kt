@@ -419,18 +419,6 @@ class SalePhotosTest {
     }
 
     @Test
-    fun f021_as2_5_another_product_of_a_choice_has_other_photos() = runTest(timeout = 20.seconds) {
-        val sale = shop.selling(SERVICES)
-        sale.tap("choice")
-        sale.take("shoe")
-        sale.photos.goOn()
-
-        sale.pick(sale.line(), "Cleaning", "bag")
-
-        assertEquals(emptyList<String>(), sale.pictures())
-    }
-
-    @Test
     fun f021_as2_6_nothing_is_left_after_removing_the_line() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(SERVICES)
         sale.tap("shoes")

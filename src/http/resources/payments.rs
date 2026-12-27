@@ -11,6 +11,7 @@ use super::later_payments::LaterDetail;
 use super::paid_sales::PaidSale;
 use super::payment_doubts::{Beside, OtherPayment, PaymentDoubt};
 use super::receipt_infos::ReceiptInfo;
+use super::sale_shares::Share;
 use super::sales::VoidInfo;
 use super::{MethodRef, MoneyResource};
 use crate::models::{
@@ -19,7 +20,7 @@ use crate::models::{
 };
 use crate::services::money_taken::Left;
 use crate::services::old_details::MethodHistory;
-use crate::services::payment_rows::{Column, PaymentRow, PaymentRows, one_of};
+use crate::services::payment_rows::{PaymentRow, PaymentRows, one_of};
 use crate::services::receipt_photos;
 use crate::support::{Money, now_ms};
 
@@ -95,9 +96,12 @@ pub struct PaymentResource {
     pub key: String,
     #[serde(skip)]
     pub undo: UndoState,
-    /// It pays its sale, or did until that was voided.
+    /// It pays the sale that it is listed with, or did until that was voided.
     #[serde(skip)]
     pub pays: bool,
+    /// What is the sale's own when it paid several sales of an order.
+    #[serde(skip)]
+    pub share: Option<Share>,
 }
 
 impl PaymentResource {
@@ -115,23 +119,6 @@ impl PaymentResource {
         rows.into_iter()
             .map(|row| known.payment(row, all))
             .collect()
-    }
-
-    /// By sale, every payment made for each of `sales`, the first made first.
-    pub(super) async fn of_sales(
-        sales: Vec<Uuid>,
-        viewer: &User,
-        shop: &Shop,
-    ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
-        let all = PaymentRows::of(shop.id).await?;
-        let query = all.query().filter(one_of(Column::Sale, sales));
-        let query = query.order_by("ts_ms").order_by("arrived_ms");
-        let rows = query.order_by("id").get().await?;
-        let mut by_sale: HashMap<Uuid, Vec<Self>> = HashMap::new();
-        for payment in Self::many(rows, &all, viewer, shop).await? {
-            by_sale.entry(payment.sale_id).or_default().push(payment);
-        }
-        Ok(by_sale)
     }
 }
 
@@ -163,7 +150,7 @@ impl<'a> Known<'a> {
         let twins: Vec<PaymentRow> = match twins.is_empty() {
             true => Vec::new(),
             false => {
-                let twins = all.query().filter(one_of(Column::Payment, twins));
+                let twins = all.query().filter(one_of(twins));
                 twins.get().await?
             }
         };
@@ -237,6 +224,7 @@ impl<'a> Known<'a> {
             can_undo: later.as_ref().is_some_and(|l| l.can_undo),
             undo: later.as_ref().map_or(UndoState::None, |l| l.undo),
             pays: later.as_ref().is_none_or(|l| l.pays),
+            share: None,
             key: later
                 .as_ref()
                 .map_or(&about.sale.submit_key, |l| &l.key)

@@ -185,6 +185,7 @@ const openOrder = (of: OrderRow) => {
             orders={[of]}
             machines={[]}
             to_check={[]}
+            items={[]}
             photo_limit={PHOTO_LIMIT}
             till={TILL}
             server_now_ms={NOW}
@@ -301,6 +302,7 @@ describe('an order that is not paid', () => {
                 released_today={[]}
                 has_services={false}
                 to_check={[]}
+                items={[]}
                 photo_limit={PHOTO_LIMIT}
                 orders={stages.map((stage, i) =>
                     order(stage, { id: stage, number: i + 1 }),
@@ -330,6 +332,7 @@ describe('an order that is not paid', () => {
             url: '/orders/o27/payments',
             body: {
                 shift_id: 'sh1',
+                amount_minor: 14_000,
                 payment: 'cash',
                 version_id: null,
                 reference: null,
@@ -460,7 +463,7 @@ describe('Queue/Unpaid', () => {
 
         expect(page.sent.at(-1)).toMatchObject({
             url: '/orders/o27/payments',
-            body: { payment: 'cash', release: false },
+            body: { amount_minor: 14_000, payment: 'cash', release: false },
         });
     });
 

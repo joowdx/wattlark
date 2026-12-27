@@ -58,6 +58,11 @@ pub async fn record(owner: &User, id: Uuid, received: bool, now_ms: i64) -> lara
 
 async fn find(id: Uuid) -> laravel::Result<Taken> {
     if let Some(later) = LaterPayment::find(id).await? {
+        // The answer is about all that was paid in one go (024 research R9).
+        let later = match later.with_id {
+            Some(first) => LaterPayment::find_or_fail(first).await?,
+            None => later,
+        };
         return Ok(Taken {
             shop_id: later.shop_id,
             sale_id: later.sale_id,

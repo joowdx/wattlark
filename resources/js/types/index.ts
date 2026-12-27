@@ -241,24 +241,40 @@ export type Asked = {
     tracked: boolean;
 };
 
-export type CatalogueItem = Asked & {
-    id: string;
-    name: string;
-    kind: ItemKind;
-    /** Services and products only: what its picture shows, and the number of its colour. */
-    icon: string | null;
-    colour: number | null;
-    active: boolean;
-    price: Money;
-    price_from_ms: number;
-    /** Products only (010 US2). */
-    unit: string | null;
-    on_hand: number | null;
-    low_stock: number | null;
-    low: boolean;
-    /** Packages only (018), in the owner's order. */
-    parts?: PackagePart[];
+/** How an item is sold: on its own, only as an add-on, or only as a pick in a package (024). */
+export type SoldAs = 'alone' | 'add_on' | 'choice';
+
+/** Of products and services: how they are sold; of the others: what they offer (024). */
+export type AddOnSettings = {
+    sold?: SoldAs;
+    /** A single item can have it once. */
+    one_only?: boolean;
+    /** The ids of its add-ons, in the owner's order. */
+    add_ons?: string[];
 };
+
+export type CatalogueItem = Asked &
+    AddOnSettings & {
+        id: string;
+        name: string;
+        kind: ItemKind;
+        /** Services and products only: what its picture shows, and the number of its colour. */
+        icon: string | null;
+        colour: number | null;
+        active: boolean;
+        price: Money;
+        price_from_ms: number;
+        /** Products only (010 US2). */
+        unit: string | null;
+        on_hand: number | null;
+        low_stock: number | null;
+        low: boolean;
+        /** Packages only (018), in the owner's order. */
+        parts?: PackagePart[];
+        /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
+        offered_by?: string[];
+        picked_in?: string[];
+    };
 
 /** One part of a package: a fixed item, or a choice of `items` with a name. */
 export type PackagePart = {
@@ -475,6 +491,23 @@ export type SaleLine = {
     photos: ServicePhoto[];
     /** What was in one package; empty for any other item. */
     parts: SalePart[];
+    /** What was taken with its single items, on top of the line's price (024). */
+    add_ons: SaleAddOn[];
+};
+
+export type SaleAddOn = {
+    /** The single item of the line it was taken with, from 1. */
+    piece: number;
+    item_id: string;
+    item_name: string;
+    item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
+    unit_price: Money;
+    total: Money;
+    /** Why there is no photo although this required one and the item itself did not. */
+    no_photo: NoPhoto | null;
 };
 
 export type SalePart = {
@@ -582,6 +615,26 @@ export type Sale = {
     payments: TakenPayment[];
     /** The changes of its photos, the last one first (021). */
     photo_changes: SalePhotoChange[];
+    /** The order it added to, and the sale that made that order (024 US8). */
+    adds_to?: OrderMade & { sale_id: string };
+    /** Those that added to its order later, the oldest first. */
+    order_additions?: ExtraSale[];
+    /** In place of lines when it added to an order. */
+    add_ons?: ExtraAddOn[];
+};
+
+export type ExtraSale = {
+    id: string;
+    ts_ms: number;
+    total: Money;
+    voided: boolean;
+};
+
+/** What an extra sale added to a single item of the order. */
+export type ExtraAddOn = SaleAddOn & {
+    line: number;
+    /** The name of the item that it was taken with. */
+    with: string;
 };
 
 /** A photo added, replaced or removed after the sale (021 AS5-5). */
@@ -780,21 +833,22 @@ export type OpenShift = {
 /** Where the money that the owner takes goes, and what it can be paid with. */
 export type Till = { open_shift: OpenShift | null; methods: CounterMethod[] };
 
-export type CounterItem = Asked & {
-    id: string;
-    name: string;
-    kind: ItemKind;
-    price: Money;
-    /** Services and products only. */
-    icon: string | null;
-    colour: number | null;
-    /** These three are set for products only. */
-    unit: string | null;
-    on_hand: number | null;
-    low: boolean | null;
-    /** Packages only (018), in the owner's order. */
-    parts?: PackagePart[];
-};
+export type CounterItem = Asked &
+    AddOnSettings & {
+        id: string;
+        name: string;
+        kind: ItemKind;
+        price: Money;
+        /** Services and products only. */
+        icon: string | null;
+        colour: number | null;
+        /** These three are set for products only. */
+        unit: string | null;
+        on_hand: number | null;
+        low: boolean | null;
+        /** Packages only (018), in the owner's order. */
+        parts?: PackagePart[];
+    };
 export type * from './reconciliation';
 export type * from './held';
 
@@ -866,6 +920,8 @@ export type StockEntryRow = {
     device: string | null;
     /** The name of the package that it was sold in (018); null for any other entry. */
     package: string | null;
+    /** The name of the item that it was an add-on of (024); null for any other entry. */
+    with: string | null;
     reversed: boolean;
     reversible: boolean;
 };

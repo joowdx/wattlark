@@ -32,12 +32,15 @@ import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.sale.PartPrice
 import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
+import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Picture
+import app.wattlark.attendant.ui.components.RowAddOns
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SoldPhotos
 import app.wattlark.attendant.ui.components.formatMoney
@@ -49,25 +52,26 @@ import app.wattlark.attendant.ui.theme.PartFact
 import app.wattlark.attendant.ui.theme.PartName
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
-/** Puts the names of a package's items under its own name. */
+/** Of all that is under a line: the items of a package, photos and add-ons. */
 private val PartIndent = 36.dp
 
 /** What was sold, only to read: the lines at the prices of the sale, the total and how it was paid. */
 @Composable
-fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, photos: ShownPhotos, onDismiss: () -> Unit) = AppSheet(onDismiss) {
+fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, photos: ShownPhotos, onOrder: (Which) -> Unit, onDismiss: () -> Unit) = AppSheet(onDismiss) {
     val sold = sheet.sold
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
         SoldHead(sold, sheet.nowMs, shop)
         sold.lines?.forEach { line ->
             SoldLine(line, shop.currency, pictures)
-            PhotosUnder(line.ones, photos, start = 64.dp)
             val prices = line.partPrices
             line.parts.forEachIndexed { i, part ->
                 SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures)
-                PhotosUnder(part.ones(packages = line.quantity), photos, start = PartIndent)
+                OnesUnder(part.ones(packages = line.quantity), photos, shop.currency, pictures, start = PartIndent + ScreenMargin)
             }
+            OnesUnder(line.ones, photos, shop.currency, pictures, start = PartIndent)
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
+        AddedOnTop(sold.addOns, shop.currency, pictures)
         HorizontalDivider(color = AppColors.Divider, modifier = Modifier.padding(vertical = 8.dp))
         TextAndAmount(stringResource(R.string.sale_total), formatMoney(sold.totalMinor, shop.currency), Modifier.fillMaxWidth().padding(horizontal = ScreenMargin))
         Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
@@ -75,12 +79,17 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
             (sold.order?.let { orderText(it, sold.bagName) } ?: sold.bagName)?.let { Fact(it) }
             sold.owner?.let { Fact(stringResource(R.string.sold_by_owner, it)) }
         }
+        AddedLater(sold.addedLater, sheet.nowMs, shop)
+        sold.openOrder?.let { order ->
+            OutlinedPill(stringResource(R.string.sold_show_order), { onOrder(order) }, Modifier.fillMaxWidth().padding(horizontal = ScreenMargin, vertical = 8.dp))
+        }
     }
 }
 
 @Composable
 private fun SoldHead(sold: SoldSale, nowMs: Long, shop: Shop) = Column(modifier = Modifier.padding(horizontal = ScreenMargin, vertical = 8.dp)) {
-    Text(stringResource(R.string.sale_sheet_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+    val title = sold.addsTo?.let { stringResource(R.string.sold_added_to, it.number) } ?: stringResource(R.string.sale_sheet_title)
+    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
     sold.soldMs?.let { Fact(soldAt(it, sold.timeCertain, nowMs, shop.timeZone)) }
     val states = listOfNotNull(
         R.string.sale_state_waiting.takeIf { sold.waiting },
@@ -94,7 +103,7 @@ private fun SoldHead(sold: SoldSale, nowMs: Long, shop: Shop) = Column(modifier 
 
 /** "Today, 2:41 PM", or with the date of another day. */
 @Composable
-private fun soldAt(ms: Long, certain: Boolean, nowMs: Long, timeZone: String): String {
+internal fun soldAt(ms: Long, certain: Boolean, nowMs: Long, timeZone: String): String {
     val at = formatShopTimeSince(ms, nowMs, timeZone)
     val time = if (certain) at else stringResource(R.string.time_about, at)
     return if (at == formatShopTime(ms, timeZone)) stringResource(R.string.sold_today, time) else time
@@ -113,14 +122,19 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
     }
 }
 
-/** A row for each of [ones], under the text of the line or the part. */
+/** A row for each of [ones] with its add-ons and photos, under the line or the part. */
 @Composable
-private fun PhotosUnder(ones: List<SoldOne>, from: ShownPhotos, start: Dp) {
+private fun OnesUnder(ones: List<SoldOne>, from: ShownPhotos, currency: String, pictures: PriceListPictures, start: Dp) {
     if (ones.isEmpty()) return
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp),
-    ) { ones.forEach { SoldPhotos(it, from) } }
+        modifier = Modifier.padding(start = if (largeFont()) ScreenMargin else start, end = ScreenMargin, bottom = 8.dp),
+    ) {
+        ones.forEach { one ->
+            val addOns = RowAddOns(onOpen = null) { Column { one.addOns.forEach { AddedRow(it, currency, pictures) } } }
+            SoldPhotos(one, from, addOns = addOns.takeIf { one.addOns.isNotEmpty() })
+        }
+    }
 }
 
 /** An item of the package above it; its amount is a share of the package's, so it is grey and not one more to add up. */
@@ -161,7 +175,7 @@ private fun PriceInPackage(price: PartPrice, currency: String) {
 
 /** The amount goes under the text when both do not fit on one line. */
 @Composable
-private fun TextAndAmount(text: String, amount: String, modifier: Modifier) = FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = modifier) {
+internal fun TextAndAmount(text: String, amount: String, modifier: Modifier) = FlowRow(horizontalArrangement = Arrangement.SpaceBetween, modifier = modifier) {
     Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(end = 12.dp).weight(1f, fill = !largeFont()))
     Text(amount, style = MaterialTheme.typography.titleSmall)
 }

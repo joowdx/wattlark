@@ -3,6 +3,7 @@ import type {
     NoPhoto,
     OrderRow,
     OrderStep,
+    SaleAddOn,
     SalePart,
     SalePayment,
     WriteOffReason,
@@ -55,6 +56,11 @@ export type HeldPhotos = {
 /** The order a record is about, by what is on its bag. */
 export type HeldOrder = Pick<OrderRow, 'id' | 'number' | 'name'>;
 
+export type HeldAddOn = Pick<
+    SaleAddOn,
+    'piece' | 'item_id' | 'item_name' | 'quantity' | 'unit_price'
+>;
+
 export type HeldStep = Pick<OrderStep, 'step' | 'run' | 'machine' | 'reason'>;
 
 export type HeldContent =
@@ -77,6 +83,15 @@ export type HeldContent =
               /** What was in one package; empty for any other item. */
               parts: (HeldPhotos &
                   Pick<SalePart, 'item_id' | 'item_name' | 'quantity'>)[];
+              /** What was taken with its single items (024). */
+              add_ons: HeldAddOn[];
+          })[];
+          /** The order it added to; null while that one is held too, and for any other sale. */
+          adds_to: HeldOrder | null;
+          /** In place of lines when it added to an order. */
+          add_ons: (HeldAddOn & {
+              /** The item it was taken with; null while that is not known. */
+              with: string | null;
           })[];
       })
     /** `sale` is null while the sale itself is held. */
@@ -134,6 +149,14 @@ export type HeldContent =
 
 export type PhotoChange = 'added' | 'replaced' | 'removed';
 
+export type WrongParts = {
+    item: string;
+    /** A package had other parts, it was not sold on its own, or not offered as an add-on. */
+    why: 'parts' | 'alone' | 'offer';
+    /** The item that an add-on was taken with. */
+    taken_with: string | null;
+};
+
 export type HeldRecordRow = {
     id: string;
     kind: RecordKind | null;
@@ -150,8 +173,8 @@ export type HeldRecordRow = {
     /** The live sale that has its reference. */
     clash: SaleRef | null;
     wrong_price: { item: string; price: Money } | null;
-    /** The first package in it that never had its parts. */
-    wrong_parts: { item: string } | null;
+    /** The first item in it that never was sold so. */
+    wrong_parts: WrongParts | null;
     belongs_to: { id: string; kind: RecordKind | null } | null;
     /** How many undecided records belong to it. */
     waiting: number;

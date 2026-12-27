@@ -1,13 +1,13 @@
 import Picture from '@/components/Picture';
 import { Badge } from '@/components/ui/badge';
-import { servicePhotosOf } from '@/lib/queue';
+import { followedOf, servicePhotosOf } from '@/lib/queue';
 import { smallPhotos } from '@/lib/routes';
 import type { OrderRow } from '@/types';
 
 /** The first photo of what a customer left, with how many there are, or the service's own picture (021 AS4-5). */
 export default function ServicePicture({ order }: { order: OrderRow }) {
     const photos = servicePhotosOf(order);
-    const item = order.items.find(({ tracked }) => tracked);
+    const [item] = followedOf(order);
 
     if (photos.length === 0) {
         return (

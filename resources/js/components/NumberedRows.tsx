@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
+import PlaceNumber from '@/components/PlaceNumber';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 /** The rows shown at once; a quantity can be 999. */
 const ROWS = 30;
@@ -10,31 +12,45 @@ export default function NumberedRows({
     list,
     label,
     keys,
+    places = [...keys.keys()],
+    tall = false,
     children,
 }: {
     list: RefObject<HTMLUListElement | null>;
     label: string;
     /** One for each single item. */
     keys: string[];
+    /** Those that have a row; all without it. */
+    places?: number[];
+    /** A row can have several things under each other, and its number stays at the top. */
+    tall?: boolean;
     /** The row of the single item at a place. */
     children: (at: number) => ReactNode;
 }) {
     const [most, setMost] = useState(ROWS);
-    const hidden = Math.min(keys.length - most, ROWS);
+    const hidden = Math.min(places.length - most, ROWS);
 
     return (
         <>
-            <ul ref={list} aria-label={label} className="flex flex-col gap-1">
-                {keys.slice(0, most).map((key, at) => (
+            <ul
+                ref={list}
+                aria-label={label}
+                className={cn('flex flex-col', tall ? 'gap-3' : 'gap-1')}
+            >
+                {places.slice(0, most).map((at) => (
                     <li
-                        key={key}
+                        key={keys[at]}
                         tabIndex={-1}
-                        className="flex items-center gap-1 rounded-md"
+                        className={cn(
+                            'flex gap-1 rounded-md',
+                            tall ? 'items-start' : 'items-center',
+                        )}
                     >
                         {keys.length > 1 && (
-                            <span className="grid h-8 min-w-8 shrink-0 place-items-center rounded-full bg-[#383838] px-1 text-sm font-bold tabular-nums">
-                                {at + 1}
-                            </span>
+                            <PlaceNumber
+                                at={at}
+                                className={cn(tall && 'mt-1.5')}
+                            />
                         )}
                         {children(at)}
                     </li>

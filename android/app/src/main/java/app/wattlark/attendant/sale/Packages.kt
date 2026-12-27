@@ -1,5 +1,6 @@
 package app.wattlark.attendant.sale
 
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.CatalogueItem
 import app.wattlark.attendant.api.ItemKind
@@ -21,11 +22,17 @@ data class DraftPart(
     val item: CatalogueItem? get() = options.firstOrNull { it.id == pickedId }
     val name: String get() = choice ?: item?.name.orEmpty()
 
-    fun picking(itemId: String) =
-        if (itemId == pickedId || options.none { it.id == itemId }) this else copy(pickedId = itemId, photos = NumberedPhotos())
+    /** In so many [packages]. The photos stay with the single items while the pick asks for them. */
+    internal fun picking(itemId: String, packages: Long): DraftPart {
+        val pick = options.firstOrNull { it.id == itemId } ?: return this
+        return copy(pickedId = pick.id, photos = photos.asked(countIn(packages)) { pick.asksPhoto })
+    }
 
     /** How many there are in so many [packages]. */
     internal fun countIn(packages: Long): Int = (packages * quantity).toInt()
+
+    /** Without those that came in this one of the packages. */
+    internal fun withoutPackage(piece: Int) = copy(photos = photos.withoutItems(countIn(piece - 1L) + 1..countIn(piece.toLong())))
 
     /** What stays the same part when the owner changes the package. */
     internal val slot: Any? get() = choice?.let { "choice" to it } ?: pickedId
@@ -39,13 +46,19 @@ data class DraftLine(
     /** Given when it is added, one for each line of the sale. */
     val id: Int = 0,
     val photos: NumberedPhotos = NumberedPhotos(),
+    /** Of its single items; of a package these are the packages themselves. */
+    val addOns: LineAddOns = LineAddOns(),
     private val shownMinor: Long = item.priceMinor,
     private val shownParts: List<DraftPart> = parts,
 ) {
     /** The same package with other picks is another line. */
     val key: String get() = (listOf(item.id) + parts.filter { it.choice != null }.map { it.pickedId.orEmpty() }).joinToString(" ")
-    val totalMinor: Long get() = item.priceMinor * quantity
-    val makesOrder: Boolean get() = item.makesOrder || parts.any { it.item?.makesOrder == true }
+
+    /** Without its add-ons. */
+    val ownMinor: Long get() = item.priceMinor * quantity
+    val totalMinor: Long get() = ownMinor + addOns.totalMinor
+    val makesOrder: Boolean
+        get() = item.makesOrder || parts.any { it.item?.makesOrder == true } || addOns.taken.any { it.item.makesOrder }
 
     /** The first choice without a product. */
     val missingPick: String? get() = parts.firstOrNull { it.item == null }?.name
@@ -54,25 +67,35 @@ data class DraftLine(
     internal val pickIsGone: Boolean get() = parts.any { it.pickedId != null && it.item == null }
 
     /** Since it was added. A pick is the attendant's own change, and a pick that is gone is said by its chip. */
-    val changes: List<PackageChange> get() = if (item.kind == ItemKind.Package) priceChange() + partChanges() else emptyList()
+    val changes: List<PackageChange>
+        get() = (if (item.kind == ItemKind.Package) priceChange() + partChanges() else emptyList()) + addOns.changes
 
-    /** Another product in the choice at this place among the [parts]; two choices may have the same name. */
-    fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId) else part })
+    /** Another item in the choice at this place among the [parts]; two choices may have the same name. */
+    fun picking(place: Int, itemId: String) = copy(parts = parts.mapIndexed { i, part -> if (i == place) part.picking(itemId, quantity) else part })
 
-    /** So many of it; the photos of those that go are the last. */
+    /** So [each] of the single items has of the add-on. */
+    fun taking(itemId: String, each: EachHas) = copy(addOns = addOns.having(itemId, each)).withPhotosAsked()
+
+    /** So many of it; the last ones go, with their photos and add-ons, and new ones have none. */
     fun times(quantity: Long) = copy(
         quantity = quantity,
         photos = photos.ofFirst(quantity.toInt()),
+        addOns = addOns.times(quantity.toInt()),
         parts = parts.map { it.copy(photos = it.photos.ofFirst(it.countIn(quantity))) },
     )
 
-    /** One less: the single item [piece], and the photos stay with the others. */
-    fun withoutItem(piece: Int) = copy(photos = photos.withoutItem(piece)).times(quantity - 1)
+    /** One less: the single item [piece], and the others keep their photos and add-ons. */
+    fun withoutItem(piece: Int) = copy(
+        photos = photos.withoutItems(piece..piece),
+        addOns = addOns.withoutItem(piece),
+        parts = parts.map { it.withoutPackage(piece) },
+    ).times(quantity - 1)
 
     /** What is sold in [other], the same with the same picks, comes after all of this one. */
     internal fun followedBy(other: DraftLine) = copy(
         quantity = quantity + other.quantity,
         photos = photos.followedBy(other.photos, after = quantity.toInt()),
+        addOns = addOns.followedBy(other.addOns, mine = quantity.toInt(), theirs = other.quantity.toInt()),
         parts = parts.mapIndexed { at, part ->
             val same = other.parts.getOrNull(at)?.takeIf { it.pickedId == part.pickedId } ?: return@mapIndexed part
             part.copy(photos = part.photos.followedBy(same.photos, after = part.countIn(quantity)))
@@ -82,8 +105,15 @@ data class DraftLine(
     /** As [catalogue] has it now, with the same picks, asking for what it did when it was added. An item that is gone stays as it was. */
     internal fun of(catalogue: Catalogue): DraftLine {
         val now = catalogue.items.firstOrNull { it.id == item.id } ?: return this
-        return copy(item = now.askingAs(item), parts = catalogue.partsOf(now).withPicksOf(parts).withPhotosOf(parts).askingAs(parts))
+        return copy(
+            item = now.askingAs(item),
+            parts = catalogue.partsOf(now).withPicksOf(parts).withPhotosOf(parts).askingAs(parts),
+            addOns = addOns.offering(catalogue.addOnsOf(now)),
+        ).withPhotosAsked()
     }
+
+    /** What nothing asks a photo of any more has none. */
+    private fun withPhotosAsked() = copy(photos = photos.asked(quantity.toInt(), ::asksPhotoOf))
 
     /** A choice that is new has no pick, so that the attendant sees it. */
     private fun List<DraftPart>.withPicksOf(before: List<DraftPart>): List<DraftPart> {
@@ -122,16 +152,23 @@ data class DraftLine(
 /** Washes, dries and tracked services are followed in the queue until they are fetched. */
 private val CatalogueItem.makesOrder get() = kind.machine != null || tracked
 
-/** What the owner changed in a package while it was in the sale. */
+/** What the owner changed in a package, or in the add-ons of a line, while it was in the sale. */
 sealed interface PackageChange {
     data class Price(val nowMinor: Long, val wasMinor: Long) : PackageChange
     data class NowWith(val quantity: Long, val name: String) : PackageChange
     data class NoLongerWith(val name: String) : PackageChange
     data class NowSoMany(val quantity: Long, val name: String) : PackageChange
+    data class AddOnPrice(val name: String, val nowMinor: Long, val wasMinor: Long) : PackageChange
+    data class AddOnGone(val name: String) : PackageChange
+
+    /** The rest of it came off. */
+    data class AddOnOnlyOne(val name: String) : PackageChange
 }
 
-/** One of [item], a package with its usual products. */
-fun Catalogue.lineOf(item: CatalogueItem) = DraftLine(item, 1, partsOf(item))
+/** One of [item], a package with its usual products, and with no add-ons taken. */
+fun Catalogue.lineOf(item: CatalogueItem) = DraftLine(item, 1, partsOf(item), addOns = LineAddOns(addOnsOf(item)))
+
+internal fun Catalogue.addOnsOf(item: CatalogueItem): List<CatalogueItem> = item.addOns.mapNotNull { id -> items.firstOrNull { it.id == id } }
 
 private fun Catalogue.partsOf(item: CatalogueItem): List<DraftPart> {
     if (item.parts.isEmpty()) return emptyList()
@@ -157,7 +194,7 @@ fun List<DraftLine>.pricedBy(catalogue: Catalogue?): List<DraftLine> =
 
 val List<DraftLine>.missingPick: String? get() = firstNotNullOfOrNull { it.missingPick }
 
-/** Something about a package that the attendant has to see before it is sold. */
+/** Something about a package or an add-on that the attendant has to see before it is sold. */
 val List<DraftLine>.packagesChanged: Boolean get() = any { it.changes.isNotEmpty() || it.pickIsGone }
 
 /** As recorded at [nowMs] on the tablet's running clock. */
@@ -171,8 +208,27 @@ fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(
     asksPhoto = item.asksPhoto,
     asksName = item.asksName,
     photos = photos.sold(nowMs),
-    noPhoto = photos.noPhoto,
+    noPhoto = photos.noPhoto.takeIf { item.asksPhoto == Asks.Required },
+    addOns = (1..quantity.toInt()).flatMap(::soldWith),
 )
+
+/** The reason for a missing photo is on the line when that needs one itself, and else on each add-on that does. */
+private fun DraftLine.soldWith(piece: Int): List<Entry.SaleMade.AddOn> {
+    val reason = photos.noPhoto.takeIf { item.asksPhoto != Asks.Required && photos[piece].taken.isEmpty() }
+    return addOns.ofPiece(piece).map { (addOn, quantity) ->
+        Entry.SaleMade.AddOn(
+            piece = piece,
+            item = Ref(addOn.id, addOn.name),
+            kind = addOn.kind,
+            quantity = quantity,
+            priceMinor = addOn.priceMinor,
+            tracked = addOn.tracked,
+            asksPhoto = addOn.asksPhoto,
+            asksName = addOn.asksName,
+            noPhoto = reason.takeIf { addOn.asksPhoto == Asks.Required },
+        )
+    }
+}
 
 private fun DraftPart.sold(nowMs: Long) = item?.let {
     Entry.SaleMade.Part(

@@ -520,6 +520,7 @@ async fn f013_as6_7_a_sale_made_after_closing_goes_by_its_time(app: Application)
             parts: Vec::new(),
             asked: None,
             taken: Default::default(),
+            add_ons: Vec::new(),
         };
         let sale = owner_sells_line(&kit, Some(&shift), line).await;
         put_in(&sale, kit.pos.washer.id, now_ms()).await;

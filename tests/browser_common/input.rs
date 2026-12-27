@@ -58,6 +58,10 @@ impl Tab {
         self.press("ArrowDown", 40, None, false).await;
     }
 
+    pub async fn plus(&self) {
+        self.press("+", 187, Some("+"), false).await;
+    }
+
     pub async fn space(&self) {
         self.press(" ", 32, Some(" "), false).await;
     }

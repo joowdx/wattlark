@@ -1,5 +1,6 @@
 package app.wattlark.attendant.photos
 
+import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.SoldPhoto
 import kotlin.time.Duration.Companion.days
@@ -47,8 +48,14 @@ data class NumberedPhotos(private val items: List<DraftPhotos> = emptyList(), va
 
     fun without(piece: Int, photo: ServicePhoto): NumberedPhotos = changing(piece) { without(photo) }
 
-    /** Those after [piece] move up by one. */
-    fun withoutItem(piece: Int): NumberedPhotos = copy(items = items.filterIndexed { at, _ -> at != piece - 1 })
+    /** Those after [pieces] move up. */
+    fun withoutItems(pieces: IntRange): NumberedPhotos = copy(items = items.filterIndexed { at, _ -> at + 1 !in pieces })
+
+    /** Only of the single items that one is [asked] of, and a reason only while one of the [items] needs it. */
+    fun asked(items: Int, asked: (piece: Int) -> Asks): NumberedPhotos = NumberedPhotos(
+        this.items.mapIndexed { at, photos -> if (asked(at + 1) == Asks.No) DraftPhotos() else photos },
+        noPhoto.takeIf { (1..items).any { asked(it) == Asks.Required } },
+    )
 
     fun ofFirst(items: Int): NumberedPhotos = NumberedPhotos(this.items.take(items), reasonFor(items))
 

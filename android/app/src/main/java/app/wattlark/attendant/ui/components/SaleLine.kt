@@ -1,8 +1,6 @@
 package app.wattlark.attendant.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxDefaults
@@ -27,30 +24,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.sale.DraftLine
 import app.wattlark.attendant.sale.DraftPart
 import app.wattlark.attendant.sale.PackageChange
 import app.wattlark.attendant.sale.SingleItem
+import app.wattlark.attendant.sale.rows
 import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.theme.AppColors
-import app.wattlark.attendant.ui.theme.LocalTablet
-import app.wattlark.attendant.ui.theme.PillShape
 import app.wattlark.attendant.ui.theme.picture
 import kotlin.math.roundToInt
+
+const val LINE_PICTURE_TAG = "line-picture"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,12 +60,14 @@ fun SwipeableLine(line: DraftLine, currency: String, canAdd: Boolean, photos: Li
     ) {
         Column {
             LineRow(line, currency, canAdd, actions)
-            val asked = line.singleItems
+            val inParts = line.singleItems.filter { it.place.part != null }
             when {
-                line.parts.isEmpty() -> if (asked.isNotEmpty()) PhotoRows(asked, photos, Modifier.underLine(36.dp))
-                asked.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
-                else -> InPackageWithPhotos(line, asked, photos, onChoice = { actions.onChoice(line, it) })
+                line.parts.isEmpty() -> Unit
+                inParts.isEmpty() -> InPackage(line, onChoice = { actions.onChoice(line, it) })
+                else -> InPackageWithPhotos(line, inParts, photos, onChoice = { actions.onChoice(line, it) })
             }
+            val addOns = LineRowAddOns(currency, actions.onAddOns).takeIf { line.addOns.offered.isNotEmpty() }
+            if (line.rows.isNotEmpty()) ItemRows(line.rows, photos, Modifier.underLine(), addOns)
             if (line.changes.isNotEmpty()) Changes(line.changes, currency)
         }
     }
@@ -102,13 +98,12 @@ private fun RowScope.Uncovered(swipe: SwipeToDismissBoxState) {
 @Composable
 private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions: SaleSheetActions) {
     val item = line.item
-    val total = formatMoney(line.totalMinor, currency)
+    val total = formatMoney(line.ownMinor, currency)
     Row(
-        verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = ScreenMargin, vertical = 6.dp),
     ) {
-        if (!largeFont()) Picture(item.picture, Modifier.size(52.dp))
+        if (!largeFont()) Picture(item.picture, Modifier.size(52.dp).testTag(LINE_PICTURE_TAG))
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${item.name}, $total" }) {
             Text(item.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.clearAndSetSemantics {})
             Text(
@@ -134,18 +129,18 @@ private fun LineRow(line: DraftLine, currency: String, canAdd: Boolean, actions:
     }
 }
 
-/** Large text needs the width. */
+/** The one indent of all that is under a line; large text needs the width. */
 @Composable
-private fun Modifier.underLine(start: Dp) = fillMaxWidth().padding(start = if (largeFont()) ScreenMargin else start, end = ScreenMargin, bottom = 10.dp)
+private fun Modifier.underLine() = fillMaxWidth().padding(start = if (largeFont()) ScreenMargin else 40.dp, end = ScreenMargin, bottom = 10.dp)
 
-/** What is in one: the fixed parts to read, and a chip for each choice. */
+/** What is in one: the fixed parts to read, and a button for each choice. */
 @Composable
 private fun InPackage(line: DraftLine, onChoice: (Int) -> Unit) {
     val fixed = line.parts.filter { it.choice == null }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.underLine(80.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.underLine()) {
         if (fixed.isNotEmpty()) Text(contentsText(fixed), style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryOnColor)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            line.parts.forEachIndexed { place, part -> if (part.choice != null) PickChip(part, onClick = { onChoice(place) }) }
+            line.parts.forEachIndexed { place, part -> if (part.choice != null) ChoiceButton(part, onClick = { onChoice(place) }) }
         }
     }
 }
@@ -155,18 +150,18 @@ private fun InPackage(line: DraftLine, onChoice: (Int) -> Unit) {
 private fun InPackageWithPhotos(line: DraftLine, asked: List<SingleItem>, photos: LinePhotos, onChoice: (Int) -> Unit) {
     line.parts.forEachIndexed { place, part ->
         if (part.choice != null) {
-            Box(modifier = Modifier.underLine(36.dp)) { PickChip(part, onClick = { onChoice(place) }) }
+            Box(modifier = Modifier.underLine()) { ChoiceButton(part, onClick = { onChoice(place) }) }
         } else {
             FixedPart(part, line.quantity)
         }
         val items = asked.filter { it.place.part == place }
-        if (items.isNotEmpty()) PhotoRows(items, photos, Modifier.underLine(if (LocalTablet.current) 80.dp else 36.dp))
+        if (items.isNotEmpty()) ItemRows(items, photos, Modifier.underLine())
     }
 }
 
 @Composable
 private fun FixedPart(part: DraftPart, packages: Long) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.underLine(36.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.underLine()) {
         part.item?.let { Picture(it.picture, Modifier.size(32.dp)) }
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(part.name, style = MaterialTheme.typography.bodyMedium)
@@ -178,41 +173,18 @@ private fun FixedPart(part: DraftPart, packages: Long) {
 /** What the owner changed in the package meanwhile. */
 @Composable
 private fun Changes(changes: List<PackageChange>, currency: String) {
-    Column(modifier = Modifier.underLine(80.dp)) {
+    Column(modifier = Modifier.underLine()) {
         changes.forEach { Text(changeText(it, currency), style = MaterialTheme.typography.bodySmall, color = AppColors.Warning) }
     }
 }
-
-/** The picked product, or an outline that asks for one when there is none. */
-@Composable
-private fun PickChip(choice: DraftPart, onClick: () -> Unit) {
-    val picked = choice.item?.let { quantityOf(choice.quantity, it.name) }
-    val label = picked ?: stringResource(R.string.pick_choose, choice.name.lowercase())
-    val spoken = picked?.let { stringResource(R.string.pick_change, choice.name, it) } ?: label
-    val color = if (picked == null) AppColors.Warning else AppColors.Text
-    val shape = if (picked == null) Modifier.border(2.dp, AppColors.Warning, PillShape) else Modifier.background(PickedChip)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .clip(PillShape)
-            .then(shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { contentDescription = spoken }
-            .heightIn(min = 48.dp)
-            .padding(start = 16.dp, end = 14.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.titleSmall, color = color, modifier = Modifier.weight(1f, fill = false).clearAndSetSemantics {})
-        Icon(painterResource(R.drawable.ic_down), contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-    }
-}
-
-private val PickedChip = Color.White.copy(alpha = 0.14f)
 
 @Composable
 fun changeText(change: PackageChange, currency: String): String = when (change) {
     is PackageChange.Price -> stringResource(R.string.package_now_price, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
     is PackageChange.NowWith -> stringResource(R.string.package_now_with, quantityOf(change.quantity, change.name))
     is PackageChange.NoLongerWith -> stringResource(R.string.package_no_longer_with, change.name)
+    is PackageChange.AddOnPrice -> stringResource(R.string.add_on_now_price, change.name, formatMoney(change.nowMinor, currency), formatMoney(change.wasMinor, currency))
+    is PackageChange.AddOnGone -> stringResource(R.string.add_on_gone, change.name)
+    is PackageChange.AddOnOnlyOne -> stringResource(R.string.add_on_only_one, change.name)
     is PackageChange.NowSoMany -> stringResource(R.string.package_now_so_many, change.quantity, change.name)
 }

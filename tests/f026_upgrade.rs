@@ -16,8 +16,8 @@ const KEPT: [&str; 5] = [
     "audit_log",
 ];
 
-/// Every row of `table`, as text.
-async fn all(table: &str) -> Vec<(String,)> {
+/// The columns of `table`; a later update may add more.
+async fn columns(table: &str) -> Vec<String> {
     let connection = db::default_connection().unwrap();
     let names: Vec<(String,)> = connection
         .query(AssertSqlSafe(format!(
@@ -26,13 +26,18 @@ async fn all(table: &str) -> Vec<(String,)> {
         .select_as()
         .await
         .unwrap();
-    let names: Vec<String> = names
+    names
         .into_iter()
         .map(|(n,)| format!("quote({n})"))
-        .collect();
+        .collect()
+}
+
+/// Every row of `table`, as the text of its `columns`.
+async fn all(table: &str, columns: &[String]) -> Vec<(String,)> {
+    let connection = db::default_connection().unwrap();
     let sql = format!(
         "SELECT {} FROM {table} ORDER BY rowid",
-        names.join("||'|'||")
+        columns.join("||'|'||")
     );
     connection
         .query(AssertSqlSafe(sql))
@@ -46,12 +51,13 @@ async fn f026_as1_10_the_upgrade_changes_no_payment(app: Application) {
     old_shop::load().await;
     let mut before = Vec::new();
     for table in KEPT {
-        before.push(all(table).await);
+        let columns = columns(table).await;
+        before.push((all(table, &columns).await, columns));
     }
     app.command("migrate --force").await.assert_successful();
-    for (table, before) in KEPT.into_iter().zip(before) {
+    for (table, (before, columns)) in KEPT.into_iter().zip(before) {
         assert!(!before.is_empty(), "{table}");
-        assert_eq!(all(table).await, before, "{table}");
+        assert_eq!(all(table, &columns).await, before, "{table}");
     }
     assert_eq!(ReceiptDetail::query().count().await.unwrap(), 0);
     assert_eq!(ReceivedEntry::query().count().await.unwrap(), 0);

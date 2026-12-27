@@ -2,7 +2,9 @@
 
 use super::{Reference, Work, orders, references};
 use crate::actions::places::Place;
-use crate::actions::{Made, Refusal, sales, shift_closings, shifts, stock, void_requests};
+use crate::actions::{
+    Made, Refusal, order_additions, sales, shift_closings, shifts, stock, void_requests,
+};
 use crate::models::{EndReason, Phone, PhoneSession, SalePolicy, Shop, User};
 use crate::support::on_heap;
 
@@ -31,6 +33,17 @@ pub(super) async fn apply(
             let shift = references::shift_to_sell_in(phone, user, &shift, made).await?;
             on_heap(|| sales::record(user, Place::Shift(&shift), sale, from, made)).await?;
         }
+        Work::Addition {
+            shift,
+            order,
+            addition,
+        } => {
+            references::unused_key(phone, &addition.submit_key).await?;
+            let shift = references::shift_to_sell_in(phone, user, &shift, made).await?;
+            let order = references::order(phone, &order).await?;
+            let place = Place::Shift(&shift);
+            on_heap(|| order_additions::record(user, &order, place, addition, from, made)).await?;
+        }
         Work::VoidRequest { sale, reason } => {
             let sale = references::sale(phone, &sale).await?;
             if session.is_some() && !SalePolicy::request_void(user, &sale).await?.allowed() {
@@ -47,8 +60,15 @@ pub(super) async fn apply(
         Work::Payment {
             order,
             shift,
+            sales,
             payment,
-        } => on_heap(|| orders::pay(phone, user, &order, &shift, payment, made)).await?,
+        } => {
+            let named = orders::PaidFor {
+                order: &order,
+                sales: &sales,
+            };
+            on_heap(|| orders::pay(phone, user, named, &shift, payment, made)).await?;
+        }
         Work::PaymentUndo { payment, reason } => {
             on_heap(|| orders::undo_payment(phone, user, &payment, &reason, made)).await?;
         }

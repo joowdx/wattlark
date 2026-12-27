@@ -161,6 +161,96 @@
       "name": null,
       "asks_name": "no",
       "lacks": []
+    },
+    {
+      "what": "an add-on requires a photo of its own single item only",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0, 0], "no_photo": null, "add_ons": [{ "piece": 2, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 2]]
+    },
+    {
+      "what": "the single item of an add-on that requires a photo has one",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0, 1], "no_photo": null, "add_ons": [{ "piece": 2, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "an add-on that offers a photo needs none",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "optional", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "an add-on requires what its item only offers",
+      "sold": [
+        { "asks_photo": "optional", "asks_name": "no", "photos": [1, 0], "no_photo": null, "add_ons": [{ "piece": 2, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 2]]
+    },
+    {
+      "what": "the reason is with the add-on when its item requires no photo",
+      "sold": [
+        { "asks_photo": "optional", "asks_name": "no", "photos": [0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "required", "asks_name": "no", "no_photo": "camera" }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "each add-on that requires the photo has the reason",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "required", "asks_name": "no", "no_photo": "space" }, { "piece": 1, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 1]]
+    },
+    {
+      "what": "the reason is with the item when it requires the photo itself",
+      "sold": [
+        { "asks_photo": "required", "asks_name": "no", "photos": [0], "no_photo": "camera", "add_ons": [{ "piece": 1, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": []
+    },
+    {
+      "what": "an item that requires a photo does so without its add-ons too",
+      "sold": [
+        { "asks_photo": "required", "asks_name": "no", "photos": [1, 0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "required", "asks_name": "no", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "no",
+      "lacks": [[0, 2]]
+    },
+    {
+      "what": "an add-on requires a name that its item only offers",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "optional", "photos": [0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "no", "asks_name": "required", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "required",
+      "lacks": ["name"]
+    },
+    {
+      "what": "an add-on offers a name",
+      "sold": [
+        { "asks_photo": "no", "asks_name": "no", "photos": [0], "no_photo": null, "add_ons": [{ "piece": 1, "asks_photo": "no", "asks_name": "optional", "no_photo": null }] }
+      ],
+      "name": null,
+      "asks_name": "optional",
+      "lacks": []
     }
   ]
 }

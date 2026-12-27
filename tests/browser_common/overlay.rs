@@ -11,6 +11,13 @@ pub const OVERLAY: &str = ":is([data-slot=dialog-content], [data-slot=sheet-cont
 /// The question asked over the page or over a form.
 pub const QUESTION: &str = "[role=alertdialog]";
 
+/// The tile of the item called `name` in the open form.
+pub fn tile(name: &str) -> String {
+    format!(
+        "[...document.querySelectorAll('{OVERLAY} [data-tile] > button')].find(b => b.textContent.includes({name:?}))"
+    )
+}
+
 impl Tab {
     /// Presses `opener` and waits for the form called `title` to stand still.
     pub async fn open_form(&self, opener: &str, title: &str) {
@@ -23,6 +30,33 @@ impl Tab {
         )
         .await;
         self.still().await;
+    }
+
+    /// Moves to the tile called `name` in the open form. The tiles are one stop of the Tab key, and
+    /// the arrow keys go from one to the next.
+    pub async fn to_tile(&self, name: &str) {
+        let on = "document.activeElement.closest('[data-tile]') !== null";
+        for _ in 0..20 {
+            if self.js(on).await == true {
+                break;
+            }
+            self.tab_on().await;
+        }
+        let there = format!("document.activeElement === {}", tile(name));
+        for _ in 0..40 {
+            if self.js(&there).await == true {
+                return;
+            }
+            self.js("window.before = document.activeElement, null")
+                .await;
+            self.arrow_right().await;
+            self.must(
+                "document.activeElement !== before",
+                "the arrow key does nothing",
+            )
+            .await;
+        }
+        panic!("the arrow keys do not come to {name}");
     }
 
     /// Waits until nothing slides in or out.

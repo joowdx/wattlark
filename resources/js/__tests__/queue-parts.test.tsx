@@ -156,6 +156,7 @@ const queue = (
         has_services={hasServices}
         released={back}
         to_check={[]}
+        items={[]}
         photo_limit={PHOTO_LIMIT}
         machines={[]}
         till={{ open_shift: null, methods: [] }}

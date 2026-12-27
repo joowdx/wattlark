@@ -1,4 +1,5 @@
 import { EllipsisIcon } from 'lucide-react';
+import { OfferedAddOns, SoldSigns } from '@/components/AddOnSigns';
 import AsksSigns from '@/components/AsksSigns';
 import PackageContents from '@/components/PackageContents';
 import Picture from '@/components/Picture';
@@ -21,7 +22,6 @@ import {
     ItemMedia,
     ItemTitle,
 } from '@/components/ui/item';
-import { asksSigns } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
 import type { PriceListProps } from '@/lib/priceList';
 
@@ -67,11 +67,10 @@ export default function ItemRows({
                                 <span className="text-warning"> · Low</span>
                             )}
                         </ItemDescription>
-                        {asksSigns(item).length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                                <AsksSigns item={item} />
-                            </div>
-                        )}
+                        <div className="flex flex-wrap gap-1.5 empty:hidden">
+                            <SoldSigns item={item} />
+                            <AsksSigns item={item} />
+                        </div>
                         {item.parts && (
                             <div className="flex flex-col gap-0.5 text-sm text-muted-foreground">
                                 <PackageContents
@@ -81,6 +80,7 @@ export default function ItemRows({
                                 />
                             </div>
                         )}
+                        <OfferedAddOns of={item} items={items} />
                     </ItemContent>
                     <ItemContent className="gap-0.5 text-right">
                         <span className="text-base font-semibold">

@@ -5,7 +5,6 @@ mod browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;
-use std::time::Duration;
 
 const PARTS: &str = "SELECT count(*) FROM package_parts";
 
@@ -147,27 +146,6 @@ fn tick(product: &str) -> String {
     )
 }
 
-/// Moves to the option called `label` in the open list and takes it.
-async fn take(tab: &Tab, label: &str) {
-    let on = format!(
-        "document.querySelector('[role=listbox]')?.contains(document.activeElement) && document.activeElement.textContent.includes({label:?})"
-    );
-    let steps = Duration::from_millis(500);
-    for _ in 0..5 {
-        if tab.wait_for(&on, steps).await.is_some() {
-            tab.enter().await;
-            tab.must(
-                "document.querySelector('[role=listbox]') === null",
-                "the list stays",
-            )
-            .await;
-            return;
-        }
-        tab.arrow_down().await;
-    }
-    panic!("no {label} in the list");
-}
-
 #[laravel::test(app = browser_common::create)]
 async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(app: Application) {
     let Some(chrome) = chrome("f018_as3_2").await else {
@@ -195,7 +173,7 @@ async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(a
     enter_on(&tab, &button(OVERLAY, "Add the item")).await;
     tab.must(
         format!(
-            "{}.textContent.includes('A choice needs two different products or more.')",
+            "{}.textContent.includes('A choice needs two different items or more.')",
             q(OVERLAY)
         ),
         "it does not say that products are missing",
@@ -236,14 +214,17 @@ async fn f018_as3_2_a_choice_is_set_up_and_sold_by_keyboard_in_a_narrow_window(a
         &format!("{on_sale}.find(b => b.textContent.includes('Full'))"),
     )
     .await;
-    let pick = q(&format!("{sale} [role=combobox][id*=-pick-]"));
+    let pick = q(&format!("{sale} button[aria-label^=\"Detergent:\"]"));
     tab.must(
         format!("({pick})?.textContent.includes('Item 03')"),
         "it does not start with the usual one",
     )
     .await;
     enter_on(&tab, &pick).await;
-    take(&tab, "Item 06").await;
+    is_sound(&tab, &counter).await;
+    tab.to_tile("Item 06").await;
+    tab.enter().await;
+    tab.form_closed().await;
     is_sound(&tab, &counter).await;
     enter_on(&tab, &button(sale, "Record sale")).await;
     assert_eq!(eventually("SELECT count(*) FROM sales", 1).await, 1);

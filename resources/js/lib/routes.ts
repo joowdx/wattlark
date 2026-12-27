@@ -87,6 +87,10 @@ export const orderSteps = {
     store: route('post', '/orders/{order}/steps'),
 };
 
+export const orderAdditions = {
+    store: route('post', '/orders/{order}/additions'),
+};
+
 export const orderPhotos = {
     store: route('post', '/orders/{order}/photos'),
 };

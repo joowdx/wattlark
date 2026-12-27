@@ -4,8 +4,7 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
-use super::sales::OrderRef;
-use crate::models::{Sale, SaleLine, SaleName, Shop};
+use crate::models::{Order, OrderAddition, Sale, SaleAddOn, SaleLine, SaleName, Shop};
 use crate::services::shift_places;
 use crate::support::shop_time;
 
@@ -25,9 +24,12 @@ impl PaidSale {
             .filter(Sale::id.is_in(ids.clone()))
             .get()
             .await?;
-        let mut sold = sold(&ids).await?;
-        let orders = OrderRef::of_sales(&ids).await?;
-        let customers = SaleName::of(ids).await?;
+        let orders = Order::with_sales(ids).await?;
+        // What was sold and the customer are those of the whole order, whichever of its sales was paid.
+        let first = |sale: &Sale| orders.get(&sale.id).map_or(sale.id, |o| o.sale_id);
+        let firsts: Vec<Uuid> = sales.iter().map(first).collect();
+        let sold = sold(&firsts, &orders).await?;
+        let customers = SaleName::of(firsts).await?;
         // Only an order has a page of its own, wherever it counts.
         let plain = sales.iter().filter(|s| !orders.contains_key(&s.id));
         let placed = shift_places::place(plain.cloned().collect(), &[]).await?;
@@ -36,9 +38,10 @@ impl PaidSale {
             .map(|p| (p.sale.id, p.sale.shift_id))
             .collect();
         let about = |sale: Sale| {
-            let sold = sold.remove(&sale.id).unwrap_or_else(|| "Sale".into());
+            let sold = sold.get(&first(&sale)).cloned();
+            let sold = sold.unwrap_or_else(|| "Sale".into());
             let order = orders.get(&sale.id);
-            let customer = customers.get(&sale.id);
+            let customer = customers.get(&first(&sale));
             let name = match (order, customer) {
                 (Some(order), Some(customer)) => format!("Order {}, {customer}", order.number),
                 (Some(order), None) => format!("Order {}", order.number),
@@ -67,17 +70,45 @@ impl PaidSale {
     }
 }
 
-/// By sale: `1 × Standard Wash, 2 × Soap`.
-async fn sold(sales: &[Uuid]) -> laravel::Result<HashMap<Uuid, String>> {
+/// By sale: `1 × Standard Wash, 2 × Soap`, with the add-ons that it or a later sale of its order took.
+async fn sold(
+    sales: &[Uuid],
+    orders: &HashMap<Uuid, Order>,
+) -> laravel::Result<HashMap<Uuid, String>> {
     let lines = SaleLine::query()
         .filter(SaleLine::sale_id.is_in(sales.iter().copied()))
         .order_by(SaleLine::line_no)
         .get()
         .await?;
-    let mut sold: HashMap<Uuid, Vec<String>> = HashMap::new();
+    let added = OrderAddition::of_orders(orders.values().map(|o| o.id)).await?;
+    let paying = added.iter().map(|a| a.sale_id).chain(sales.iter().copied());
+    let mut add_ons = SaleAddOn::by_line(SaleAddOn::of(paying).await?);
+    let mut sold: HashMap<Uuid, Vec<(String, i64)>> = HashMap::new();
+    let mut taken: HashMap<Uuid, Vec<(String, i64)>> = HashMap::new();
     for line in lines {
-        let text = format!("{} × {}", line.quantity, line.item_name);
-        sold.entry(line.sale_id).or_default().push(text);
+        let with_it = add_ons.remove(&line.id).unwrap_or_default();
+        let with_it = with_it.into_iter().map(|a| (a.item_name, a.quantity));
+        taken.entry(line.sale_id).or_default().extend(with_it);
+        let bought = sold.entry(line.sale_id).or_default();
+        bought.push((line.item_name, line.quantity));
     }
-    Ok(sold.into_iter().map(|(id, l)| (id, l.join(", "))).collect())
+    let words = |(sale, mut bought): (Uuid, Vec<(String, i64)>)| {
+        bought.extend(added_up(taken.remove(&sale).unwrap_or_default()));
+        let text = |(name, quantity)| format!("{quantity} × {name}");
+        let words: Vec<String> = bought.into_iter().map(text).collect();
+        (sale, words.join(", "))
+    };
+    Ok(sold.into_iter().map(words).collect())
+}
+
+/// The same add-on of several items is told once.
+fn added_up(add_ons: Vec<(String, i64)>) -> Vec<(String, i64)> {
+    let mut sums: Vec<(String, i64)> = Vec::new();
+    for (name, quantity) in add_ons {
+        match sums.iter_mut().find(|(known, _)| *known == name) {
+            Some((_, sum)) => *sum += quantity,
+            None => sums.push((name, quantity)),
+        }
+    }
+    sums
 }

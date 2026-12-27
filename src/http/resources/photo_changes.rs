@@ -82,7 +82,9 @@ impl PhotoChangeResource {
                 arrived_ms: change.arrived_ms,
                 late: is_late(change.ts_ms, change.arrived_ms),
                 time_certain: change.time_certain,
-                after_start: !state.as_of(change.ts_ms, &[]).takes_photos_of(item),
+                after_start: !state
+                    .as_of(change.ts_ms, &[])
+                    .takes_photos_of(item, &state.bought),
             })
         };
         let mut of_sale: HashMap<Uuid, Vec<Self>> = HashMap::new();

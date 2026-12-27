@@ -5,10 +5,10 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::PaymentResource;
-use super::sales::{DecisionInfo, OrderRef, VoidInfo};
+use super::sales::{DecisionInfo, VoidInfo};
+use super::{OrderRef, PaymentResource};
 use crate::models::{
-    LaterPayment, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone, Sale,
+    LaterPayment, Order, Payment, PaymentUndoDecision, PaymentUndoRequest, Payments, Phone, Sale,
     SaleName, Shift, ShiftPolicy, Shop, UndoHistory, UndoState, User,
 };
 use crate::services::money_taken::Taken;
@@ -168,6 +168,9 @@ impl Known {
 #[derive(Clone, Debug, Serialize)]
 pub struct EarlierPayment {
     pub order: OrderRef,
+    /// The one of its sales that this paid.
+    #[serde(skip)]
+    pub sale_id: Uuid,
     /// The customer's, until it is erased.
     pub name: Option<String>,
     pub sold_ms: i64,
@@ -216,16 +219,20 @@ impl EarlierPayment {
         let sales: Vec<Sale> = paid.iter().map(|(sale, _)| (*sale).clone()).collect();
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let made = PaymentResource::of_sales(ids.clone(), viewer, shop).await?;
-        let orders = OrderRef::of_sales(&ids).await?;
-        let names = SaleName::of(ids).await?;
+        let orders = Order::with_sales(ids).await?;
+        let names = SaleName::of(orders.values().map(|o| o.sale_id)).await?;
         let row = |(sale, payment): (&Sale, Uuid)| {
-            let order = *orders.get(&sale.id)?;
+            let order = orders.get(&sale.id)?;
             let mut payments = made.get(&sale.id)?.iter();
             Some(Self {
-                order,
-                name: names.get(&sale.id).cloned(),
+                order: order.into(),
+                sale_id: sale.id,
+                name: names.get(&order.sale_id).cloned(),
                 sold_ms: sale.ts_ms,
-                payment: payments.find(|p| p.id == payment)?.clone(),
+                payment: payments
+                    .find(|p| p.has_row(payment))?
+                    .clone()
+                    .for_its_sale(),
             })
         };
         Ok(paid.into_iter().filter_map(row).collect())

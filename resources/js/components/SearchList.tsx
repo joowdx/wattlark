@@ -15,16 +15,11 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { matches } from '@/lib/search';
 import { cn } from '@/lib/utils';
 
-/** Case, `_` and `/` don't count, so "new york" finds America/New_York. */
-const plain = (text: string) => text.toLowerCase().replace(/[_/]/g, ' ');
 const textOf = (o: ChoiceOption) =>
     typeof o.label === 'string' ? o.label : String(o.value);
-
-/** Keeps the options that contain what is typed, in the order given. */
-const matches = (_: string, search: string, [text]: string[] = []) =>
-    plain(text).includes(plain(search.trim())) ? 1 : 0;
 
 /**
  * A select whose list is searched by typing: arrows move the highlight, Enter or a tap picks it.

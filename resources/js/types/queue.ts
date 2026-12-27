@@ -1,6 +1,7 @@
 import type { PictureLimit } from '@/lib/linePhotos';
 import type {
     Asks,
+    CounterItem,
     ItemKind,
     MachineStatus,
     Money,
@@ -48,6 +49,7 @@ export type SoldItem = {
     line: number;
     /** Its place in the package of that line. */
     part: number | null;
+    item_id: string;
     kind: ItemKind;
     /** As it was sold. */
     name: string;
@@ -65,15 +67,35 @@ export type SoldItem = {
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
     no_photo: NoPhoto | null;
+    /** What was taken with its single items; a package's are with its first item (024). */
+    add_ons: SoldAddOn[];
+};
+
+export type SoldAddOn = {
+    /** The single item, from 1; for a package, which one of the packages. */
+    piece: number;
+    item_id: string;
+    item_name: string;
+    item_kind: ItemKind;
+    icon: string | null;
+    colour: number | null;
+    quantity: number;
+    tracked: boolean;
+    asks_photo: Asks;
+    /** Why there is no photo although this required one and the item itself did not. */
+    no_photo: NoPhoto | null;
 };
 
 /** The line of the sale that a package was; `line_no` tells two lines of one package apart. */
 export type SoldPackage = {
     line_no: number;
+    item_id: string;
     name: string;
     icon: string | null;
     colour: number | null;
     quantity: number;
+    /** Of the package itself, which its add-ons asked for; with its first item (024). */
+    photos: ServicePhoto[];
 };
 
 /** How far the laundry or the services of an order are (021 research R13). */
@@ -134,6 +156,8 @@ export type QueuePage = {
     server_now_ms: number;
     till: Till;
     photo_limit: PictureLimit;
+    /** What is sold now, for what can be added to an order. */
+    items: CounterItem[];
     /** Those of the last 30 days, the last one first; there once the page asked for them. */
     released?: OrderRow[];
     to_check: CheckRow[];
@@ -156,6 +180,13 @@ export type CheckRow = { order_id: string; number: number } & (
     | { what: 'released_twice'; by: string; at_ms: number }
     | { what: 'late_step' }
     | { what: 'paid_twice'; amount: Money; by: string; at_ms: number }
+    | { what: 'added_after_release' | 'added_after_void' }
+    | {
+          what: 'added_twice';
+          item: string;
+          /** The single item, with its number when there are several. */
+          with: string;
+      }
 );
 
 /** An order on the list of those not paid. */

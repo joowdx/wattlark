@@ -6,9 +6,11 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::held_additions::{self, HeldAddition};
+use super::held_misfits::{WrongParts, WrongPrice};
 use super::held_orders::{self, HeldOrder, HeldStep};
 use super::held_records::money;
-use super::held_sales::{self, HeldSaleLine, WrongParts, WrongPrice};
+use super::held_sales::{self, HeldSaleLine};
 use super::{MoneyResource, SalePaymentResource};
 use crate::actions::phone_records::{Reference, Work};
 use crate::actions::stock::{NewStock, Submission};
@@ -37,6 +39,10 @@ pub enum HeldContent {
         name_missing: bool,
         total: MoneyResource,
         lines: Vec<HeldSaleLine>,
+        /// The order that it adds to (024); it has no lines then. None also while that one's own sale
+        /// is held.
+        adds_to: Option<HeldOrder>,
+        add_ons: Vec<HeldAddition>,
     },
     VoidRequest {
         reason: String,
@@ -119,6 +125,9 @@ pub(super) async fn read(shop: &Shop, record: &PhoneRecord) -> laravel::Result<R
             counted: money(counted.0, shop),
         },
         Work::Sale { sale, .. } => return held_sales::read(shop, record, sale).await,
+        Work::Addition {
+            order, addition, ..
+        } => return held_additions::read(shop, record, &order, addition).await,
         Work::VoidRequest { sale, reason } => {
             let sale = match sale {
                 Reference::Id(id) => Sale::query().filter(Sale::id.eq(id)),

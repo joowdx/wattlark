@@ -204,7 +204,7 @@ pub async fn left_out(shop: Uuid) -> laravel::Result<HashMap<Uuid, Left>> {
          UNION
          SELECT p.sale_id FROM payment_undo_decisions d
          JOIN payment_undo_requests r ON r.id = d.request_id
-         JOIN later_payments p ON p.id = r.payment_id
+         JOIN later_payments p ON p.id = r.payment_id OR p.with_id = r.payment_id
          WHERE d.shop_id = {shop} AND d.outcome = 'approve'
          UNION
          SELECT sale_id FROM later_payments WHERE shop_id = {shop}

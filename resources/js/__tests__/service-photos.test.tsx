@@ -84,6 +84,7 @@ const line = (item_name: string, of: object) => ({
     no_photo: null,
     photos: [],
     parts: [],
+    add_ons: [],
     ...of,
 });
 

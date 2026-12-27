@@ -163,7 +163,7 @@ fn any_steps(rng: &mut StdRng, sold: Sold) -> Value {
     let mut ts_ms = 0;
     for id in 1..=rng.random_range(3..13) {
         ts_ms += rng.random_range(0..4) * 10;
-        let now = replay(sold, &steps(&json!(entries)));
+        let now = replay(sold, &[], &steps(&json!(entries)));
         let kinds = [
             (MachineKind::Washer, sold.washes),
             (MachineKind::Dryer, sold.dries),
@@ -225,7 +225,7 @@ fn generated() -> String {
             ms: 0,
         };
         let entries = any_steps(rng, sold);
-        let mut order = made(&replay(sold, &steps(&entries)));
+        let mut order = made(&replay(sold, &[], &steps(&entries)));
         order["what"] = json!(format!("generated {n}"));
         order["washes"] = json!(sold.washes);
         order["dries"] = json!(sold.dries);

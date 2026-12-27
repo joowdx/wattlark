@@ -192,7 +192,10 @@ pub async fn live_with_reference(shop: Uuid, number: &str) -> laravel::Result<Op
         .await?;
     let undos = UndoHistory::of(later.iter().map(|p| p.id)).await?;
     let undone = |p: &LaterPayment| undos.get(&p.id).is_some_and(|u| u.undone_ms().is_some());
-    let paid_later = later.iter().filter(|p| !undone(p)).map(|p| p.sale_id);
+    let standing: Vec<&LaterPayment> = later.iter().filter(|p| !undone(p)).collect();
+    // The reference is on the first row, but any row that counts keeps it in use (024 research R9).
+    let rows = LaterPayment::with(standing.iter().map(|p| p.id)).await?;
+    let paid_later = standing.into_iter().chain(&rows).map(|p| p.sale_id);
     let sales = Sale::query()
         .filter(Sale::shop_id.eq(shop))
         .filter(same() | Sale::id.is_in(paid_later))

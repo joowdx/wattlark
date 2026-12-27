@@ -5,9 +5,9 @@ mod f021_common;
 
 use app::models::{ServicePhoto, ServicePhotoFile, ServicePhotoState};
 use app::services::{AuditGate, service_photos};
-use f021_common::f018::f014::f010::PHONE_TOKEN;
 use f021_common::f018::f014::f010::f003::count;
 use f021_common::f018::f014::f010::f003::ledger::run;
+use f021_common::f018::f014::f010::{APP, PHONE_TOKEN};
 use f021_common::f018::f014::f013::{SECOND_TOKEN, second_tablet};
 use f021_common::f018::f014::*;
 use f021_common::f018::line;
@@ -257,7 +257,7 @@ async fn f021_as4_13_a_file_that_comes_after_its_photo_was_replaced_is_kept(app:
             let path = format!("/api/attendant/v1/service-photos/{}{size}", photo.id);
             let shown = app
                 .get(path)
-                .header("x-wattlark-app", "8")
+                .header("x-wattlark-app", APP)
                 .header("x-wattlark-phone", PHONE_TOKEN)
                 .token(&f.ana.token)
                 .await;

@@ -8,13 +8,14 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::item_asks::{self, AskedChanges};
+use super::item_ways::{self, WayChanges};
 use super::package_parts::{self, NewPart};
-use super::{Refusal, item_pictures};
+use super::{Refusal, add_on_sets, item_pictures, opening_stock};
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemKind, ItemPrice,
-    NewAuditEntry, StockEntry, StockType, item_picture,
+    NewAuditEntry, item_picture,
 };
-use crate::services::{sales_ledger, stock_ledger};
+use crate::services::sales_ledger;
 use crate::support::{Money, transaction};
 
 pub struct NewItem {
@@ -29,6 +30,9 @@ pub struct NewItem {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
+    pub way: WayChanges,
+    /// Its add-ons in order (024); None for none.
+    pub add_ons: Option<Vec<Uuid>>,
     /// What is in a package, None for another kind.
     pub parts: Option<Vec<NewPart>>,
 }
@@ -47,6 +51,8 @@ pub struct ItemChanges {
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
+    pub way: WayChanges,
+    pub add_ons: Option<Vec<Uuid>>,
     pub parts: Option<Vec<NewPart>>,
 }
 
@@ -110,45 +116,19 @@ pub async fn create(
         }
         audit(actor, &item, AuditAction::Create, data).await?;
         if product {
-            open_stock(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
+            opening_stock::write(actor, &item, new.opening.unwrap_or(0), now_ms).await?;
         }
         if item.kind == ItemKind::Package || new.parts.is_some() {
             let parts = new.parts.as_deref().unwrap_or_default();
             package_parts::save(actor, &item, parts, now_ms).await?;
         }
+        item_ways::save(actor, &item, new.way, now_ms).await?;
+        if let Some(add_ons) = &new.add_ons {
+            add_on_sets::save(actor, &item, add_ons, now_ms).await?;
+        }
         Ok(item)
     })
     .await
-}
-
-/// The product's first stock entry: the units on the shelf when it was added (AS2-2).
-async fn open_stock(
-    actor: Uuid,
-    item: &CatalogueItem,
-    units: i64,
-    now_ms: i64,
-) -> laravel::Result<()> {
-    let entry = create!(StockEntry {
-        shop_id: item.shop_id,
-        item_id: item.id,
-        r#type: StockType::Opening,
-        delta: units,
-        recorded_by: actor,
-        ts_ms: now_ms,
-        arrived_ms: now_ms,
-        time_certain: true,
-    })
-    .await?;
-    AuditEntry::append(NewAuditEntry {
-        actor: Some(actor),
-        shop: Some(item.shop_id),
-        entity: AuditEntity::Stock,
-        entity_id: entry.id,
-        action: AuditAction::Opening,
-        data: stock_ledger::stock_data(&entry),
-    })
-    .await?;
-    Ok(())
 }
 
 pub async fn update(
@@ -167,6 +147,8 @@ pub async fn update(
         icon,
         colour,
         asked,
+        way,
+        add_ons,
         parts,
     } = changes;
     if kind.is_some_and(|k| k != item.kind) {
@@ -234,6 +216,10 @@ pub async fn update(
         }
         if let Some(parts) = &parts {
             package_parts::save(actor, item, parts, now_ms).await?;
+        }
+        item_ways::save(actor, item, way, now_ms).await?;
+        if let Some(add_ons) = &add_ons {
+            add_on_sets::save(actor, item, add_ons, now_ms).await?;
         }
         if let Some(active) = active.filter(|a| *a != item.active) {
             package_parts::check_active(item, active).await?;

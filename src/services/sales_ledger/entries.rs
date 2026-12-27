@@ -3,6 +3,7 @@
 use laravel::str::Uuid;
 use serde_json::Value;
 
+use super::offers;
 use crate::models::AuditEntry;
 
 /// Which row an entry records, if it records a POS row.
@@ -11,6 +12,9 @@ pub(super) enum Slot {
     Price(Uuid),
     /// What is in a package from a time on.
     Parts(Uuid, i64),
+    /// How an item is sold from a time on, and what it offers.
+    Way(Uuid, Uuid),
+    AddOns(Uuid, Uuid),
     /// A version of a payment method.
     Method(Uuid),
     /// The end of a method's last version, which deleted the method.
@@ -38,6 +42,8 @@ pub(super) fn slot(entry: &AuditEntry, data: &Value) -> Option<Slot> {
     Some(match (entry.entity.as_str(), entry.action.as_str()) {
         ("item", "set_parts") => parts?,
         ("item", "carry_over") if parts.is_some() => parts?,
+        ("item", "update") => offers::slot(id, data)?,
+        ("item", "carry_over") if data["price_id"].is_null() => offers::slot(id, data)?,
         ("item", "create" | "set_price" | "carry_over") => Slot::Price(named("price_id")?),
         ("payment_method", "create" | "update" | "carry_over") => {
             Slot::Method(named("version_id")?)

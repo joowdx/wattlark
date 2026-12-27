@@ -51,7 +51,7 @@ export default function SaleMarks({
 
 type WithoutPhoto = { no_photo: NoPhoto | null };
 
-/** Why a line, or something in its package, has no photo although one was required (021). */
+/** Why a line, or something in its package or taken with it, has no photo although one was required (021). */
 export function LineMarks({
     line,
 }: {

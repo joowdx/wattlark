@@ -77,6 +77,21 @@ pub const CARRIED: &[Carried] = &[
         "o.id = (SELECT p.id FROM old.item_prices p WHERE p.item_id = o.item_id
                  ORDER BY p.from_ms DESC, p.id DESC LIMIT 1)",
     ),
+    // How each item is sold now, and which add-ons it offers, from when that was (024).
+    some(
+        "item_ways",
+        "o.id = (SELECT w.id FROM old.item_ways w WHERE w.item_id = o.item_id
+                 ORDER BY w.from_ms DESC, w.id DESC LIMIT 1)",
+    ),
+    some(
+        "add_on_sets",
+        "o.id = (SELECT s.id FROM old.add_on_sets s WHERE s.item_id = o.item_id
+                 ORDER BY s.from_ms DESC, s.id DESC LIMIT 1)",
+    ),
+    some(
+        "add_on_set_items",
+        "o.set_id IN (SELECT id FROM main.add_on_sets)",
+    ),
     // The present set of each package, from when it was: a sale made before may still arrive.
     some(
         "package_parts",
@@ -127,6 +142,8 @@ pub const LEFT_OUT: &[&str] = &[
     "sales",
     "sale_lines",
     "sale_line_parts",
+    "sale_add_ons",
+    "order_additions",
     "void_requests",
     "void_decisions",
     "later_payments",

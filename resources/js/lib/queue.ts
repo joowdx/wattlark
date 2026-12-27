@@ -1,3 +1,4 @@
+import { strictest } from '@/lib/asks';
 import { queues } from '@/lib/routes';
 import { counted, statusText } from '@/lib/labels';
 import { spokenMoney } from '@/lib/money';
@@ -18,9 +19,11 @@ import type {
     RunKind,
     RunRow,
     RunSent,
+    SaleAddOn,
     SaleLine,
     SalePart,
     ServicePhoto,
+    SoldAddOn,
     SoldItem,
     SoldPackage,
     Stage,
@@ -149,13 +152,19 @@ export type Single = {
     line: number;
     part: number | null;
     piece: number;
+    /** As the strictest of its own and of what was taken with it (024). */
     asks: Asks;
     /** Whether its photos can still be changed. */
     open: boolean;
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
     no_photo: NoPhoto | null;
+    /** What was taken with it, each once (024). */
+    add_ons: TakenWith[];
 };
+
+/** Something taken with a single item; the queue has no prices. */
+export type TakenWith = SoldAddOn | SaleAddOn;
 
 /** The same thing sold on one line or several, and each single one of it in the order sold. */
 export type SoldThing = SoldItem & { singles: Single[] };
@@ -166,7 +175,10 @@ export type SoldSingles = Pick<SoldThing, 'name' | 'singles'> & {
 };
 
 /** What was bought in a package, or outside one. */
-export type Bought = { package: SoldPackage | null; items: SoldThing[] };
+export type Bought = {
+    package: (SoldPackage & { singles: Single[] }) | null;
+    items: SoldThing[];
+};
 
 /**
  * What was bought, a package's things together: two lines of one package are one with how many there
@@ -182,7 +194,7 @@ export function boughtTogether(items: SoldItem[]): Bought[] {
     });
 }
 
-function allOf(items: SoldItem[]): SoldPackage | null {
+function allOf(items: SoldItem[]): Bought['package'] {
     const lines = new Map(
         items.flatMap((i) =>
             i.package ? [[i.package.line_no, i.package]] : [],
@@ -194,6 +206,9 @@ function allOf(items: SoldItem[]): SoldPackage | null {
         ? {
               ...first,
               quantity: rest.reduce((n, l) => n + l.quantity, first.quantity),
+              singles: [first, ...rest].flatMap((line) =>
+                  packagesOf(line, items),
+              ),
           }
         : null;
 }
@@ -214,20 +229,76 @@ function added(items: SoldItem[]): SoldThing[] {
     return [...things.values()];
 }
 
+/** Each of the packages of one line, with what was taken with it. */
+const packagesOf = (line: SoldPackage, items: SoldItem[]): Single[] => {
+    const taken = items
+        .filter((item) => item.package?.line_no === line.line_no)
+        .flatMap(({ add_ons }) => add_ons);
+
+    return Array.from({ length: line.quantity }, (_, i) => {
+        const piece = i + 1;
+        const own = taken.filter((a) => a.piece === piece);
+
+        return {
+            key: `${line.line_no}-package-${piece}`,
+            line: line.line_no,
+            part: null,
+            piece,
+            asks: strictest(own.map((a) => a.asks_photo)),
+            // The photos of a package itself are only to look at.
+            open: false,
+            photos: line.photos.filter((photo) => photo.piece === piece),
+            no_photo: own.find((a) => a.no_photo)?.no_photo ?? null,
+            add_ons: eachOnce(own),
+        };
+    });
+};
+
+/** The same one that was sold with the order and again later is one with how many there are. */
+const eachOnce = (taken: SoldAddOn[]): SoldAddOn[] =>
+    [...new Set(taken.map(({ item_id }) => item_id))].map((id) => {
+        const same = taken.filter(({ item_id }) => item_id === id);
+
+        return {
+            ...same[0],
+            quantity: same.reduce((n, { quantity }) => n + quantity, 0),
+        };
+    });
+
+/** The names of what was taken on top in an order, each once. */
+export const addOnNames = ({ items }: Pick<OrderRow, 'items'>) => [
+    ...new Set(items.flatMap((i) => i.add_ons.map((a) => a.item_name))),
+];
+
+/** Two of the names, and how many more there are: `Rush Service, Laces and 2 more`. */
+export function shortNames(names: string[]): string {
+    const more = names.length - 2;
+
+    return names.slice(0, 2).join(', ') + (more > 0 ? ` and ${more} more` : '');
+}
+
+/** What was taken with the item itself: that of its package only comes with the first item in it. */
+const ownAddOns = ({ package: within, add_ons }: SoldItem) =>
+    within ? [] : add_ons;
+
 const singlesOf = (item: SoldItem): Single[] =>
     Array.from({ length: item.quantity }, (_, i) => {
         const { line, part } = item;
         const piece = i + 1;
+        const taken = ownAddOns(item).filter((a) => a.piece === piece);
+        const asks = strictest([item, ...taken].map((s) => s.asks_photo));
 
         return {
             key: `${line}-${part ?? 0}-${piece}`,
             line,
             part,
             piece,
-            asks: item.asks_photo,
-            open: item.photos_open,
+            asks,
+            open: item.photos_open && asks !== 'no',
             photos: item.photos.filter((photo) => photo.piece === piece),
-            no_photo: item.no_photo,
+            no_photo:
+                [item, ...taken].find((s) => s.no_photo)?.no_photo ?? null,
+            add_ons: eachOnce(taken),
         };
     });
 
@@ -237,23 +308,35 @@ export function soldSingles(line: SaleLine): SoldSingles[] {
         { photos, no_photo }: SaleLine | SalePart,
         part: number | null,
         quantity: number,
+        add_ons: SaleAddOn[] = [],
     ): Single[] =>
-        Array.from({ length: photos.length && quantity }, (_, i) => ({
-            key: `${part ?? 0}-${i + 1}`,
-            line: 0,
-            part,
-            piece: i + 1,
-            asks: 'no',
-            open: false,
-            photos: photos.filter((photo) => photo.piece === i + 1),
-            no_photo,
-        }));
+        Array.from(
+            { length: photos.length + add_ons.length && quantity },
+            (_, i) => {
+                const taken = add_ons.filter((a) => a.piece === i + 1);
+
+                return {
+                    key: `${part ?? 0}-${i + 1}`,
+                    line: 0,
+                    part,
+                    piece: i + 1,
+                    asks: 'no',
+                    open: false,
+                    photos: photos.filter((photo) => photo.piece === i + 1),
+                    no_photo:
+                        no_photo ??
+                        taken.find((a) => a.no_photo)?.no_photo ??
+                        null,
+                    add_ons: taken,
+                };
+            },
+        );
 
     return [
         {
             name: line.item_name,
             package: null,
-            singles: singles(line, null, line.quantity),
+            singles: singles(line, null, line.quantity, line.add_ons),
         },
         ...line.parts.map((part, i) => ({
             name: part.item_name,
@@ -272,7 +355,9 @@ export function photosUntil({
     const isLaundry = ({ kind }: SoldItem) =>
         kind === 'washer' || kind === 'dryer';
     const asking = items.filter(
-        (i) => i.asks_photo !== 'no' && (i.tracked || isLaundry(i)),
+        (i) =>
+            [i, ...ownAddOns(i)].some((s) => s.asks_photo !== 'no') &&
+            (isFollowed(i) || isLaundry(i)),
     );
 
     if (asking.length === 0 || released || voided) {
@@ -293,13 +378,29 @@ export function photosUntil({
           );
 }
 
-/** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
-export function servicesText({ items }: Pick<OrderRow, 'items'>): string {
-    const tracked = items.filter((item) => item.tracked);
+/** Whether it is a service that the queue follows, for itself or for what was taken with it (024). */
+const isFollowed = (item: SoldItem) =>
+    [item, ...ownAddOns(item)].some(({ tracked }) => tracked);
 
-    return [...new Set(tracked.map(({ name }) => name))]
+/** What the queue follows of an order as services: items, and packages for an add-on of their own. */
+export const followedOf = ({ items }: Pick<OrderRow, 'items'>) =>
+    items.flatMap((item) => {
+        const { package: within, add_ons } = item;
+        const ofPackage =
+            within && add_ons.some(({ tracked }) => tracked)
+                ? [{ ...within, kind: 'package' as const }]
+                : [];
+
+        return [...ofPackage, ...(isFollowed(item) ? [item] : [])];
+    });
+
+/** What the queue follows of an order's services: `2 × Shoe cleaning, Ironing`. */
+export function servicesText(order: Pick<OrderRow, 'items'>): string {
+    const followed = followedOf(order);
+
+    return [...new Set(followed.map(({ name }) => name))]
         .map((name) => {
-            const n = tracked
+            const n = followed
                 .filter((item) => item.name === name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
@@ -309,9 +410,8 @@ export function servicesText({ items }: Pick<OrderRow, 'items'>): string {
 }
 
 /** The photos of an order's services that can be seen. */
-export const servicePhotosOf = ({ items }: OrderRow): ServicePhoto[] =>
-    items
-        .filter((item) => item.tracked)
+export const servicePhotosOf = (order: OrderRow): ServicePhoto[] =>
+    followedOf(order)
         .flatMap((item) => item.photos)
         .filter(({ state }) => state === 'here' || state === 'changed');
 
@@ -552,6 +652,7 @@ export function spokenOrder(
         !order.released &&
         (services ? servicesText(order) : soldText(unmarkedRuns(order)));
     const photos = services ? servicePhotosOf(order).length : 0;
+    const addOns = addOnNames(order).join(', ');
 
     return [
         `Order ${order.number}`,
@@ -559,6 +660,7 @@ export function spokenOrder(
         !order.released &&
             stageText((order[part] ?? order).stage).toLowerCase(),
         waiting,
+        addOns && `add-ons: ${addOns}`,
         ...lines.map((line) => line.spoken),
         ...more,
         photos > 0 && counted(photos, 'photo'),

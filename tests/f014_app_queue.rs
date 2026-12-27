@@ -89,6 +89,9 @@ async fn f014_as6_1_the_queue_has_each_order_with_its_steps(app: Application) {
                 "run": { "kind": "washer", "no": 1 },
                 "id": kit.pos.washer.id, "since_ms": sold_ms + MINUTE, "again": false,
             }],
+            "sales": [{
+                "id": state.sale.id, "key": key(2), "total_minor": 11_000, "paid": true, "voided": false,
+            }],
         }])
     );
 }
@@ -99,7 +102,8 @@ async fn f014_fr015_only_what_is_owed_is_sent(app: Application) {
     let body = queue(&app, &ana.token).await;
     assert_eq!(body["orders"][0]["owed_minor"], 11_000);
     let sent = body.to_string();
-    for word in ["ana", "gcash", "total", "price", "payment", "amount"] {
+    // Each sale of an order has its total since 024, for the void of one that was added.
+    for word in ["ana", "gcash", "price", "payment", "amount"] {
         assert!(!sent.to_lowercase().contains(word), "{word}: {sent}");
     }
 }

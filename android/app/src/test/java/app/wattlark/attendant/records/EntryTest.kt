@@ -40,6 +40,25 @@ class EntryTest {
     }
 
     @Test
+    fun f024_as8_4_record_of_an_extra_sale_names_the_order_and_the_lines_of_its_first_sale() {
+        val sole = Entry.SaleMade.AddOn(piece = 2, Ref("sole", "Sole Unyellowing"), ItemKind.Service, 1, 15_000, tracked = true)
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"order":{"key":"sale-key"},"payment":"later",
+                "add_ons":[{"line":1,"piece":2,"item_id":"sole","quantity":1,"shown_minor":15000,"tracked":true}]}""",
+            Entry.AddedToOrder(Which(id = "shift1"), Paid.Later, Which(key = "sale-key"), 33, listOf(Entry.AddedToOrder.ToLine(1, "Deep Cleaning", sole))),
+        )
+    }
+
+    @Test
+    fun f024_as8_6_record_of_a_payment_names_the_sales_that_it_pays() = assertSends(
+        RecordKind.Payment,
+        """{"order":{"id":"o1"},"shift":{"id":"shift1"},"payment":"cash","amount_minor":44900,"sales":[{"id":"s1"},{"key":"k2"}]}""",
+        Entry.OrderPaid(Which(id = "o1"), 33, Which(id = "shift1"), Paid.Cash, 44_900, listOf(Which(id = "s1"), Which(key = "k2"))),
+    )
+
+    @Test
     fun f014_record_of_steps_says_after_which_one_and_what_of_the_others() {
         val marked = Entry.OrderMarked(
             Which(key = "sale-key"),

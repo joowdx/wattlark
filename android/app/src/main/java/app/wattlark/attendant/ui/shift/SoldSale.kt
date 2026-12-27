@@ -1,5 +1,7 @@
 package app.wattlark.attendant.ui.shift
 
+import app.wattlark.attendant.api.ExtraAddOn
+import app.wattlark.attendant.api.ExtraSale
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaidWhen
@@ -12,6 +14,10 @@ import app.wattlark.attendant.api.UnpaidOrder
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.records.ShownShift
+import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.records.extrasOf
+import app.wattlark.attendant.records.firstSaleOf
+import app.wattlark.attendant.records.owedOf
 
 /** How a sale was paid, as one shift knows it. */
 sealed interface HowPaid {
@@ -40,6 +46,13 @@ data class SoldSale(
     val bagName: String?,
     /** Who sold it when that was the owner. */
     val owner: String?,
+    /** The order that it added to later; what it added is in [addOns] in place of lines (024 US8). */
+    val addsTo: OrderRef? = null,
+    /** The same when it can be shown: the tablet has it. */
+    val openOrder: Which? = null,
+    val addOns: List<ExtraAddOn> = emptyList(),
+    /** The sales that added to the order of this one. */
+    val addedLater: List<ExtraSale> = emptyList(),
 )
 
 internal val Sale.howPaid: HowPaid
@@ -62,8 +75,12 @@ internal fun ShownShift.sold(sale: Sale, orders: ShownOrders) = SoldSale(
     totalMinor = sale.totalMinor,
     paid = sale.howPaid,
     order = sale.order,
-    bagName = sale.order?.let(orders::find)?.order?.name ?: sale.name,
+    bagName = sale.ofOrder?.let(orders::find)?.order?.name ?: sale.name,
     owner = sale.ownerName,
+    addsTo = sale.ofOrder.takeIf { sale.addsTo != null },
+    openOrder = sale.addsTo?.let { orders.find(OrderRef(it.id, it.number)) }?.which,
+    addOns = sale.addOns,
+    addedLater = shift.extrasOf(sale),
 )
 
 /** The money of this shift for an order of an earlier one: how it was paid is said of [payment], the rest of its sale. */
@@ -73,7 +90,7 @@ internal fun ShownShift.sold(payment: LaterPayment, orders: ShownOrders): SoldSa
 }
 
 internal fun ShownShift.sold(unpaid: UnpaidOrder, orders: ShownOrders): SoldSale {
-    val sale = shift.sales.find { it.order?.id == unpaid.order.id } ?: unpaid.sale
+    val sale = shift.owedOf(unpaid.order) ?: unpaid.sale ?: shift.firstSaleOf(unpaid.order)
     return sale?.let { sold(it, orders) } ?: withoutLines(unpaid.order, unpaid.totalMinor, orders)
 }
 

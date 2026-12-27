@@ -7,10 +7,10 @@ use laravel::http::StatusCode;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::SalePaymentResource;
 use super::held_contents::{HeldContent, Read, SaleRef};
 use super::held_records::money;
 use super::sale_payments::Details;
-use super::{MoneyResource, SalePaymentResource};
 use crate::actions::Made;
 use crate::actions::later_payments::NewLaterPayment;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, order_named};
@@ -79,7 +79,7 @@ pub(super) async fn read_payment(
 ) -> laravel::Result<Read> {
     let amount_minor = new.shown_minor.unwrap_or_default();
     let stored = LaterPayment::recorded_on(record.phone_id, &record.record_key).await?;
-    let details = stored.as_ref().map(Details::from).into_iter().collect();
+    let details = Details::of_payments(stored.iter()).await?;
     let known = SalePaymentResource::by_receipt(details, &shop.currency).await?;
     let payment = match known.into_values().next() {
         Some(payment) => payment,
@@ -115,13 +115,17 @@ pub(super) async fn read_undo(
     };
     let payment = payment.filter(|p| p.shop_id == shop.id);
     let order = match &payment {
-        Some(payment) => Order::of_sale(payment.sale_id).await?,
+        Some(payment) => Order::with_sale(payment.sale_id).await?,
+        None => None,
+    };
+    let amount = match &payment {
+        Some(payment) => Some(money(payment.whole_minor().await?, shop)),
         None => None,
     };
     Ok(HeldContent::PaymentUndo {
         reason,
         order: known(order).await?,
-        amount: payment.map(|p| -> MoneyResource { money(p.amount_minor, shop) }),
+        amount,
     })
 }
 
@@ -172,7 +176,7 @@ pub(super) async fn find(
     }
 }
 
-async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
+pub(super) async fn known(order: Option<Order>) -> laravel::Result<Option<HeldOrder>> {
     let Some(order) = order else {
         return Ok(None);
     };

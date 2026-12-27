@@ -1,22 +1,26 @@
 //! What each order sold and what its steps have made of it, from the database.
 
-use std::collections::HashMap;
+mod additions;
+mod loading;
 
 use laravel::db;
 use laravel::str::Uuid;
 
-use crate::models::{
-    LaterPayment, MachineKind, Order, Payment, QueueEntry, QueueStep, Sale, SaleState, SoldItem,
-    VoidHistory,
-};
+use crate::models::{MachineKind, Order, QueueEntry, QueueStep, Sale, SaleState, SoldItem};
 use crate::services::order_replay::{
-    self, Entry, OrderNow, Outcome, PartNow, Run, RunState, Sold, Stage,
+    self, Addition, Entry, OrderNow, Outcome, PartNow, Run, RunState, Sold, Stage,
 };
+
+pub use additions::AddedSale;
+pub use loading::of;
 
 pub struct OrderState {
     pub order: Order,
+    /// The one that made it.
     pub sale: Sale,
-    /// All that was bought, in the order of the sale.
+    /// Those that added to it later, the first one made first (024).
+    pub added: Vec<AddedSale>,
+    /// All that was bought and not voided since, in the order of the sales.
     pub bought: Vec<SoldItem>,
     /// Each wash and dry of it with the item's name, washes first.
     pub items: Vec<(Run, String)>,
@@ -25,7 +29,9 @@ pub struct OrderState {
     pub void: SaleState,
     /// When the owner approved the void of its sale.
     pub voided_ms: Option<i64>,
-    /// What the customer still has to pay; None once it is paid or its sale is voided.
+    /// Its first sale needs no more money.
+    pub paid: bool,
+    /// What the customer still has to pay for all its sales; None once each is paid or voided.
     pub owed_minor: Option<i64>,
 }
 
@@ -38,17 +44,29 @@ impl OrderState {
 
     /// What `added` would make of it, after the entries it has.
     pub fn with(&self, added: &[QueueEntry]) -> OrderNow {
-        order_replay::replay(self.sold(), &steps(self.entries.iter().chain(added)))
+        self.replayed(&steps(self.entries.iter().chain(added)))
     }
 
     /// What the steps made by `ms` had made of it, with `added`.
     pub fn as_of(&self, ms: i64, added: &[QueueEntry]) -> OrderNow {
         let by_then = self.entries.iter().filter(|e| e.ts_ms <= ms);
-        order_replay::replay(self.sold(), &steps(by_then.chain(added)))
+        let steps = steps(by_then.chain(added));
+        let mut added = self.counted();
+        added.retain(|a| a.ms <= ms);
+        order_replay::replay(self.sold(), &added, &steps)
     }
 
     fn sold(&self) -> Sold {
-        sold(&self.items, &self.bought, self.sale.ts_ms)
+        sold(&self.items, &self.bought, &self.sale)
+    }
+
+    /// What was added to it later and that it still has.
+    pub fn counted(&self) -> Vec<Addition> {
+        additions::counted(self.voided_ms, &self.added)
+    }
+
+    fn replayed(&self, steps: &[Entry]) -> OrderNow {
+        order_replay::replay(self.sold(), &self.counted(), steps)
     }
 
     /// The step it was released by; None while it is not.
@@ -79,7 +97,7 @@ impl OrderState {
         let steps: Vec<&QueueEntry> = self.entries.iter().filter(counted).collect();
         let is_in = |upto: usize| {
             let steps = self::steps(steps[..upto].iter().copied());
-            let now = order_replay::replay(self.sold(), &steps);
+            let now = self.replayed(&steps);
             now.run(run).is_some_and(|r| r.state == RunState::In)
         };
         let put_in = (1..=steps.len()).find(|upto| is_in(*upto))?;
@@ -182,8 +200,9 @@ pub async fn released_services(shop: Uuid, from_ms: i64) -> laravel::Result<bool
          JOIN orders o ON o.id = e.order_id
          JOIN sale_lines l ON l.sale_id = o.sale_id
          LEFT JOIN sale_line_parts p ON p.sale_line_id = l.id
+         LEFT JOIN sale_add_ons a ON a.sale_line_id = l.id
          WHERE e.shop_id = {shop} AND e.step = 'released' AND e.ts_ms >= {from_ms}
-           AND (l.tracked = 1 OR p.tracked = 1)
+           AND (l.tracked = 1 OR p.tracked = 1 OR a.tracked = 1)
          LIMIT 1"
     )
     .scalar::<i64>()
@@ -212,79 +231,19 @@ pub async fn put_in(
     of(orders).await
 }
 
-/// The state of each of `orders`, in their order, with a fixed number of queries.
-pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
-    let sale_ids: Vec<Uuid> = orders.iter().map(|o| o.sale_id).collect();
-    let voids = VoidHistory::of(&sale_ids).await?;
-    let paid = LaterPayment::counted(sale_ids.iter().copied()).await?;
-    let mut sales: HashMap<Uuid, Sale> = Sale::query()
-        .filter(Sale::id.is_in(sale_ids.iter().copied()))
-        .get()
-        .await?
-        .into_iter()
-        .map(|s| (s.id, s))
-        .collect();
-    let mut bought = SoldItem::of_sales(sale_ids).await?;
-    let mut entries: HashMap<Uuid, Vec<QueueEntry>> = HashMap::new();
-    for entry in QueueEntry::query()
-        .filter(QueueEntry::order_id.is_in(orders.iter().map(|o| o.id)))
-        .order_by(QueueEntry::ts_ms.asc())
-        .order_by(QueueEntry::arrived_ms.asc())
-        .order_by(QueueEntry::submit_key.asc())
-        .order_by(QueueEntry::position.asc())
-        .get()
-        .await?
-    {
-        entries.entry(entry.order_id).or_default().push(entry);
-    }
-    Ok(orders
-        .into_iter()
-        .filter_map(|order| {
-            let sale = sales.remove(&order.sale_id)?;
-            let bought = bought.remove(&order.sale_id).unwrap_or_default();
-            let entries = entries.remove(&order.id).unwrap_or_default();
-            let history = voids.get(&sale.id).cloned().unwrap_or_default();
-            let owed = sale.payment == Payment::Later && !paid.contains_key(&sale.id);
-            Some(state(order, sale, bought, entries, &history, owed))
-        })
-        .collect())
-}
-
-fn state(
-    order: Order,
-    sale: Sale,
-    bought: Vec<SoldItem>,
-    entries: Vec<QueueEntry>,
-    voids: &VoidHistory,
-    owed: bool,
-) -> OrderState {
-    let items = [MachineKind::Washer, MachineKind::Dryer].map(|kind| runs(&bought, kind));
-    let items = items.concat();
-    OrderState {
-        now: order_replay::replay(sold(&items, &bought, sale.ts_ms), &steps(&entries)),
-        owed_minor: (owed && voids.approved_ms().is_none()).then_some(sale.total_minor),
-        items,
-        bought,
-        order,
-        sale,
-        entries,
-        void: voids.state(),
-        voided_ms: voids.approved_ms(),
-    }
-}
-
 fn steps<'a>(entries: impl IntoIterator<Item = &'a QueueEntry>) -> Vec<Entry> {
     let entries = entries.into_iter();
     entries.filter_map(QueueEntry::to_replay).collect()
 }
 
-fn sold(items: &[(Run, String)], bought: &[SoldItem], ms: i64) -> Sold {
+/// What its first sale sold: what was added later comes beside it.
+fn sold(items: &[(Run, String)], bought: &[SoldItem], sale: &Sale) -> Sold {
     let count = |kind| items.iter().filter(|(run, _)| run.kind == kind).count() as i64;
     Sold {
         washes: count(MachineKind::Washer),
         dries: count(MachineKind::Dryer),
-        tracked: SoldItem::any_tracked(bought),
-        ms,
+        tracked: bought.iter().any(|i| i.tracked && i.sale_id == sale.id),
+        ms: sale.ts_ms,
     }
 }
 

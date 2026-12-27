@@ -72,6 +72,7 @@ function entryRow(
         recorded_by: 'ana',
         device: null,
         package: null,
+        with: null,
         reversed: false,
         reversible: false,
         ...more,
@@ -159,6 +160,11 @@ describe('a stock entry', () => {
         cleanup();
         show({ type: 'sold', delta: -1 });
         expect(screen.getByText('Sale')).toBeTruthy();
+    });
+
+    it('f024 AS2-8: names the item that it was an add-on of', () => {
+        show({ type: 'sold', delta: -1 }, { with: 'Deep Cleaning' });
+        expect(screen.getByText('Sale, with Deep Cleaning')).toBeTruthy();
     });
 
     it('shows the reason of a write-off without a note', () => {

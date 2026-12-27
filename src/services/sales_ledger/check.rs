@@ -3,25 +3,26 @@
 use std::collections::HashMap;
 
 use laravel::str::Uuid;
-use serde_json::Value;
 
 use super::data::{
-    line_data, method_data, method_end_data, method_total_data, part_set_data, payment_data,
-    payment_undo_decision_data, payment_undo_request_data, price_data, sale_columns,
-    shift_close_columns, shift_open_data, void_decision_data, void_request_data,
+    method_data, method_end_data, method_total_data, part_set_data, payment_data,
+    payment_undo_decision_data, payment_undo_request_data, price_data, shift_close_columns,
+    shift_open_data, void_decision_data, void_request_data,
 };
 use super::entries::{Slot, slot};
+use super::offers;
 use super::photo_changes::photo_change_data;
 use super::receipts::Receipts;
 use super::received;
+use super::sales;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
-    PaymentUndoDecision, PaymentUndoRequest, Sale, SaleLine, SaleLinePart, ServicePhoto,
-    ServicePhotoChange, Shift, ShiftMethodTotal, VoidDecision, VoidRequest,
+    PaymentUndoDecision, PaymentUndoRequest, ServicePhoto, ServicePhotoChange, Shift,
+    ShiftMethodTotal, VoidDecision, VoidRequest,
 };
-use crate::services::ledger::{self, Entry, broken, unrecorded};
+use crate::services::ledger::{self, broken, unrecorded};
 
-type Ledger = ledger::Ledger<Slot>;
+pub(super) type Ledger = ledger::Ledger<Slot>;
 
 /// The first mismatch between the POS rows and their entries, or None when they agree.
 pub async fn check() -> laravel::Result<Option<ChainStatus>> {
@@ -31,13 +32,16 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
         found = packages(&mut ledger).await?;
     }
     if found.is_ok() {
+        found = offers::check(&mut ledger).await?;
+    }
+    if found.is_ok() {
         found = methods(&mut ledger).await?;
     }
     if found.is_ok() {
         found = shifts(&mut ledger).await?;
     }
     if found.is_ok() {
-        found = sales(&mut ledger).await?;
+        found = sales::check(&mut ledger).await?;
     }
     if found.is_ok() {
         found = voids(&mut ledger).await?;
@@ -58,7 +62,7 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
 }
 
 /// The first mismatch of one kind of row, if any.
-type Checked = Result<(), ChainStatus>;
+pub(super) type Checked = Result<(), ChainStatus>;
 
 /// Ends the walk with the first mismatch found.
 macro_rules! found {
@@ -69,6 +73,7 @@ macro_rules! found {
         }
     };
 }
+pub(super) use found;
 
 async fn prices(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let prices = ItemPrice::query().order_by(ItemPrice::from_ms);
@@ -139,76 +144,6 @@ async fn shifts(ledger: &mut Ledger) -> laravel::Result<Checked> {
     Ok(orphan.map_or(Ok(()), |t| Err(unrecorded("shift_method_totals", t.id))))
 }
 
-async fn sales(ledger: &mut Ledger) -> laravel::Result<Checked> {
-    let mut lines: HashMap<Uuid, Vec<SaleLine>> = HashMap::new();
-    for line in SaleLine::query().order_by(SaleLine::line_no).get().await? {
-        lines.entry(line.sale_id).or_default().push(line);
-    }
-    let mut parts = SaleLinePart::by_line(SaleLinePart::query().get().await?);
-    let mut photos: HashMap<Uuid, Vec<ServicePhoto>> = HashMap::new();
-    let taken = ServicePhoto::query().filter(ServicePhoto::change_id.is_null());
-    let taken = taken
-        .order_by(ServicePhoto::piece)
-        .order_by(ServicePhoto::position);
-    for photo in taken.get().await? {
-        photos.entry(photo.sale_line_id).or_default().push(photo);
-    }
-    let mut receipts = Receipts::of_sales().await?;
-    for sale in Sale::query().order_by(Sale::ts_ms).get().await? {
-        let (slot, data) = (Slot::Sale(sale.id), sale_columns(&sale));
-        let entry = found!(ledger.take("sales", sale.id, sale.shop_id, slot, &data));
-        found!(receipts.take(sale.id, None, &entry));
-        let rows = lines.remove(&sale.id).unwrap_or_default();
-        let mut listed = Vec::with_capacity(rows.len());
-        for line in rows {
-            let parts = parts.remove(&line.id).unwrap_or_default();
-            if let Some(part) = parts.iter().find(|part| !names(&entry, &line, part)) {
-                return Ok(Err(unrecorded("sale_line_parts", part.id)));
-            }
-            let photos = photos.remove(&line.id).unwrap_or_default();
-            let data = line_data(&line, &parts, &photos);
-            if let Some(photo) = photos.iter().find(|p| !shows(&entry, &line, &parts, p)) {
-                return Ok(Err(unrecorded("service_photos", photo.id)));
-            }
-            listed.push((line.id, data));
-        }
-        found!(entry.lists("lines", "line_no", "sale_lines", listed));
-    }
-    found!(receipts.left());
-    let orphan = lines.into_values().flatten().next();
-    Ok(orphan.map_or(Ok(()), |line| Err(unrecorded("sale_lines", line.id))))
-}
-
-/// Whether the entry of a sale has `part` in the package of `line`.
-fn names(entry: &Entry, line: &SaleLine, part: &SaleLinePart) -> bool {
-    let lines = entry.data["lines"].as_array().into_iter().flatten();
-    let mut parts = lines
-        .filter(|l| l["line_no"] == line.line_no)
-        .filter_map(|l| l["parts"].as_array())
-        .flatten();
-    parts.any(|p| p["part_no"] == part.part_no)
-}
-
-/// Whether the entry of a sale has a photo in the place of `photo`, with `line` or one of its `parts`.
-fn shows(entry: &Entry, line: &SaleLine, parts: &[SaleLinePart], photo: &ServicePhoto) -> bool {
-    let lines = entry.data["lines"].as_array().into_iter().flatten();
-    let mut lines = lines.filter(|l| l["line_no"] == line.line_no);
-    let part = parts
-        .iter()
-        .find(|part| Some(part.id) == photo.sale_part_id);
-    let has = |of: &Value| {
-        let mut photos = of["photos"].as_array().into_iter().flatten();
-        photos.any(|p| p["piece"] == photo.piece && p["position"] == photo.position)
-    };
-    lines.any(|line| match part {
-        None => photo.sale_part_id.is_none() && has(line),
-        Some(part) => {
-            let mut parts = line["parts"].as_array().into_iter().flatten();
-            parts.any(|p| p["part_no"] == part.part_no && has(p))
-        }
-    })
-}
-
 async fn voids(ledger: &mut Ledger) -> laravel::Result<Checked> {
     let requests = VoidRequest::query().order_by(VoidRequest::ts_ms);
     for r in requests.get().await? {
@@ -230,6 +165,9 @@ async fn payments(ledger: &mut Ledger) -> laravel::Result<Checked> {
     for p in payments.get().await? {
         let (slot, data) = (Slot::Payment(p.id), payment_data(&p));
         let entry = found!(ledger.take("later_payments", p.id, p.shop_id, slot, &data));
+        if entry.data["with"] != data["with"] {
+            return Ok(Err(broken(entry.id)));
+        }
         found!(receipts.take(p.sale_id, Some(p.id), &entry));
     }
     found!(receipts.left());

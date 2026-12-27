@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.sale.DraftLine
+import app.wattlark.attendant.sale.SingleItem
 import app.wattlark.attendant.ui.sale.SalePayment
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.theme.AppColors
@@ -71,6 +72,7 @@ class SaleSheetActions(
     val onRemove: (DraftLine) -> Unit,
     /** Opens the products of a choice, by its name. */
     val onChoice: (DraftLine, Int) -> Unit,
+    val onAddOns: (SingleItem) -> Unit,
     val onCash: () -> Unit,
     val onMethod: (String) -> Unit,
     val onLater: () -> Unit,

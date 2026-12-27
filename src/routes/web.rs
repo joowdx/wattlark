@@ -6,8 +6,8 @@ use crate::http::handlers::{
     account_passwords, attendant_passwords, attendants, audit_verifications, catalogue_items,
     code_trials, counters, held_decisions, held_records, home, item_sales, later_payments,
     machine_channels, machine_readings, machine_reconciliations, machines, meter_channels,
-    meter_enablements, meter_passwords, meter_scans, meters, no_shift_sales, order_names,
-    order_photos, order_steps, orders, payment_code_readings, payment_method_codes,
+    meter_enablements, meter_passwords, meter_scans, meters, no_shift_sales, order_additions,
+    order_names, order_photos, order_steps, orders, payment_code_readings, payment_method_codes,
     payment_methods, payment_photos, payment_undo_decisions, payment_undo_requests, payments_taken,
     phone_enrolments, phones, queues, receipt_photos, received_payments, reconciliations,
     released_orders, sales, service_photos, sessions, setup, shift_closings, shift_reconciliations,
@@ -105,6 +105,7 @@ pub fn routes(route: &mut Router) {
                     route.post("/orders/{order}/photos", order_photos::store);
                     route.put("/orders/{order}/name", order_names::update);
                     route.post("/orders/{order}/payments", later_payments::store);
+                    route.post("/orders/{order}/additions", order_additions::store);
                     route.put(
                         "/payments/taken/{payment}/received",
                         received_payments::update,

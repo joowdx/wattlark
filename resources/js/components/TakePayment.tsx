@@ -11,7 +11,7 @@ import type { OrderRow, Till } from '@/types';
 
 type Paid = Pick<OrderRow, 'id' | 'number' | 'name' | 'owed'>;
 
-/** Takes the whole amount of an order that is not paid, and may release it in one go (014 US8). */
+/** Takes the whole amount owed for an order, for all its sales, and may release it in one go (014 US8, 024 AS8-6). */
 export default function TakePayment({
     order,
     till: { open_shift, methods },
@@ -36,6 +36,7 @@ export default function TakePayment({
                 transform: () => {
                     const payment = {
                         shift_id: open_shift?.id ?? null,
+                        amount_minor: owed?.minor ?? 0,
                         payment: method ? 'method' : CASH,
                         version_id: method?.version_id ?? null,
                         reference: method?.asks_reference ? reference : null,
@@ -54,6 +55,9 @@ export default function TakePayment({
                     <div>
                         <p className="wrap-anywhere text-muted-foreground">
                             {orderText(order)}
+                        </p>
+                        <p className="mt-2 text-sm text-muted-foreground">
+                            Owed
                         </p>
                         <p className="text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums">
                             {owed?.text}

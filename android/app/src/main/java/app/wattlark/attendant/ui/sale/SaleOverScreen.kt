@@ -65,9 +65,9 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
         )
         SaleSheet(state.sheetModel(shop, photos), viewModel.sheetActions(onChoice = { of, place -> opened = of.key to place }), snackbar)
         if (line != null && choice != null) {
-            PickSheet(
+            ChoiceTiles(
                 choice,
-                line.item.name,
+                line.item,
                 state.unitsAreOwn,
                 canPick = { state.canPick(line, line.parts.indexOf(choice), it) },
                 onPick = {
@@ -77,6 +77,8 @@ fun SaleOverScreen(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop,
                 onDismiss = { opened = null },
             )
         }
+        state.addOnsOf?.let { AddOnTiles(it, state.addOnsOpen?.piece, shop.currency, state.unitsAreOwn, state::roomFor, viewModel.addOns.actions()) }
+        state.erasing?.let { ErasingQuestion(it, viewModel::erasePhotos, viewModel::keepPhotos) }
     } else {
         PayScreen(state.payModel(method, shop, icon), viewModel.payActions(), camera)
     }
@@ -175,6 +177,7 @@ private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = Sal
     onMore = ::oneMore,
     onRemove = ::remove,
     onChoice = onChoice,
+    onAddOns = { addOns.open(it.place) },
     onCash = ::payCash,
     onMethod = ::payBy,
     onLater = ::payLater,
@@ -182,6 +185,8 @@ private fun SaleViewModel.sheetActions(onChoice: (DraftLine, Int) -> Unit) = Sal
     onConfirm = ::confirm,
     onDismiss = ::closeSheet,
 )
+
+private fun SaleAddOns.actions() = AddOnActions(onWho = ::lookAt, onTap = ::tap, onMore = ::more, onLess = ::less, onDone = ::close)
 
 private fun SaleViewModel.payActions() = PayActions(
     onBack = ::payCash,

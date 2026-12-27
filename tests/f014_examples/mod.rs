@@ -2,7 +2,7 @@
 #![allow(dead_code)]
 
 use app::services::order_replay::{
-    Entry, OrderNow, Outcome, PartNow, Run, RunNow, Sold, Step, replay,
+    Addition, Entry, OrderNow, Outcome, PartNow, Run, RunNow, Sold, Step, replay,
 };
 use laravel::str::Uuid;
 use serde::Deserialize;
@@ -43,6 +43,9 @@ pub struct Example {
     #[serde(default)]
     pub tracked: bool,
     pub sold_ms: i64,
+    /// What was added to it later (024).
+    #[serde(default)]
+    pub additions: Vec<ExampleAddition>,
     pub entries: Vec<ExampleEntry>,
     pub runs: Value,
     pub stage: Value,
@@ -52,6 +55,12 @@ pub struct Example {
     pub no_effect: Value,
     pub taken_back: Value,
     pub handled: bool,
+}
+
+#[derive(Deserialize)]
+pub struct ExampleAddition {
+    ts_ms: i64,
+    tracked: bool,
 }
 
 #[derive(Deserialize)]
@@ -173,6 +182,14 @@ impl Example {
         }
     }
 
+    pub fn additions(&self) -> Vec<Addition> {
+        let addition = |a: &ExampleAddition| Addition {
+            ms: a.ts_ms,
+            tracked: a.tracked,
+        };
+        self.additions.iter().map(addition).collect()
+    }
+
     pub fn entries(&self) -> Vec<Entry> {
         self.entries.iter().map(ExampleEntry::entry).collect()
     }
@@ -203,7 +220,8 @@ pub fn agree(text: &str) -> usize {
     let examples: Examples = serde_json::from_str(text).unwrap();
     for example in &examples.orders {
         let (what, mut entries) = (&example.what, example.entries());
-        let now = replay(example.sold(), &entries);
+        let mut added = example.additions();
+        let now = replay(example.sold(), &added, &entries);
         let says = json!({
             "stage": example.stage,
             "since_ms": example.since_ms,
@@ -216,8 +234,9 @@ pub fn agree(text: &str) -> usize {
         });
         assert_eq!(made(&now), says, "{what}");
         entries.reverse();
+        added.reverse();
         assert_eq!(
-            replay(example.sold(), &entries),
+            replay(example.sold(), &added, &entries),
             now,
             "{what}: in any order"
         );

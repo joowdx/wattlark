@@ -47,6 +47,16 @@ class WaitingSalesTest {
     }
 
     @Test
+    fun f024_as6_1_the_total_of_a_sale_that_waits_has_its_add_ons() = runTest {
+        clock.heard(1_000_000)
+        val repellent = Entry.SaleMade.AddOn(piece = 1, Ref("water", "Water Repellent"), ItemKind.Service, 1, 12_000)
+        val shoes = Entry.SaleMade.Line(Ref("deep", "Deep Cleaning"), ItemKind.Service, 1, 29_900, addOns = listOf(repellent))
+        made(Entry.SaleMade(SHIFT, by("REF111"), listOf(shoes)))
+
+        assertEquals(41_900L, waiting.withReference("REF111")?.totalMinor)
+    }
+
+    @Test
     fun f026_as6_7_a_reference_that_waits_is_found_in_another_spelling() = runTest {
         clock.heard(1_000_000)
         made(Entry.OrderPaid(Which(id = "o1"), 27, SHIFT, by("7AD1 40EC B92F"), 14_000))

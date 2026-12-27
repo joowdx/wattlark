@@ -32,6 +32,7 @@ class ReceiptRecorder(
     /** A number counts as read only beside its photo. */
     private fun Entry.withoutPhoto(): Entry = when (this) {
         is Entry.SaleMade -> copy(paid = paid.withoutPhoto())
+        is Entry.AddedToOrder -> copy(paid = paid.withoutPhoto())
         is Entry.OrderPaid -> copy(paid = paid.withoutPhoto())
         else -> this
     }

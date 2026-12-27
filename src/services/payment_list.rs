@@ -8,9 +8,7 @@ use laravel::time::civil::Date;
 
 use crate::models::{PaymentMethodVersion, Shop};
 use crate::services::money_taken::Taken;
-use crate::services::payment_rows::{
-    Column, PaymentRows, needs_a_look, not_received, one_of, paid_on,
-};
+use crate::services::payment_rows::{PaymentRows, needs_a_look, not_received, one_of, paid_on};
 use crate::services::payment_search::Number;
 use crate::services::sales_periods::Within;
 
@@ -74,11 +72,10 @@ impl PaymentList {
             Of::Days(days) => paid_on(rows.query(), shop, *days)?,
             Of::Figure(within) => {
                 let (taken, _) = within.taken(shop).await?;
-                rows.query()
-                    .filter(one_of(Column::Payment, taken.iter().map(Taken::id)))
+                rows.query().filter(one_of(taken.iter().map(Taken::id)))
             }
             Of::Number(number) => rows.query().filter(number.found()),
-            Of::Nothing => rows.query().filter(one_of(Column::Payment, [])),
+            Of::Nothing => rows.query().filter(one_of([])),
         };
         let (paid_by, show) = match of {
             Of::Number(_) => (None, Show::All),
@@ -108,7 +105,7 @@ impl PaymentList {
         let sums: Vec<(Option<Uuid>, i64)> = self
             .shown()
             .filter(self.rows.counts())
-            .select((col("method_id"), col("amount_minor").sum()))
+            .select((col("method_id"), col("counted_minor").sum()))
             .group_by(["method_id"])
             .get()
             .await?;
@@ -122,7 +119,7 @@ impl PaymentList {
                 .collect(),
             count: self.shown().count().await?,
             open: open.clone().count().await?,
-            open_minor: open.sum::<i64>("amount_minor").await?.unwrap_or(0),
+            open_minor: open.sum::<i64>("counted_minor").await?.unwrap_or(0),
             look: self.counting().filter(needs_a_look()).count().await?,
         })
     }
