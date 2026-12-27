@@ -41,8 +41,9 @@ const NAMES: [(&str, &str); 19] = [
     ("api plugs", "api meters"),
 ];
 
-/// What a page tells beside the figures of before: 026 the payments to check, 024 the add-ons.
-const NEW: [&str; 10] = [
+/// What a page tells beside the figures of before: 026 the payments to check, 024 the add-ons,
+/// 025 the variants.
+const NEW: [&str; 17] = [
     "channel_id",
     "paymentsToCheck",
     "add_ons",
@@ -53,6 +54,13 @@ const NEW: [&str; 10] = [
     "one_only",
     "picked_in",
     "sold",
+    "families",
+    "family",
+    "retired_with_item",
+    "variant",
+    "variants",
+    "was_sold",
+    "in_use",
 ];
 
 /// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
