@@ -17,7 +17,8 @@ can have the freedom to reorder it however they like."
 
 Two small changes:
 
-1. **Queue**: a shop with one service sees its name in place of the word Services: **Laundry | Shoe Cleaning**.
+1. **Queue**: a shop with one service sees the name of that service, whatever it is, in place of the word Services. If it
+   is called Shoe Cleaning, the Queue says **Laundry | Shoe Cleaning**; if it is called Ironing, **Laundry | Ironing**.
 2. **Sale**: the owner decides in which order Wash, Dry, Packages, Services and Products come.
 
 Out of scope: another name for Laundry; names the owner types for the kinds; the order of the items inside a kind;
@@ -32,14 +33,16 @@ hiding a kind; dragging.
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - The Queue says Shoe Cleaning (Priority: P1)
+### User Story 1 - The Queue says the name of the only service (Priority: P1)
 
 Liza has made one service, Shoe Cleaning, of what were three, with variants for Basic, Deep and Premium. Jun opens the
-Queue and chooses between Laundry and Shoe Cleaning.
+Queue and chooses between Laundry and Shoe Cleaning. In another shop the one service is Ironing, and its Queue says
+Laundry and Ironing.
 
 **Why this priority**: It is what was asked for first, and every attendant sees it all day.
 
-**Independent Test**: With one followed service, the Queue says its name. Add a second one, and it says Services.
+**Independent Test**: With one followed service, the Queue says its name. Rename it, and the Queue says the new name. Add
+a second one, and it says Services.
 
 **Acceptance Scenarios**:
 
@@ -50,7 +53,9 @@ Queue and chooses between Laundry and Shoe Cleaning.
 3. **AS1-3** **Given** that service has variants and add-ons, **When** the Queue is opened, **Then** it is still one
    service, under its own name without a variant.
 4. **AS1-4** **Given** two services that the Queue follows, **When** the Queue is opened, **Then** it says Services.
-5. **AS1-5** **Given** one service, **When** the attendant opens Sale, **Then** its button still says Services.
+5. **AS1-5** **Given** the only service is called Ironing, or is renamed to it, **When** the Queue is opened, **Then** it
+   says Ironing in all these places.
+6. **AS1-6** **Given** one service, **When** the attendant opens Sale, **Then** its button still says Services.
 
 ---
 
@@ -76,7 +81,6 @@ tablet, Packages is now first.
 
 ### Edge Cases
 
-- The only service was renamed: the Queue shows the new name.
 - The only service is taken off the price list while its orders wait: the Queue still says its name.
 - An order of another service, now off the list, is still not released: the Queue says Services until it is.
 - The name is long: it is cut with "…" in the button, and a screen reader says all of it.
@@ -89,7 +93,8 @@ tablet, Packages is now first.
 ### Functional Requirements
 
 - **FR-001**: When exactly one service is followed by the Queue, counting those on the price list and those of orders not
-  released, the Queue on the tablet and on the web MUST show its name wherever it says Services today.
+  released, the Queue on the tablet and on the web MUST show the name
+  that the owner gave it wherever it says Services today. No name MUST be fixed in the system.
 - **FR-002**: Variants and add-ons MUST NOT count as services of their own. The name MUST be that of the service.
 - **FR-003**: With none or more than one, the Queue MUST be as today.
 - **FR-004**: The names of the kinds on Sale, on the Counter and in Prices MUST NOT change.
