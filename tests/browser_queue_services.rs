@@ -4,10 +4,11 @@
 use crate::browser_common;
 use crate::f021_common;
 
+use app::actions::catalogue_items::ItemChanges;
 use browser_common::*;
 use f021_common::f018::f014::f010::PHONE_TOKEN;
 use f021_common::f018::f014::*;
-use f021_common::f018::line;
+use f021_common::f018::{change, line};
 use f021_common::photos::light_photo;
 use f021_common::shoes::{Shoes, deliver, shoes};
 use f021_common::{asking, with_photos};
@@ -47,6 +48,9 @@ async fn f021_as4_2_a_service_goes_through_its_steps_on_the_page(app: Applicatio
         return;
     };
     let f = shoes(&app).await;
+    let mut in_a_queue = ItemChanges::default();
+    in_a_queue.asked.tracked = Some(true);
+    change(&f.kit, &f.sells.shoes, in_a_queue).await;
     let sold = sale(&f, 2, &[cleaning(&f)]);
     assert_eq!(outcomes(&app, &[sold]).await, ["stored"]);
     let server = serve(&app).await;

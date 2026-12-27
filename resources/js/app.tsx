@@ -3,6 +3,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { setNonce } from 'get-nonce';
 import type { ComponentType } from 'react';
 import AppLayout from '@/layouts/AppLayout';
+import { watchVisits } from '@/lib/refresh';
 import type { SharedProps } from '@/types';
 
 // The style nonce of this response (contracts/ui-pages.md Conventions): Radix's scroll lock and
@@ -20,6 +21,8 @@ const pages = import.meta.glob<{ default: ComponentType }>('./pages/**/*.tsx');
 
 /** The pages before there is an owner or a shop, which stand alone. */
 const ALONE = ['Login', 'Setup', 'Error'];
+
+watchVisits();
 
 createInertiaApp({
     title: (title) => (title ? `${title} · Wattlark` : 'Wattlark'),
