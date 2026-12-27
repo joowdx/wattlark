@@ -1,7 +1,7 @@
 //! 024 US2: a sale with add-ons, on a tablet and at the Counter: what is taken, its price, the stock,
 //! the photos, the name and the order.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{
     Asks, CatalogueItem, NoPhoto, Sale, SaleAddOn, SaleLine, ServicePhoto, SoldAs, StockEntry,

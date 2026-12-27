@@ -1,8 +1,7 @@
 //! 027: a rebuild of the shop's data takes along what items use, what packages leave out of it and
 //! what products come in (017).
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_uses::{WantedAmount, WantedUse};

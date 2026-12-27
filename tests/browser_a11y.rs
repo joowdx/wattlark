@@ -1,8 +1,8 @@
 //! Accessibility of the owner screens in a real browser (005 FR-019, 006 R23): no serious or
 //! critical axe finding on any page at phone and desktop width, and live changes announced.
 
-mod browser_common;
-mod f014_common;
+use crate::browser_common;
+use crate::f014_common;
 
 use app::models::{PaymentMethodVersion, Shop};
 use app::services::DriverError;

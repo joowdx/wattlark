@@ -1,8 +1,8 @@
 //! 024 in a real browser: choices and add-ons are picked from tiles, in a dialog or a sheet from the
 //! bottom, in windows of every width, with letters twice as big, and with the keyboard alone.
 
-mod browser_common;
-mod f024_common;
+use crate::browser_common;
+use crate::f024_common;
 
 use browser_common::*;
 use f024_common::additions::{adds, pairs, sold_later, to_line};

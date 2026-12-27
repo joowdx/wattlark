@@ -1,6 +1,6 @@
 //! What the finder of Tapo meters sends and reads, against the vectors.
 
-mod tplink_meter;
+use crate::tplink_meter;
 
 use app::support::tplink::discovery::{self, AuthProtocol};
 use serde_json::Value;

@@ -1,7 +1,7 @@
 //! 001 US2 (old `us2_witness.rs`, first half): every loss of metering is recorded as a gap with
 //! its cause (US2-AS1 … US2-AS4). AS5 … AS8 are in `f001_witness_events.rs`.
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::models::{EventKind, GapCause};
 use app::services::{Diagnosis, DriverError};

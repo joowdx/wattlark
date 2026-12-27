@@ -2,8 +2,8 @@
 //! their sessions at once (research R11) and the password is never shown. Attendants sign in on
 //! the shop's phone; the browser refuses them (010 FR-023).
 
-mod f010_common;
-mod leaks;
+use crate::f010_common;
+use crate::leaks;
 
 use app::models::{AuditEntry, Shift, User};
 use f010_common::f003::*;

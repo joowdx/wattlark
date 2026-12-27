@@ -1,7 +1,7 @@
 //! 025 data-model.md: what the database itself refuses about items with variants, their options,
 //! values and variants.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, ItemKind, Shop};
 use f003_common::ledger::refused;

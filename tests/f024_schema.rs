@@ -2,7 +2,7 @@
 //! ways an item is sold, its add-ons, what was taken, additions to an order and payments of several
 //! sales.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, ItemKind, Shop, User};
 use f003_common::ledger::refused;

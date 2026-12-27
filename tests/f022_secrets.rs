@@ -2,10 +2,9 @@
 //! can be found again: not on a page, in an answer of the API, on the live feed, in the change
 //! history, in an event, in the log or in the database file.
 
-mod f001_recorder_common;
-mod leaks;
-#[path = "f022_common/page.rs"]
-mod page;
+use crate::f001_recorder_common;
+use crate::f022_common::page;
+use crate::leaks;
 
 use std::fs;
 

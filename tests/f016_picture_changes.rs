@@ -1,8 +1,8 @@
 //! 016 US3: the owner changes the picture of an item already on the list, and nothing else about
 //! the item or its past sales changes with it.
 
-mod f003_common;
-mod f016_common;
+use crate::f003_common;
+use crate::f016_common;
 
 use app::models::{CatalogueItem, ItemPrice};
 use app::support::{now_ms, shop_time};

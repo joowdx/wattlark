@@ -1,6 +1,6 @@
 //! 013 US3: what waited on a tablet is stored once, as it was made, whatever changed since.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::actions::machines;

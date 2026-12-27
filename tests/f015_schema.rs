@@ -1,7 +1,7 @@
 //! 015 data-model.md: what the database itself refuses about payment methods, their codes, the
 //! totals of a closed shift, receipt photos, and how a sale says it was paid.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{Shift, Shop, User};
 use f003_common::ledger::{refused, run};

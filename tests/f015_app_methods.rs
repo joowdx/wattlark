@@ -1,7 +1,6 @@
 //! 015 `GET /payment-methods`: what the tablet can offer besides cash.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::actions::payment_methods;
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, PhoneSession, Shop};

@@ -1,8 +1,8 @@
 //! 005 User Story 2 in a real browser: live values, gaps, a cut connection and old values. The
 //! manual clock moves with real time while the page is open, so the recorder polls as served.
 
-mod browser_common;
-mod f014_common;
+use crate::browser_common;
+use crate::f014_common;
 
 use std::time::{Duration, Instant};
 

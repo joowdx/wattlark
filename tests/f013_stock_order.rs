@@ -1,7 +1,7 @@
 //! 013 research R14: units on hand and what a count missed follow the order things were made in, not
 //! the order they arrived in. What a count stored on arrival stays as it was.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::stock::{self, NewStock, NewStockLine, Submission};
 use app::actions::{Made, void_requests};

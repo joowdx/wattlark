@@ -1,7 +1,7 @@
 //! 018 US1: what is in a package is in the change history, and a set changed or taken away past the
 //! app is found (constitution V).
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::models::{

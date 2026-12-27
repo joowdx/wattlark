@@ -1,7 +1,7 @@
 //! 018 US4: the app opens every sale that its shift shows, also one of an earlier shift that is
 //! paid in this one or still owed (contracts/attendant-api.md "Sales of a shift").
 
-mod f018_common;
+use crate::f018_common;
 
 use f018_common::f014::f010::api_get;
 use f018_common::f014::f013::{self, counted};

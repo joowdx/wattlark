@@ -1,7 +1,7 @@
 //! The lab recordings seeder: one disabled meter per bench session, readings kept at their times,
 //! and the cycles a replay of them finds.
 
-mod f002_cycles_common;
+use crate::f002_cycles_common;
 
 use app::models::{Cycle, Fitting, Machine, MachineKind, Meter, MeterChannel, Reading, Shop};
 use app::seeders::import_lab_recordings;

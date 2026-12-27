@@ -1,7 +1,7 @@
 //! The change history as the mock-up shows it (005 AS5-3, 011 SC-009): people by name, amounts as
 //! money, and no raw times, ids or codes.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{QueueStep, Running};
 use f003_common::{Pos, open_shift, phone, pos, queue, sell, voids};

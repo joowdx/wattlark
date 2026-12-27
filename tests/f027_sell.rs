@@ -1,6 +1,6 @@
 //! 027 US2: selling a service takes what it uses.
 
-mod f027_common;
+use crate::f027_common;
 
 use f027_common::*;
 use laravel::testing::prelude::*;

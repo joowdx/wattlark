@@ -1,7 +1,7 @@
 //! 003 AS4-3 and AS4-5: one shift with every sale and void, and what each item sold over a range
 //! of the shop's days.
 
-mod f003_common;
+use crate::f003_common;
 
 use f003_common::shifts::*;
 use f003_common::*;

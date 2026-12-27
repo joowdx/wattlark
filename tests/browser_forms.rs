@@ -2,8 +2,8 @@
 //! disabling one and moving one through their confirms, a double-click sent once, a busy
 //! scan, and no password left in the browser.
 
+use crate::browser_common;
 use laravel::str::Uuid;
-mod browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

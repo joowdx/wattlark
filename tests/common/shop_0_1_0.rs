@@ -2,8 +2,7 @@
 //! it (024 research R16). The header of the fixture says what is in it.
 #![allow(dead_code)]
 
-#[path = "../f017_common/on_file.rs"]
-pub mod on_file;
+pub use crate::f017_common::on_file;
 
 use std::collections::BTreeMap;
 use std::path::Path;

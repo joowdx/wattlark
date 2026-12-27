@@ -1,8 +1,8 @@
 //! 021 US4 on the owner's Queue in a real browser: a service is started, finished and released
 //! from its row, and a shop that tracks no service has the page as it was.
 
-mod browser_common;
-mod f021_common;
+use crate::browser_common;
+use crate::f021_common;
 
 use browser_common::*;
 use f021_common::f018::f014::f010::PHONE_TOKEN;

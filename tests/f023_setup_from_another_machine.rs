@@ -1,8 +1,7 @@
 //! 023 US1 and US3: setup works the same from every machine, makes one owner, and is then closed;
 //! before that, other machines get nothing else.
 
-#[path = "f017_common/on_file.rs"]
-mod on_file;
+use crate::f017_common::on_file;
 
 use app::models::{AuditEntry, User};
 use app::services::{AuditGate, SetupCode};

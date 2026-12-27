@@ -1,7 +1,7 @@
 //! 013 AS6-6 and data-model.md "Worked out when read": what the owner is told about a tablet that was,
 //! or is, without contact.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::phones;
 use app::models::{Phone, PhoneSession, PhoneStretch};

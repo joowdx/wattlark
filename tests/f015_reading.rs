@@ -1,9 +1,9 @@
 //! 015 US1: the owner gives a picture of a code and sees what it says. Nothing is stored until
 //! they confirm, and a picture that cannot be used is refused with the reason.
 
-mod f003_common;
-mod f015_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use f003_common::*;
 use f015_common::*;

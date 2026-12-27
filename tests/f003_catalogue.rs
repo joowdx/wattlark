@@ -1,7 +1,7 @@
 //! 003 AS2-5 to AS2-7 and research R3: the price list and the shop's currency. A price change
 //! appends a price; past sales keep what they were sold at.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, CatalogueItem, ItemPrice};
 use f003_common::*;

@@ -1,7 +1,7 @@
 //! 018 US7: the queue names what each order was bought with, for the app and for the owner
 //! (contracts/attendant-api.md, contracts/owner-web.md).
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::models::CatalogueItem;

@@ -1,9 +1,8 @@
 //! 021 US1: what an item asks for when it is sold, and whether it is followed in the queue: how
 //! each kind starts, what is refused, and what the page, the app and the history say of it.
 
-#[path = "f010_common/mod.rs"]
-mod f010;
-mod f016_common;
+use crate::f010_common as f010;
+use crate::f016_common;
 
 use app::models::{Asks, CatalogueItem};
 use f016_common::{Fx, form, fx, with};

@@ -1,7 +1,6 @@
 //! The TLS front (010 research R2): forwards over loopback with the real peer, streams, and stops.
 
-#[path = "f010_common/tls.rs"]
-mod tls;
+use crate::f010_common::tls;
 
 use std::convert::Infallible;
 use std::net::SocketAddr;

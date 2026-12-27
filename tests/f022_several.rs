@@ -1,9 +1,8 @@
 //! 022 US4: each channel of a meter has a machine or none, and the owner says which. What stops the
 //! whole meter is told once with all its machines, what stops one channel of that one alone.
 
-mod f001_recorder_common;
-#[path = "f022_common/page.rs"]
-mod page;
+use crate::f001_recorder_common;
+use crate::f022_common::page;
 
 use app::http::resources::{CycleHistory, HistoryItem};
 use app::models::{

@@ -4,11 +4,9 @@
 //! are in `fixtures/figures_before_022.json`, written by the code as it was before 022 and never
 //! again; there was no export then.
 
-mod f014_common;
-#[path = "f022_common/moved.rs"]
-mod moved;
-#[path = "f022_common/past.rs"]
-mod past;
+use crate::f014_common;
+use crate::f022_common::moved;
+use crate::f022_common::past;
 
 use std::collections::HashMap;
 use std::path::Path;

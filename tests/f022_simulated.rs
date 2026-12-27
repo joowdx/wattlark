@@ -1,7 +1,7 @@
 //! 022 FR-028, FR-029: a check server has only simulated meters, whose loads follow the clock; a
 //! shop's server has none.
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use std::time::Duration;
 

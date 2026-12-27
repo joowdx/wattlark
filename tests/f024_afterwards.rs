@@ -1,6 +1,6 @@
 //! 024 US5: where a sale with add-ons is shown afterwards: the queue, the sale, and Item totals.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Asks, CatalogueItem, ItemKind, Order, QueueStep, ServicePhotoChange};
 use app::services::order_replay::Stage;

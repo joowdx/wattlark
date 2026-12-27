@@ -2,8 +2,7 @@
 //! open shift the page showed or none.
 #![allow(dead_code)]
 
-#[path = "../f010_common/mod.rs"]
-pub mod f010;
+pub use crate::f010_common as f010;
 
 use app::models::{Sale, Shift};
 use f010::f003::{Line, Pos, count, sale_form, submit_key};

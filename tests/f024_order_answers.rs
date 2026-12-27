@@ -1,7 +1,7 @@
 //! 024 US8: what was added to an order is seen with it: in the Queue of the web and of the app, and on
 //! the pages of its sales.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Order, Sale};
 use f024_common::additions::*;

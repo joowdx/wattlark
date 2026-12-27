@@ -1,8 +1,7 @@
 //! US1 selling from the app (AS1-1 to AS1-8, SC-006, SC-007): every write goes through the 003
 //! actions and names the phone it came from.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{CatalogueItem, Machine, Sale, SaleLine, Shift, StockEntry, VoidRequest};
 use app::services::AuditGate;

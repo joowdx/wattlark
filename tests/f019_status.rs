@@ -1,7 +1,7 @@
 //! 019 User Story 4 on the server: every meter on Status names its account, a meter is fitted from the
 //! page the owner is on, and a next step is an address whose words the page has.
 
-mod common;
+use crate::common;
 
 use app::models::{Account, AuditEntry, GapCause, Machine, Meter};
 use app::services::{ChannelLive, PollState};

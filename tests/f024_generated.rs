@@ -1,6 +1,6 @@
 //! 024 SC-004 over generated sales with add-ons, and how long the largest sale takes.
 
-mod f024_common;
+use crate::f024_common;
 
 use std::time::{Duration, Instant};
 

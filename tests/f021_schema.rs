@@ -1,7 +1,7 @@
 //! 021 data-model.md: what the database itself refuses about what an item asks for, the names of
 //! sales, the steps of services and the photos taken for them.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, Shop, User};
 use f003_common::ledger::{refused, run};

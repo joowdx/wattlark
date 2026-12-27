@@ -1,7 +1,6 @@
 //! 004 User Story 2: what the meter could not see is never shown as zero.
 
-mod f003_common;
-mod f004_common;
+use crate::f004_common;
 
 use app::models::{GapCause, Meter, Shift};
 use f004_common::witness::Mark;

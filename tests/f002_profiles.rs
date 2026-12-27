@@ -1,7 +1,7 @@
 //! Spec 002 US5: each machine is detected by its own appliance profile.
 
-mod f001_api_common;
-mod f002_cycles_common;
+use crate::f001_api_common;
+use crate::f002_cycles_common;
 
 use std::collections::HashSet;
 use std::path::PathBuf;

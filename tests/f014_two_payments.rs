@@ -1,7 +1,7 @@
 //! 014 AS8-12: two tablets with no connection took the money of one order. The first one made pays
 //! it, in whichever order they arrive; the other counts nowhere and stays to be checked.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::models::{LaterPayment, Order, Shift};
 use f014_common::*;

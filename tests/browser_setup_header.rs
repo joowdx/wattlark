@@ -1,7 +1,7 @@
 //! 019 User Story 1 in a real browser: the seven pages of Setup share one header, so their tabs never
 //! move, whatever is in the shop and however wide the window is.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use chromiumoxide::cdp::browser_protocol::accessibility::GetFullAxTreeParams;

@@ -1,7 +1,7 @@
 //! 001 US2 (old `us2_witness.rs`, second half): a changed meter password, a switched-off relay and
 //! meter restarts are recorded, and recorded events cannot be changed (US2-AS5 … US2-AS8).
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::actions::accounts;
 use app::models::{Account, AccountStatus, AuditEntry, EventKind, GapCause};

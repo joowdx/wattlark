@@ -1,9 +1,9 @@
 //! 015 US1 and AS6-4: the owner confirms the details of a code. The server reads the content
 //! again and takes everything from it, whatever else the page sends.
 
-mod f003_common;
-mod f015_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::services::{AuditGate, sales_ledger};
 use app::support::payment_qr::CodeKind;

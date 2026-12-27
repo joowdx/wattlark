@@ -1,7 +1,7 @@
 //! Ported from `auth.rs` (T012): setup and sessions (001 contracts/http-api.md "Setup and
 //! sessions"). Setup carries the code the server printed (compat.md §5–6).
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::models::{AuditEntry, User};
 use f001_api_common::*;

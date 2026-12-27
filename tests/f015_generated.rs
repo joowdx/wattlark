@@ -1,7 +1,7 @@
 //! 015 SC-007 over generated shifts: cash and the methods together are every sale that is not
 //! voided, whatever was renamed, voided or sent late.
 
-mod f013_common;
+use crate::f013_common;
 
 use std::collections::{HashMap, HashSet};
 

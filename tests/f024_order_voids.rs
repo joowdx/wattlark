@@ -1,7 +1,7 @@
 //! 024 US8: a void of an order's first sale takes along what was added later; a void of what was added
 //! takes only that.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Order, Payments, Sale, SaleState, StockEntry, VoidHistory, VoidRequest};
 use app::services::{sales_ledger, stock_ledger};

@@ -1,6 +1,6 @@
 //! 024 US8: one payment pays all that is owed for an order, with a row for each of its sales.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Payments, Sale, Shift};
 use app::support::sha256_hex;

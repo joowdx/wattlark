@@ -1,8 +1,8 @@
 //! 014 US4: the owner's check counts a load in the machine it was put in, at the time it was first
 //! put in, and says what no machine has.
 
-mod f003_common;
-mod f004_common;
+use crate::f003_common;
+use crate::f004_common;
 
 use app::models::{Machine, MachineKind, Order, Outcome, Payment, QueueStep, Sale, Shift, User};
 use app::services::shift_totals;

@@ -1,8 +1,7 @@
 //! 014 US2: what each step does to an order, and what is refused.
 
-mod f014_common;
-#[path = "f017_common/meters.rs"]
-mod meters;
+use crate::f014_common;
+use crate::f017_common::meters;
 
 use app::models::{Machine, MachineKind, QueueStep, SaleName};
 use app::services::AuditGate;

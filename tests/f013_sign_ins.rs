@@ -1,8 +1,7 @@
 //! 013 research R5: a password sign-in leaves a sign-in the tablet's records can name, and every
 //! way it ends.
 
-#[path = "f013_common/mod.rs"]
-mod common;
+use crate::f013_common as common;
 
 use app::models::{EndReason, PhoneSession, Shift, SignInEnd, token_hash};
 use app::support::now_ms;

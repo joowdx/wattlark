@@ -1,6 +1,6 @@
 //! 011 SC-006 in a real browser: ten machines running at once do not make the page stutter.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

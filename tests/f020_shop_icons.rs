@@ -1,9 +1,9 @@
 //! The shop's own icon on the settings page (020 US1): given, changed, removed and put on a
 //! background with the other settings, in one entry of the change history.
 
-mod f003_common;
-mod f020_owner;
-mod leaks;
+use crate::f003_common;
+use crate::f020_owner;
+use crate::leaks;
 
 use std::path::PathBuf;
 

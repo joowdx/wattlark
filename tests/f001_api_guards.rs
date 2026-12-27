@@ -1,7 +1,7 @@
 //! The guards around the 001 API: setup only with the setup code, login throttling, the
 //! audit gate on configuration writes, and the response headers (compat.md §5–6).
 
-mod common;
+use crate::common;
 
 use app::actions::setup;
 use app::models::User;

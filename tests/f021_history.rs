@@ -1,7 +1,7 @@
 //! 021 FR-016: which photos a sale has, and why one is missing, is in the change history, and a photo
 //! changed, taken away or added past the app is found (constitution V).
 
-mod f021_common;
+use crate::f021_common;
 
 use app::models::{AuditEntry, ChainStatus, ServicePhoto};
 use f021_common::f018::f014::f010::f003::ledger::{audit_catalogue, audit_stock, run};

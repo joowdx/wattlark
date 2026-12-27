@@ -1,9 +1,9 @@
 //! 015 US9: the owner deletes a payment method that no payment was received with. It leaves every
 //! list, its name and account are free again, and the history keeps what it was.
 
-mod f013_common;
-mod f015_common;
-mod f015_owner;
+use crate::f013_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::models::{
     HeldDecision, HeldOutcome, HeldReason, Outcome, PaymentMethodVersion, PhoneRecord, User,

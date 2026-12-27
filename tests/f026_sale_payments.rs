@@ -1,7 +1,7 @@
 //! 026 US7: the payments of a sale read the same on its shift, its order and the void asked for it
 //! as in the list.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::actions::sale_payments::NewPayment;
 use app::actions::{Made, void_requests};

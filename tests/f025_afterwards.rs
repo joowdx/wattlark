@@ -1,7 +1,7 @@
 //! 025 US6: a sale, an order and Item totals say which variant was sold, by its name and price of
 //! that time, and the row of an item adds up its variants.
 
-mod f025_common;
+use crate::f025_common;
 
 use app::models::CatalogueItem;
 use f025_common::f003::last_sale;

@@ -1,7 +1,7 @@
 //! 011 AS2-1, AS2-2 and AS2-6: the owner's sales are in the item totals and the stock, and those
 //! made with no shift open have their own row on Shifts, one per day and owner.
 
-mod f011_common;
+use crate::f011_common;
 
 use std::sync::Arc;
 

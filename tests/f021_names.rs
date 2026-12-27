@@ -1,7 +1,7 @@
 //! 021 US3 over `POST /records`: the name on the bag by what the tablet asked for when it sold,
 //! whatever the owner has set since.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::item_asks::AskedChanges;

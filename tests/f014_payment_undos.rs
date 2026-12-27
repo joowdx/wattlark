@@ -1,7 +1,7 @@
 //! 014 FR-035 and FR-037: a payment taken back, and a void of an order not paid, follow the rules of
 //! a void.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::sale_payments::NewPayment;
 use app::actions::{Made, payment_undos, void_decisions, void_requests};

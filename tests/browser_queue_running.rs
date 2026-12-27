@@ -1,7 +1,7 @@
 //! 017 US1 on the owner's Queue in a real browser: a machine that runs is not picked by mistake.
 
-mod browser_common;
-mod f017_common;
+use crate::browser_common;
+use crate::f017_common;
 
 use app::models::MachineKind;
 use browser_common::*;

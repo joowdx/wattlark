@@ -1,7 +1,7 @@
 //! 022 User Story 2 in a real browser: one button adds a meter of any maker, and asks only what that
 //! meter needs. The rules of 019 User Story 3 that still hold are here too.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::services::DriverError;
 use app::support::fake::{

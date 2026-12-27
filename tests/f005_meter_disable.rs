@@ -2,7 +2,7 @@
 //! disabled, not a fault; enabled again it records again.
 use laravel::str::Uuid;
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::models::AuditEntry;
 use f001_api_common::*;

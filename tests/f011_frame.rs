@@ -1,7 +1,7 @@
 //! 011 AS3-5, AS3-7 and AS4-4 on the server: `frame`, what the side list and the bottom bar show on
 //! every owner page (contracts/routes.md).
 
-mod f011_common;
+use crate::f011_common;
 
 use app::support::fake::channel_of;
 use std::sync::Arc;

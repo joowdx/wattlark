@@ -1,11 +1,11 @@
 //! 022 T012: the rules of contracts/meter-driver.md, one set of tests that every driver passes. A
 //! bench has one meter on its network and can change what it answers.
 
-mod leaks;
+use crate::leaks;
 #[path = "contract_meter_driver/shelly.rs"]
 mod shelly;
-mod shelly_meter;
-mod tplink_meter;
+use crate::shelly_meter;
+use crate::tplink_meter;
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};

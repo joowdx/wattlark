@@ -1,12 +1,10 @@
 //! 022 US3: a machine measured by a Shelly. The simulated ones answer on loopback only, and the
 //! server believes that they are at private addresses of the shop.
 
-mod f001_recorder_common;
-#[path = "f022_common/page.rs"]
-mod page;
-#[path = "f022_common/shelly.rs"]
-mod shelly;
-mod shelly_meter;
+use crate::f001_recorder_common;
+use crate::f022_common::page;
+use crate::f022_common::shelly;
+use crate::shelly_meter;
 
 use std::sync::Arc;
 

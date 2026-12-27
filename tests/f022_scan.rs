@@ -1,10 +1,9 @@
 //! 022 User Story 2: looking for meters, on the shop's network or at one address, asks every maker
 //! at once and needs no sign-in (contracts/http.md "POST /shops/{shop}/scan", research R7, R8).
 
-#[path = "f022_common/adding.rs"]
-mod adding;
-mod common;
-mod shelly_meter;
+use crate::common;
+use crate::f022_common::adding;
+use crate::shelly_meter;
 
 use std::time::{Duration, Instant};
 

@@ -1,7 +1,7 @@
 //! Ported from `contract_us1.rs` (T029): the meter and scan routes in 001
 //! contracts/http-api.md, as 022 contracts/http.md changed them.
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::support::fake::FAKE_DRIVER;
 use f001_api_common::*;

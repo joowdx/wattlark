@@ -1,8 +1,7 @@
 //! 015 contracts, "Changed shapes": what the app and the web are told about a sale and a shift
 //! paid by methods.
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
+use crate::f013_common;
 
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion};
 use f013_common::f010::f003::*;

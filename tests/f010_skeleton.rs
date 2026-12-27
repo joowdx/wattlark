@@ -1,7 +1,6 @@
 //! The attendant API's shell (T022–T026): versioning, bearer sessions and the error body.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{IDLE_LIMIT_MS, PhoneSession};
 use common::{APP, api_get, api_post, kit, sign_in};

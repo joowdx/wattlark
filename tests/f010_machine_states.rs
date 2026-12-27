@@ -1,8 +1,7 @@
 //! US8 `GET /machine-states` (AS8-5, AS8-6, AS8-10, AS8-11): the app learns which machines are
 //! running and nothing else, and its repeated read does not keep a session alive.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::support::fake::channel_of;
 use std::sync::Arc;

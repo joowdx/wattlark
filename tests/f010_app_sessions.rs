@@ -1,8 +1,7 @@
 //! US7 sign-in on a shop phone (AS7-2 to AS7-5, AS7-7, AS1-9, SC-005): who may sign in, every way
 //! a session ends, and the phone named on what it records.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{AuditEntry, Phone};
 use common::{APP, PASSWORD, PHONE_TOKEN, api_get, kit, sign_in, stored};

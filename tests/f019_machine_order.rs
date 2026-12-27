@@ -1,6 +1,6 @@
 //! 019 FR-031: every list of machines has the washers first, then the dryers, each A to Z.
 
-mod f010_common;
+use crate::f010_common;
 
 use app::models::{ApplianceProfile, Fitting, Machine, MachineKind, Meter, Shop};
 use app::support::fake::channel_of;

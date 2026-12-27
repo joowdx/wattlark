@@ -3,8 +3,7 @@
 #![allow(dead_code, unused_imports)]
 
 pub mod additions;
-#[path = "../f021_common/mod.rs"]
-pub mod f021;
+pub use crate::f021_common as f021;
 pub mod late;
 pub mod owed;
 

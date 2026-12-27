@@ -1,8 +1,8 @@
 //! 025 in a real browser: an item with variants is set up by keyboard alone in a narrow window, and
 //! found and sold by its search; and every screen that shows variants is sound at each width.
 
-mod browser_common;
-mod f003_common;
+use crate::browser_common;
+use crate::f003_common;
 
 use browser_common::*;
 use f003_common::{Pos, pos};

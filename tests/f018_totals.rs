@@ -1,6 +1,6 @@
 //! 018 US5: what each item sold, with a package as one thing or by what was in it.
 
-mod f018_common;
+use crate::f018_common;
 
 use app::models::CatalogueItem;
 use f018_common::f014::f010::{kit, sign_in, stored};

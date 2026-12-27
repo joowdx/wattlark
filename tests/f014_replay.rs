@@ -1,6 +1,6 @@
 //! Spec 014: what its steps make of an order, over the examples that the app's tests read too.
 
-mod f014_examples;
+use crate::f014_examples;
 
 use app::services::order_replay::{Entry, NoEffect, Outcome, Run, RunState, Sold, Step, replay};
 use laravel::str::Uuid;

@@ -1,6 +1,6 @@
 //! 021 at the Counter: what a sale of the owner asks for is what the items are set to now.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::item_asks::AskedChanges;

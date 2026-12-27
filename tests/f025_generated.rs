@@ -1,7 +1,7 @@
 //! 025 research R3: after any steps of the owner, all variants of an item have the same shared
 //! settings; and an item with the most variants is saved quickly.
 
-mod f025_common;
+use crate::f025_common;
 
 use std::time::{Duration, Instant};
 

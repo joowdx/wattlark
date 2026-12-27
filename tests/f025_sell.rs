@@ -1,7 +1,7 @@
 //! 025 US2: a variant is sold as an item of its own, at its own price and from its own stock, and
 //! what the seller did not see right is refused (data-model.md "A sale").
 
-mod f025_common;
+use crate::f025_common;
 
 use app::models::{CatalogueItem, SaleAddOn, SoldVariant, StockEntry};
 use f025_common::f003::voids::{decide, latest_request, request_void};

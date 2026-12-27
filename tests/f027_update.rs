@@ -1,8 +1,7 @@
 //! 027 research R9: the update of a shop that runs on 0.1.0, on 026 without 024 and 025, or on 025, changes nothing in it: the same
 //! prices, units, totals and history, nothing is used yet, and a run that was cut off left nothing.
 
-#[path = "common/shop_0_1_0.rs"]
-mod shop_0_1_0;
+use crate::common::shop_0_1_0;
 
 use app::models::{CatalogueItem, ItemPrice, Sale, SaleAddOn, Shop, StockEntry};
 use laravel::db::sqlx::{Connection, raw_sql};

@@ -1,9 +1,8 @@
 //! 014 over generated days, stored and read back: a load marked every time matches wherever it was
 //! sold, and a cycle nobody recorded always shows.
 
-mod f003_common;
-mod f004_common;
-mod f014_days;
+use crate::f004_common;
+use crate::f014_days;
 
 use app::actions::reconciliations::{MachineRow, Period, Verdict};
 use f004_common::kit;

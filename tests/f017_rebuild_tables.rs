@@ -1,7 +1,6 @@
 //! 017 US3: a rebuild knows what to do with every table (data-model.md "Carried over", "Left out").
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::collections::BTreeMap;
 
@@ -9,7 +8,6 @@ use app::actions::rebuild::carried::{CARRIED, LEFT_OUT, OWN, unlisted};
 use laravel::db;
 
 use common::on_file::PROGRAM;
-use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, number, older_shop, run, shop_before_022, texts};
 
 #[laravel::test]

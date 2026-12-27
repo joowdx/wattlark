@@ -1,7 +1,7 @@
 //! 013 contracts/device-records.md `POST /contact` and the two headers: how a tablet knows that the
 //! server is there, and how the server knows that a tablet is not.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::{attendants, phones};
 use app::models::{Phone, PhoneSession, PhoneStretch};

@@ -1,6 +1,6 @@
 //! 027 research R5: what a sale uses, over the examples that the tablet and the Counter share.
 
-mod f003_common;
+use crate::f003_common;
 
 use std::collections::HashMap;
 

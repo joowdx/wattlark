@@ -2,7 +2,7 @@
 //! contracts/http-api.md (events and readings are in f001_api_us3_history.rs).
 use laravel::str::Uuid;
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::http::resources::LiveEvent;
 use f001_api_common::*;

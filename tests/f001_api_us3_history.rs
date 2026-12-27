@@ -1,7 +1,7 @@
 //! Ported from `contract_us3.rs` (T052): the events and readings routes in 001
 //! contracts/http-api.md.
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use f001_api_common::*;
 use laravel::testing::TestResponse;

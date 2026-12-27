@@ -1,7 +1,7 @@
 //! 014 SC-009 over generated days: a shift is expected to hold its float and the cash taken in it,
 //! and every sale is paid once or owed.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::{Made, void_requests};
 use app::models::{LaterPayment, Order, Shift, User};

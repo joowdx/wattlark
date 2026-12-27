@@ -1,6 +1,6 @@
 //! 026 research R5: one number, however it is spaced or written. The app reads the same examples.
 
-mod f014_common;
+use crate::f014_common;
 
 use std::fs;
 

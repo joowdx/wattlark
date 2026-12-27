@@ -4,8 +4,7 @@
 #![allow(dead_code, unused_imports)]
 use laravel::str::Uuid;
 
-#[path = "../f001_api_common/mod.rs"]
-mod api;
+use crate::f001_api_common as api;
 mod gesture;
 mod input;
 mod meters;

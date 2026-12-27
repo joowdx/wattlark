@@ -2,7 +2,7 @@
 //! open theirs on the shop's phone (010 FR-023); the browser counter is the owner's, who has none
 //! and sells into whichever is open (011 AS1-8).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{Sale, Shift};
 use f003_common::*;

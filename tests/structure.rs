@@ -168,3 +168,24 @@ fn script_files(dir: &Path) -> Vec<PathBuf> {
     }
     out
 }
+
+/// A file that neither program names would never run.
+#[test]
+fn every_test_file_is_part_of_a_test_program() {
+    let tests = root().join("tests");
+    let programs = ["all", "browser"]
+        .map(|name| fs::read_to_string(tests.join(name).with_extension("rs")).unwrap());
+    for entry in fs::read_dir(&tests).unwrap().flatten() {
+        let path = entry.path();
+        let name = path.file_stem().unwrap().to_str().unwrap();
+        let is_file = path.extension().is_some_and(|e| e == "rs");
+        let is_tests = is_file && !["all", "browser"].contains(&name);
+        if is_tests || path.join("main.rs").exists() {
+            let line = format!("mod {name};");
+            assert!(
+                programs.iter().any(|p| p.lines().any(|l| l == line)),
+                "tests/all.rs or tests/browser.rs needs `{line}`"
+            );
+        }
+    }
+}

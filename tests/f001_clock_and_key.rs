@@ -2,7 +2,7 @@
 //! and a lost master key.
 use laravel::str::Uuid;
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::actions::accounts;
 use app::models::{Account, AccountStatus, EventKind, GapCause, Meter};

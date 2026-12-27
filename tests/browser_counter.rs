@@ -3,12 +3,11 @@
 //! 360 px passes axe and takes a sale from the keyboard alone. A code to scan is there at once (015). Since 010 FR-023 only the owner
 //! uses it; attendants use the app.
 
-mod browser_common;
-mod f003_common;
-mod f015_common;
-mod f015_owner;
-#[path = "f021_common/photos.rs"]
-mod photos;
+use crate::browser_common;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
+use crate::f021_common::photos;
 
 use app::models::{Asks, CatalogueItem, ItemKind};
 use browser_common::*;

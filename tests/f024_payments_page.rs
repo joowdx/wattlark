@@ -1,6 +1,6 @@
 //! 024 US8 with 026: one payment for several sales of an order is one payment wherever the owner sees it.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{LaterPayment, ReceiptDetail, ReceivedEntry, Shift};
 use app::services::payment_rows::PaymentRows;

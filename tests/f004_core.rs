@@ -1,8 +1,7 @@
 //! The pure reconciliation core (004): attribution, stretches, counts and verdicts, with no HTTP
 //! and no database.
 
-mod f003_common;
-mod f004_common;
+use crate::f004_common;
 
 use app::actions::reconciliations::attribution::{Attributed, attribute};
 use app::actions::reconciliations::{Period, ShiftIn};

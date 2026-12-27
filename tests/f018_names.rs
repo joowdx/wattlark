@@ -1,7 +1,7 @@
 //! 018 AS4-8: the customer's name is beside the order's number in the web's lists of sales, for as
 //! long as it is kept.
 
-mod f018_common;
+use crate::f018_common;
 
 use app::models::{Order, SaleName};
 use f018_common::f014::f013::shift_of;

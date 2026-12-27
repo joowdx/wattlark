@@ -1,7 +1,7 @@
 //! 022 research R10 to R14: one poller for a meter with any number of channels. What concerns the
 //! whole meter is recorded once, what concerns one channel is recorded for it alone.
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::models::{
     Account, AccountStatus, ApplianceProfile, Cycle, Event, EventKind, GapCause, Meter,

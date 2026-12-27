@@ -1,7 +1,7 @@
 //! 024 US1: the owner says what an item offers, and Prices, the app, the Counter and the change
 //! history have it.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{AddOns, CatalogueItem, SoldAs};
 use f024_common::f021::f018::f014::Kit;

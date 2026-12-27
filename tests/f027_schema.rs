@@ -1,7 +1,7 @@
 //! 027 data-model.md: what the database itself refuses about uses, what a package leaves out, used
 //! stock, products that are Not sold, and packs.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{
     CatalogueItem, ItemKind, LineSpec, Outcome, Sale, Shift, VoidDecision, VoidRequest,

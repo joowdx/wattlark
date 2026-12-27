@@ -1,7 +1,7 @@
 //! 014 research R8: the numbers of orders. A tablet has its own before it sells, no two devices
 //! give the same, and a number comes back only when no bag has it any more.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::order_numbers::give;
 use app::actions::phones;

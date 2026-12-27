@@ -3,7 +3,7 @@
 //! `_form`, and `_code`.
 use laravel::str::Uuid;
 
-mod common;
+use crate::common;
 
 use std::time::{Duration, Instant};
 

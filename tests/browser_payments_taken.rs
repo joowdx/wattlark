@@ -1,8 +1,8 @@
 //! The page Payments in a real browser (026 US1, US2, US7): older ones come by themselves, Back
 //! finds the same row, and a sheet that steps through them.
 
-mod browser_common;
-mod f026_common;
+use crate::browser_common;
+use crate::f026_common;
 
 use app::actions::sale_payments::NewPayment;
 use browser_common::*;

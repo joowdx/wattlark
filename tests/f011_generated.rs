@@ -1,7 +1,7 @@
 //! 011 SC-002 and SC-003 over generated sales: each shift's expected cash is its float plus the cash
 //! sold into it, to the centavo, and every owner's sale is counted once wherever sales are counted.
 
-mod f011_common;
+use crate::f011_common;
 
 use std::collections::HashMap;
 use std::sync::Arc;

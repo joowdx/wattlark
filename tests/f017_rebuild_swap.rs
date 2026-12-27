@@ -1,7 +1,6 @@
 //! 017 US3: a rebuild that stops changes nothing, and one that is done leaves nothing half way.
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::fs::{self, Permissions};
 use std::os::unix::fs::PermissionsExt;
@@ -11,7 +10,6 @@ use app::actions::rebuild::{Done, Places, Rebuild, swap};
 use app::models::ChainStatus;
 use app::services::AuditGate;
 use app::support::instance_lock::InstanceLock;
-use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, files, older_shop, opened, run, texts};
 use laravel::db::sqlx::{Connection, raw_sql};
 

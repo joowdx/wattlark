@@ -1,6 +1,6 @@
 //! 021 US4 on the owner's page: whether a service goes to a queue, and which orders are under Released.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::models::{Order, QueueStep, Shop};

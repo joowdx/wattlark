@@ -1,12 +1,11 @@
 //! 022 SC-006: machines that run at the same time on the channels of one meter have the cycles
 //! that they have on a meter each. SC-005: a load has as many cycles on a Shelly as on a Tapo.
 
-mod f001_recorder_common;
-mod f002_cycles_common;
-#[path = "f022_common/shelly.rs"]
-mod shelly;
-mod shelly_meter;
-mod tplink_meter;
+use crate::f001_recorder_common;
+use crate::f002_cycles_common;
+use crate::f022_common::shelly;
+use crate::shelly_meter;
+use crate::tplink_meter;
 
 use std::ops::Range;
 use std::sync::Arc;

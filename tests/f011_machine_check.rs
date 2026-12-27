@@ -1,8 +1,8 @@
 //! 011 AS2-3 to AS2-5: the owner's sales are in the machine check, by their shift or by time, and
 //! what no shift owns is decided on its own (research R5).
 
-mod f003_common;
-mod f004_common;
+use crate::f003_common;
+use crate::f004_common;
 
 use app::models::{GapCause, Machine, Sale, Shift};
 use f003_common::queue::put_in;

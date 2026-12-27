@@ -1,6 +1,6 @@
 //! 025 with 024 US8: what is added to an order later can be a variant, or be with one.
 
-mod f025_common;
+use crate::f025_common;
 
 use std::sync::Arc;
 

@@ -8,10 +8,10 @@ use app::support::fake::{
 use laravel::testing::prelude::*;
 use serde_json::json;
 
-use crate::adding::{Adding, NOWHERE};
-use crate::common::meter_shop::{IP, MAC, MAC2};
-use crate::common::{PASSWORD, USERNAME};
-use crate::{NEW_LOGIN, NEW_PASSWORD, OWN_PASSWORD, body};
+use crate::f022_adding::adding::{Adding, NOWHERE};
+use crate::f022_adding::common::meter_shop::{IP, MAC, MAC2};
+use crate::f022_adding::common::{PASSWORD, USERNAME};
+use crate::f022_adding::{NEW_LOGIN, NEW_PASSWORD, OWN_PASSWORD, body};
 
 #[laravel::test]
 async fn f022_as2_6_nothing_is_saved_when_the_password_is_refused(app: Application) {

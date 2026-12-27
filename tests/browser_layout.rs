@@ -2,7 +2,7 @@
 //! page at phone and desktop width with no sideways scroll, 44 px tap targets on a phone, nothing
 //! loaded from another host and no CSP violation.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::{PaymentMethodVersion, Shop};
 use browser_common::*;

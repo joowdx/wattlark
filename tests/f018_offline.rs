@@ -1,7 +1,7 @@
 //! 018 US6: a package sold while the tablet had no connection is stored as it was sold, and one
 //! that never was like that waits for the owner.
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_asks::AskedChanges;

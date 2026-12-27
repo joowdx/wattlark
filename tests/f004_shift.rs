@@ -1,7 +1,6 @@
 //! 004 User Story 1: sold against counted for one shift, per machine, with a verdict.
 
-mod f003_common;
-mod f004_common;
+use crate::f004_common;
 
 use app::models::{Outcome, Shift};
 use f004_common::*;

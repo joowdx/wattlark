@@ -2,7 +2,7 @@
 //! refuses every blank, short or overlong field, and the page shows it beside the field. The shop,
 //! machine and account forms are in f005_shops_status_events and f005_machines_accounts.
 
-mod common;
+use crate::common;
 
 use app::actions::setup;
 use app::models::{Machine, User};

@@ -2,7 +2,7 @@
 //! verdicts whether each record was made with the server there or sent a day later; and shifts that
 //! were open at once are checked against the machines as one.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::reconciliations::{
     CycleIn, Inputs, MachineIn, MachineRow, Period, Reconciliation, RunIn, ShiftIn, reconcile,

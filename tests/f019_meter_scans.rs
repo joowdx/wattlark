@@ -1,7 +1,7 @@
 //! 019 User Story 3 on the server, as 022 US2 changed it: a scan and a meter added both come back to
 //! the Meters page, the scan with what it found, once, and there is no page of results.
 
-mod common;
+use crate::common;
 
 use app::actions::machine_channels;
 use app::models::{Machine, Meter, MeterChannel, Shop};

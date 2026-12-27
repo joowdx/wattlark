@@ -1,8 +1,7 @@
 //! 015 FR-001, FR-010 and research R6: what the server takes for a sale paid by a method. Its
 //! reference works as in 003, whatever the method.
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
+use crate::f013_common;
 
 use app::models::{Payment, PaymentMethodVersion, RefSource, Shop};
 use f013_common::f010::f003::*;

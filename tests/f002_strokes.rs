@@ -1,6 +1,6 @@
 //! Spec 002 stroke builder (research R1, R2): readings into bumps, tumbles and spins.
 
-mod f002_cycles_common;
+use crate::f002_cycles_common;
 
 use app::models::{ProfileParams, WasherParams};
 use app::services::cycles::strokes::{StrokeBuilder, StrokeKind};

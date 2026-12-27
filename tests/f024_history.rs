@@ -1,7 +1,7 @@
 //! 024: how items are sold, what they offer and what was taken with a sale are in the change history,
 //! and a row changed, taken away or added past the app is found (constitution V).
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{AddOns, AuditEntry, ChainStatus, ItemWays, SaleAddOn, StockEntry, StockType};
 use f024_common::additions::*;

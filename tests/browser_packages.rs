@@ -1,7 +1,7 @@
 //! 018 in a real browser: a package, with and without a choice, is set up and sold by keyboard
 //! alone in a narrow window.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

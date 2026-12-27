@@ -1,7 +1,7 @@
 //! Spec 015: the text of a payment code (research R2 and R8), over the made-up examples that the
 //! app's tests read too.
 
-mod f015_common;
+use crate::f015_common;
 
 use app::support::Money;
 use app::support::payment_qr::{CodeRefusal, PaymentCode, banks};

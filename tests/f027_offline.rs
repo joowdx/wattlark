@@ -1,6 +1,6 @@
 //! 027 US7: what a sale made without a connection used.
 
-mod f027_common;
+use crate::f027_common;
 
 use f027_common::f018::f014::f010::APP;
 use f027_common::*;

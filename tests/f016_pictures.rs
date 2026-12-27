@@ -1,8 +1,8 @@
 //! 016 US2: the icons and colours an owner can choose, what is refused, and what an item gets when
 //! nothing is chosen. The rules are the server's (FR-005 to FR-008, FR-015, FR-016).
 
-mod f003_common;
-mod f016_common;
+use crate::f003_common;
+use crate::f016_common;
 
 use app::models::{CatalogueItem, ItemKind};
 use f003_common::count;

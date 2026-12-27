@@ -1,7 +1,7 @@
 //! 013 data-model.md: what the database itself refuses about times, overlapping shifts, and the
 //! records and sign-ins of the shop's tablets.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, Phone, Sale, Shift, Shop, User};
 use f003_common::ledger::{refused, run};

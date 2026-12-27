@@ -2,6 +2,7 @@
 #![allow(dead_code)]
 
 pub mod meter_shop;
+pub mod shop_0_1_0;
 
 use laravel::str::Uuid;
 

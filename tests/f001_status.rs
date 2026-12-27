@@ -3,7 +3,7 @@
 //! the event log (AS3) is in `f001_status_events.rs`.
 use laravel::str::Uuid;
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::actions::meter_enablements;
 use app::models::{AuditEntry, Event, EventKind, Meter};

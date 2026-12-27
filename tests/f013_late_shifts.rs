@@ -1,7 +1,7 @@
 //! 013 US6: a shift's figures when its records arrive late (research R12). What was stored at the
 //! closing stays, and what came after it shows as an adjustment.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::{Made, void_decisions, void_requests};
 use app::models::{Outcome, Sale, Shift, StockEntry, StockType, VoidRequest};

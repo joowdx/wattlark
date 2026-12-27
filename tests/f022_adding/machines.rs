@@ -5,11 +5,11 @@ use app::support::fake::{FAKE_OWN_PASSWORD, FAKE_TWO_CHANNELS, MeterState, chann
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-use crate::adding::{Adding, history_of};
-use crate::common::data;
-use crate::common::meter_shop::{IP, MAC, MAC2};
-use crate::common::{PASSWORD, USERNAME};
-use crate::{NEW_LOGIN, NEW_PASSWORD, OWN_PASSWORD, body};
+use crate::f022_adding::adding::{Adding, history_of};
+use crate::f022_adding::common::data;
+use crate::f022_adding::common::meter_shop::{IP, MAC, MAC2};
+use crate::f022_adding::common::{PASSWORD, USERNAME};
+use crate::f022_adding::{NEW_LOGIN, NEW_PASSWORD, OWN_PASSWORD, body};
 
 #[laravel::test]
 async fn f022_as2_5_only_a_machine_in_use_of_the_shop_is_taken(app: Application) {

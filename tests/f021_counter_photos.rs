@@ -1,7 +1,7 @@
 //! 021 US2 at the Counter: the owner's photo from a file is made smaller first, and goes with the
 //! single item it was taken for.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::item_asks::AskedChanges;

@@ -1,17 +1,15 @@
 //! 017 over generated days: no load goes in a running machine without a word about it, and what was
 //! said changes nothing in the sold-against-counted check.
 
-mod f004_common;
-mod f014_days;
-mod f014_tablet;
-#[path = "f017_common/meters.rs"]
-mod meters;
+use crate::f004_common;
+use crate::f014_days;
+use crate::f014_tablet;
+use crate::f017_common::meters;
 
 use app::actions::reconciliations::{Period, Totals, Verdict};
 use app::models::{Machine, MachineKind, Running};
 use app::services::PollState;
 use f014_days::{DAY, MIN, Said, checked, day, rows, whole};
-use f014_tablet::f010::f003 as f003_common;
 use f014_tablet::{
     Signed, f010, hour, laundry, marks, marks_now, opening, order, outcomes, put_in,
 };

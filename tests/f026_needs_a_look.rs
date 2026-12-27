@@ -1,6 +1,6 @@
 //! 026 US6: the payments that need a look, also those from before, and their count on the tab.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::models::Sale;
 use app::services::payment_rows::{PaymentRow, PaymentRows, needs_a_look};

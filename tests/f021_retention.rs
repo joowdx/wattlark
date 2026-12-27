@@ -1,9 +1,8 @@
 //! 021 FR-018: the name and the photos of every sale are erased after 30 days: with an order as in 014,
 //! and without one 30 days after the sale, or after its void.
 
-mod f014_common;
-#[path = "f021_common/photos.rs"]
-mod photos;
+use crate::f014_common;
+use crate::f021_common::photos;
 
 use app::actions::{Made, void_requests};
 use app::models::{

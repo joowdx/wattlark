@@ -2,8 +2,7 @@
 //! requests to the attendant API as the app sends them.
 #![allow(dead_code)]
 
-#[path = "../f003_common/mod.rs"]
-pub mod f003;
+pub use crate::f003_common as f003;
 pub mod tls;
 
 use app::actions::{order_numbers, phone_records};

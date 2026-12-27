@@ -1,7 +1,7 @@
 //! f005 AS1 and AS6 on the owner screens: first-run setup, home, signing in and out, and the
 //! request-forgery check on the sign-in form.
 
-mod common;
+use crate::common;
 
 use app::actions::{setup, shops};
 use app::models::{Shop, User};

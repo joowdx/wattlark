@@ -1,8 +1,8 @@
 //! How light the kept icon is, how fast it is made, and that the shop's work goes on beside it
 //! (020 SC-002, SC-004 and SC-007).
 
-mod f003_common;
-mod f020_owner;
+use crate::f003_common;
+use crate::f020_owner;
 
 use app::support::fake::channel_of;
 use std::cell::Cell;

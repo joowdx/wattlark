@@ -1,6 +1,6 @@
 //! 026 FR-009: the upgrade keeps every row of a shop of 0.1.0, and its history stays sound.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::models::{AuditEntry, ChainStatus, ReceiptDetail, ReceivedEntry};
 use app::services::sales_ledger;

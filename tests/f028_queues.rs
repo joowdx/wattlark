@@ -1,7 +1,7 @@
 //! 028 US1: the owner's queues and their steps on the page Queues, what is refused, and what the
 //! change history says and checks of them.
 
-mod f028_setup;
+use crate::f028_setup;
 
 use app::models::{ChainStatus, OwnQueue};
 use app::services::{QueueNews, queue_counts};

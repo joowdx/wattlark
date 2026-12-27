@@ -1,7 +1,7 @@
 //! 024 US6: a sale with add-ons that waited on a tablet is stored as it was right when it was made,
 //! and one that never was right waits for the owner.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_asks::AskedChanges;

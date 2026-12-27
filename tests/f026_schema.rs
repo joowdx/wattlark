@@ -1,6 +1,6 @@
 //! 026 data-model.md: what the database itself refuses about receipt details and received ticks.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::models::Order;
 use f026_common::f014::f003::ledger::refused;

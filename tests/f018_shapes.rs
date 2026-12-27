@@ -1,7 +1,7 @@
 //! 018: what the app and the owner's pages are given about a package on the price list and in a
 //! sale (contracts/attendant-api.md, contracts/owner-web.md "Page data").
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::package_parts::NewPart;
 use app::models::CatalogueItem;

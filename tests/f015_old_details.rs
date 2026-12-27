@@ -2,8 +2,7 @@
 //! no longer how the method was (research R6). AS9-8: the same for a method deleted meanwhile, with a
 //! mark of its own (R16).
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::payment_methods;
 use app::models::{PaymentCode, PaymentMethod, PaymentMethodVersion, PaymentMethodVersionFactory};

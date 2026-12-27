@@ -1,10 +1,8 @@
 //! 018 T069: a rebuild of the shop's data takes the packages along as they are, and leaves what was
 //! sold in the copy (017).
 
-#[path = "f017_common/calls.rs"]
-mod calls;
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::calls;
+use crate::f017_common::rebuild as common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_asks::AskedChanges;
@@ -12,8 +10,8 @@ use app::actions::package_parts::NewPart;
 use app::models::{CatalogueItem, ChainStatus, ItemKind, User};
 use app::support::{Money, now_ms};
 use calls::call;
-use common::on_file::{self, PROGRAM};
-use common::tablet::f013::{self as f013_common, Signed, key, opening, sign_in};
+use common::on_file::PROGRAM;
+use common::tablet::f013::{Signed, key, opening, sign_in};
 use common::{Computer, busy_shop, count, number, older_shop, texts};
 use serde_json::{Value, json};
 

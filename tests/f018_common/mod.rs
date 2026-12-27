@@ -2,8 +2,7 @@
 //! shop sells for the owner (`f013::owner_sells_line`) and on a signed-in tablet.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f014_tablet/mod.rs"]
-pub mod f014;
+pub use crate::f014_tablet as f014;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_asks::AskedChanges;

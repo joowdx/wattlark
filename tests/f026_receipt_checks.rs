@@ -1,7 +1,7 @@
 //! 026 US6: what of a receipt does not fit its payment, decided when the payment arrives (research R7,
 //! R8). The app has the same examples: tests/fixtures/receipt_checks.json.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::actions::places::Place;
 use app::actions::receipt_details::NewReceipt;

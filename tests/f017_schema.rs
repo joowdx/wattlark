@@ -1,7 +1,7 @@
 //! 017 data-model.md: what the database itself refuses about the answer for a running machine, the
 //! records a tablet had sent before a rebuild, and the entries a rebuild writes.
 
-mod f017_common;
+use crate::f017_common;
 
 use app::models::{Phone, QueueEntry};
 use f017_common::f014::f003::ledger::refused;

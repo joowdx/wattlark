@@ -1,7 +1,6 @@
 //! 017 US3: `wattlark:rebuild` as the owner runs it.
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::fs::{self, Permissions};
 use std::io::{Read, Write};
@@ -12,7 +11,7 @@ use std::process::{Command, Output, Stdio};
 use app::support::instance_lock::InstanceLock;
 use app::support::now_ms;
 use common::on_file::PROGRAM;
-use common::tablet::f013::{self as f013_common, MINUTE, SECOND_TOKEN, f010::PHONE_TOKEN};
+use common::tablet::f013::{MINUTE, SECOND_TOKEN, f010::PHONE_TOKEN};
 use common::{ACCOUNT_PASSWORD, Computer, LOST_TOKEN, busy_shop, count, files, older_shop};
 use common::{run, texts};
 

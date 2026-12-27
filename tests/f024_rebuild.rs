@@ -1,8 +1,7 @@
 //! 024: a rebuild of the shop's data takes along how items are sold and what they offer now, and
 //! leaves what was sold in the copy (017).
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::actions::item_ways::WayChanges;

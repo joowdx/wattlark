@@ -1,7 +1,7 @@
 //! 014 SC-007 over generated days: a day sent at once and the same day sent after random waits give
 //! the same orders, stages, money and check.
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use app::actions::reconciliations::{MachineRow, Period, reconcile};
 use app::models::{

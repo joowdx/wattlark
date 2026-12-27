@@ -3,8 +3,8 @@
 //! until the work starts (US4), and the old picture stays with the
 //! change (US5).
 
-mod browser_common;
-mod f021_common;
+use crate::browser_common;
+use crate::f021_common;
 
 use app::models::{PhotoChange, Sale, ServicePhotoChange};
 use browser_common::*;

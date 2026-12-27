@@ -3,7 +3,7 @@
 //! a fresh shop; the US2 tests check each cause's details.
 use laravel::str::Uuid;
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::actions::meter_enablements;
 use app::models::{Event, EventKind, GapCause, Meter};

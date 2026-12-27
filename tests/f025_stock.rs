@@ -1,7 +1,7 @@
 //! 025 US3: every variant has a stock of its own, listed under its item, and what is received,
 //! counted, written off or put back changes only that one.
 
-mod f025_common;
+use crate::f025_common;
 
 use app::models::{CatalogueItem, StockEntry, StockType};
 use f025_common::f018::f014::f010::{api_get, stored};

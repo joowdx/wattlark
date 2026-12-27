@@ -1,7 +1,7 @@
 //! 015 FR-002 and constitution II: methods, their codes, how a sale was paid and the totals of a
 //! closing are checked against the history like every other money row.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::actions::payment_methods::{self, MethodChanges};
 use app::models::{

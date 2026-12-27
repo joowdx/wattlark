@@ -1,7 +1,7 @@
 //! 028 data-model.md: what the database itself refuses about queues, their steps, the things that a
 //! mark takes, and the queue of what is sold.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, ItemKind, LineSpec, OwnQueue, Sale, SaleLine, Shift, Shop};
 use f003_common::ledger::{refused, run};

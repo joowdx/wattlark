@@ -1,7 +1,7 @@
 //! 019 User Story 4 in a real browser: what is wrong on Status, once, with the button that solves
 //! it, and fitting a meter without leaving the page.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::{Cycle, CycleClosing, IncompleteReason};
 use app::services::DriverError;

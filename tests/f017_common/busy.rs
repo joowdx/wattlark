@@ -20,15 +20,15 @@ use laravel::testing::prelude::*;
 use laravel::time::ToSpan;
 use serde_json::{Value, json};
 
-use super::codes::{BUSINESS, example};
-use super::tablet::f013::f010::f003::ledger::{audit_catalogue, audit_stock};
-use super::tablet::f013::f010::{Kit, PHONE_TOKEN};
-use super::tablet::f013::{
+use super::rebuild::codes::{BUSINESS, example};
+use super::rebuild::tablet::f013::f010::f003::ledger::{audit_catalogue, audit_stock};
+use super::rebuild::tablet::f013::f010::{Kit, PHONE_TOKEN};
+use super::rebuild::tablet::f013::{
     MINUTE, Signed, by_gcash, closing, contact, hour_of_two, key, opening, outcomes,
     owner_sells_line, sachets, stock_in, void_of,
 };
-use super::tablet::{because, laundry, marks, paid, put_in, unpaid};
-use super::{Computer, Files, count, files, photos, run};
+use super::rebuild::tablet::{because, laundry, marks, paid, put_in, unpaid};
+use super::rebuild::{Computer, Files, count, files, photos, run};
 
 /// The token of a tablet that the owner removed while records waited on it.
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";

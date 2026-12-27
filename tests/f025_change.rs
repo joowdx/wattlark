@@ -1,7 +1,7 @@
 //! 025 US4: an item in use gets variants, and variants change later, without losing stock, places or
 //! the past (data-model.md "Rules on save").
 
-mod f025_common;
+use crate::f025_common;
 
 use app::models::{AddOns, AuditEntry, CatalogueItem, PartSet};
 use f025_common::f003::{count, last_sale};

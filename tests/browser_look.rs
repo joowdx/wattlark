@@ -1,7 +1,7 @@
 //! 011 User Story 4 in a real browser: every page is made of the new parts and none keeps an old
 //! one, it is dark from the first paint, and the frame around it says what is going on now.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::{Machine, Shift, Shop, User};
 use app::services::DriverError;

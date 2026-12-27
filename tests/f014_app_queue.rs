@@ -1,7 +1,7 @@
 //! 014 US6: what the app reads to work from its own copy: the queue, the released orders, and when
 //! either changed (contracts/attendant-api.md).
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};

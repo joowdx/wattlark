@@ -1,6 +1,6 @@
 //! 026 US1: every payment of a shop on one page, with what it was for, filters and totals.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::actions::receipt_details::NewReceipt;
 use app::actions::sale_payments::{NewPayment, NewPhoto};

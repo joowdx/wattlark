@@ -1,8 +1,7 @@
 //! The owner's setup of the queues (028), over the shop of 024.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f024_common/mod.rs"]
-pub mod f024;
+pub use crate::f024_common as f024;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::item_asks::AskedChanges;

@@ -1,7 +1,7 @@
 //! 003 research R3: amounts are whole centavos, typed like `1240.50` and shown as `₱1,240.50`.
 //! SC-002: every total the owner sees equals a hand count of the same sales, to the centavo.
 
-mod f003_common;
+use crate::f003_common;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

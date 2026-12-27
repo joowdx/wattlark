@@ -1,6 +1,6 @@
 //! First-run owner setup (001 FR-021): once only, password hashed, audited without it.
 
-mod common;
+use crate::common;
 
 use app::actions::setup;
 use app::services::Secret;

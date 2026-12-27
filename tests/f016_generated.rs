@@ -1,7 +1,7 @@
 //! 016 SC-004 over generated days: the same day of sales, voids, stock entries and price changes
 //! ends the same whether or not pictures are changed in the middle of it.
 
-mod f011_common;
+use crate::f011_common;
 
 use std::sync::Arc;
 

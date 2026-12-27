@@ -1,7 +1,7 @@
 //! 003 AS5-1 and SC-004: an attendant reaches nothing on the web (research R12); since 010 FR-023
 //! the counter too is the owner's, and attendants use the app.
 
-mod f003_common;
+use crate::f003_common;
 
 use std::process::Command;
 

@@ -1,9 +1,8 @@
 //! 022 US1: the Meters page tells of meters only, each with how it signs in. A new password is
 //! tried before it is saved, and a refused one is one way out to the field for it.
 
-mod f001_recorder_common;
-#[path = "f022_common/page.rs"]
-mod page;
+use crate::f001_recorder_common;
+use crate::f022_common::page;
 
 use app::models::{Account, AccountStatus, AuditEntry, Meter, PasswordStatus, Shop, User};
 use app::services::DriverError;

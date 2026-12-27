@@ -5,8 +5,7 @@ pub mod old_shop;
 pub mod page;
 pub mod receipts;
 
-#[path = "../f014_common/mod.rs"]
-pub mod f014;
+pub use crate::f014_common as f014;
 
 use app::models::{LaterPayment, ReceiptDetail, ReceivedEntry, Sale, User};
 use app::services::payment_rows::{PaymentRow, PaymentRows, newest_first};

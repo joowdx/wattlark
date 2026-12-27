@@ -2,7 +2,7 @@
 //! sale goes into the attendant's open shift, or under the owner when none is open, and only where
 //! the page said it would.
 
-mod f011_common;
+use crate::f011_common;
 
 use std::sync::Arc;
 

@@ -1,7 +1,7 @@
 //! 026 SC-003 over generated days: cash and each method have the same total on the page Payments as
 //! in their shift, on a day without one, and over a period.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::actions::sale_payments::NewPayment;
 use app::actions::{Made, void_requests};

@@ -1,7 +1,7 @@
 //! 014 US6, US8: the money of an unpaid order taken on a tablet, taken back, and its void
 //! (contracts/attendant-api.md kinds `payment`, `payment_undo` and `void_request`).
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use std::sync::Arc;
 

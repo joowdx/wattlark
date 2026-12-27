@@ -1,6 +1,6 @@
 //! 024 US8: what is added to an order that is in the queue is a sale of its own.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{
     AdditionReason, Asks, CatalogueItem, Order, Payment, QueueStep, Sale, SaleAddOn, Shift, SoldAs,

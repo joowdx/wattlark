@@ -1,6 +1,6 @@
 //! 021 US5: the owner looks back at the photos of a sale, and sees what became of each.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::phones;
 use app::models::{Order, Sale, ServicePhoto};

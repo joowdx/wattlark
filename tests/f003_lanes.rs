@@ -2,7 +2,7 @@
 //! phone since 010 FR-023; no attendant session is left on a shared browser, an idle one stays
 //! open (013), and the owner may use two browsers on the same shift.
 
-mod f010_common;
+use crate::f010_common;
 
 use app::models::Shift;
 use f010_common::f003::*;

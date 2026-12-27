@@ -1,8 +1,7 @@
 //! 025: a rebuild of the shop's data takes along the items with variants, their options and values,
 //! and which add-ons are not for which (017).
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use app::actions::item_variants::wanted::{
     Wanted, WantedNotFor, WantedOption, WantedValue, WantedVariant,

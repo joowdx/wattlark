@@ -1,7 +1,7 @@
 //! Machine, assignment and account actions (001 FR-004, FR-020): each writes one audit entry and
 //! refuses what the old API refused, with the same codes.
 
-mod common;
+use crate::common;
 
 use app::actions::accounts;
 use app::actions::machine_channels;

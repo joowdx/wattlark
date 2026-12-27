@@ -2,7 +2,7 @@
 //! (US4-AS1, US4-AS2, and the "two meters swap addresses" edge case).
 use laravel::str::Uuid;
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::models::{AuditEntry, EventKind, Meter};
 use app::services::DriverError;

@@ -1,7 +1,7 @@
 //! 014 FR-032 with 015's photos: the picture of a later payment's receipt, shown to the owner and
 //! kept for 90 days from when the money was taken.
 
-mod f014_common;
+use crate::f014_common;
 
 use std::sync::Arc;
 

@@ -1,8 +1,8 @@
 //! 021 over generated cases: a required photo or name is there or its reason is, photos taken
 //! offline end up with their sale, and an order with several parts is as far as they all are.
 
-mod f014_examples;
-mod f021_common;
+use crate::f014_examples;
+use crate::f021_common;
 
 use std::time::{Duration, Instant};
 

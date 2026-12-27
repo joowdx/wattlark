@@ -1,7 +1,7 @@
 //! 021 US2 over `POST /records`: the photos of a sale by what the tablet asked for. Their files
 //! arrive later (`f021_sending.rs`).
 
-mod f021_common;
+use crate::f021_common;
 
 use app::models::{NoPhoto, SaleLine, SaleLinePart, ServicePhoto};
 use f021_common::f018::f014::f010::f003::{count, last_sale};

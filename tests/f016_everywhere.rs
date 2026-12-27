@@ -1,9 +1,8 @@
 //! 016 AS2-4, AS5-1, SC-005: an item has the same icon and colour in everything the owner's pages
 //! show, and in the price list that the attendant's app gets.
 
-#[path = "f010_common/mod.rs"]
-mod f010;
-mod f016_common;
+use crate::f010_common as f010;
+use crate::f016_common;
 
 use app::models::{CatalogueItem, LineSpec, Sale, Shift};
 use app::support::{now_ms, shop_time};

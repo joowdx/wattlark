@@ -1,9 +1,9 @@
 //! 015 US5: the owner changes a method's code, name and account. Sales keep what they were made
 //! with, and the history says who changed what.
 
-mod f003_common;
-mod f015_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::models::PaymentCode;
 use f003_common::*;

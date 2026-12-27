@@ -1,7 +1,7 @@
 //! 021 US5: a photo that changed after the sale, as the owner sees it: on the sale, in the change
 //! history, and while it waits.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::Made;
 use app::actions::void_requests;

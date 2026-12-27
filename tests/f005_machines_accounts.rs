@@ -4,7 +4,7 @@
 use app::support::fake::{FakeMeter, MeterState, channel_of};
 use laravel::str::Uuid;
 
-mod common;
+use crate::common;
 
 #[path = "f005_machines_accounts/account_screens.rs"]
 mod account_screens;

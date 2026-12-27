@@ -1,6 +1,6 @@
 //! 003 AS3-9: stored sales, prices, shifts and voids cannot be changed or deleted (research R4).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{ItemPrice, Sale, VoidRequest};
 use f003_common::ledger::*;
