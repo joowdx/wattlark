@@ -1,4 +1,4 @@
-# Specification Quality Checklist: The service's name in the Queue, and the order of what is sold
+# Specification Quality Checklist: Queues of the owner's own, and the order of what is sold
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-27
@@ -31,4 +31,4 @@
 
 ## Notes
 
-- FR-008 and FR-010 have no scenario of their own; each is checked directly by a test.
+- FR-007 and FR-017 have no scenario of their own; each is checked directly by a test.
