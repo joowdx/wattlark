@@ -233,7 +233,7 @@ async fn never_alone(l: &Late) -> CatalogueItem {
     let new = NewItem {
         name: "Glow Laces".to_owned(),
         kind: ItemKind::Service,
-        price: Money(5_000),
+        price: Some(Money(5_000)),
         unit: None,
         opening: None,
         low_stock: None,

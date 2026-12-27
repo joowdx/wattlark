@@ -59,7 +59,7 @@ async fn with_a_package(shop: &Computer) -> (CatalogueItem, Vec<Value>) {
         let new = NewItem {
             name: "Clean".to_owned(),
             kind: ItemKind::Package,
-            price: Money(8_000),
+            price: Some(Money(8_000)),
             unit: None,
             opening: None,
             low_stock: None,

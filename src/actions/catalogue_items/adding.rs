@@ -5,7 +5,7 @@ use laravel::model::create;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use super::{NewItem, add_price, audit};
+use super::{NewItem, add_price, audit, pricing};
 use crate::actions::{
     Refusal, add_on_sets, item_asks, item_pictures, item_uses, item_ways, opening_stock,
     package_parts,
@@ -40,6 +40,7 @@ pub(in crate::actions) fn check(new: &NewItem) -> laravel::Result<()> {
     }
     item_pictures::check(new.kind, new.icon.as_deref(), new.colour)?;
     new.asked.on(AskedFor::start(new.kind), new.kind)?;
+    pricing::of_new(new)?;
     Ok(())
 }
 
@@ -75,8 +76,11 @@ pub(in crate::actions) async fn add(
     if let Some(of) = of {
         give_values(&item, &of.values).await?;
     }
-    let price = add_price(actor, &item, new.price, now_ms).await?;
-    let mut data = sales_ledger::price_data(&price);
+    let mut data = json!({});
+    if let Some(price) = pricing::of_new(new)? {
+        let price = add_price(actor, &item, price, now_ms).await?;
+        data = sales_ledger::price_data(&price);
+    }
     data["name"] = json!(item.name);
     data["kind"] = json!(item.kind);
     item_asks::tell(&item, &mut data);

@@ -1,7 +1,7 @@
 //! Who offers what in a shop now (024 research R11): the add-ons of each item, and which items on
 //! sale hold a given item, as an add-on or as a pick in a choice.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 use laravel::str::Uuid;
 
@@ -46,7 +46,7 @@ impl Offers {
         let offered = offered.flat_map(|set| &set.item_ids);
         offered
             .filter_map(|id| self.on_sale().find(|i| i.id == *id))
-            .filter(|item| self.way(item).sold != SoldAs::Choice)
+            .filter(|item| !matches!(self.way(item).sold, SoldAs::Choice | SoldAs::NotSold))
             .collect()
     }
 
@@ -78,6 +78,28 @@ impl Offers {
             parts.any(|part| part.part.name.is_some() && part.has(item))
         };
         self.on_sale().filter(picks).collect()
+    }
+
+    /// The names of what is on sale with `item`, or another variant of its item, as an add-on or in a
+    /// package. An item with variants is named once.
+    pub fn holding(&self, item: Uuid) -> Vec<String> {
+        let mut items = self.items.iter();
+        let family = items.find(|i| i.id == item).and_then(|i| i.family_id);
+        let same = |i: &&CatalogueItem| i.id == item || (family.is_some() && i.family_id == family);
+        let same: HashSet<Uuid> = self.items.iter().filter(same).map(|i| i.id).collect();
+        let holds = |i: &&CatalogueItem| {
+            let add_ons = self.add_ons.get(&i.id);
+            let add_ons = add_ons.into_iter().flat_map(|set| set.item_ids.clone());
+            let parts = self.parts.get(&i.id).into_iter();
+            let mut held = add_ons.chain(parts.flat_map(PartSet::item_ids));
+            held.any(|id| same.contains(&id))
+        };
+        let name = |i: &CatalogueItem| {
+            let family = self.families.family(i);
+            family.map_or(&i.name, |family| &family.item.name).clone()
+        };
+        let names: BTreeSet<String> = self.on_sale().filter(holds).map(name).collect();
+        names.into_iter().collect()
     }
 
     fn on_sale(&self) -> impl Iterator<Item = &CatalogueItem> {

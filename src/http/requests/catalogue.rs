@@ -4,8 +4,9 @@
 //! catalogue_items.low_stock); the actions refuse these on other kinds, and an icon or colour (016)
 //! that is not one of the item's kind.
 
+use laravel::prelude::*;
 use laravel::str::Uuid;
-use laravel::validation::Sometimes;
+use laravel::validation::{Rule, Rules, Sometimes, ValidatesRequest};
 
 use super::item_uses::{UseInput, uses};
 use super::item_variants::VariantsInput;
@@ -18,14 +19,13 @@ use crate::rules::Amount;
 use crate::support::Money;
 
 #[laravel::input]
-#[validate(authenticated)]
 pub struct StoreItem {
     #[validate(required, max_length(60))]
     pub name: String,
     #[validate(required)]
     pub kind: ItemKind,
-    /// Of an item without variants; each of those has its own.
-    #[validate(required_without(variants), Amount::positive())]
+    /// Of an item without variants, as each of those has its own, that is sold.
+    #[validate(Amount::positive())]
     pub price: Option<String>,
     #[validate(max_length(20))]
     pub unit: Option<String>,
@@ -49,6 +49,19 @@ pub struct StoreItem {
     pub parts: Option<Vec<PartInput>>,
     /// The options and variants of a product or service (025); the action has their rules.
     pub variants: Option<VariantsInput>,
+}
+
+impl ValidatesRequest for StoreItem {
+    async fn authorize(request: &Request) -> laravel::Result<bool> {
+        Ok(request.authenticated().await?)
+    }
+
+    async fn rules(&self, _: &Request, rules: Rules) -> laravel::Result<Rules> {
+        if self.variants.is_some() || self.sold == Some(SoldAs::NotSold) {
+            return Ok(rules);
+        }
+        Ok(rules.field("price", [Rule::required()]))
+    }
 }
 
 #[laravel::input]
@@ -83,10 +96,7 @@ impl From<StoreItem> for NewItem {
         Self {
             name: input.name,
             kind: input.kind,
-            price: input
-                .price
-                .and_then(|price| Money::parse(&price))
-                .expect("checked by the amount rule"),
+            price: input.price.and_then(|price| Money::parse(&price)),
             unit: input.unit,
             opening: input.opening,
             low_stock: input.low_stock,
@@ -114,8 +124,8 @@ pub struct UpdateItem {
     #[validate(required, max_length(60))]
     pub name: Sometimes<String>,
     pub active: Sometimes<bool>,
-    #[validate(required, Amount::positive())]
-    pub price: Sometimes<String>,
+    #[validate(required_unless(sold, "not_sold"), Amount::positive())]
+    pub price: Sometimes<Option<String>>,
     pub kind: Sometimes<ItemKind>,
     #[validate(required, max_length(20))]
     pub unit: Sometimes<String>,
@@ -138,7 +148,10 @@ impl UpdateItem {
         ItemChanges {
             name: self.name.present().cloned(),
             active: self.active.present().copied(),
-            price: self.price.present().and_then(|p| Money::parse(p)),
+            price: self
+                .price
+                .present()
+                .and_then(|p| Money::parse(p.as_deref()?)),
             kind: self.kind.present().copied(),
             unit: self.unit.present().cloned(),
             low_stock: self.low_stock.present().copied(),

@@ -16,7 +16,8 @@ use crate::models::{
 use crate::services::ChannelLive;
 use crate::services::offers::Offers;
 
-/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
+/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4), and those
+/// that are Not sold, which the items on sale can use (027).
 #[derive(Debug, Serialize)]
 pub struct AppCatalogue {
     pub families: Vec<FamilyResource>,
@@ -30,7 +31,8 @@ pub struct AppItem {
     pub id: Uuid,
     pub name: String,
     pub kind: ItemKind,
-    pub price_minor: i64,
+    /// None for a product that is Not sold (027).
+    pub price_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -72,7 +74,7 @@ pub struct AppMachine {
 impl AppCatalogue {
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id).await?;
+        let items = CatalogueItem::on_sale_and_supplies(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
         let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
@@ -88,7 +90,7 @@ impl AppCatalogue {
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 let offer = OfferResource::new(&item, &offers);
                 let variant = VariantResource::new(&item, &offers.families);
-                AppItem::new(item, &price, units, (offer, variant), uses, parts)
+                AppItem::new(item, price.as_ref(), units, (offer, variant), uses, parts)
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -113,7 +115,7 @@ impl AppCatalogue {
 impl AppItem {
     fn new(
         item: CatalogueItem,
-        price: &ItemPrice,
+        price: Option<&ItemPrice>,
         on_hand: Option<i64>,
         (offer, variant): (OfferResource, VariantResource),
         uses: Vec<UsedProduct>,
@@ -125,7 +127,7 @@ impl AppItem {
             below_zero: on_hand.map(|units| units < 0),
             id: item.id,
             kind: item.kind,
-            price_minor: price.price_minor,
+            price_minor: price.map(|price| price.price_minor),
             unit: item.unit,
             name: item.name,
             on_hand,

@@ -2,6 +2,8 @@
 
 mod f027_common;
 
+use app::models::PhoneRecord;
+use f027_common::f025::{on, option, put, variants};
 use f027_common::*;
 use laravel::testing::prelude::*;
 
@@ -52,6 +54,16 @@ async fn f027_sc005_a_sale_that_has_it_is_refused_or_held(app: Application) {
     let waited = s.waited(2, 10, &lines);
     assert_eq!(outcomes(&app, &[waited]).await, ["unknown_price"]);
     assert_eq!((count("sales").await, on_hand(&linen).await), (0, 500));
+
+    let held = PhoneRecord::query().filter(PhoneRecord::held_reason.is_not_null());
+    let held = held.first_or_fail().await.unwrap();
+    app.post(format!("/held/{}/decision", held.id))
+        .acting_as(&s.kit.pos.owner)
+        .form([("outcome", "accept"), ("reason", "Asked ana")])
+        .await
+        .assert_redirect();
+    assert_eq!((count("sales").await, on_hand(&linen).await), (1, 499));
+    assert_history_agrees().await;
 }
 
 #[laravel::test]
@@ -101,6 +113,67 @@ async fn f027_as3_3_the_message_names_what_to_change_first(app: Application) {
         .await;
     let said = s.said(&app, &s.cleaner, off, "sold").await;
     assert_eq!(said, "Take it out of Shoe Cleaning first.");
+}
+
+#[laravel::test]
+async fn f027_as3_3_a_retired_package_with_it_does_not_come_back(app: Application) {
+    let s = store(&app).await;
+    let parts = vec![part(s.wash(), 1), part(&s.cleaner, 1)];
+    let shine = package(&s.kit, "Shine", 9_000, parts).await;
+    s.saved(&app, &shine, json!({ "active": false })).await;
+    s.not_sold(&app).await;
+    let said = s
+        .said(&app, &shine, json!({ "active": true }), "active")
+        .await;
+    assert_eq!(said, "Take Shoe Cleaner out of it first.");
+}
+
+#[laravel::test]
+async fn f027_as3_3_an_item_put_back_no_longer_offers_it(app: Application) {
+    let s = store(&app).await;
+    let offers = json!({ "add_ons": [s.cleaner.id] });
+    s.saved(&app, &s.shoes, offers).await;
+    s.saved(&app, &s.shoes, json!({ "active": false })).await;
+    s.not_sold(&app).await;
+    s.saved(&app, &s.shoes, json!({ "active": true })).await;
+    assert_eq!(s.on_prices(&app, &s.shoes).await["add_ons"], json!([]));
+    assert_eq!(s.in_catalogue(&app, &s.shoes).await["add_ons"], json!([]));
+}
+
+#[laravel::test]
+async fn f027_as3_4_its_variants_need_no_price_until_they_are_sold(app: Application) {
+    let s = store(&app).await;
+    let sizes = [option("Size", &["Small", "Large"])];
+    let row = |value| {
+        let mut row = on(&[value], 0);
+        row["price_minor"] = Value::Null;
+        row["opening"] = json!(5);
+        row
+    };
+    let rows = [row(1), row(2)];
+    let mut linen = variants(&sizes, &rows, &[]);
+    for (key, value) in [
+        ("name", "Linen Spray"),
+        ("kind", "product"),
+        ("unit", "bottle"),
+        ("sold", "not_sold"),
+    ] {
+        linen[key] = json!(value);
+    }
+    let page = add(&app, &s.kit, &linen).await;
+    assert!(page.prop("errors").is_none_or(|e| e == &json!({})));
+    let small = named("Linen Spray, Small").await;
+    let shown = s.on_prices(&app, &small).await;
+    assert_eq!(
+        (&shown["sold"], &shown["price"]),
+        (&json!("not_sold"), &Value::Null)
+    );
+
+    let mut body = variants(&sizes, &rows, &[]);
+    body["sold"] = json!("alone");
+    let page = put(&app, &s.kit, &small, body).await;
+    let said = line_error(&page, "variants.variants.0.price_minor");
+    assert_eq!(said.as_deref(), Some("Type a price, or turn it off."));
 }
 
 #[laravel::test]

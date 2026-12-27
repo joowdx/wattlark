@@ -194,7 +194,7 @@ async fn changed(
         return Ok(Vec::new());
     }
     let mut changed = Vec::new();
-    if !item.active || !offers.first().is_some_and(has) {
+    if !item.active || !ways.now(item).is_sold() || !offers.first().is_some_and(has) {
         changed.push(format!("{name} is no longer offered with {taken_with}."));
         return Ok(changed);
     }

@@ -6,10 +6,11 @@ mod common;
 
 use app::actions::catalogue_items::{self, ItemChanges, NewItem};
 use app::actions::item_uses::{WantedAmount, WantedUse};
+use app::actions::item_ways::WayChanges;
 use app::actions::package_parts::NewPart;
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ChainStatus, ItemKind, LeftOut,
-    LeftOutItem, LeftOutSet, NewAuditEntry, User,
+    LeftOutItem, LeftOutSet, NewAuditEntry, SoldAs, User,
 };
 use app::services::sales_ledger;
 use app::support::{Money, now_ms};
@@ -21,7 +22,7 @@ use laravel::model::{create, update};
 use laravel::str::Uuid;
 
 /// The newest set of each item, one text for each row.
-const KEPT: [&str; 5] = [
+const KEPT: [&str; 6] = [
     "SELECT id || item_id || from_ms || set_by FROM use_sets s WHERE from_ms =
         (SELECT max(from_ms) FROM use_sets WHERE item_id = s.item_id) ORDER BY id",
     "SELECT i.set_id || i.product_id || i.amount || ' ' || i.place || i.paused FROM use_set_items i
@@ -34,6 +35,8 @@ const KEPT: [&str; 5] = [
         (SELECT max(from_ms) FROM left_out_sets WHERE package_id = s.package_id)
         ORDER BY i.set_id",
     "SELECT id || pack_name || pack_units FROM catalogue_items WHERE pack_name IS NOT NULL",
+    "SELECT i.name || w.sold || (SELECT count(*) FROM item_prices WHERE item_id = i.id)
+        FROM catalogue_items i JOIN item_ways w ON w.item_id = i.id WHERE w.sold = 'not_sold'",
 ];
 
 fn rebuild(shop: &Computer) {
@@ -49,12 +52,36 @@ async fn item(name: &str) -> CatalogueItem {
     named.first_or_fail().await.unwrap()
 }
 
+/// `Bleach`, which was never sold.
+async fn bleach(owner: Uuid, shop: Uuid) {
+    let new = NewItem {
+        name: "Bleach".to_owned(),
+        kind: ItemKind::Product,
+        price: None,
+        unit: Some("ml".to_owned()),
+        opening: Some(500),
+        low_stock: None,
+        icon: None,
+        colour: None,
+        asked: Default::default(),
+        way: WayChanges {
+            sold: Some(SoldAs::NotSold),
+            one_only: None,
+        },
+        add_ons: None,
+        uses: None,
+        parts: None,
+    };
+    let made = catalogue_items::create(owner, shop, new, now_ms()).await;
+    made.unwrap();
+}
+
 /// `Clean`, a package of two washes.
 async fn clean(owner: Uuid, wash: &CatalogueItem) -> CatalogueItem {
     let new = NewItem {
         name: "Clean".to_owned(),
         kind: ItemKind::Package,
-        price: Money(8_000),
+        price: Some(Money(8_000)),
         unit: None,
         opening: None,
         low_stock: None,
@@ -120,6 +147,7 @@ async fn set_up(shop: &Computer) {
             let saved = catalogue_items::update(owner, &wash, uses, now_ms()).await;
             saved.unwrap();
         }
+        bleach(owner, wash.shop_id).await;
         let clean = clean(owner, &wash).await;
         leaves_out(owner, &clean, wash.id, sachet.id).await;
         let boxed = update!(CatalogueItem::query().filter(CatalogueItem::id.eq(sachet.id)) {
@@ -168,6 +196,6 @@ async fn f027_a_rebuild_keeps_what_items_use_now() {
 async fn f027_a_file_from_before_uses_is_read() {
     let shop = older_shop().await;
     rebuild(&shop);
-    assert_eq!(kept(&shop).await, vec![Vec::<String>::new(); 5]);
+    assert_eq!(kept(&shop).await, vec![Vec::<String>::new(); 6]);
     assert_checked(&shop).await;
 }

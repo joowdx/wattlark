@@ -19,7 +19,8 @@ pub struct CounterItem {
     pub id: Uuid,
     pub name: String,
     pub kind: ItemKind,
-    pub price: MoneyResource,
+    /// None for a product that is Not sold, which is here for the warning only (027).
+    pub price: Option<MoneyResource>,
     /// The picture of a product or service.
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -45,7 +46,7 @@ impl CounterItem {
     /// With the items that some of them are variants of.
     pub async fn for_shop(shop: &Shop) -> laravel::Result<(Vec<Self>, Vec<FamilyResource>)> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id).await?;
+        let items = CatalogueItem::on_sale_and_supplies(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
         let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
@@ -65,7 +66,8 @@ impl CounterItem {
                 tracked: item.tracked,
                 low: left.map(|units| item.is_low(units)),
                 on_hand: left,
-                price: MoneyResource::new(Money(price.price_minor), &shop.currency),
+                price: price
+                    .map(|price| MoneyResource::new(Money(price.price_minor), &shop.currency)),
                 id: item.id,
                 kind: item.kind,
                 icon: item.icon,

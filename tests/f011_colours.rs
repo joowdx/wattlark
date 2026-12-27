@@ -26,7 +26,7 @@ impl Fx {
         let new = NewItem {
             name: name.to_owned(),
             kind,
-            price: Money(1_500),
+            price: Some(Money(1_500)),
             unit: kind.stocked().then(|| "sachet".to_owned()),
             opening: None,
             low_stock: None,

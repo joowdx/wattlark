@@ -44,11 +44,13 @@ pub struct Steps {
     pub dropped: Vec<Uuid>,
 }
 
-/// `present` in the order of the owner. Everything wrong of one sort is told at once.
+/// `present` in the order of the owner; only what is `sold` has prices. Everything wrong of one sort
+/// is told at once.
 pub fn steps(
     family: Option<&Family>,
     present: &[Present],
     wanted: &Wanted,
+    sold: bool,
 ) -> Result<Steps, InvalidInput> {
     told(check_options(family, wanted))?;
     let combinations = combinations(&wanted.options)?;
@@ -63,7 +65,7 @@ pub fn steps(
         let item = kept.get(&values).copied();
         if let Some((at, variant)) = found {
             let priced = variant.price_minor.is_some_and(|price| price > 0);
-            if !priced && (on || variant.price_minor.is_some()) {
+            if sold && !priced && (on || variant.price_minor.is_some()) {
                 errors.add(
                     format!("variants.variants.{at}.price_minor"),
                     "Type a price, or turn it off.",

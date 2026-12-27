@@ -10,6 +10,7 @@ mod fitting;
 mod held_decision;
 mod held_name;
 mod item_family;
+mod item_listing;
 pub mod item_picture;
 mod item_way;
 mod later_payment;

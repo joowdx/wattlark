@@ -27,7 +27,9 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
     let uses = ItemUses::of(&stored, &offers.families).await?;
     let mut parts = PartResource::of_packages(stored.iter()).await?;
     for item in stored {
-        if let Some(price) = item.current_price().await? {
+        let sold = offers.way(&item).is_sold();
+        let price = item.current_price().await?.filter(|_| sold);
+        if price.is_some() || !sold {
             let units = on_hand.get(&item.id).copied();
             let parts = parts.remove(&item.id);
             items.push(CatalogueRow::new(

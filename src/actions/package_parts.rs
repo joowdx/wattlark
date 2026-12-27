@@ -126,7 +126,24 @@ async fn refuse_parts(package: &CatalogueItem) -> laravel::Result<()> {
         return Ok(());
     };
     refuse_retired_parts(package, &set).await?;
+    refuse_not_sold(&set).await?;
     refuse_picks(&set).await
+}
+
+/// Refuses parts and picks that became Not sold while the package was retired (027).
+async fn refuse_not_sold(set: &PartSet) -> laravel::Result<()> {
+    let items = CatalogueItem::query()
+        .filter(CatalogueItem::id.is_in(set.item_ids()))
+        .order_by(CatalogueItem::name);
+    let items = items.get().await?;
+    let ways = ItemWays::of(items.iter().map(|i| i.id)).await?;
+    let not_sold = items.iter().filter(|item| !ways.now(item).is_sold());
+    let names: Vec<&str> = not_sold.map(|item| item.name.as_str()).collect();
+    if names.is_empty() {
+        return Ok(());
+    }
+    let names = listed(&names, "and");
+    Err(refused("active", format!("Take {names} out of it first.")))
 }
 
 /// Refuses at the first choice with a pick that became Add-on only while the package was retired.

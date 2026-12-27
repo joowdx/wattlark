@@ -5,7 +5,7 @@ use laravel::model::update;
 use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
-use super::{ItemChanges, add_price, audit};
+use super::{ItemChanges, add_price, audit, pricing};
 use crate::actions::{
     Refusal, add_on_sets, item_asks, item_pictures, item_uses, item_ways, package_parts,
 };
@@ -47,7 +47,6 @@ pub(in crate::actions) async fn change(
 ) -> laravel::Result<()> {
     let ItemChanges {
         active,
-        price,
         low_stock,
         colour,
         ..
@@ -97,6 +96,7 @@ pub(in crate::actions) async fn change(
         audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;
     }
     let previous = item.current_price().await?.map(|p| p.price_minor);
+    let price = pricing::of_changes(item, changes, previous).await?;
     if let Some(price) = price.filter(|p| Some(p.0) != previous) {
         let row = add_price(actor, item, price, now_ms).await?;
         let mut data = sales_ledger::price_data(&row);

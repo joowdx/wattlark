@@ -23,6 +23,8 @@ pub enum SoldAs {
     AddOn,
     /// Only as a pick in a package.
     Choice,
+    /// Nowhere: a product that only the shop uses (027). It has no price.
+    NotSold,
 }
 
 #[model]
@@ -55,6 +57,10 @@ impl Way {
     /// Whether it is sold on its own, a line of a sale.
     pub fn sold_alone(self) -> bool {
         self.sold == SoldAs::Alone
+    }
+
+    pub fn is_sold(self) -> bool {
+        self.sold != SoldAs::NotSold
     }
 
     /// Whether an item of `kind` can be sold in another way than at the start.

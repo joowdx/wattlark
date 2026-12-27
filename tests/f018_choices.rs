@@ -33,7 +33,7 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
     let new = NewItem {
         name: "Try".to_owned(),
         kind: ItemKind::Package,
-        price: Money(9_000),
+        price: Some(Money(9_000)),
         unit: None,
         opening: None,
         low_stock: None,

@@ -157,8 +157,8 @@ pub struct UpdateVariants {
     /// Null turns them off.
     pub variants: Sometimes<Option<VariantsInput>>,
     /// These two are of the item without variants.
-    #[validate(required, Amount::positive())]
-    pub price: Sometimes<String>,
+    #[validate(required_unless(sold, "not_sold"), Amount::positive())]
+    pub price: Sometimes<Option<String>>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Sometimes<Option<i64>>,
 }
@@ -186,7 +186,10 @@ impl UpdateVariants {
             },
             active: self.active.present().copied(),
             variants: variants.map(|sent| sent.map(Into::into)),
-            price: self.price.present().and_then(|p| Money::parse(p)),
+            price: self
+                .price
+                .present()
+                .and_then(|p| Money::parse(p.as_deref()?)),
             low_stock: self.low_stock.present().copied(),
         }
     }

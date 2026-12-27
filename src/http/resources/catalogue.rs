@@ -29,8 +29,9 @@ pub struct CatalogueRow {
     /// Whether it was ever sold, and whether it was, or something offers it or has it in it (025).
     pub was_sold: bool,
     pub in_use: bool,
-    pub price: MoneyResource,
-    pub price_from_ms: i64,
+    /// None for a product that is Not sold (027).
+    pub price: Option<MoneyResource>,
+    pub price_from_ms: Option<i64>,
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
@@ -98,7 +99,7 @@ impl PartResource {
 impl CatalogueRow {
     pub fn new(
         item: CatalogueItem,
-        price: ItemPrice,
+        price: Option<ItemPrice>,
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
         (offers, usage, uses): (&Offers, &ItemUsage, &ItemUses),
@@ -140,8 +141,10 @@ impl CatalogueRow {
             retired_with_item: item.retired_with_item,
             was_sold: usage.was_sold(item.id),
             in_use: usage.was_sold(item.id) || usage.has_places(item.id),
-            price: MoneyResource::new(Money(price.price_minor), currency),
-            price_from_ms: price.from_ms,
+            price: price
+                .as_ref()
+                .map(|price| MoneyResource::new(Money(price.price_minor), currency)),
+            price_from_ms: price.map(|price| price.from_ms),
             on_hand,
             low_stock: item.low_stock,
             unit: item.unit,

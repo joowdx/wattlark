@@ -204,7 +204,7 @@ async fn f018_fr016_a_part_without_a_price_yet_has_its_first(app: Application) {
     let new = NewItem {
         name: "Bleach".to_owned(),
         kind: ItemKind::Product,
-        price: Money(700),
+        price: Some(Money(700)),
         unit: Some("sachet".to_owned()),
         opening: Some(5),
         low_stock: None,

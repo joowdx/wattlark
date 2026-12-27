@@ -23,7 +23,7 @@ use super::catalogue_items::{ItemChanges, NewItem, changing};
 use super::item_asks::AskedChanges;
 use super::item_uses::WantedUse;
 use super::item_ways::WayChanges;
-use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice};
+use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice, ItemWays, SoldAs};
 use crate::services::item_usage::ItemUsage;
 use crate::support::{Money, on_heap, transaction};
 
@@ -65,7 +65,8 @@ pub async fn create(
 ) -> laravel::Result<()> {
     refuse_kind(kind)?;
     transaction::write(async || {
-        let steps = steps::steps(None, &[], &wanted)?;
+        let sold = shared.way.sold != Some(SoldAs::NotSold);
+        let steps = steps::steps(None, &[], &wanted, sold)?;
         let save = Save {
             actor,
             shop,
@@ -95,6 +96,7 @@ pub async fn update(
         refuse_kind(item.kind)?;
         let rows = rows(item, family.is_some(), &families).await?;
         let present = present(&rows, &families).await?;
+        let sold = sold_after(&rows, changes.shared.way).await?;
         let retired_now = rows.iter().all(|(row, _)| !row.active);
         let save = Save {
             actor,
@@ -106,7 +108,7 @@ pub async fn update(
         };
         match (&changes.variants, family) {
             (Some(Some(wanted)), _) => {
-                let steps = steps::steps(family, &present, wanted)?;
+                let steps = steps::steps(family, &present, wanted, sold)?;
                 on_heap(|| save.all(family, &rows, wanted, &steps)).await
             }
             (Some(None), Some(family)) => {
@@ -117,7 +119,7 @@ pub async fn update(
             (_, family) => {
                 let family = family.expect("an item without variants is changed above");
                 let wanted = Wanted::as_now(family, &families, &rows);
-                let steps = steps::steps(Some(family), &present, &wanted)?;
+                let steps = steps::steps(Some(family), &present, &wanted, sold)?;
                 on_heap(|| save.all(Some(family), &rows, &wanted, &steps)).await
             }
         }
@@ -147,6 +149,16 @@ async fn change_plain(
     changing::change(actor, item, &own, now_ms).await
 }
 
+/// Whether the item is sold after a change of its `way`, and so has prices (027).
+async fn sold_after(rows: &[Row], way: WayChanges) -> laravel::Result<bool> {
+    let Some((first, _)) = rows.first() else {
+        return Ok(true);
+    };
+    let now = ItemWays::of([first.id]).await?.now(first).sold;
+    Ok(way.sold.unwrap_or(now) != SoldAs::NotSold)
+}
+
+/// A variant and its price, which one that is Not sold does not have.
 type Row = (CatalogueItem, Option<ItemPrice>);
 
 /// The variants in the order of the owner, or the one row of an item without them.
@@ -159,9 +171,11 @@ async fn rows(item: &CatalogueItem, of: bool, families: &Families) -> laravel::R
     };
     let mut items = rows.get().await?;
     items.sort_by_cached_key(|item| families.place(item));
+    let ways = ItemWays::of(items.iter().map(|item| item.id)).await?;
     let mut rows = Vec::new();
     for item in items {
         let price = item.current_price().await?;
+        let price = price.filter(|_| ways.now(&item).is_sold());
         rows.push((item, price));
     }
     Ok(rows)
@@ -212,7 +226,7 @@ impl Shared {
     }
 
     /// A new variant with what is shared, at `price`.
-    fn new_item(&self, kind: ItemKind, name: String, price: Money) -> NewItem {
+    fn new_item(&self, kind: ItemKind, name: String, price: Option<Money>) -> NewItem {
         NewItem {
             name,
             kind,

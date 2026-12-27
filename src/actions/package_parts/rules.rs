@@ -6,6 +6,7 @@ use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 
 use super::NewPart;
+use crate::actions::add_on_sets::not_sold;
 use crate::models::{CatalogueItem, ItemKind, ItemWays, SoldAs, Way};
 
 /// The most and the fewest of one item in a package.
@@ -75,6 +76,9 @@ fn check_items(
         }
         if item.kind == ItemKind::Package {
             return Err("A package cannot be in another one.".to_owned());
+        }
+        if !ways.now(item).is_sold() {
+            return Err(not_sold(item));
         }
         own.push(item);
     }

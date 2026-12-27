@@ -184,7 +184,7 @@ impl Save<'_> {
         of: &VariantOf,
     ) -> laravel::Result<CatalogueItem> {
         let own = step.wanted.as_ref().expect("a new row is one that is on");
-        let price = Money(own.price_minor.unwrap_or_default());
+        let price = own.price_minor.map(Money);
         let mut new = shared.new_item(self.kind, name.to_owned(), price);
         new.opening = own.opening;
         new.low_stock = own.low_stock;

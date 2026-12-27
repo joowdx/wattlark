@@ -209,7 +209,7 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
     let new = NewItem {
         name: name.to_owned(),
         kind: ItemKind::Product,
-        price: Money(1_000),
+        price: Some(Money(1_000)),
         unit: Some("sachet".to_owned()),
         opening: Some(opening),
         low_stock: Some(5),

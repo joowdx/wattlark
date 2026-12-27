@@ -5,6 +5,7 @@
 
 pub(super) mod adding;
 pub(super) mod changing;
+mod pricing;
 
 use laravel::model::create;
 use laravel::str::Uuid;
@@ -24,7 +25,8 @@ use crate::support::{Money, transaction};
 pub struct NewItem {
     pub name: String,
     pub kind: ItemKind,
-    pub price: Money,
+    /// None only for a product that is Not sold (027).
+    pub price: Option<Money>,
     /// Products only: what one unit is ("sachet"), the units on the shelf, the low-stock level.
     pub unit: Option<String>,
     pub opening: Option<i64>,

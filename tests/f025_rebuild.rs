@@ -98,7 +98,7 @@ async fn set_up(shop: &Computer) {
         let service = |name: &str| app::actions::catalogue_items::NewItem {
             name: name.to_owned(),
             kind: app::models::ItemKind::Service,
-            price: app::support::Money(3_000),
+            price: Some(app::support::Money(3_000)),
             unit: None,
             opening: None,
             low_stock: None,
