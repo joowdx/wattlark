@@ -33,7 +33,7 @@ pub struct Running {
 
 impl Computer {
     /// With the tables and nothing in them.
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         static EMPTY: OnceLock<Vec<u8>> = OnceLock::new();
         let computer = Self(tempfile::tempdir().unwrap());
         let empty = EMPTY.get_or_init(|| {

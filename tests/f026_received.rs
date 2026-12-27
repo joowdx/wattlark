@@ -1,6 +1,5 @@
 //! 026 US3: the owner's tick that a payment is in the shop's account.
 
-#[allow(clippy::duplicate_mod)]
 use crate::f013_common;
 use crate::f026_common;
 

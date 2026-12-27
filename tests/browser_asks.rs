@@ -44,12 +44,12 @@ async fn f021_as1_1_a_service_is_told_what_to_ask_for_and_keeps_it(app: Applicat
     tab.fill("#item-price", "250").await;
     tab.click(&choice(PHOTO, "Required")).await;
     tab.click(&choice(NAME, "Optional")).await;
-    tab.click("document.getElementById('item-tracked')").await;
+    tab.choose("item-queue", "Services").await;
     check(&tab, &path, DESKTOP.0, &axe).await;
     tab.click(&button(OVERLAY, "Add the item")).await;
     tab.form_closed().await;
     let saved = "SELECT count(*) FROM catalogue_items WHERE name = 'Shoe cleaning' \
-                 AND asks_photo = 'required' AND asks_name = 'optional' AND tracked";
+                 AND asks_photo = 'required' AND asks_name = 'optional' AND tracked AND queue_id = shop_id";
     assert_eq!(eventually(saved, 1).await, 1, "not saved as chosen");
 
     let shoes = CatalogueItem::query()
@@ -69,7 +69,10 @@ async fn f021_as1_1_a_service_is_told_what_to_ask_for_and_keeps_it(app: Applicat
         tab.resize(width, 800).await;
         tab.open(&path).await;
         tab.must(
-            format!("{signs} === 'Photo,Name (optional),Tracked'"),
+            format!(
+                "{signs} === 'Photo,Name (optional)' && document.getElementById('item-{}').textContent.includes('Services')",
+                shoes.id
+            ),
             "the list does not say what it asks for",
         )
         .await;
@@ -87,11 +90,11 @@ async fn f021_as1_1_a_service_is_told_what_to_ask_for_and_keeps_it(app: Applicat
             shoes.id, shoes.id
         );
         assert_eq!(tab.js(on).await, "Required,Optional");
-        let tracked = format!(
-            "document.getElementById('item-{}-tracked').getAttribute('aria-checked')",
+        let queue = format!(
+            "document.getElementById('item-{}-queue').textContent",
             shoes.id
         );
-        assert_eq!(tab.js(tracked).await, "true");
+        assert_eq!(tab.js(queue).await, "Services");
         check(&tab, &path, width, &axe).await;
         tab.click(&button(OVERLAY, "Cancel")).await;
         tab.form_closed().await;
