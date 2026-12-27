@@ -53,7 +53,8 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
         body,
         json!({ "through": 0, "revoked": false, "sign_in": "none", "session": "none",
                 "recording": true, "methods_revision": 1,
-                "queue_revision": queue, "released_revision": released })
+                "queue_revision": queue, "released_revision": released,
+                "setup_revision": 0 })
     );
 
     let ana = sign_in(&app, "ana").await;
@@ -67,7 +68,8 @@ async fn f013_contact_tells_everything_the_tablet_needs(app: Application) {
         signed.json(),
         json!({ "through": 7, "revoked": false, "sign_in": "live", "session": "live",
                 "recording": true, "methods_revision": 1,
-                "queue_revision": queue, "released_revision": released })
+                "queue_revision": queue, "released_revision": released,
+                "setup_revision": 0 })
     );
 }
 

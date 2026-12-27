@@ -2,3 +2,8 @@ include = [{ path = "config.local.toml", optional = true }]
 
 [build]
 build-dir = "{cargo-cache-home}/build/laravel-rust"
+
+# A test holds the page it asks for and the server that answers on one stack. A debug build needs
+# more for that than the 2 MB a thread gets.
+[env]
+RUST_MIN_STACK = "8388608"

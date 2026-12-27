@@ -98,7 +98,7 @@ describe('the order of the kinds', () => {
 
         press('Save');
         const kinds = ['product', 'washer', 'dryer', 'package', 'service'];
-        expect(server.to).toBe('/shops/shop-1/kind-order');
+        expect(server.to).toBe('/shops/shop-1/kinds/order');
         expect(server.sent).toEqual({ kinds });
 
         now([SOAP, WASH], kinds as ItemKind[]);

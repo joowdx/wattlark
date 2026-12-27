@@ -10,8 +10,8 @@ Look: `mockups/web.html`, accepted by the owner on 2026-12-27. All controls are 
 | `POST /shops/{shop}/queues` | `name`, `steps[]` (`name`) |
 | `PATCH /queues/{queue}` | `name`, `steps[]` (`id` when it is there already, `name`), `removed[]` (`id`, `orders`), `revision` |
 | `DELETE /queues/{queue}` | takes it out of use |
-| `PUT /shops/{shop}/queue-order` | `queues[]`: the ids of all in use, in order |
-| `PUT /shops/{shop}/kind-order` | `kinds[]`: the five kinds |
+| `PUT /shops/{shop}/queues/order` | `queues[]`: the ids of all in use, in order |
+| `PUT /shops/{shop}/kinds/order` | `kinds[]`: the five kinds |
 | `GET /shops/{shop}/prices`, and saving an item or its variants | `queue_id` in place of `tracked`; `kinds` |
 | `GET /shops/{shop}/counter` | `kinds`; items in that order |
 | `GET /shops/{shop}/queue?in={queue}` | a tab; without `in`, Laundry |

@@ -13,7 +13,7 @@ use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
 fn fixed(item: &CatalogueItem, quantity: i64) -> Value {
-    json!({ "name": null, "quantity": quantity, "items": [item.id], "usual": item.id })
+    json!({ "name": null, "quantity": quantity, "items": [item.id], "usual": item.id, "queue_id": null })
 }
 
 /// The page after the owner adds `Full` at 180 with `parts`.
@@ -69,7 +69,7 @@ async fn f018_as3_1_prices_lists_the_products_of_a_choice_by_name(app: Applicati
     let (kit, ..) = hour(&app).await;
     let shelf = shelf(&kit).await;
     let [surf, tide, downy] = [&shelf.surf, &shelf.tide, &shelf.downy].map(|i| i.id);
-    let choice = |items| json!({ "name": "Soap", "quantity": 1, "items": items, "usual": surf });
+    let choice = |items| json!({ "name": "Soap", "quantity": 1, "items": items, "usual": surf, "queue_id": null });
     let parts = json!([fixed(&kit.pos.wash, 1), choice([surf, tide, downy])]);
     let page = add(&app, &kit, "package", parts).await;
     let items = page.prop("items").unwrap().as_array().unwrap().clone();

@@ -145,11 +145,11 @@ pub fn routes(route: &mut Router) {
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
                     route.delete("/items/{catalogue_item}", catalogue_items::destroy);
                     route.put("/items/{catalogue_item}/variants", item_variants::update);
-                    route.put("/shops/{shop}/kind-order", kind_orders::update);
+                    route.put("/shops/{shop}/kinds/order", kind_orders::update);
                     route.post("/shops/{shop}/queues", shop_queues::store);
                     route.patch("/queues/{queue}", shop_queues::update);
                     route.delete("/queues/{queue}", shop_queues::destroy);
-                    route.put("/shops/{shop}/queue-order", queue_orders::update);
+                    route.put("/shops/{shop}/queues/order", queue_orders::update);
                     route.post("/shops/{shop}/payments", payment_methods::store);
                     route.patch("/methods/{payment_method}", payment_methods::update);
                     route.delete("/methods/{payment_method}", payment_methods::destroy);

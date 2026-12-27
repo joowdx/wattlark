@@ -185,7 +185,7 @@ describe('what an item asks for, in its form', () => {
         expect(send('Add the item')).not.toHaveProperty('asks_photo');
     });
 
-    it('f021 AS1-7, f028 AS2-1 a service goes to a queue or to none, and a new one to none', () => {
+    it('f021 AS1-7 a service goes to a queue or to none, and a new one to none', () => {
         form(['service']);
         expect(screen.queryByText('Track in Queue')).toBeNull();
         expect(queueField()!.textContent).toBe('None');
@@ -210,7 +210,7 @@ describe('what an item asks for, in its form', () => {
         }
     });
 
-    it('f021 AS1-8, f028 AS2-1 a service in a queue can go to another or to none', () => {
+    it('f021 AS1-8 a service in a queue can go to another or to none', () => {
         form(['service'], { asks_photo: 'required', queue_id: 'q2' });
         expect(on('Photo')).toBe('Required');
         expect(queueField()!.textContent).toBe('Ironing');
@@ -288,11 +288,11 @@ describe('what an item asks for, in the price list', () => {
         ).toEqual([undefined, 'Queue: Shoes', undefined, undefined]);
     };
 
-    it('f021 AS1-5, f028 AS2-3 a wide list has a sign for each, and the queue', () => {
+    it('f021 AS1-5 a wide list has a sign for each, and the queue', () => {
         signsAreShown(wideWindow);
     });
 
-    it('f021 AS1-5, f028 AS2-3 a narrow list has a sign for each, and the queue', () => {
+    it('f021 AS1-5 a narrow list has a sign for each, and the queue', () => {
         signsAreShown(narrowWindow);
     });
 });

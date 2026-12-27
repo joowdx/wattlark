@@ -63,3 +63,25 @@ of the history are the same. Then marks and releases in the old form, as an app 
 - **SC-001**, **SC-005**, **SC-008**: timed.
 - **SC-002**, and releasing everything: taps counted on the tablet.
 - The screens beside the mock-ups.
+
+## Result, 2026-12-27
+
+| Check | Result |
+|---|---|
+| `cargo test --test all` | 2,442 passed, 2 ignored; `f010_tls::the_app_sees_the_phone_not_the_front` left out: it hangs here, most likely behind the question of macOS whether the new test program may take connections |
+| `cargo test --lib --bins` | 45 passed |
+| `cargo test --test browser`, in three parts | 185 passed |
+| `f028_load`, alone | the page 0.56 s, the app 0.17 s, Setup 0.39 s; the limit is 1 s. With other work on the computer the page took up to 1.9 s |
+| `cargo clippy --all-targets`, `cargo fmt --check` | clean |
+| `npm test`, types, lint, format, build | 1,217 passed; clean |
+| Android lint, unit tests, and compiling the tests for a device | passed; those for a device never ran |
+
+Red before that: 11 tests of older specs did not know the new fields, three rules of the project (one word in an address,
+300 lines in a file, a test for 021 AS1-5) were broken, and a test ran out of stack. A test thread has 8 MB now
+(`.cargo/config.toml`).
+
+By hand on the website, at 1280 and 360 px: scenarios 2, 3, 4, 6, 10, 11, 12, 13 and the website's part of 15. Not done:
+1, 5, 7, 8, 9 and 14, and the tablet's part of 15. They need the new app on the tablet.
+
+Known: the summary before a rebuild (017) counts an order as out when a release of a part of it is undone after the rest was
+released. The Queue itself is right.

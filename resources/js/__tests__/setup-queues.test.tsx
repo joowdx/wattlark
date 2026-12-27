@@ -98,7 +98,7 @@ describe('the queues of the shop', () => {
         press('Move Shoes down');
 
         expect(names()).toEqual(['Laundry', 'Ironing', 'Shoes']);
-        expect(server.to).toBe('/shops/shop-1/queue-order');
+        expect(server.to).toBe('/shops/shop-1/queues/order');
         expect(server.sent).toEqual({ queues: ['ironing', 'shoes'] });
         expect(screen.getByText('Shoes, now 2 of 2')).toBeTruthy();
         // It is the last one, so its other button has the focus.

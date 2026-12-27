@@ -47,7 +47,7 @@ async fn assert_order(app: &Application, kit: &Kit, expected: [&str; 5]) {
 async fn f028_as6_2_a_new_order_is_on_sale_the_counter_and_prices(app: Application) {
     let kit = shop().await;
     let body = json!({ "kinds": PRODUCTS_FIRST });
-    let url = kit.pos.path("/kind-order");
+    let url = kit.pos.path("/kinds/order");
     assert_saved(&sent(&app, &kit, "PUT", &url, body).await);
     assert_order(&app, &kit, PRODUCTS_FIRST).await;
     let said = json!(history(&app, &kit).await).to_string();
@@ -64,7 +64,7 @@ async fn f028_as6_4_a_shop_that_set_no_order_is_as_before(app: Application) {
 #[laravel::test]
 async fn f028_as6_2_an_order_has_all_five_kinds_also_without_packages(app: Application) {
     let kit = f010::kit().await;
-    let url = kit.pos.path("/kind-order");
+    let url = kit.pos.path("/kinds/order");
     for kinds in [
         json!([]),
         json!(["product", "service", "washer", "dryer"]),

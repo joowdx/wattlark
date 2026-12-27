@@ -201,12 +201,12 @@ export const shopQueues = {
 };
 
 export const queueOrders = {
-    update: route('put', '/shops/{shop}/queue-order'),
+    update: route('put', '/shops/{shop}/queues/order'),
 };
 
 /** In which order the kinds of items are sold (028). */
 export const kindOrders = {
-    update: route('put', '/shops/{shop}/kind-order'),
+    update: route('put', '/shops/{shop}/kinds/order'),
 };
 
 export const paymentMethods = {

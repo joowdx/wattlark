@@ -52,12 +52,13 @@ fn contents(kit: &Kit, shelf: &Shelf) -> [Value; 3] {
 
 /// What both price lists say is in Full: the products of a choice by name.
 fn on_the_list(kit: &Kit, shelf: &Shelf) -> Value {
-    let one = |id| json!({ "quantity": 1, "name": null, "items": [id], "usual": id });
+    let one =
+        |id| json!({ "quantity": 1, "name": null, "items": [id], "usual": id, "queue_id": null });
     json!([
         one(kit.pos.wash.id),
         one(kit.pos.dry.id),
         {
-            "quantity": 1, "name": "Detergent", "usual": shelf.ariel.id,
+            "quantity": 1, "name": "Detergent", "usual": shelf.ariel.id, "queue_id": null,
             "items": [shelf.ariel.id, shelf.surf.id, shelf.tide.id],
         },
     ])
@@ -101,7 +102,7 @@ async fn f018_the_tablet_gets_packages_after_washing_and_drying(app: Application
     let expected = json!({
         "id": full.id, "name": "Full", "kind": "package", "price_minor": 18_000,
         "parts": on_the_list(&kit, &shelf),
-        "asks_photo": "no", "asks_name": "no", "tracked": false, "add_ons": [],
+        "asks_photo": "no", "asks_name": "no", "tracked": false, "queue_id": null, "add_ons": [],
         "uses": [], "left_out": [], "pack": null,
     });
     assert_eq!(sold, expected);

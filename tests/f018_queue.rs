@@ -41,7 +41,7 @@ fn bought(kit: &Kit, shelf: &Shelf) -> [Value; 4] {
         json!({
             "line": line, "part": null,
             "item_id": item.id, "kind": item.kind, "name": item.name, "variant": null, "quantity": quantity,
-            "package": null, "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+            "package": null, "tracked": false, "queue_id": null, "asks_photo": "no", "photos": [], "no_photo": null,
             "change_waiting": false,
         })
     };
@@ -122,7 +122,7 @@ async fn f018_as7_2_an_order_says_how_many_of_a_package_were_bought(app: Applica
 
     let wash = &kit.pos.wash;
     let expected = json!({
-        "line": 1, "part": 1, "tracked": false, "asks_photo": "no", "photos": [], "no_photo": null,
+        "line": 1, "part": 1, "tracked": false, "queue_id": null, "asks_photo": "no", "photos": [], "no_photo": null,
         "change_waiting": false, "item_id": wash.id, "kind": "washer", "name": "Wash", "variant": null, "quantity": 2, "package": "Full",
         "package_line": { "line_no": 1, "item_id": full.id, "quantity": 2 },
     });

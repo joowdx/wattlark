@@ -353,11 +353,11 @@ It needs only Phase 2, so a lane that waits can do it earlier.
 
 ## Phase 9: The Whole
 
-- [ ] T064 [P] `tests/f028_load.rs`: the Queue with 200 orders not released beside 20,000 old ones stays under the second of
+- [X] T064 [P] `tests/f028_load.rs`: the Queue with 200 orders not released beside 20,000 old ones stays under the second of
   the plan, on the web and in `GET /queue`
 - [X] T065 [P] One line in `specs/014-laundry-queue/spec.md`, `specs/018-packages/spec.md`,
   `specs/021-service-photos/spec.md` and `specs/024-add-ons/spec.md` that points to the rules this feature changes
-- [ ] T066 Every automated check once: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`, `npm test`,
+- [X] T066 Every automated check once: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`, `npm test`,
   `npm run types`, `npm run lint`, `npm run format:check`, `npm run build`, `./gradlew lint testDebugUnitTest`. The parity
   check has nothing missing for 028. Write the result in `specs/028-own-queues/quickstart.md`. Needs all before
 - [X] T067 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and

@@ -7,6 +7,7 @@
 use crate::f014_common;
 use crate::f022_common::moved;
 use crate::f022_common::past;
+use crate::f022_common::queues;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -325,6 +326,7 @@ async fn figures(floor: &Floor<'_>, past: &past::Past<'_>) -> Value {
         page.assert_ok();
         let page = page.assert_inertia();
         let props = Value::Object(page.page().props.clone());
+        let props = queues::before(&name, props);
         all.insert(name, ids.plain(&props));
     }
     for (name, path) in past.answers() {

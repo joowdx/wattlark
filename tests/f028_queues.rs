@@ -156,7 +156,7 @@ async fn f028_as1_5_a_queue_is_added_and_the_tabs_are_put_in_order(app: Applicat
     assert_eq!(queues[1]["original"], false);
     assert_eq!(queues[1]["has_services"], false);
 
-    let order = kit.pos.path("/queue-order");
+    let order = kit.pos.path("/queues/order");
     let ids = json!({ "queues": [queues[1]["id"], queues[0]["id"]] });
     let page = sent(&app, &kit, "PUT", &order, ids).await;
     assert_saved(&page);
@@ -302,8 +302,8 @@ async fn f028_as1_1_only_the_owner_sees_and_changes_queues(app: Application) {
     let gone = app.delete(format!("/queues/{shop}")).acting_as(ana);
     gone.await.assert_status(403);
     for (path, body) in [
-        ("/queue-order", json!({ "queues": [shop] })),
-        ("/kind-order", json!({ "kinds": ["washer"] })),
+        ("/queues/order", json!({ "queues": [shop] })),
+        ("/kinds/order", json!({ "kinds": ["washer"] })),
     ] {
         let sent = app.put(kit.pos.path(path)).acting_as(ana);
         sent.json(&body).await.assert_status(403);
