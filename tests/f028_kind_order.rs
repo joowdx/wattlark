@@ -1,6 +1,6 @@
 //! 028 US6: the owner's order of the kinds, on the Counter, in Prices and in what the app gets.
 
-mod f028_setup;
+use crate::f028_setup;
 
 use app::models::{CatalogueItem, ItemKind};
 use f028_setup::f010::{self, api_get};

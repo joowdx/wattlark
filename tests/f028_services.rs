@@ -1,7 +1,7 @@
 //! 028 US2: the queue that a service goes to, on Prices and in what the app gets, and the queue that
 //! each thing sold went to.
 
-mod f028_setup;
+use crate::f028_setup;
 
 use app::models::{CatalogueItem, SaleAddOn, SoldItem};
 use app::services::QueueNews;

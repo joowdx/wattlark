@@ -1,8 +1,7 @@
 //! 028: a rebuild of the shop's data takes along its queues, their steps, the queue of each service
 //! and the order of the kinds (017).
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::actions::item_asks::AskedChanges;

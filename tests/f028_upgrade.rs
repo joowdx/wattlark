@@ -1,8 +1,7 @@
 //! 028 SC-003: the update of a shop that runs on 0.2.0 changes nothing in it. Its services are in the
 //! queue Services, with the steps they had, and no row has a value that it did not have.
 
-#[path = "common/shop_0_1_0.rs"]
-mod shop_0_1_0;
+use crate::common::shop_0_1_0;
 
 use app::models::{Movement, OwnQueue, QueueEntry, QueueStep, Sale, Shop, SoldItem};
 use laravel::db::sqlx::Connection;
