@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::{NamedInput, checked};
 use crate::actions::Refusal;
 use crate::actions::phone_records::{Marks, NewMarks, Work};
+use crate::http::requests::order_things::{self, ThingInput};
 use crate::http::requests::orders::{self, StepInput};
 
 #[laravel::input]
@@ -24,6 +25,8 @@ struct UndoData {
     undoes: NamedInput,
     #[validate(max_length(200).message("Keep the reason to 200 characters."))]
     reason: Option<String>,
+    #[validate(max_items(2000))]
+    things: Option<Vec<ThingInput>>,
 }
 
 impl QueueData {
@@ -47,6 +50,7 @@ async fn marks(steps: Vec<Value>) -> laravel::Result<Marks> {
                 return Ok(Marks::Undo {
                     undoes: undo.undoes.reference()?,
                     reason: orders::written(undo.reason),
+                    things: order_things::named(undo.things)?,
                 });
             }
             _ => {}

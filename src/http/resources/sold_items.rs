@@ -32,10 +32,11 @@ pub struct SoldItemResource {
     pub package: Option<SoldPackageResource>,
     /// The queue follows it although it needs no machine (021).
     pub tracked: bool,
+    pub queue_id: Option<Uuid>,
     /// As it was when it was sold.
     pub asks_photo: Asks,
-    /// Whether its photos can still be changed.
-    pub photos_open: bool,
+    /// Its single items whose photos can still be changed.
+    pub open_pieces: Vec<i64>,
     /// In the order taken.
     pub photos: Vec<ServicePhotoResource>,
     /// Why it has none although one was required.
@@ -77,6 +78,7 @@ pub struct AppSoldItem {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub package_line: Option<AppPackageLine>,
     pub tracked: bool,
+    pub queue_id: Option<Uuid>,
     /// As it was when it was sold.
     pub asks_photo: Asks,
     pub photos: Vec<AppPhoto>,
@@ -137,6 +139,17 @@ impl Pictures {
     }
 }
 
+fn open_pieces(order: &OrderState, sold: &SoldItem) -> Vec<i64> {
+    if order.voided_ms.is_some() {
+        return Vec::new();
+    }
+    let is_open = |piece: &i64| {
+        sold.photo_asked(&order.bought, *piece) != Asks::No
+            && order.now.takes_photos_of(sold, *piece)
+    };
+    (1..=sold.quantity).filter(is_open).collect()
+}
+
 impl SoldItemResource {
     pub(super) fn list(
         order: &OrderState,
@@ -164,8 +177,6 @@ impl SoldItemResource {
             let add_ons = add_ons.into_iter();
             let add_ons = add_ons.filter_map(|a| SoldAddOnResource::new(a, pictures, shown));
             let add_ons = add_ons.collect();
-            let mut pieces = 1..=sold.quantity;
-            let asks = pieces.any(|piece| sold.photo_asked(&order.bought, piece) != Asks::No);
             Self {
                 line: sold.line_no,
                 part: sold.part_no,
@@ -178,10 +189,9 @@ impl SoldItemResource {
                 quantity: sold.quantity,
                 package,
                 tracked: sold.tracked,
+                queue_id: sold.queue_id,
                 asks_photo: sold.asks_photo,
-                photos_open: asks
-                    && order.voided_ms.is_none()
-                    && order.now.takes_photos_of(sold, &order.bought),
+                open_pieces: open_pieces(order, sold),
                 no_photo: why_none(sold.no_photo, &own, sold.quantity),
                 photos: own,
                 add_ons,
@@ -222,6 +232,7 @@ impl AppSoldItem {
                     photos: of_package.into_iter().map(Into::into).collect(),
                 }),
                 tracked: sold.tracked,
+                queue_id: sold.queue_id,
                 asks_photo: sold.asks_photo,
                 no_photo: why_none(sold.no_photo, &own, sold.quantity),
                 photos: own.into_iter().map(Into::into).collect(),

@@ -131,6 +131,20 @@ impl OrderNow {
         self.left().contains(&thing)
     }
 
+    /// Whether nothing is left to do for `thing`, in any queue it is in.
+    pub fn is_ready(&self, thing: &Thing) -> bool {
+        match thing {
+            Thing::Run(_) => {
+                let laundry = self.laundry.as_ref();
+                laundry.is_none_or(|part| part.stage >= Stage::Ready)
+            }
+            Thing::Piece(piece) => {
+                let mut of = self.queues.iter().filter_map(|p| p.thing(*piece));
+                of.all(|t| t.at == At::Ready)
+            }
+        }
+    }
+
     /// Every thing that is still in the shop.
     pub fn left(&self) -> Vec<Thing> {
         let mut left = self.things();

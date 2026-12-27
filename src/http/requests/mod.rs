@@ -14,6 +14,7 @@ pub mod machine_channels;
 pub mod meters;
 pub mod order_additions;
 pub mod order_photos;
+pub mod order_things;
 pub mod orders;
 pub mod payment_codes;
 pub mod payment_methods;

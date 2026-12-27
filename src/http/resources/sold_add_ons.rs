@@ -21,6 +21,7 @@ pub struct SoldAddOnResource {
     pub colour: Option<i64>,
     pub quantity: i64,
     pub tracked: bool,
+    pub queue_id: Option<Uuid>,
     pub asks_photo: Asks,
     /// Why there is no photo although this required one and the item itself did not.
     pub no_photo: Option<NoPhoto>,
@@ -39,6 +40,7 @@ pub struct AppSoldAddOn {
     pub item_kind: ItemKind,
     pub quantity: i64,
     pub tracked: bool,
+    pub queue_id: Option<Uuid>,
     pub asks_photo: Asks,
     pub no_photo: Option<NoPhoto>,
 }
@@ -61,6 +63,7 @@ impl SoldAddOnResource {
             colour,
             quantity: sold.quantity,
             tracked: sold.tracked,
+            queue_id: sold.queue_id,
             asks_photo: sold.asks_photo,
             no_photo: still_none(sold, piece, photos),
         })
@@ -84,6 +87,7 @@ impl AppSoldAddOn {
             item_kind: sold.kind,
             quantity: sold.quantity,
             tracked: sold.tracked,
+            queue_id: sold.queue_id,
             asks_photo: sold.asks_photo,
             no_photo: still_none(sold, piece, photos),
         })

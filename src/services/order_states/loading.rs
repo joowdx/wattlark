@@ -1,15 +1,16 @@
 //! The states of orders, with a fixed number of queries.
 
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 
 use laravel::str::Uuid;
 
-use super::additions::{self, AddedSale};
-use super::{OrderState, order_replay, runs, sold, steps};
+use super::{AddedSale, OrderState, order_replay, runs, steps, things};
 use crate::models::{
-    LaterPayment, MachineKind, Order, OrderAddition, Payment, QueueEntry, Sale, SoldItem,
-    VoidHistory,
+    EntryThing, LaterPayment, MachineKind, Order, OrderAddition, OwnQueue, Payment, QueueEntry,
+    Sale, SoldItem, VoidHistory,
 };
+use crate::services::order_replay::QueueSteps;
 
 /// The state of each of `orders`, in their order.
 pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
@@ -18,18 +19,33 @@ pub async fn of(orders: Vec<Order>) -> laravel::Result<Vec<OrderState>> {
     let sale_ids: Vec<Uuid> = first.chain(added.iter().map(|a| a.sale_id)).collect();
     let sales = Sale::query().filter(Sale::id.is_in(sale_ids.iter().copied()));
     let sales = sales.get().await?.into_iter();
+    let entries = entries(&orders).await?;
+    let marks = entries.values().flatten().filter(|e| e.takes_things());
     let mut read = Read {
+        things: EntryThing::of(marks.map(|e| e.id)).await?,
+        queues: queues(&orders).await?,
         sales: sales.map(|s| (s.id, s)).collect(),
         voids: VoidHistory::of(&sale_ids).await?,
         paid: LaterPayment::counted(sale_ids.iter().copied()).await?,
         bought: SoldItem::of_sales(sale_ids).await?,
-        entries: entries(&orders).await?,
+        entries,
         added: HashMap::new(),
     };
     for addition in added {
         read.add(addition);
     }
     Ok(orders.into_iter().filter_map(|o| read.state(o)).collect())
+}
+
+async fn queues(orders: &[Order]) -> laravel::Result<HashMap<Uuid, Vec<QueueSteps>>> {
+    let mut of_shop = HashMap::new();
+    for order in orders {
+        if let Entry::Vacant(shop) = of_shop.entry(order.shop_id) {
+            let queues = OwnQueue::all_of(order.shop_id).await?;
+            shop.insert(things::steps_of(queues));
+        }
+    }
+    Ok(of_shop)
 }
 
 async fn entries(orders: &[Order]) -> laravel::Result<HashMap<Uuid, Vec<QueueEntry>>> {
@@ -55,6 +71,9 @@ struct Read {
     paid: HashMap<Uuid, LaterPayment>,
     bought: HashMap<Uuid, Vec<SoldItem>>,
     entries: HashMap<Uuid, Vec<QueueEntry>>,
+    things: HashMap<Uuid, Vec<EntryThing>>,
+    /// By shop.
+    queues: HashMap<Uuid, Vec<QueueSteps>>,
     added: HashMap<Uuid, Vec<AddedSale>>,
 }
 
@@ -73,7 +92,6 @@ impl Read {
             void: history.state(),
             voided_ms: history.approved_ms(),
             reason: addition.reason,
-            tracked: false,
             sale,
         };
         self.added.entry(addition.order_id).or_default().push(added);
@@ -87,9 +105,8 @@ impl Read {
         let voided_ms = history.approved_ms();
         let mut added = self.added.remove(&order.id).unwrap_or_default();
         added.sort_by_key(|a| (a.sale.ts_ms, a.sale.arrived_ms, a.sale.id));
-        for addition in &mut added {
+        for addition in &added {
             let sold = self.bought.remove(&addition.sale.id).unwrap_or_default();
-            addition.tracked = additions::any_tracked(&sold, &bought);
             if addition.counts(voided_ms) {
                 bought.extend(sold);
             }
@@ -100,9 +117,13 @@ impl Read {
         let owed = (!paid && voided_ms.is_none()).then_some(sale.total_minor);
         let owed = owed.into_iter();
         let owed = owed.chain(added.iter().filter_map(AddedSale::owed_minor));
-        let counted = additions::counted(voided_ms, &added);
+        let queues = self.queues.get(&order.shop_id).cloned();
+        let sold = things::sold(&bought, &sale, queues.unwrap_or_default());
+        let additions = things::additions(voided_ms, &added, &bought);
+        let of_entry = |e: &QueueEntry| Some((e.id, self.things.remove(&e.id)?));
+        let things = entries.iter().filter_map(of_entry).collect();
         Some(OrderState {
-            now: order_replay::replay(sold(&items, &bought, &sale), &counted, &steps(&entries)),
+            now: order_replay::replay(&sold, &additions, &steps(&entries, &things)),
             owed_minor: owed.reduce(|sum, minor| sum + minor),
             items,
             bought,
@@ -110,6 +131,9 @@ impl Read {
             sale,
             added,
             entries,
+            things,
+            sold,
+            additions,
             void: history.state(),
             voided_ms,
             paid,

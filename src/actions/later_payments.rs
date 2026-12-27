@@ -6,8 +6,9 @@ use laravel::str::Uuid;
 
 use super::places::Place;
 use super::queue_entries::Submission;
+use super::queue_steps::{self, NamedThing};
 use super::sale_payments::NewPayment;
-use super::{Made, order_payments, queue_steps};
+use super::{Made, order_payments};
 use crate::models::{LaterPayment, Order, User};
 use crate::services::queue_news;
 use crate::support::transaction;
@@ -22,6 +23,8 @@ pub struct NewLaterPayment {
     pub shown_minor: Option<i64>,
     /// The clothes are given to the customer in the same save.
     pub release: bool,
+    /// What is given; None for everything that is left (028).
+    pub things: Option<Vec<NamedThing>>,
 }
 
 /// Stores the payment of `order` once per `submit_key`; the row that the others are with, when it pays
@@ -46,7 +49,7 @@ pub async fn take(
         };
         let payment = order_payments::store(order, place, &new, &by).await?;
         if new.release {
-            queue_steps::release(actor, order, by).await?;
+            queue_steps::release(actor, order, new.things.clone(), by).await?;
         }
         queue_news::after_save(order).await?;
         Ok(payment)

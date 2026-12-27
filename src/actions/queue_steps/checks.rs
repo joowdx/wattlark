@@ -3,7 +3,7 @@
 use laravel::http::StatusCode;
 use laravel::str::Uuid;
 
-use super::{Into, Marking};
+use super::{Into, Marking, NamedThing};
 use crate::actions::Refusal;
 use crate::actions::queue_entries::Details;
 use crate::models::{HeldReason, Machine, MachineKind};
@@ -13,16 +13,23 @@ use crate::services::order_replay::{OrderNow, Stage};
 const RELEASED_OFFLINE: &str = "Released while offline";
 
 impl Marking<'_> {
-    /// Clothes that are not ready are given back only with a reason; those not paid only by the
-    /// owner, with a reason, and the order stays owed. A release that waited cannot ask any more.
-    pub(super) fn released(&self, reason: &Option<String>) -> laravel::Result<Details> {
+    /// What is not ready is given back only with a reason; an order not paid only by the owner, with a
+    /// reason, and it stays owed. A release that waited cannot ask any more.
+    pub(super) fn released(
+        &self,
+        reason: &Option<String>,
+        named: Option<&[NamedThing]>,
+    ) -> laravel::Result<Details> {
         let made = self.by.made;
-        let stage = if made.waited() {
-            self.order.as_of(made.ms, &self.added).stage
-        } else {
-            self.now.stage
-        };
-        let owed = self.order.owed_minor.is_some() && stage != Stage::Released;
+        let given = self.given(named)?;
+        let is_ready = |now: &OrderNow| given.things.iter().all(|thing| now.is_ready(thing));
+        let ready = !given.here
+            || if made.waited() {
+                is_ready(&self.order.as_of(made.ms, &self.added))
+            } else {
+                is_ready(&self.now)
+            };
+        let owed = self.order.owed_minor.is_some() && given.here;
         let accepted = made
             .accepted()
             .filter(|_| owed && made.accepted_despite(HeldReason::NotPaid));
@@ -35,7 +42,7 @@ impl Marking<'_> {
                 message,
             ));
         }
-        let missing = match (stage >= Stage::Ready, owed) {
+        let missing = match (ready, owed) {
             (false, _) => Some("This order is not ready. Say why it is released now."),
             (_, true) => Some("This order is not paid. Say why it is released now."),
             _ => None,
@@ -57,28 +64,29 @@ impl Marking<'_> {
         };
         Ok(Details {
             reason,
+            leaves_some: given.leaves_some,
+            things: given.things,
             ..Details::default()
         })
     }
 
-    /// Only an order with a tracked service is started and finished, also when the step waited.
-    pub(super) fn serves(&self) -> laravel::Result<Details> {
-        let services = self.now.services.as_ref();
-        services
-            .map(|_| Details::default())
-            .ok_or_else(does_not_fit)
-    }
-
-    pub(super) fn undone(&self, undoes: Uuid, reason: &Option<String>) -> laravel::Result<Details> {
-        if !self.order.entries.iter().any(|e| e.id == undoes) {
-            return Err(does_not_fit());
-        }
-        if self.now.stage == Stage::Released && reason.is_none() && !self.waited() {
+    pub(super) fn undone(
+        &self,
+        undoes: Uuid,
+        reason: &Option<String>,
+        named: Option<&[NamedThing]>,
+    ) -> laravel::Result<Details> {
+        self.order.entry(undoes).ok_or_else(does_not_fit)?;
+        let release = self.now.releases.iter().any(|r| r.entry == undoes);
+        let released = release || self.now.stage == Stage::Released;
+        if released && reason.is_none() && !self.waited() {
             return Err(Refusal::invalid("reason", "Say why it is not released."));
         }
+        let things = named.map(|named| self.taken_back(undoes, named));
         Ok(Details {
             undoes: Some(undoes),
             reason: reason.clone(),
+            things: things.transpose()?.unwrap_or_default(),
             ..Details::default()
         })
     }
@@ -108,11 +116,20 @@ pub(super) async fn usable(shop: Uuid, into: &Into, waited: bool) -> laravel::Re
 
 /// Somebody else marked a step on it since the device last read the queue.
 pub(super) fn moved_on(now: &OrderNow) -> laravel::Error {
-    let (code, message) = match now.stage {
-        Stage::Released => ("already_released", "This order was already released."),
-        _ => ("order_changed", "This order was just changed."),
-    };
-    Refusal::error(StatusCode::CONFLICT, code, None, message)
+    match now.stage {
+        Stage::Released => already_released(),
+        _ => changed(),
+    }
+}
+
+pub(super) fn already_released() -> laravel::Error {
+    let message = "This order was already released.";
+    Refusal::error(StatusCode::CONFLICT, "already_released", None, message)
+}
+
+pub(super) fn changed() -> laravel::Error {
+    let message = "This order was just changed.";
+    Refusal::error(StatusCode::CONFLICT, "order_changed", None, message)
 }
 
 pub(super) fn does_not_fit() -> laravel::Error {

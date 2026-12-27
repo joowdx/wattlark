@@ -166,7 +166,10 @@ async fn f014_as8_6_only_the_owner_releases_without_payment(app: Application) {
     let release = NewSteps {
         submit_key: laravel::str::random(32),
         after: f.last_entry(&order).await,
-        steps: vec![NewStep::Released { reason: None }],
+        steps: vec![NewStep::Released {
+            reason: None,
+            things: None,
+        }],
     };
     let made = Made::at(f.now());
     let refused = queue_steps::mark(&f.p.ana, &order, release, None, &made).await;
@@ -347,6 +350,7 @@ async fn f014_fr030_an_order_paid_later_carries_no_method(app: Application) {
         sales: None,
         shown_minor: None,
         release: false,
+        things: None,
     };
     let made = Made::at(f.now());
     later_payments::take(&f.p.owner, &order, place, new, None, &made)

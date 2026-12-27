@@ -7,12 +7,13 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use super::MoneyResource;
+use super::order_things::{LaundryNow, Markers, QueuePartRow, ReleaseRow};
 use super::sold_items::{BoughtPhotos, Pictures, SoldItemResource};
 use crate::actions::machine_statuses::{MachineStatus, StoredCycles};
 use crate::actions::meter_states;
-use crate::models::{CatalogueItem, Machine, MachineKind, Phone, SaleName, SaleState, Shop, User};
+use crate::models::{Machine, MachineKind, SaleName, SaleState, Shop};
 use crate::services::ChannelLive;
-use crate::services::order_replay::{PartNow, RunNow, RunState, Stage};
+use crate::services::order_replay::{RunNow, RunState, Stage};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 use crate::support::{Money, shop_time};
@@ -25,8 +26,6 @@ pub struct QueuePage {
     pub orders: Vec<OrderRow>,
     /// Those released since the shop's midnight, the last one first (021 FR-023).
     pub released_today: Vec<OrderRow>,
-    /// Whether there is a choice between laundry and services (021 AS4-9).
-    pub has_services: bool,
     pub machines: Vec<QueueMachine>,
     pub server_now_ms: i64,
 }
@@ -43,15 +42,17 @@ pub struct OrderRow {
     pub sold_ms: i64,
     /// What a step sends as `after`.
     pub last_entry: Option<Uuid>,
-    /// Each part has its own stage and its own last step to take back (021 research R13).
-    pub laundry: Option<PartNow>,
-    pub services: Option<PartNow>,
+    pub laundry: Option<LaundryNow>,
+    /// One for each queue that it has something for (028).
+    pub queues: Vec<QueuePartRow>,
     pub items: Vec<SoldItemResource>,
     pub runs: Vec<RunRow>,
     pub void: Option<VoidNote>,
     /// What the customer still has to pay (014 FR-031).
     pub owed: Option<MoneyResource>,
-    /// Once it left the queue by a release.
+    /// Those that stand, the first one made first (028).
+    pub releases: Vec<ReleaseRow>,
+    /// Once nothing of it is left.
     pub released: Option<ReleaseNote>,
 }
 
@@ -116,14 +117,10 @@ impl QueuePage {
     ) -> laravel::Result<Self> {
         let view = QueueView::of(shop.id).await?;
         let machines = machines_of(shop, live, &view, now_ms).await?;
-        let has_services = CatalogueItem::any_tracked(shop.id).await?
-            || view.orders.iter().any(|o| o.now.services.is_some())
-            || order_states::released_services(shop.id, now_ms - FOUND_MS).await?;
         let today_ms = shop_time::day_start_ms(now_ms, &shop.time_zone)?;
         Ok(Self {
             orders: OrderRow::many(shop, &view).await?,
             released_today: OrderRow::released(shop, today_ms).await?,
-            has_services,
             machines,
             server_now_ms: now_ms,
         })
@@ -173,9 +170,7 @@ impl OrderRow {
         let mut photos = BoughtPhotos::of(&view.orders).await?;
         let pictures = Pictures::of(&view.orders).await?;
         let mut names = SaleName::of(orders.clone().map(|o| o.sale.id)).await?;
-        let releases = orders.clone().filter_map(OrderState::release);
-        let people = User::names(releases.clone().map(|e| e.user_id)).await?;
-        let phones = Phone::names(releases.filter_map(|e| e.phone_id)).await?;
+        let markers = Markers::of(&view.orders).await?;
         // A machine no longer in use is named too.
         let machines = Machine::query().filter(Machine::shop_id.eq(shop.id));
         let machines = machines.get().await?.into_iter();
@@ -188,8 +183,8 @@ impl OrderRow {
             since_ms: state.now.since_ms,
             sold_ms: state.sale.ts_ms,
             last_entry: state.entries.last().map(|e| e.id),
-            laundry: state.now.laundry.clone(),
-            services: state.now.services.clone(),
+            laundry: LaundryNow::of(state),
+            queues: QueuePartRow::list(state, &markers),
             items: SoldItemResource::list(state, &pictures, &mut photos),
             runs: state
                 .now
@@ -201,15 +196,23 @@ impl OrderRow {
             owed: state
                 .owed_minor
                 .map(|minor| MoneyResource::new(Money(minor), &shop.currency)),
-            released: state.release().map(|entry| ReleaseNote {
-                ms: entry.ts_ms,
-                by: people.get(&entry.user_id).cloned().unwrap_or_default(),
-                device: entry.phone_id.and_then(|id| phones.get(&id).cloned()),
-                early: state.released_early(),
-                reason: entry.reason.clone(),
-            }),
+            releases: ReleaseRow::list(state, &markers),
+            released: ReleaseNote::of(state, &markers),
         });
         Ok(rows.collect())
+    }
+}
+
+impl ReleaseNote {
+    fn of(state: &OrderState, markers: &Markers) -> Option<Self> {
+        let entry = state.release()?;
+        Some(Self {
+            ms: entry.ts_ms,
+            by: markers.person(entry.user_id),
+            device: entry.phone_id.and_then(|id| markers.phone(id)),
+            early: state.now.release()?.early,
+            reason: entry.reason.clone(),
+        })
     }
 }
 

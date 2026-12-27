@@ -61,7 +61,7 @@ async fn orders(shop: Uuid, from_ms: i64, to_ms: i64) -> laravel::Result<Vec<Ord
              OR (s.ts_ms < {to_ms} AND (
                  NOT EXISTS (SELECT 1 FROM queue_entries e
                              WHERE e.order_id = o.id AND e.step = 'released'
-                               AND e.ts_ms < {to_ms})
+                               AND e.leaves_some = 0 AND e.ts_ms < {to_ms})
                  OR EXISTS (SELECT 1 FROM queue_entries e
                             WHERE e.order_id = o.id AND e.step = 'undo'))))
          ORDER BY s.ts_ms, o.id"
@@ -94,7 +94,7 @@ fn put_in(
         .into_iter()
 }
 
-/// When `run` was given up and by whom: said so, or the order was released without it.
+/// When `run` was given up and by whom: said so, or it was released without that.
 fn not_done(order: &OrderState, run: &RunNow) -> Option<NotDoneIn> {
     if run.state != RunState::NotDone {
         return None;
@@ -104,7 +104,7 @@ fn not_done(order: &OrderState, run: &RunNow) -> Option<NotDoneIn> {
             && (e.run_kind, e.run_no) == (Some(run.run.kind), Some(run.run.no))
             && order.now.outcome(e.id) == Some(Outcome::Stands)
     });
-    let entry: &QueueEntry = said.or_else(|| order.release())?;
+    let entry: &QueueEntry = said.or_else(|| order.entry(run.released?))?;
     Some(NotDoneIn {
         order_id: order.order.id,
         number: order.order.number,

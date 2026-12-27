@@ -3,6 +3,7 @@
 
 use laravel::str::Uuid;
 
+use super::order_things::{self, ThingInput};
 use super::sales::paid_by;
 use crate::actions::later_payments::NewLaterPayment;
 use crate::models::{LaterPaymentPolicy, OrderPolicy, Outcome, Payment, PaymentUndoRequestPolicy};
@@ -30,17 +31,21 @@ pub struct StoreLaterPayment {
     /// The clothes are given to the customer in the same save.
     #[validate(required)]
     pub release: bool,
+    /// What is given; everything that is left when it names none (028).
+    #[validate(max_items(2000))]
+    pub things: Option<Vec<ThingInput>>,
 }
 
-impl From<StoreLaterPayment> for NewLaterPayment {
-    fn from(input: StoreLaterPayment) -> Self {
-        Self {
-            submit_key: input.submit_key,
-            payment: paid_by(input.payment, input.version_id, input.reference),
+impl StoreLaterPayment {
+    pub fn payment(self) -> laravel::Result<NewLaterPayment> {
+        Ok(NewLaterPayment {
+            submit_key: self.submit_key,
+            payment: paid_by(self.payment, self.version_id, self.reference),
             sales: None,
-            shown_minor: Some(input.amount_minor),
-            release: input.release,
-        }
+            shown_minor: Some(self.amount_minor),
+            release: self.release,
+            things: order_things::named(self.things)?,
+        })
     }
 }
 

@@ -132,6 +132,7 @@ async fn f014_fr032_two_payments_at_once_pay_once(app: Application) {
                 sales: None,
                 shown_minor: None,
                 release: false,
+                things: None,
             };
             let place = Place::Shown {
                 shop: f.p.shop.id,

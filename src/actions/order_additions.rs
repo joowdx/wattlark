@@ -90,9 +90,9 @@ async fn store(
     let shop = Shop::find(order.shop_id).await?.or_abort(404)?;
     let state = order_states::of(vec![order.clone()]).await?;
     let state = state.into_iter().next().or_abort(404)?;
-    let gone = gone(&state);
+    let gone = gone(&state, &new.add_ons);
     if let Some(reason) = gone.filter(|_| !made.waited()) {
-        return Err(refuse(reason));
+        return Err(refuse(&state, reason));
     }
     let (lines, added) = checked(&shop, order, &new.add_ons, made).await?;
     let ways = ItemWays::of(new.add_ons.iter().map(|a| a.add_on.item_id)).await?;
@@ -131,17 +131,20 @@ async fn store(
     Ok(sale)
 }
 
-/// Why nothing can be added to the order any more.
-fn gone(state: &OrderState) -> Option<AdditionReason> {
+/// Why `add_ons` cannot be added to the order any more: all of it is gone, or one of what they are added to.
+fn gone(state: &OrderState, add_ons: &[AddedOn]) -> Option<AdditionReason> {
     if state.voided_ms.is_some() {
         return Some(AdditionReason::Voided);
     }
-    state.release().map(|_| AdditionReason::Released)
+    let out = |added: &AddedOn| state.is_out(added.line_no, added.add_on.piece);
+    let out = state.release().is_some() || add_ons.iter().any(out);
+    out.then_some(AdditionReason::Released)
 }
 
-fn refuse(reason: AdditionReason) -> laravel::Error {
+fn refuse(state: &OrderState, reason: AdditionReason) -> laravel::Error {
     let (code, message) = match reason {
         AdditionReason::Voided => ("voided", "The sale of this order was voided."),
+        _ if state.release().is_none() => ("already_released", "This item was already released."),
         _ => ("released", "This order was already released."),
     };
     Refusal::error(StatusCode::CONFLICT, code, None, message)

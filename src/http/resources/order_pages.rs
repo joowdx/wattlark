@@ -6,6 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::order_things::ThingResource;
 use super::orders::FOUND_MS;
 use super::{OrderRow, SaleResource, Till};
 use crate::actions::is_late;
@@ -38,6 +39,11 @@ pub struct StepRow {
     pub running: Option<Running>,
     /// The step an undo takes back.
     pub undoes: Option<Uuid>,
+    pub queue_id: Option<Uuid>,
+    /// The step it went to, as it was called then (028).
+    pub step_name: Option<String>,
+    /// What it took; empty for one from before 028.
+    pub things: Vec<ThingResource>,
     pub reason: Option<String>,
     pub by: String,
     /// The tablet it came from; none when marked on the web.
@@ -111,6 +117,9 @@ impl StepRow {
                 machine: entry.machine_id.and_then(|id| machines.get(&id).cloned()),
                 running: entry.running,
                 undoes: entry.undoes_id,
+                queue_id: entry.queue_id,
+                step_name: entry.step_name.clone(),
+                things: ThingResource::many(&state.things_of(entry.id), &state.bought),
                 reason: entry.reason.clone(),
                 by: people.get(&entry.user_id).cloned().unwrap_or_default(),
                 device: entry.phone_id.and_then(|id| phones.get(&id).cloned()),

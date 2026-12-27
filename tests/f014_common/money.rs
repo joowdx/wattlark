@@ -39,6 +39,7 @@ fn new(payment: NewPayment) -> NewLaterPayment {
         sales: None,
         shown_minor: None,
         release: false,
+        things: None,
     }
 }
 

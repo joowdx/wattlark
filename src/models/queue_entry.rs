@@ -3,8 +3,9 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use serde::{Deserialize, Serialize};
 
-use crate::models::MachineKind;
-use crate::services::order_replay::{Entry, Run, Step};
+use crate::models::{EntryThing, MachineKind};
+use crate::services::order_replay::{Entry, Mark, Run, Step, Thing};
+use crate::services::order_states::thing_of;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -97,9 +98,32 @@ impl QueueEntry {
         })
     }
 
-    /// As the replay reads it; None for a row that lacks what its step needs, which the database
-    /// refuses.
-    pub fn to_replay(&self) -> Option<Entry> {
+    /// Whether it can have things of its own.
+    pub fn takes_things(&self) -> bool {
+        use QueueStep::{Finished, Released, Started, Undo};
+        matches!(self.step, Started | Finished | Released | Undo)
+    }
+
+    /// As the replay reads it, with the `things` that it takes; None for a row that lacks what its
+    /// step needs, which the database refuses.
+    pub fn to_replay(&self, things: &[EntryThing]) -> Option<Entry> {
+        let taken = || {
+            let things = things.iter().filter_map(thing_of).collect::<Vec<_>>();
+            (!things.is_empty()).then_some(things)
+        };
+        let mark = || Mark {
+            queue: self.queue_id,
+            from: self.from_step_id,
+            to: self.to_step_id,
+            name: self.step_name.clone(),
+            things: taken().map(|things| {
+                let pieces = things.into_iter().filter_map(|thing| match thing {
+                    Thing::Piece(piece) => Some(piece),
+                    Thing::Run(_) => None,
+                });
+                pieces.collect()
+            }),
+        };
         let step = match self.step {
             QueueStep::PutIn => Step::PutIn {
                 run: self.run()?,
@@ -120,14 +144,16 @@ impl QueueEntry {
                 reason: self.reason.clone()?,
             },
             QueueStep::Packed => Step::Packed,
-            QueueStep::Started => Step::Started,
-            QueueStep::Finished => Step::Finished,
+            QueueStep::Started => Step::Started(mark()),
+            QueueStep::Finished => Step::Finished(mark()),
             QueueStep::Released => Step::Released {
                 reason: self.reason.clone(),
+                things: taken(),
             },
             QueueStep::Named => Step::Named,
             QueueStep::Undo => Step::Undo {
                 undoes: self.undoes_id?,
+                things: taken(),
             },
         };
         Some(Entry {
