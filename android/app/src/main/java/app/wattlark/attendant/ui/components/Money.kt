@@ -5,7 +5,7 @@ import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
-/** Minor units in the shop's currency from `GET /me`, for example "₱ 245.00". */
+/** Minor units in the shop's currency from `GET /me`, for example "₱ 245.00". A line never breaks inside it. */
 fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefault()): String {
     val known = runCatching { Currency.getInstance(currency) }.getOrNull()
     val digits = known?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
@@ -13,7 +13,7 @@ fun formatMoney(minor: Long, currency: String, locale: Locale = Locale.getDefaul
         minimumFractionDigits = digits
         maximumFractionDigits = digits
     }
-    return "${currencySymbol(currency, locale)} ${number.format(BigDecimal.valueOf(minor, digits))}"
+    return "${currencySymbol(currency, locale)}\u00A0${number.format(BigDecimal.valueOf(minor, digits))}"
 }
 
 fun currencySymbol(currency: String, locale: Locale = Locale.getDefault()): String =
