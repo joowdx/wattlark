@@ -17,6 +17,7 @@ amount. And can be overridable each sale (ask PIN if modified)", "Flag changegs.
 hard coded as pwd senior. But something flexible for later we can add new discount or what."
 
 And after asking whether one discount for a sale is how it should work: "yes, add picking which lines get the discount."
+After reading that the laws do not list laundry: "Ok, then do not pre define."
 
 ## Overview
 
@@ -34,9 +35,9 @@ A shop that stops paying never loses a sale or a record. Only the owner's report
 | Grace | The 14 days after that date | Everything, with a notice to the owner |
 | Lapsed | After the grace | Everything but the owner's reports |
 
-The owner also makes the shop's **discounts**: each has a name, and a percentage or an amount in pesos. Senior citizen and
-PWD are two that every shop starts with, turned off. They are ordinary discounts: the owner can change, rename or retire
-them, and add others, such as Student or Opening week, without a new version of Wattlark.
+The owner also makes the shop's **discounts**: each has a name, and a percentage or an amount in pesos. A shop
+starts with none. The owner adds those they want, such as Senior citizen, Student or Opening week, and can change, rename or
+retire them, without a new version of Wattlark.
 
 An attendant puts one discount on a sale, and can pick which lines it is for, such as only the senior's own load when a
 neighbour's is in the same sale. They can change how much it is for that sale, which asks for their PIN and is
@@ -167,7 +168,7 @@ registered one.
 
 ### User Story 6 - The owner makes the discounts (Priority: P2)
 
-Liza opens Setup, then Discounts. She turns on Senior citizen and PWD and sets both to 10%. Then she adds Student, ₱15 off.
+Liza opens Setup, then Discounts. The list is empty. She adds Senior citizen, 10% off, and Student, ₱15 off.
 
 **Why this priority**: The other discount stories need it. The shop can be sold to and paid for without it.
 
@@ -175,8 +176,8 @@ Liza opens Setup, then Discounts. She turns on Senior citizen and PWD and sets b
 
 **Acceptance Scenarios**:
 
-1. **AS6-1** **Given** a shop, **When** the owner opens Discounts for the first time, **Then** Senior citizen and PWD are
-   there at 20%, turned off, and nothing about them is fixed.
+1. **AS6-1** **Given** a shop, **When** the owner opens Discounts for the first time, **Then** the list is empty,
+   says what a discount is for, and has a button to add one.
 2. **AS6-2** **Given** Discounts, **When** the owner adds one with a name and a percentage or an amount in pesos, **Then** it
    can be used on Sale like any other.
 3. **AS6-3** **Given** a discount, **When** the owner sets what it is for, **Then** they can pick any of Wash, Dry, Packages,
@@ -318,8 +319,7 @@ Sales that the discount was changed, from what to what, and by whom.
   customer or amount may be built in: a new discount MUST need no new version of the server or the app.
 - **FR-022**: A discount MUST have a name that no other of the shop has, a percentage above 0 and up to 100 or an amount in
   pesos, the kinds of items it is for, and whether it asks for an ID number.
-- **FR-023**: Every shop MUST start with Senior citizen and PWD, both turned off, at 20%, for all kinds but Products. After
-  that they MUST behave as any other discount.
+- **FR-023**: Every shop MUST start with no discounts. The system MUST NOT add, suggest or fill in one by itself.
 - **FR-024**: A sale MUST have at most one discount, put on before it is recorded. It MUST keep the discount's name, how it
   was set, what was given, what it took off and the ID number, whatever changes later.
 - **FR-025**: A discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
@@ -393,8 +393,8 @@ Sales that the discount was changed, from what to what, and by whom.
 - One discount for a sale follows RA 9994 and RA 10754, under which these discounts are not combined with each other or with
   a promotion. The laws give them for the person's own use, which is why lines can be picked.
 - A reason for a changed discount is not asked, as it was not requested.
-- 20% is where Senior citizen and PWD start because it is the figure in RA 9994 and RA 10754. Neither lists laundry among
-  the services that must give it, so they start turned off and the owner decides. An accountant has to confirm this, and
+- No discount is ready-made, for seniors and PWD either: RA 9994 and RA 10754 do not list laundry among the services that
+  must give one, so each owner decides. An accountant has to confirm this, and
   whether the separate discount on basic necessities, which name detergent, touches a laundry shop.
 - Discounts do not depend on the licence and can be built before it, or without it.
 - The rules above follow constitution principles II, III and VI: records are never lost, machines are always counted, and
