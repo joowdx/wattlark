@@ -1,4 +1,4 @@
-//! 021 US4 on the owner's page: when the queue has two parts, and which orders are under Released.
+//! 021 US4 on the owner's page: whether a service goes to a queue, and which orders are under Released.
 
 mod f021_common;
 
@@ -66,10 +66,13 @@ async fn today(page: &AssertablePage, f: &Shoes) -> (i64, i64) {
 }
 
 #[laravel::test]
-async fn f021_as4_9_the_choice_is_there_while_a_service_is_or_was_tracked(app: Application) {
+async fn f021_as4_9_a_queue_says_whether_a_service_goes_to_it(app: Application) {
     let f = shoes(&app).await;
     sold(&app, &f, &[vec![wash(&f)]]).await;
-    let has = async || queue(&app, &f).await.prop("has_services").cloned();
+    let has = async || {
+        let page = queue(&app, &f).await;
+        page.prop("queues.0.has_services").cloned()
+    };
     assert_eq!(has().await, Some(json!(false)));
 
     let tracked = async |on: bool| {
@@ -81,28 +84,6 @@ async fn f021_as4_9_the_choice_is_there_while_a_service_is_or_was_tracked(app: A
     assert_eq!(has().await, Some(json!(true)));
     tracked(false).await;
     assert_eq!(has().await, Some(json!(false)));
-}
-
-/// Whether there is a choice when the only order of a service was released `days` ago.
-async fn has_services_after(app: &Application, days: i64) -> bool {
-    let f = shoes(app).await;
-    sold(app, &f, &[vec![cleaning(&f)]]).await;
-    let page = queue(app, &f).await;
-    page.equals("has_services", true);
-    let (_, now) = today(&page, &f).await;
-    released(&f, 1, now - days * DAY).await;
-    let page = queue(app, &f).await;
-    page.prop("has_services").unwrap().as_bool().unwrap()
-}
-
-#[laravel::test]
-async fn f021_as4_9_an_order_of_services_keeps_the_choice_for_30_days(app: Application) {
-    assert!(has_services_after(&app, 29).await);
-}
-
-#[laravel::test]
-async fn f021_as4_9_no_choice_is_left_after_the_30_days(app: Application) {
-    assert!(!has_services_after(&app, 31).await);
 }
 
 #[laravel::test]
