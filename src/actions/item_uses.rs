@@ -175,6 +175,29 @@ pub(super) async fn pause(
     Ok(())
 }
 
+/// Takes `gone` out of what every item uses, also where it is paused.
+pub(super) async fn remove(
+    actor: Uuid,
+    shop: Uuid,
+    gone: &[Uuid],
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let items = CatalogueItem::query()
+        .filter(CatalogueItem::listed(shop))
+        .order_by(CatalogueItem::name);
+    let items = items.get().await?;
+    let present = Uses::present(items.iter().map(|item| item.id)).await?;
+    for item in &items {
+        let Some(uses) = present.get(&item.id) else {
+            continue;
+        };
+        let mut next = uses.items.clone();
+        next.retain(|used| !gone.contains(&used.product));
+        write(actor, item, Some(uses), next, now_ms).await?;
+    }
+    Ok(())
+}
+
 async fn write(
     actor: Uuid,
     item: &CatalogueItem,

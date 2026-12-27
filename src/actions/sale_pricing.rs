@@ -99,7 +99,7 @@ pub async fn price_lines(
             faults.invalid(item_field, "Pick an item from the price list.");
             continue;
         };
-        if let Some(message) = gone(&item, made)? {
+        if let Some(message) = gone(&item, &families, made)? {
             faults.changed(item_field, message);
             continue;
         }
@@ -216,9 +216,8 @@ pub async fn price_lines(
 }
 
 /// Why `item` is not sold any more; an error for a sale that waited and has to wait for the owner.
-fn gone(item: &CatalogueItem, made: &Made) -> laravel::Result<Option<String>> {
-    let varied = item.dropped_ms.is_some() && item.family_id.is_none();
-    let message = if varied {
+fn gone(item: &CatalogueItem, families: &Families, made: &Made) -> laravel::Result<Option<String>> {
+    let message = if families.took_over(item) {
         format!("{} now comes in variants. Pick one.", item.name)
     } else {
         format!("{} is no longer sold.", item.name)

@@ -3,6 +3,7 @@
 
 mod browser_common;
 
+use app::models::Shop;
 use browser_common::*;
 use laravel::testing::prelude::*;
 
@@ -21,6 +22,13 @@ async fn pick(tab: &Tab, menu: &str, label: &str) {
     tab.must(format!("({choice}) != null"), &format!("no {label}"))
         .await;
     tab.click(&choice).await;
+}
+
+/// The button that shows the active or the retired items.
+fn view(says: &str) -> String {
+    format!(
+        "[...document.querySelectorAll('main [role=radio]')].find(b => b.textContent.trim() === {says:?})"
+    )
 }
 
 #[laravel::test(app = browser_common::create)]
@@ -69,6 +77,9 @@ async fn f016_as1_9_one_row_for_each_item_in_a_narrow_window(app: Application) {
     let t = Api::with_owner(&app).await;
     let f = seed(&t).await;
     let items = price_list(f.shop, t.owner().id, 12).await;
+    // What was sold can be retired, and the rest deleted.
+    let shop = Shop::find(f.shop).await.unwrap().unwrap();
+    a_sale_of(&shop, t.owner(), &items[2], app::support::now_ms()).await;
     t.clock.advance(60_000);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
@@ -137,22 +148,48 @@ async fn f016_as1_9_one_row_for_each_item_in_a_narrow_window(app: Application) {
     tab.answer("Retire").await;
     tab.form_closed().await;
     assert_eq!(eventually(retired, 1).await, 1, "not retired");
+    let row = format!("document.getElementById('item-{}')", product.id);
+    tab.must(format!("{row} === null"), "still with the active ones")
+        .await;
+    tab.click(&view("Retired (1)")).await;
     tab.must(
-        format!(
-            "document.getElementById('item-{}').innerText.includes('Retired')",
-            product.id
-        ),
+        format!("{row}?.innerText.includes('Retired')"),
         "the row does not say Retired",
     )
     .await;
     pick(&tab, &menu, "Put back").await;
     assert_eq!(eventually(retired, 0).await, 0, "not put back");
+    tab.must(
+        "document.querySelector('main').innerText.includes('No retired items.')",
+        "it does not say that none is retired",
+    )
+    .await;
+    tab.click(&view("Active (12)")).await;
+
+    let menu = item_menu(&items[0]);
+    pick(&tab, &menu, "Delete").await;
+    tab.asks("Delete Item 01?").await;
+    tab.answer("Delete").await;
+    tab.form_closed().await;
+    let gone = "SELECT count(*) FROM catalogue_items WHERE name = 'Item 01' AND dropped_ms > 0";
+    assert_eq!(eventually(gone, 1).await, 1, "not deleted");
+    tab.must(
+        format!("document.getElementById('item-{}') === null", items[0].id),
+        "it is still on the list",
+    )
+    .await;
 
     tab.resize(821, 800).await;
     tab.open(&path).await;
     tab.fits(&path, 821).await;
-    for does in ["Edit", "Retire"] {
-        let there = format!("({}) != null", item_button(product, does));
+    let offered = [
+        (product, "Edit"),
+        (product, "Retire"),
+        (&items[1], "Edit"),
+        (&items[1], "Delete"),
+    ];
+    for (item, does) in offered {
+        let there = format!("({}) != null", item_button(item, does));
         assert_eq!(tab.js(there).await, true, "no {does} at 821 px");
     }
     assert_eq!(

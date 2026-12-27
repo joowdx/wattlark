@@ -10,7 +10,7 @@ export default function VariantTableRows({
     ...actions
 }: { of: PriceRow } & Pick<
     PriceListProps,
-    'busy' | 'onEdit' | 'onRetire' | 'onPutBack'
+    'busy' | 'onEdit' | 'onRetire' | 'onPutBack' | 'onDelete'
 >) {
     return of.variants.map((variant, i) => (
         <TableRow

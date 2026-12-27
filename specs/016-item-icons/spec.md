@@ -107,7 +107,8 @@ save one of each. Nothing on the page moves when the form opens or closes.
    says there are no items yet and offers Add item, and no form opens by itself.
 9. **AS1-9** **Given** a window narrower than 821 px, **When** the owner opens the Price list, **Then**
    each item is one row: its picture, its name over its kind and stock, its price over its unit, and one
-   button that opens a menu with Edit and Retire, or Put back for a retired item.
+   button that opens a menu with Edit and Retire, or Put back for a retired item. *Changed by 030: Delete
+   for an item that no sale has, and retired items are in a view of their own.*
 
 ---
 

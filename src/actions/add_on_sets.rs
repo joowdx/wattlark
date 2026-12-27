@@ -102,6 +102,35 @@ pub(super) async fn copy(
     tell(actor, item, &next, None, &items).await
 }
 
+/// Takes `gone` off what every item offers.
+pub(super) async fn remove(
+    actor: Uuid,
+    shop: Uuid,
+    gone: &[Uuid],
+    now_ms: i64,
+) -> laravel::Result<()> {
+    let items = CatalogueItem::query()
+        .filter(CatalogueItem::listed(shop))
+        .order_by(CatalogueItem::name);
+    let items = items.get().await?;
+    let mut offers = AddOns::present(items.iter().map(|item| item.id)).await?;
+    offers.retain(|_, set| set.item_ids.iter().any(|id| gone.contains(id)));
+    for item in items.iter().filter(|item| !gone.contains(&item.id)) {
+        let Some(before) = offers.get(&item.id) else {
+            continue;
+        };
+        let stays = |id: &Uuid| !gone.contains(id);
+        let kept: Vec<Uuid> = before.item_ids.iter().copied().filter(stays).collect();
+        let mut not_for = before.not_for.clone();
+        not_for.retain(|id, _| stays(id));
+        let from_ms = now_ms.max(before.set.from_ms + 1);
+        let next = add(actor, item, &kept, not_for, from_ms).await?;
+        let names = named(shop, before.item_ids.clone()).await?;
+        tell(actor, item, &next, Some(before), &names).await?;
+    }
+    Ok(())
+}
+
 async fn has_values(item: Uuid) -> laravel::Result<bool> {
     let now = CatalogueItem::find(item).await?;
     Ok(now.is_some_and(|now| now.family_id.is_some()))

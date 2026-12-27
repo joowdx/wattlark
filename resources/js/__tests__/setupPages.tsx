@@ -139,6 +139,7 @@ export const inertia = {
         post,
         patch: post,
         put: post,
+        delete: (url: string, visit?: Visit) => post(url, {}, visit),
         reload: () => {},
         replace: ({ url }: { url: string }) =>
             history.replaceState(null, '', url),

@@ -1,6 +1,7 @@
 import type { VisitOptions } from '@inertiajs/core';
 import { router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
+import DeleteItem from '@/components/DeleteItem';
 import Empty from '@/components/Empty';
 import FormError from '@/components/FormError';
 import type { FormErrors } from '@/components/FormError';
@@ -11,10 +12,11 @@ import RetireItem from '@/components/RetireItem';
 import SectionHeading from '@/components/SectionHeading';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useWide } from '@/hooks/useWide';
 import { counted } from '@/lib/labels';
 import { priceRows } from '@/lib/priceList';
-import type { Priced } from '@/lib/priceList';
+import type { Priced, PriceRow } from '@/lib/priceList';
 import { catalogueItems, itemVariants } from '@/lib/routes';
 import { setupLayout } from '@/lib/setup';
 import type { Family } from '@/lib/variants';
@@ -29,7 +31,10 @@ import type {
 type Open =
     | { form: 'add' }
     | { form: 'edit'; item: CatalogueItem }
-    | { form: 'retire'; which: Priced };
+    | { form: 'retire'; which: Priced }
+    | { form: 'delete'; row: PriceRow };
+
+type View = 'active' | 'retired';
 
 /** Retires an item or one of its variants, or puts it back. */
 function turn({ item, family }: Priced, on: boolean, visit: VisitOptions) {
@@ -42,6 +47,13 @@ function turn({ item, family }: Priced, on: boolean, visit: VisitOptions) {
         router.patch(catalogueItems.update.url(item!.id), data, options);
     }
 }
+
+/** Deletes an item, with all its variants (030). */
+const remove = ({ item }: PriceRow, visit: VisitOptions) =>
+    router.delete(catalogueItems.destroy.url(item.id), {
+        preserveScroll: true,
+        ...visit,
+    });
 
 /** What the counter sells and at what price (003 US2). A new price applies to new sales only. */
 export default function Catalogue({
@@ -60,6 +72,7 @@ export default function Catalogue({
     const shop = usePage<SharedProps>().props.currentShop!;
     const wide = useWide();
     const [open, setOpen] = useState<Open | null>(null);
+    const [view, setView] = useState<View>('active');
     const [shown, setShown] = useState<string[]>([]);
     const [busy, setBusy] = useState<string | null>(null);
     const [refused, setRefused] = useState<FormErrors>({});
@@ -76,8 +89,11 @@ export default function Catalogue({
             onFinish: () => setBusy(null),
         });
     const rows = priceRows(items, families);
+    const active = rows.filter(({ item }) => item.active);
+    const retired = rows.filter(({ item }) => !item.active);
+    const viewed = view === 'active' ? active : retired;
     const [sold, notSold] = [true, false].map((isSold) =>
-        rows.filter(({ item }) => (item.sold !== 'not_sold') === isSold),
+        viewed.filter(({ item }) => (item.sold !== 'not_sold') === isSold),
     );
     const List = wide ? ItemTable : ItemRows;
     const list = {
@@ -93,6 +109,7 @@ export default function Catalogue({
         onEdit: edit,
         onRetire: (which: Priced) => setOpen({ form: 'retire', which }),
         onPutBack: putBack,
+        onDelete: (row: PriceRow) => setOpen({ form: 'delete', row }),
     };
 
     return (
@@ -109,10 +126,37 @@ export default function Catalogue({
                 </Empty>
             ) : (
                 <>
-                    <Button data-add className="self-start" onClick={add}>
-                        Add item
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button data-add onClick={add}>
+                            Add item
+                        </Button>
+                        <ToggleGroup
+                            type="single"
+                            variant="outline"
+                            aria-label="Show"
+                            value={view}
+                            onValueChange={(v) => v && setView(v as View)}
+                        >
+                            <ToggleGroupItem
+                                value="active"
+                                className="h-11 px-4"
+                            >
+                                Active ({active.length})
+                            </ToggleGroupItem>
+                            <ToggleGroupItem
+                                value="retired"
+                                className="h-11 px-4"
+                            >
+                                Retired ({retired.length})
+                            </ToggleGroupItem>
+                        </ToggleGroup>
+                    </div>
                     <FormError errors={{ _form: refused.active, ...refused }} />
+                    {viewed.length === 0 && (
+                        <p className="text-muted-foreground">
+                            No {view} items.
+                        </p>
+                    )}
                     {sold.length > 0 && (
                         <List {...list} label="Prices" rows={sold} />
                     )}
@@ -140,6 +184,13 @@ export default function Catalogue({
                     onClose={close}
                 />
             )}
+            {open?.form === 'delete' && (
+                <DeleteItem
+                    of={open.row}
+                    onDelete={(answers) => remove(open.row, answers)}
+                    onClose={close}
+                />
+            )}
             {(open?.form === 'add' || open?.form === 'edit') && (
                 <ItemForm
                     key={open.form === 'edit' ? open.item.id : 'add'}
@@ -152,6 +203,7 @@ export default function Catalogue({
                     currency={shop.currency}
                     item={open.form === 'edit' ? open.item : undefined}
                     onOpen={edit}
+                    onAdded={() => setView('active')}
                     onClose={close}
                 />
             )}

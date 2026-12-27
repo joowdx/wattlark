@@ -307,6 +307,10 @@ export type CatalogueItem = Asked &
         /** The names of what is on sale and offers it as an add-on, and has it in a choice (024). */
         offered_by?: string[];
         picked_in?: string[];
+        /** No sale has it, or another variant of its item, so that it can be deleted (030). */
+        never_sold?: boolean;
+        /** The names of what offers or uses it, on sale or retired. */
+        goes_from?: string[];
         /** A variant only (025): the id of its item, and of its value of each option. */
         family?: string;
         values?: string[];

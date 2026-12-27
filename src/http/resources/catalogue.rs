@@ -31,6 +31,9 @@ pub struct CatalogueRow {
     /// Whether it was ever sold, and whether it was, or something offers it or has it in it (025).
     pub was_sold: bool,
     pub in_use: bool,
+    /// Whether no sale has it, so that it can be deleted, and what then has it no more (030).
+    pub never_sold: bool,
+    pub goes_from: Vec<String>,
     /// None for a product that is Not sold (027).
     pub price: Option<MoneyResource>,
     pub price_from_ms: Option<i64>,
@@ -122,6 +125,9 @@ impl CatalogueRow {
             names.dedup();
             names
         };
+        let own = names(vec![&item]);
+        let mut goes_from = usage.offered_or_used_by(item.id);
+        goes_from.retain(|name| !own.contains(name));
         let offer = OfferResource::with(&item, offers, |add_on| add_on);
         let not_for = offer.add_ons.iter().flatten();
         let not_for = not_for.map(|add_on| (*add_on, offers.not_for(&item, *add_on)));
@@ -149,6 +155,8 @@ impl CatalogueRow {
             retired_with_item: item.retired_with_item,
             was_sold: usage.was_sold(item.id),
             in_use: usage.was_sold(item.id) || usage.has_places(item.id),
+            never_sold: usage.never_sold(item.id),
+            goes_from,
             price: price
                 .as_ref()
                 .map(|price| MoneyResource::new(Money(price.price_minor), currency)),

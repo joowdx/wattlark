@@ -29,6 +29,8 @@ export type PriceRow = Priced & {
     /** Null for a product that is not sold. */
     price: string | null;
     variants: VariantRow[];
+    /** No sale has it, or any of its variants (030). */
+    deletable: boolean;
 };
 
 /** What both shapes of the price list are given: a table when wide, rows when narrow. */
@@ -50,6 +52,7 @@ export type PriceListProps = {
     onEdit: (item: CatalogueItem) => void;
     onRetire: (which: Priced) => void;
     onPutBack: (which: Priced) => void;
+    onDelete: (row: PriceRow) => void;
 };
 
 export const priceRows = (
@@ -65,6 +68,7 @@ export const priceRows = (
                   item: card.items[0],
                   price: priceOf(card.items),
                   variants: [],
+                  deletable: card.items[0].never_sold === true,
               },
     );
 
@@ -95,11 +99,13 @@ function familyRow(
             low: on.some(({ low }) => low),
             offered_by: all((item) => item.offered_by),
             picked_in: all((item) => item.picked_in),
+            goes_from: all((item) => item.goes_from),
             used_by: items.flatMap(({ used_by = [] }) => used_by),
         },
         // What is off is not sold at its price.
         price: priceOf(on.length > 0 ? on : items),
         variants: variantRows(family, items),
+        deletable: items.every(({ never_sold }) => never_sold),
     };
 }
 
@@ -133,6 +139,13 @@ export function usingRows({ item, variants }: PriceRow) {
 
     return on.length > 0 ? on : items;
 }
+
+/** What is on hand of a product, or of all its variants. */
+export const unitsOf = ({ item, variants }: PriceRow): number =>
+    (variants.length > 0 ? variants : [{ item }]).reduce(
+        (sum, { item: of }) => sum + Math.max(of?.on_hand ?? 0, 0),
+        0,
+    );
 
 /** `4 variants`, or the units of a product without variants. */
 export const underName = ({ item, variants }: PriceRow): string | null =>

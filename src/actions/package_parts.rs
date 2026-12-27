@@ -87,19 +87,37 @@ pub(super) async fn check_active(item: &CatalogueItem, active: bool) -> laravel:
         (ItemKind::Package, false) => Ok(()),
         (ItemKind::Package, true) => refuse_parts(item).await,
         (_, true) => Ok(()),
-        (_, false) => refuse_in_a_package(item).await,
+        (_, false) => {
+            refuse_in_a_package("active", item.shop_id, &item.name, &[item.id], false).await
+        }
     }
 }
 
-async fn refuse_in_a_package(item: &CatalogueItem) -> laravel::Result<()> {
+/// Refuses to delete an item whose rows are `items` while a package, on sale or retired, has it.
+pub(super) async fn check_deleted(shop: Uuid, name: &str, items: &[Uuid]) -> laravel::Result<()> {
+    refuse_in_a_package("item", shop, name, items, true).await
+}
+
+/// Refuses `items`, one item or all variants of it, that a package on sale has, or a retired one
+/// too, under `field`.
+async fn refuse_in_a_package(
+    field: &'static str,
+    shop: Uuid,
+    name: &str,
+    items: &[Uuid],
+    retired_too: bool,
+) -> laravel::Result<()> {
     let packages = CatalogueItem::query()
-        .filter(CatalogueItem::shop_id.eq(item.shop_id))
+        .filter(CatalogueItem::listed(shop))
         .filter(CatalogueItem::kind.eq(ItemKind::Package))
-        .filter(CatalogueItem::active.eq(true))
         .order_by(CatalogueItem::name);
-    let packages = packages.get().await?;
+    let mut packages = packages.get().await?;
+    packages.retain(|package| package.active || retired_too);
     let sets = PartSet::present(packages.iter().map(|p| p.id)).await?;
-    let has = |p: &&CatalogueItem| sets.get(&p.id).is_some_and(|set| set.has(item.id));
+    let has = |p: &&CatalogueItem| {
+        let set = sets.get(&p.id);
+        set.is_some_and(|set| items.iter().any(|item| set.has(*item)))
+    };
     let with: Vec<&str> = packages
         .iter()
         .filter(has)
@@ -112,10 +130,9 @@ async fn refuse_in_a_package(item: &CatalogueItem) -> laravel::Result<()> {
     };
     Err(Refusal::conflict(
         "in_package",
-        "active",
+        field,
         format!(
-            "{} is in {}. Change {those} first.",
-            item.name,
+            "{name} is in {}. Change {those} first.",
             listed(&with, "and")
         ),
     ))

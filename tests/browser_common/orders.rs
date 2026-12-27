@@ -75,14 +75,21 @@ async fn sold(shop: &Shop, by: &User, ts_ms: i64) -> (Sale, Order) {
         .create()
         .await
         .unwrap();
+    let sale = a_sale_of(shop, by, &wash, ts_ms).await;
+    let order = order_of(&sale).await;
+    (sale, order)
+}
+
+/// A sale of one `item` from the web, to be paid later.
+pub async fn a_sale_of(shop: &Shop, by: &User, item: &CatalogueItem, ts_ms: i64) -> Sale {
     let line = LineSpec {
-        item_id: wash.id,
-        item_name: wash.name,
-        item_kind: wash.kind,
+        item_id: item.id,
+        item_name: item.name.clone(),
+        item_kind: item.kind,
         quantity: 1,
         unit_price_minor: 6_000,
     };
-    let sale = Sale::factory()
+    Sale::factory()
         .recycle(shop)
         .recycle(by)
         .no_shift()
@@ -90,7 +97,5 @@ async fn sold(shop: &Shop, by: &User, ts_ms: i64) -> (Sale, Order) {
         .lines(vec![line])
         .create()
         .await
-        .unwrap();
-    let order = order_of(&sale).await;
-    (sale, order)
+        .unwrap()
 }

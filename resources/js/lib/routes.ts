@@ -184,6 +184,7 @@ export const catalogueItems = {
     index: route('get', '/shops/{shop}/prices'),
     store: route('post', '/shops/{shop}/prices'),
     update: route('patch', '/items/{catalogue_item}'),
+    destroy: route('delete', '/items/{catalogue_item}'),
 };
 
 /** An item with all its variants (025). */

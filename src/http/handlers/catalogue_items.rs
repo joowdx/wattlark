@@ -1,9 +1,11 @@
-//! The price list of a shop (003 AS2-5 to AS2-7): list, add, and change an item.
+//! The price list of a shop (003 AS2-5 to AS2-7): list, add, change and
+//! delete (030) an item.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::actions::{catalogue_items, item_pictures, item_variants};
+use crate::actions::catalogue_items::{self, deleting};
+use crate::actions::{item_pictures, item_variants};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
 use crate::http::resources::families::sort_by_item;
 use crate::http::resources::{
@@ -81,5 +83,15 @@ pub async fn update(
     let changes = input.changes();
     catalogue_items::update(owner.id, &catalogue_item, changes, clock.wall_ms()).await?;
     inertia::flash("success", format!("{} saved.", catalogue_item.name))?;
+    Ok(redirect!(index, catalogue_item.shop_id))
+}
+
+pub async fn destroy(
+    Authenticated(owner): Authenticated<User>,
+    catalogue_item: CatalogueItem,
+    clock: Inject<dyn Clock>,
+) -> laravel::Result<Redirect> {
+    let name = deleting::delete(owner.id, &catalogue_item, clock.wall_ms()).await?;
+    inertia::flash("success", format!("{name} deleted."))?;
     Ok(redirect!(index, catalogue_item.shop_id))
 }

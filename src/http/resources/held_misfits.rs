@@ -1,5 +1,5 @@
 //! What never was as a held sale has it: a price, the parts of a package, or how an item was taken
-//! (018, 024), or an item that is now sold in variants (025).
+//! (018, 024), or an item that is now sold in variants (025) or was deleted (030).
 
 use std::collections::HashMap;
 
@@ -40,6 +40,8 @@ pub enum Misfit {
     Offer,
     /// Its item has variants now, and nobody said which one this was.
     Variants,
+    /// The owner deleted it.
+    Deleted,
 }
 
 /// The first item of `shown` that never had its price before `ms`.
@@ -70,15 +72,15 @@ pub(super) async fn wrong_parts(
     sale: &NewSale,
     ms: i64,
 ) -> laravel::Result<Option<WrongParts>> {
+    let families = Families::of(shop).await?;
     let sold = sale.lines.iter().flat_map(|line| {
         let add_ons = line.add_ons.iter().map(|a| a.item_id);
         let parts = line.parts.iter().map(|p| p.item_id);
         add_ons.chain(parts).chain([line.item_id])
     });
-    if let Some(wrong) = dropped(items, sold) {
+    if let Some(wrong) = dropped(items, &families, sold) {
         return Ok(Some(wrong));
     }
-    let families = Families::of(shop).await?;
     let ways = ItemWays::of(items.keys().copied()).await?;
     let offers = AddOns::of(sale.lines.iter().map(|l| l.item_id)).await?;
     for line in &sale.lines {
@@ -111,13 +113,22 @@ pub(super) async fn wrong_parts(
     Ok(None)
 }
 
-/// The first of the items `sold` that has variants now, and is none of them.
-fn dropped(items: &Items, sold: impl IntoIterator<Item = Uuid>) -> Option<WrongParts> {
+/// The first of the items `sold` that went: it has variants now and is none of them, or was deleted.
+fn dropped(
+    items: &Items,
+    families: &Families,
+    sold: impl IntoIterator<Item = Uuid>,
+) -> Option<WrongParts> {
     let mut known = sold.into_iter().filter_map(|id| items.get(&id));
     let item = known.find(|item| item.dropped_ms.is_some())?;
+    let varied = families.family(item).is_some() || families.took_over(item);
     Some(WrongParts {
         item: item.name.clone(),
-        why: Misfit::Variants,
+        why: if varied {
+            Misfit::Variants
+        } else {
+            Misfit::Deleted
+        },
         taken_with: None,
     })
 }
@@ -129,10 +140,11 @@ pub(super) async fn wrong_offer(
     added: &[(Uuid, NewAddOn)],
     ms: i64,
 ) -> laravel::Result<Option<WrongParts>> {
-    if let Some(wrong) = dropped(items, added.iter().map(|(_, add_on)| add_on.item_id)) {
+    let families = Families::of(shop).await?;
+    let sold = added.iter().map(|(_, add_on)| add_on.item_id);
+    if let Some(wrong) = dropped(items, &families, sold) {
         return Ok(Some(wrong));
     }
-    let families = Families::of(shop).await?;
     let ways = ItemWays::of(items.keys().copied()).await?;
     let offers = AddOns::of(added.iter().map(|(with, _)| *with)).await?;
     let mut wrong = added.iter().filter_map(|(with, add_on)| {
