@@ -44,6 +44,9 @@ const NAMES: [(&str, &str); 19] = [
 /// What a page tells beside the figures of before.
 const NEW: [&str; 2] = ["channel_id", "paymentsToCheck"];
 
+/// What 027 tells: what an item uses, what a sale used and what a product comes in.
+const NEW_WITH_USES: [&str; 5] = ["uses", "used", "used_by", "left_out", "pack"];
+
 /// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
 /// as the program stores it (contracts/http.md). By the place it stands in, and its keys.
 const OF_A_METER: [(&str, &[&str]); 5] = [
@@ -186,7 +189,10 @@ fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
                 }
             }
             let new = b.keys().filter(|key| {
-                !known.contains(key) && !NEW.contains(&key.as_str()) && !of_a_meter(at, key)
+                !known.contains(key)
+                    && !NEW.contains(&key.as_str())
+                    && !NEW_WITH_USES.contains(&key.as_str())
+                    && !of_a_meter(at, key)
             });
             other.extend(new.map(|key| format!("{at}.{key} is new")));
         }
