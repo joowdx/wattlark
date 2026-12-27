@@ -7,7 +7,8 @@ use serde_json::{Map, Value, json};
 
 use super::{ItemChanges, add_price, audit, pricing};
 use crate::actions::{
-    Refusal, add_on_sets, item_asks, item_pictures, item_uses, item_ways, package_parts,
+    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_uses, item_ways, left_out,
+    package_parts,
 };
 use crate::models::{AuditAction, CatalogueItem};
 use crate::services::sales_ledger;
@@ -56,6 +57,10 @@ pub(in crate::actions) async fn change(
     let unit = changes.unit.as_deref().map(str::trim);
     let unit = unit.filter(|unit| !unit.is_empty());
     let icon = changes.icon.as_deref();
+    let pack = match &changes.pack {
+        Some(sent) => item_packs::checked(item.kind, sent.as_ref())?,
+        None => item.pack(),
+    };
 
     let mut changed = Map::new();
     if let Some(n) = name.filter(|n| *n != item.name) {
@@ -79,13 +84,19 @@ pub(in crate::actions) async fn change(
     if let Some(c) = colour.filter(|c| Some(*c) != item.colour) {
         changed.insert("colour".into(), json!({ "from": item.colour, "to": c }));
     }
+    if let Some(told) = item_packs::told(item, pack.as_ref(), unit) {
+        changed.insert("pack".into(), told);
+    }
     item_asks::tell_changes(item, asked, &mut changed);
     if !changed.is_empty() {
+        let (pack_name, pack_units) = pack.map(|pack| (pack.name, pack.units)).unzip();
         update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
             name: name.unwrap_or(&item.name).to_owned(),
             active: active.unwrap_or(item.active),
             unit: unit.or(item.unit.as_deref()).map(str::to_owned),
             low_stock: low_stock.unwrap_or(item.low_stock),
+            pack_name,
+            pack_units,
             icon: icon.or(item.icon.as_deref()).map(str::to_owned),
             colour: colour.or(item.colour),
             asks_photo: asked.photo,
@@ -112,6 +123,9 @@ pub(in crate::actions) async fn change(
     }
     if let Some(uses) = &changes.uses {
         item_uses::set(actor, item, uses, now_ms).await?;
+    }
+    if let Some(sent) = &changes.left_out {
+        left_out::save(actor, item, sent, now_ms).await?;
     }
     if let Some(active) = active.filter(|a| *a != item.active) {
         package_parts::check_active(item, active).await?;

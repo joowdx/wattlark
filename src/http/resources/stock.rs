@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::NamedVariant;
 use super::families::sort_by_item;
 use crate::models::{
-    CatalogueItem, Families, ItemWays, Shop, SoldAs, StockEntry, StockType, WriteOffReason,
+    CatalogueItem, Families, ItemWays, Pack, Shop, SoldAs, StockEntry, StockType, WriteOffReason,
 };
 
 #[derive(Serialize)]
@@ -81,6 +81,7 @@ pub struct StockRow {
     pub low: bool,
     pub below_zero: bool,
     pub sold: SoldAs,
+    pub pack: Option<Pack>,
     pub last_count_ms: Option<i64>,
     #[serde(flatten)]
     pub variant: NamedVariant,
@@ -132,6 +133,7 @@ impl StockRow {
                 low: item.active && item.is_low(units),
                 below_zero: units < 0,
                 sold: ways.now(&item).sold,
+                pack: item.pack(),
                 last_count_ms: last_counts.get(&item.id).copied(),
                 on_hand: units,
                 id: item.id,

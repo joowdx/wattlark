@@ -8,7 +8,8 @@ use laravel::prelude::*;
 use laravel::str::Uuid;
 use laravel::validation::{Rule, Rules, Sometimes, ValidatesRequest};
 
-use super::item_uses::{UseInput, uses};
+use super::item_packs::PackInput;
+use super::item_uses::{LeftOutInput, UseInput, left_out, uses};
 use super::item_variants::VariantsInput;
 use crate::actions::catalogue_items::{ItemChanges, NewItem};
 use crate::actions::item_asks::AskedChanges;
@@ -33,6 +34,8 @@ pub struct StoreItem {
     pub opening: Option<i64>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Option<i64>,
+    /// What a product comes in (027); the action has the rules.
+    pub pack: Option<PackInput>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
     /// What its sales ask for (021); the action has its rules.
@@ -47,6 +50,8 @@ pub struct StoreItem {
     pub uses: Option<Vec<UseInput>>,
     /// What is in a package (018); the action has its rules.
     pub parts: Option<Vec<PartInput>>,
+    /// What it leaves out of what its parts use (027).
+    pub left_out: Option<Vec<LeftOutInput>>,
     /// The options and variants of a product or service (025); the action has their rules.
     pub variants: Option<VariantsInput>,
 }
@@ -100,6 +105,7 @@ impl From<StoreItem> for NewItem {
             unit: input.unit,
             opening: input.opening,
             low_stock: input.low_stock,
+            pack: input.pack.map(Into::into),
             icon: input.icon,
             colour: input.colour,
             asked: AskedChanges {
@@ -114,6 +120,7 @@ impl From<StoreItem> for NewItem {
             add_ons: input.add_ons,
             uses: input.uses.map(uses),
             parts: input.parts.map(parts),
+            left_out: input.left_out.map(left_out),
         }
     }
 }
@@ -131,6 +138,7 @@ pub struct UpdateItem {
     pub unit: Sometimes<String>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Sometimes<Option<i64>>,
+    pub pack: Sometimes<Option<PackInput>>,
     pub icon: Sometimes<String>,
     pub colour: Sometimes<i64>,
     pub asks_photo: Sometimes<Asks>,
@@ -141,6 +149,7 @@ pub struct UpdateItem {
     pub add_ons: Sometimes<Vec<Uuid>>,
     pub uses: Sometimes<Vec<UseInput>>,
     pub parts: Sometimes<Vec<PartInput>>,
+    pub left_out: Sometimes<Vec<LeftOutInput>>,
 }
 
 impl UpdateItem {
@@ -155,6 +164,7 @@ impl UpdateItem {
             kind: self.kind.present().copied(),
             unit: self.unit.present().cloned(),
             low_stock: self.low_stock.present().copied(),
+            pack: self.pack.present().cloned().map(|p| p.map(Into::into)),
             icon: self.icon.present().cloned(),
             colour: self.colour.present().copied(),
             asked: AskedChanges {
@@ -169,6 +179,7 @@ impl UpdateItem {
             add_ons: self.add_ons.present().cloned(),
             uses: self.uses.present().cloned().map(uses),
             parts: self.parts.present().cloned().map(parts),
+            left_out: self.left_out.present().cloned().map(left_out),
         }
     }
 }

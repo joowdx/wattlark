@@ -57,6 +57,8 @@ async fn set_up(shop: &Computer) {
                 add_ons: None,
                 uses: None,
                 parts: None,
+                left_out: None,
+                pack: None,
             },
             now_ms(),
         );

@@ -102,7 +102,7 @@ async fn f018_the_tablet_gets_packages_after_washing_and_drying(app: Application
         "id": full.id, "name": "Full", "kind": "package", "price_minor": 18_000,
         "parts": on_the_list(&kit, &shelf),
         "asks_photo": "no", "asks_name": "no", "tracked": false, "add_ons": [],
-        "uses": [],
+        "uses": [], "left_out": [], "pack": null,
     });
     assert_eq!(sold, expected);
     for item in list["items"].as_array().unwrap() {

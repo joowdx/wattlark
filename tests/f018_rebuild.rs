@@ -70,6 +70,8 @@ async fn with_a_package(shop: &Computer) -> (CatalogueItem, Vec<Value>) {
             add_ons: None,
             uses: None,
             parts: Some(vec![part(&wash, 1), part(&sachet, 1)]),
+            left_out: None,
+            pack: None,
         };
         let clean = catalogue_items::create(owner, wash.shop_id, new, now_ms()).await;
         let clean = clean.unwrap();

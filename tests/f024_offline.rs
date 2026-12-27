@@ -247,6 +247,8 @@ async fn never_alone(l: &Late) -> CatalogueItem {
         add_ons: None,
         uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, l.from).await;

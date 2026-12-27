@@ -3,6 +3,7 @@
 use laravel::str::Uuid;
 
 use crate::actions::item_uses::{WantedAmount, WantedUse};
+use crate::models::Out;
 
 #[laravel::input]
 #[derive(Clone)]
@@ -31,4 +32,20 @@ impl From<UseInput> for WantedUse {
 
 pub(super) fn uses(sent: Vec<UseInput>) -> Vec<WantedUse> {
     sent.into_iter().map(Into::into).collect()
+}
+
+/// In a package, the item `part` does not use the product.
+#[laravel::input]
+#[derive(Clone)]
+pub struct LeftOutInput {
+    pub part: Uuid,
+    pub item_id: Uuid,
+}
+
+pub(super) fn left_out(sent: Vec<LeftOutInput>) -> Vec<Out> {
+    let out = |one: LeftOutInput| Out {
+        part: one.part,
+        product: one.item_id,
+    };
+    sent.into_iter().map(out).collect()
 }

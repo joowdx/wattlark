@@ -50,6 +50,7 @@ fn shared(changes: &ItemChanges) -> Option<&'static str> {
     let sent = [
         ("name", changes.name.is_some()),
         ("unit", changes.unit.is_some()),
+        ("pack", changes.pack.is_some()),
         ("icon", changes.icon.is_some()),
         ("colour", changes.colour.is_some()),
         ("asks_photo", asked.photo.is_some()),

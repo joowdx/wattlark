@@ -3,7 +3,7 @@
 mod f027_common;
 
 use app::models::PhoneRecord;
-use f027_common::f025::{on, option, put, variants};
+use f027_common::f025::{as_now, on, option, put, variants};
 use f027_common::*;
 use laravel::testing::prelude::*;
 
@@ -169,7 +169,7 @@ async fn f027_as3_4_its_variants_need_no_price_until_they_are_sold(app: Applicat
         (&json!("not_sold"), &Value::Null)
     );
 
-    let mut body = variants(&sizes, &rows, &[]);
+    let mut body = as_now(&s.kit, &small).await;
     body["sold"] = json!("alone");
     let page = put(&app, &s.kit, &small, body).await;
     let said = line_error(&page, "variants.variants.0.price_minor");

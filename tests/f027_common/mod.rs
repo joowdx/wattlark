@@ -5,11 +5,14 @@
 #[path = "../f025_common/mod.rs"]
 pub mod f025;
 
-use f018::f014::f010::f003::ledger::{audit_catalogue, audit_stock};
+use f018::f014::f010::f003::ledger::{audit_catalogue, audit_stock, run};
 pub use f025::f018;
 pub use f025::f024::assert_checked as assert_history_agrees;
 
 use app::models::{CatalogueItem, StockEntry, VoidRequest};
+use app::services::clock::Clock;
+use app::support::fake::ManualClock;
+use app::support::now_ms;
 pub use f018::f014::f010::f003::{count, line_error};
 pub use f018::f014::f010::{api_get, refused, stored};
 pub use f018::f014::f013::sign_in;
@@ -20,6 +23,7 @@ use laravel::inertia::AssertablePage;
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;
 pub use serde_json::{Value, json};
+use std::sync::Arc;
 
 pub struct Store {
     pub kit: Kit,
@@ -40,14 +44,17 @@ pub struct Store {
 
 pub async fn store(app: &Application) -> Store {
     let (kit, ana, from) = hour(app).await;
-    filled(app, kit, ana, from).await
+    let store = filled(app, kit, ana, from).await;
+    // What the owner sets from here on is of now, after what the tablet kept.
+    app.swap_as(Arc::new(ManualClock::new(now_ms())) as Arc<dyn Clock>);
+    store
 }
 
 /// [`store`] by the real clock, which the owner's pages go by too: the shift is open since now.
 pub async fn store_now(app: &Application) -> Store {
     let kit = f018::f014::f010::kit().await;
     let ana = sign_in(app, "ana").await;
-    filled(app, kit, ana, app::support::now_ms()).await
+    filled(app, kit, ana, now_ms()).await
 }
 
 async fn filled(app: &Application, kit: Kit, ana: Signed, from: i64) -> Store {
@@ -168,6 +175,19 @@ impl Store {
         self.saved(app, self.wash(), uses).await;
     }
 
+    /// Moves every use that was set by now back to the start of the hour, before Ana's sales.
+    pub async fn used_since_the_start(&self) {
+        let of = "FROM sqlite_schema WHERE type = 'trigger' AND tbl_name = 'use_sets'
+             AND sql LIKE '%BEFORE UPDATE%'";
+        let trigger = one(&format!("SELECT sql {of}")).await;
+        let name = one(&format!("SELECT name {of}")).await;
+        let moved = format!("UPDATE use_sets SET from_ms = {}", self.from - MINUTE);
+        // The table refuses updates: the trigger is away only here.
+        for sql in [format!("DROP TRIGGER {name}"), moved, trigger] {
+            run(&sql).await.unwrap();
+        }
+    }
+
     /// `item` as Prices has it.
     pub async fn on_prices(&self, app: &Application, item: &CatalogueItem) -> Value {
         let page = owner_page(app, &self.kit, "prices").await.assert_inertia();
@@ -210,7 +230,11 @@ impl Store {
     /// Record `seq`, a sale of `lines` that the tablet kept while it had no connection.
     pub fn waited(&self, seq: i64, minute: i64, lines: &[Value]) -> Value {
         let mut sale = self.sale(lines);
-        sale["order_number"] = json!(seq);
+        let wash = json!(self.wash().id);
+        let to_do = |line: &Value| line["item_id"] == wash || line["parts"].is_array();
+        if lines.iter().any(to_do) {
+            sale["order_number"] = json!(seq);
+        }
         let made = self.from + minute * MINUTE;
         self.ana.record(seq, "sale", made, sale)
     }

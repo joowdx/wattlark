@@ -21,6 +21,7 @@ use self::wanted::Wanted;
 use super::add_on_sets::refused;
 use super::catalogue_items::{ItemChanges, NewItem, changing};
 use super::item_asks::AskedChanges;
+use super::item_packs::WantedPack;
 use super::item_uses::WantedUse;
 use super::item_ways::WayChanges;
 use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice, ItemWays, SoldAs};
@@ -32,6 +33,7 @@ use crate::support::{Money, on_heap, transaction};
 pub struct Shared {
     pub name: Option<String>,
     pub unit: Option<String>,
+    pub pack: Option<Option<WantedPack>>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
@@ -217,6 +219,7 @@ impl Shared {
         ItemChanges {
             name,
             unit: self.unit.clone(),
+            pack: self.pack.clone(),
             icon: self.icon.clone(),
             colour: self.colour,
             asked: self.asked,
@@ -234,6 +237,7 @@ impl Shared {
             unit: self.unit.clone(),
             opening: None,
             low_stock: None,
+            pack: self.pack.clone().flatten(),
             icon: self.icon.clone(),
             colour: self.colour,
             asked: self.asked,
@@ -241,6 +245,7 @@ impl Shared {
             add_ons: None,
             uses: None,
             parts: None,
+            left_out: None,
         }
     }
 }

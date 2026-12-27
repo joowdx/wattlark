@@ -19,6 +19,7 @@ impl Save<'_> {
         };
         let way = ItemWays::of([item.id]).await?.now(item);
         shared.unit = shared.unit.or(item.unit.clone());
+        shared.pack = shared.pack.or(Some(item.pack().map(Into::into)));
         shared.icon = shared.icon.or(item.icon.clone());
         shared.colour = shared.colour.or(item.colour);
         shared.way = WayChanges {

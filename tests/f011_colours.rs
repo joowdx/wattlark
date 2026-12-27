@@ -37,6 +37,8 @@ impl Fx {
             add_ons: None,
             uses: None,
             parts: None,
+            left_out: None,
+            pack: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())
             .await

@@ -3,9 +3,11 @@ use std::collections::{BTreeMap, HashMap};
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::item_uses::{ItemUses, NamedUse, UserOfProduct};
+use super::item_uses::{ItemUses, LeftOutPart, NamedUse, UserOfProduct};
 use super::{MoneyResource, OfferResource, VariantResource};
-use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::models::{
+    Asks, CatalogueItem, ItemKind, ItemPrice, Pack, PartSet, SetPart, item_picture,
+};
 use crate::services::item_usage::ItemUsage;
 use crate::services::offers::Offers;
 use crate::support::Money;
@@ -35,6 +37,8 @@ pub struct CatalogueRow {
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
+    /// What it comes in (027).
+    pub pack: Option<Pack>,
     pub low: bool,
     #[serde(flatten)]
     pub offer: OfferResource<Uuid>,
@@ -49,6 +53,8 @@ pub struct CatalogueRow {
     /// What one sold uses, and for a product the items on sale that use it (027).
     pub uses: Vec<NamedUse>,
     pub used_by: Vec<UserOfProduct>,
+    /// Of a package, what it leaves out of what its parts use (027).
+    pub left_out: Vec<LeftOutPart>,
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -129,6 +135,8 @@ impl CatalogueRow {
             picked_in: names(offers.picking(item.id)),
             uses: uses.uses(item.id),
             used_by: uses.used_by(item.id),
+            left_out: uses.left_out(item.id),
+            pack: item.pack(),
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,

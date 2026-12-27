@@ -4,9 +4,8 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
+use super::sale_urls;
 use crate::models::{Order, OrderAddition, Sale, SaleAddOn, SaleLine, SaleName, Shop};
-use crate::services::shift_places;
-use crate::support::shop_time;
 
 pub(super) struct PaidSale {
     pub sale: Sale,
@@ -30,13 +29,7 @@ impl PaidSale {
         let firsts: Vec<Uuid> = sales.iter().map(first).collect();
         let sold = sold(&firsts, &orders).await?;
         let customers = SaleName::of(firsts).await?;
-        // Only an order has a page of its own, wherever it counts.
-        let plain = sales.iter().filter(|s| !orders.contains_key(&s.id));
-        let placed = shift_places::place(plain.cloned().collect(), &[]).await?;
-        let shifts: HashMap<Uuid, Option<Uuid>> = placed
-            .iter()
-            .map(|p| (p.sale.id, p.sale.shift_id))
-            .collect();
+        let mut urls = sale_urls::of_sales(&sales, &orders, shop).await?;
         let about = |sale: Sale| {
             let sold = sold.get(&first(&sale)).cloned();
             let sold = sold.unwrap_or_else(|| "Sale".into());
@@ -48,25 +41,16 @@ impl PaidSale {
                 (None, Some(customer)) => customer.clone(),
                 (None, None) => sold.clone(),
             };
-            let shift = shifts.get(&sale.id).copied().flatten();
-            let url = match (order, shift) {
-                (Some(order), _) => format!("/orders/{}", order.id),
-                (None, Some(shift)) => format!("/shifts/{shift}"),
-                (None, None) => {
-                    let day = shop_time::local_text(sale.ts_ms, &shop.time_zone)?;
-                    let day = day.get(..10).unwrap_or_default();
-                    format!("/shops/{}/counter/{day}", shop.id)
-                }
-            };
+            let url = urls.remove(&sale.id).unwrap_or_default();
             let about = Self {
                 name,
                 sold,
                 url,
                 sale,
             };
-            Ok((about.sale.id, about))
+            (about.sale.id, about)
         };
-        sales.into_iter().map(about).collect()
+        Ok(sales.into_iter().map(about).collect())
     }
 }
 

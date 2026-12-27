@@ -64,6 +64,8 @@ pub async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> Catalogue
         add_ons: None,
         uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, now().await).await;
@@ -129,6 +131,8 @@ pub async fn package(kit: &Kit, name: &str, price: i64, parts: Vec<NewPart>) -> 
         add_ons: None,
         uses: None,
         parts: Some(parts),
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, now().await).await;

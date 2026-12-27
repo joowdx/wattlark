@@ -120,6 +120,38 @@ async fn f027_the_history_says_what_changed_in_what_is_used(app: Application) {
 }
 
 #[laravel::test]
+async fn f027_the_history_says_what_is_left_out_and_what_it_comes_in(app: Application) {
+    let s = store(&app).await;
+    s.wash_uses_ariel(&app).await;
+    let full = s.full().await;
+    let without = json!([left_out(s.wash(), &s.ariel)]);
+    let steps = [
+        (&full, json!({ "left_out": without })),
+        (&full, json!({ "left_out": [] })),
+        (
+            &s.cleaner,
+            json!({ "pack": { "name": "jug", "units": 4_000 } }),
+        ),
+        (&s.cleaner, json!({ "pack": null })),
+    ];
+    for (item, body) in steps {
+        s.saved(&app, item, body).await;
+    }
+    let page = app.get("/system").acting_as(&s.kit.pos.owner).await;
+    let page = page.assert_inertia();
+    let history = page.prop("history").unwrap().to_string();
+    for said in [
+        "— Full: leaves out Ariel of Wash\"",
+        "— Full: no longer leaves out Ariel of Wash\"",
+        "— Comes in: jug of 4,000 ml\"",
+        "— No longer comes in: jug of 4,000 ml\"",
+    ] {
+        assert!(history.contains(said), "{said} in {history}");
+    }
+    assert_history_agrees().await;
+}
+
+#[laravel::test]
 async fn f027_a_changed_used_or_put_back_entry_is_found(app: Application) {
     let s = store(&app).await;
     s.wash_uses_ariel(&app).await;

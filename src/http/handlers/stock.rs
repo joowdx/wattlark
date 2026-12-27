@@ -7,8 +7,8 @@ use serde_json::json;
 
 use crate::http::requests::days::{Refused, local_days};
 use crate::http::requests::shifts::ItemSalesFilter;
-use crate::http::resources::{MoneyResource, StockEntryResource, StockRow};
-use crate::models::{CatalogueItem, Phone, SaleAddOn, SaleLinePart, Shop, User, WriteOffReason};
+use crate::http::resources::{MoneyResource, StockEntryRow, StockRow, StockUse};
+use crate::models::{CatalogueItem, ItemPrice, ItemWays, Shop, SoldAs, User, WriteOffReason};
 use crate::services::stock_reports::{StockReport, shop_shrinkage};
 use crate::support::{Money, shop_time};
 
@@ -27,8 +27,17 @@ async fn range(shop: &Shop, filters: &ItemSalesFilter) -> laravel::Result<(Range
     })
 }
 
-async fn price(item: &CatalogueItem) -> laravel::Result<i64> {
-    Ok(item.current_price().await?.map_or(0, |p| p.price_minor))
+/// What `units` of a product at `price` are worth; nothing for one that is Not sold, though it had a
+/// price before.
+fn worth(
+    units: i64,
+    price: Option<&ItemPrice>,
+    sold: SoldAs,
+    shop: &Shop,
+) -> Option<MoneyResource> {
+    let each = price.map_or(0, |price| price.price_minor);
+    let sold = sold != SoldAs::NotSold;
+    sold.then(|| MoneyResource::new(Money(units * each), &shop.currency))
 }
 
 pub async fn index(
@@ -38,17 +47,17 @@ pub async fn index(
 ) -> laravel::Result<Page> {
     let ((from_ms, to_ms), fields) = range(&shop, &filters).await?;
     let shrinkage = shop_shrinkage(shop.id, from_ms, to_ms).await?;
-    let money = |minor: i64| MoneyResource::new(Money(minor), &shop.currency);
     let mut rows = Vec::new();
     for row in StockRow::active_or_left(&shop).await? {
         let item = CatalogueItem::find_or_fail(row.id).await?;
-        let unit_price = price(&item).await?;
+        let price = item.current_price().await?;
+        let worth = |units| worth(units, price.as_ref(), row.sold, &shop);
         let s = shrinkage.get(&row.id).copied().unwrap_or_default();
         rows.push(json!({
             "missing": s.missing,
-            "missing_value": money(s.missing * unit_price),
+            "missing_value": worth(s.missing),
             "surplus": s.surplus,
-            "surplus_value": money(s.surplus * unit_price),
+            "surplus_value": worth(s.surplus),
             "retired": !item.active,
             "item": row,
         }));
@@ -76,52 +85,12 @@ pub async fn show(
     let shop = Shop::find_or_fail(catalogue_item.shop_id).await?;
     let ((from_ms, to_ms), fields) = range(&shop, &filters).await?;
     let report = StockReport::new(&catalogue_item, from_ms, to_ms).await?;
-    let unit_price = price(&catalogue_item).await?;
-    let money = |minor: i64| MoneyResource::new(Money(minor), &shop.currency);
-    let reversed: std::collections::HashSet<_> = report
-        .entries
-        .iter()
-        .filter_map(|e| e.reverses_id)
-        .collect();
-    let ids: Vec<_> = report.entries.iter().map(|e| e.recorded_by).collect();
-    let names: std::collections::HashMap<_, _> = User::query()
-        .filter(User::id.is_in(ids))
-        .get()
+    let sold = ItemWays::of([catalogue_item.id])
         .await?
-        .into_iter()
-        .map(|u| (u.id, u.username))
-        .collect();
-    let devices = Phone::names(
-        report
-            .entries
-            .iter()
-            .filter_map(|e| e.phone_id)
-            .collect::<Vec<_>>(),
-    )
-    .await?;
-    let packages =
-        SaleLinePart::packages(report.entries.iter().filter_map(|e| e.sale_part_id)).await?;
-    let sold_with = SaleAddOn::with(report.entries.iter().filter_map(|e| e.sale_add_on_id)).await?;
-    let entries: Vec<_> = report
-        .entries
-        .iter()
-        .rev()
-        .map(|e| {
-            let reversed = reversed.contains(&e.id);
-            json!({
-                "entry": StockEntryResource::from(e),
-                "arrived_ms": e.arrived_ms,
-                "time_certain": e.time_certain,
-                "variance": e.counted.filter(|_| !reversed).map(|_| report.changes[&e.id]),
-                "recorded_by": names.get(&e.recorded_by),
-                "package": e.sale_part_id.and_then(|id| packages.get(&id)),
-                "with": e.sale_add_on_id.and_then(|id| sold_with.get(&id)),
-                "device": e.phone_id.and_then(|id| devices.get(&id)),
-                "reversed": reversed,
-                "reversible": e.r#type.reversible(),
-            })
-        })
-        .collect();
+        .now(&catalogue_item)
+        .sold;
+    let price = catalogue_item.current_price().await?;
+    let worth = |units| worth(units, price.as_ref(), sold, &shop);
     let status = if fields.is_empty() { 200 } else { 400 };
     let page = inertia::render(
         "Stock/Show",
@@ -133,16 +102,20 @@ pub async fn show(
                 "unit": catalogue_item.unit,
                 "icon": catalogue_item.icon,
                 "colour": catalogue_item.colour,
+                "sold": sold,
+                "pack": catalogue_item.pack(),
             }),
-            filters, fields, entries,
+            filters, fields,
+            entries => StockEntryRow::of(&report, &shop).await?,
+            used => StockUse::of(&report).await?,
             report => json!({
                 "opening": report.opening,
                 "closing": report.closing,
                 "by_type": report.by_type,
                 "missing": report.shrinkage.missing,
-                "missing_value": money(report.shrinkage.missing * unit_price),
+                "missing_value": worth(report.shrinkage.missing),
                 "surplus": report.shrinkage.surplus,
-                "surplus_value": money(report.shrinkage.surplus * unit_price),
+                "surplus_value": worth(report.shrinkage.surplus),
             }),
         },
     );

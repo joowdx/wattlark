@@ -181,7 +181,8 @@ pub async fn as_now(kit: &Kit, item: &CatalogueItem) -> Value {
             1 + option.values.iter().position(|v| v.id == *id).unwrap()
         };
         let values: Vec<usize> = values.map(place).collect();
-        let price = row.current_price().await.unwrap().unwrap().price_minor;
+        // What is Not sold can have none (027).
+        let price = row.current_price().await.unwrap().map(|p| p.price_minor);
         sent.push(json!({
             "values": values, "on": row.active, "price_minor": price, "low_stock": row.low_stock,
         }));

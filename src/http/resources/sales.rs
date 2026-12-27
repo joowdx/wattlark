@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use super::sale_orders::{OfOrder, SaleOrders};
 use super::{
-    MoneyResource, PaymentResource, PhotoChangeResource, SaleLineResource, later_payments,
+    MoneyResource, PaymentResource, PhotoChangeResource, SaleLineResource, SaleUse, later_payments,
 };
 use crate::actions::is_late;
 use crate::models::{
@@ -69,6 +69,9 @@ pub struct SaleResource {
     pub payments: Vec<PaymentResource>,
     pub total: MoneyResource,
     pub lines: Vec<SaleLineResource>,
+    /// What it used, for the owner only (027).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub used: Option<Vec<SaleUse>>,
     /// The last one first (021 AS5-5).
     pub photo_changes: Vec<PhotoChangeResource>,
     pub state: SaleState,
@@ -90,6 +93,10 @@ impl SaleResource {
         let ids: Vec<Uuid> = sales.iter().map(|s| s.id).collect();
         let shifts = with_missing(shifts, &sales).await?;
         let mut lines = SaleLineResource::of_sales(&sales, currency).await?;
+        let mut used = match viewer.is_owner() {
+            true => Some(SaleUse::of_sales(&ids).await?),
+            false => None,
+        };
         let mut photo_changes = PhotoChangeResource::of_sales(&sales).await?;
         let mut payments = PaymentResource::of_sales(ids.clone(), viewer, shop).await?;
         let reachable = later_payments::reachable(&sales, &payments, viewer).await?;
@@ -152,6 +159,9 @@ impl SaleResource {
                     payments,
                     total: money(sale.total_minor),
                     lines: lines.remove(&sale.id).unwrap_or_default(),
+                    used: used
+                        .as_mut()
+                        .map(|used| used.remove(&sale.id).unwrap_or_default()),
                     photo_changes: photo_changes.remove(&sale.id).unwrap_or_default(),
                     can_request_void: reachable
                         && matches!(state, SaleState::Recorded | SaleState::VoidRejected),

@@ -52,10 +52,10 @@ async fn item(name: &str) -> CatalogueItem {
     named.first_or_fail().await.unwrap()
 }
 
-/// `Bleach`, which was never sold.
+/// `Starch`, which was never sold.
 async fn bleach(owner: Uuid, shop: Uuid) {
     let new = NewItem {
-        name: "Bleach".to_owned(),
+        name: "Starch".to_owned(),
         kind: ItemKind::Product,
         price: None,
         unit: Some("ml".to_owned()),
@@ -71,6 +71,8 @@ async fn bleach(owner: Uuid, shop: Uuid) {
         add_ons: None,
         uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let made = catalogue_items::create(owner, shop, new, now_ms()).await;
     made.unwrap();
@@ -97,6 +99,8 @@ async fn clean(owner: Uuid, wash: &CatalogueItem) -> CatalogueItem {
             items: vec![wash.id],
             usual: wash.id,
         }]),
+        left_out: None,
+        pack: None,
     };
     let made = catalogue_items::create(owner, wash.shop_id, new, now_ms()).await;
     made.unwrap()

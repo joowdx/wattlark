@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use crate::models::{CatalogueItem, Families, Family, Uses};
+use crate::models::{CatalogueItem, Families, Family, ItemKind, LeftOut, Uses};
 
 /// One product that an item uses.
 #[derive(Clone, Debug, Serialize)]
@@ -29,6 +29,40 @@ impl UsedProduct {
             taken.collect()
         };
         Ok(uses.iter().map(|(item, uses)| (*item, of(uses))).collect())
+    }
+}
+
+/// In a package, what the item `part` does not use.
+#[derive(Clone, Debug, Serialize)]
+pub struct LeftOutPart {
+    pub part: Uuid,
+    pub item_id: Uuid,
+}
+
+impl LeftOutPart {
+    /// What each package of `items` leaves out of what `uses` says now.
+    pub async fn of_packages<'a>(
+        items: impl Iterator<Item = &'a CatalogueItem>,
+        uses: &HashMap<Uuid, Vec<UsedProduct>>,
+    ) -> laravel::Result<HashMap<Uuid, Vec<Self>>> {
+        let packages = items.filter(|item| item.kind == ItemKind::Package);
+        let packages = LeftOut::present(packages.map(|package| package.id)).await?;
+        let used = |part: Uuid, product: Uuid| {
+            let mut uses = uses.get(&part).into_iter().flatten();
+            uses.any(|used| used.item_id == product)
+        };
+        let of = |out: LeftOut| {
+            let counts = out.items.iter().filter(|o| used(o.part, o.product));
+            let counts = counts.map(|o| Self {
+                part: o.part,
+                item_id: o.product,
+            });
+            counts.collect()
+        };
+        Ok(packages
+            .into_iter()
+            .map(|(id, out)| (id, of(out)))
+            .collect())
     }
 }
 
@@ -71,6 +105,7 @@ impl From<&Family> for VariantOf {
 pub struct ItemUses {
     uses: HashMap<Uuid, Vec<NamedUse>>,
     used_by: HashMap<Uuid, Vec<UserOfProduct>>,
+    left_out: HashMap<Uuid, Vec<LeftOutPart>>,
 }
 
 impl ItemUses {
@@ -78,7 +113,10 @@ impl ItemUses {
     pub async fn of(items: &[CatalogueItem], families: &Families) -> laravel::Result<Self> {
         let uses = UsedProduct::of_items(items.iter()).await?;
         let by_id: HashMap<Uuid, &CatalogueItem> = items.iter().map(|i| (i.id, i)).collect();
-        let mut both = Self::default();
+        let mut both = Self {
+            left_out: LeftOutPart::of_packages(items.iter(), &uses).await?,
+            ..Self::default()
+        };
         for item in items {
             for used in uses.get(&item.id).into_iter().flatten() {
                 let Some(product) = by_id.get(&used.item_id) else {
@@ -106,6 +144,10 @@ impl ItemUses {
 
     pub fn uses(&self, item: Uuid) -> Vec<NamedUse> {
         self.uses.get(&item).cloned().unwrap_or_default()
+    }
+
+    pub fn left_out(&self, package: Uuid) -> Vec<LeftOutPart> {
+        self.left_out.get(&package).cloned().unwrap_or_default()
     }
 
     pub fn used_by(&self, product: Uuid) -> Vec<UserOfProduct> {

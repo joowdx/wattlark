@@ -5,6 +5,7 @@ use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use super::catalogue::StoreItem;
+use super::item_packs::PackInput;
 use super::item_uses::{UseInput, uses};
 use crate::actions::item_asks::AskedChanges;
 use crate::actions::item_variants::wanted::{
@@ -118,6 +119,7 @@ impl From<&StoreItem> for Shared {
         Self {
             name: Some(sent.name.clone()),
             unit: sent.unit.clone(),
+            pack: sent.pack.clone().map(|pack| Some(pack.into())),
             icon: sent.icon.clone(),
             colour: sent.colour,
             asked: AskedChanges {
@@ -145,6 +147,7 @@ pub struct UpdateVariants {
     pub active: Sometimes<bool>,
     #[validate(required, max_length(20))]
     pub unit: Sometimes<String>,
+    pub pack: Sometimes<Option<PackInput>>,
     pub icon: Sometimes<String>,
     pub colour: Sometimes<i64>,
     pub asks_photo: Sometimes<Asks>,
@@ -170,6 +173,7 @@ impl UpdateVariants {
             shared: Shared {
                 name: self.name.present().cloned(),
                 unit: self.unit.present().cloned(),
+                pack: self.pack.present().cloned().map(|p| p.map(Into::into)),
                 icon: self.icon.present().cloned(),
                 colour: self.colour.present().copied(),
                 asked: AskedChanges {

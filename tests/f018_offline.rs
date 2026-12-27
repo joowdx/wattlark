@@ -215,6 +215,8 @@ async fn f018_fr016_a_part_without_a_price_yet_has_its_first(app: Application) {
         add_ons: None,
         uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);
     let bleach = catalogue_items::create(owner, shop, new, now_ms())

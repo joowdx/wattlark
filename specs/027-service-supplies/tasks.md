@@ -119,9 +119,9 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: add one. It is in the stock and under Uses, and nowhere else.
 
-- [ ] T021 [US3] Tests in `tests/f027_not_sold.rs`: `f027_as3_1_…` to `f027_as3_6_…`, and a sale that has it, attended
+- [X] T021 [US3] Tests in `tests/f027_not_sold.rs`: `f027_as3_1_…` to `f027_as3_6_…`, and a sale that has it, attended
   and waited, as `f027_sc005_…`. Needs T012
-- [ ] T022 [US3] `not_sold` in `src/actions/item_ways.rs` with the names to change first, no price in the requests, the
+- [X] T022 [US3] `not_sold` in `src/actions/item_ways.rs` with the names to change first, no price in the requests, the
   resources and `sale_pricing.rs`; the low-stock level and the stock as for any product. `CatalogueItem::supplies` in
   `src/models/catalogue_item.rs`, added in `src/http/resources/app_sales.rs` and `counters.rs`. The refusal to put back
   a package that has one, in `package_parts.rs`, and `offers.rs` without it, both with a test. Needs T013, T021
@@ -138,7 +138,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell Full with and without the tick.
 
-- [ ] T025 [US4] Tests in `tests/f027_package.rs`: `f027_as4_1_…` to `f027_as4_4_…`; then `src/actions/left_out.rs`,
+- [X] T025 [US4] Tests in `tests/f027_package.rs`: `f027_as4_1_…` to `f027_as4_4_…`; then `src/actions/left_out.rs`,
   called by the save of a package, `left_out` in requests, resources, the app's answer, the Counter and the history, and
   its check in `sales_ledger/uses.rs`. A test saves a package while a product that it leaves out is paused. Needs T012,
   T016
@@ -154,10 +154,10 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell, use and count one fewer; all three are apart, and the range adds up.
 
-- [ ] T027 [US5] Tests in `tests/f027_reports.rs`: `f027_as5_1_…` to `f027_as5_5_…`, random ranges that
+- [X] T027 [US5] Tests in `tests/f027_reports.rs`: `f027_as5_1_…` to `f027_as5_5_…`, random ranges that
   add up, and `f027_sc006_…` that a changed amount leaves old entries as they were. Needs
   T017, T022
-- [ ] T028 [US5] `src/services/stock_reports.rs`, `stock_figures.rs`: `used`, and by service with what was put back
+- [X] T028 [US5] `src/services/stock_reports.rs`, `stock_figures.rs`: `used`, and by service with what was put back
   (research R10); no value for what is Not sold; `used` in the resource of a sale for the owner. Needs T027
 - [X] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
   `components/uses/SaleUsed.tsx` in `SaleList.tsx`. Needs T001, T028
@@ -171,7 +171,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: receive 2 packs of 4,000, count 1 and 1,500.
 
-- [ ] T031 [US6] Tests in `tests/f027_packs.rs`: `f027_as6_1_…`, `f027_as6_4_…`; then `pack` in
+- [X] T031 [US6] Tests in `tests/f027_packs.rs`: `f027_as6_1_…`, `f027_as6_4_…`; then `pack` in
   `src/actions/catalogue_items.rs`, the requests, resources and the history, by `data-model.md`
   `catalogue_items.pack_name` and `catalogue_items.pack_units`. `src/http/requests/stock_entries.rs` takes up to
   10,000,000 units; a test receives and counts 5,000,000, on the web and as a record. Needs T006, T013
@@ -191,7 +191,7 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: with the server stopped, sell three washes, change the amount on the web, and connect.
 
-- [ ] T036 [US7] Tests in `tests/f027_offline.rs`: `f027_as7_2_…`, `f027_as7_3_…`; then what they need in
+- [X] T036 [US7] Tests in `tests/f027_offline.rs`: `f027_as7_2_…`, `f027_as7_3_…`; then what they need in
   `src/actions/phone_records/apply.rs` and `held.rs`. Needs T016, T022
 - [X] T037 [P] [US7] `$APP/records/ShownFigures.kt`, where `sellsProducts` also counts products that are used, and
   `WaitingSales.kt`; `$UNIT` `f027_as7_1_…`. Needs T018

@@ -220,6 +220,8 @@ async fn product(owner: &User, shop: &Shop, name: &str, opening: i64) -> Catalog
         add_ons: None,
         uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     catalogue_items::create(owner.id, shop.id, new, now_ms())
         .await
