@@ -29,8 +29,9 @@ data and ports for check servers, no setting of a device changed, one commit for
   warning on Sell and the Counter, the stock with packs and below zero on the web and in the app, Used on the page of a
   product and on a sale. At 360 px and wide. The owner accepts them; write the date in
   `specs/027-service-supplies/spec.md` Assumptions
-- [ ] T002 [P] Run every automated check of `specs/027-service-supplies/quickstart.md` on `master`, and write down what
-  is red before this feature
+- [X] T002 [P] Run every automated check of `specs/027-service-supplies/quickstart.md` on `master`, and write down what
+  is red before this feature. Not run by 027 itself: the final run of 025, on the code that is `master` at 5ec74fd1, ended
+  with nothing red
 - [X] T003 [P] Add `("027", "027")` to `SPECS` and SC-001, SC-003 and SC-004 to `OWNER_GATES` in
   `src/support/parity/lists.rs`; `parity_every_027_…` in `tests/parity.rs`
 - [X] T004 [P] Make `tests/f027_common/mod.rs` on 025's, with what can be made today: Ariel by sachet, Shoe Cleaner by
@@ -207,7 +208,8 @@ data and ports for check servers, no setting of a device changed, one commit for
 - [X] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
   month with 5,000 sales, the list and one product, in under 2 seconds. Needs T016, T028
 - [ ] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
-  real tablet; the parity check is green
+  real tablet; the parity check is green. Done on b6db61e6: every automated check, all green, and scenarios 1 to 10 on a
+  check server, in the browser or by their tests. Still open: the real tablet, and with it scenario 11 by hand
 - [X] T042 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T043 The owner's checks SC-001, SC-003 and SC-004 with [quickstart.md](quickstart.md)
 
