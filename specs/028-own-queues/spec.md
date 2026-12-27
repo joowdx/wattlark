@@ -230,6 +230,7 @@ tablet, Packages is now first.
 - Two tablets mark the same step: it counts once, as today.
 - An order is Ready in its queue when the owner adds a step before Ready: it stays Ready.
 - Two tablets without a connection release the same shoe: it is released once, by the first one made.
+- A release is undone after the other shoes went on to a later step: the shoe is back with them, at their step.
 - A shoe with an add-on of another queue: the shoe is one thing, and is released with its add-on, in both queues.
 - An add-on is added to an order of which some is released: only to a thing that is still in the shop.
 - A load is released before it was dried: its dry is kept as not done, with the reason, as today.
@@ -238,9 +239,9 @@ tablet, Packages is now first.
 - An add-on with a queue (024) counts as a service of that queue, also when it is added to an order later.
 - A package (018) with services of two queues: its order is in both.
 - A tablet without a connection keeps the queues, the steps and the order of kinds it last knew.
-- An app that is not updated keeps selling, marking and releasing. It shows all queues together as Services, with To do,
-  In progress for every step in between, and Ready. It shows a partly released order as not released, and its Release
-  releases all that is left.
+- An app that is not updated asks for the update, as with 024, 025 and 027. Until then it keeps selling, marking and
+  releasing as without a connection. All of it is sent after the update and counts: its services are in the queue that the
+  shop started with, and its Release takes all that is left.
 - The shop has no packages: Packages is not on Sale, as today, and keeps its place in Order.
 - A sale is being made while the owner changes something: the bag and the chosen button stay.
 

@@ -1,0 +1,49 @@
+# Contract: Owner's site
+
+Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate). All controls are shadcn components.
+
+## Routes
+
+| Route | What |
+|---|---|
+| `GET /shops/{shop}/queues` | new page of Setup: the queues in use, each with its steps, services and orders not released, and the number of orders in each step |
+| `POST /shops/{shop}/queues` | `name`, `steps[]` (`name`) |
+| `PATCH /queues/{queue}` | `name`, `steps[]` (`id` when it is there already, `name`), `removed[]` (`id`, `orders`), `revision` |
+| `DELETE /queues/{queue}` | takes it out of use |
+| `PUT /shops/{shop}/queue-order` | `queues[]`: their ids in order |
+| `PUT /shops/{shop}/kind-order` | `kinds[]`: the five kinds |
+| `GET /shops/{shop}/prices`, and saving an item or its variants | `queue_id` in place of `tracked`; `kinds` |
+| `GET /shops/{shop}/counter` | `kinds`; items in that order |
+| `GET /shops/{shop}/queue?in={queue}` | a tab; without `in`, Laundry |
+| `POST /orders/{order}/steps`, `POST /orders/{order}/payments` | as in [attendant-api](attendant-api.md) "Marks" |
+
+## Setup: Queues
+
+Tab `Queues`, after Prices.
+
+- Laundry is first in the list, with its stages, and says `Always there. Its steps follow the machines.` It has no buttons.
+- Each queue has its name, its steps in a row, its services, and buttons to move it up or down, `Edit` and `Remove`.
+- `Add queue` opens the form with To do and In progress filled in.
+- The form: the name; the first step, name only; the own steps, each with its name and buttons to move it up, down and to
+  remove it; `Add step`, off at five; then Ready and Released, which cannot be changed.
+- Removing a step with orders says, in the form, before saving: `2 orders are in Drying. They go back to Cleaning.`
+- `Remove` for a queue that is needed says why, and where to go: the services lead to Prices, the orders to the Queue.
+- Leaving a form with changes asks first, as the other pages of Setup do.
+
+## Prices
+
+- A service has a field `Queue` in place of Track in Queue: a select with `None` and the queues in use. A new service has
+  `None`. An add-on that is a service has it too. With variants there is one for all of them.
+- `Order` opens the five kinds, each with up and down buttons, and `Save`. Closing it changes nothing. A kind that the shop
+  does not have is there too.
+- The buttons move the focus with the row, and a screen reader hears `Packages, now 1 of 5`.
+- Under a service in the list is the name of its queue, in place of today's sign for Track in Queue.
+- The list of Prices follows the order. So does the Counter.
+
+## Queue, order, Released, Unpaid
+
+- Tabs, groups, words, `Release` and `Release some` as in [app-ui](app-ui.md), from 360 px.
+- The owner can release without payment, with a reason, as today.
+- Released has the orders of which nothing is left. The page of an order shows each release with its things.
+- Unpaid and a payment say `Some released` for an order of which some is out.
+- An old order found by search says the name of its queue and steps, also when they were removed.
