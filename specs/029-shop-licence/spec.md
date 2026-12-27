@@ -20,6 +20,7 @@ And after asking whether one discount for a sale is how it should work: "yes, ad
 After reading that the laws do not list laundry: "Ok, then do not pre define."
 About a Christmas sale: "NOT all are supposed to have sale? Just because we have a sale ALL services and products now are
 subject to it?" Then, to sales with dates on chosen items and one discount for an item: "Yes, add it".
+And last: "add the voucher codes too".
 
 ## Overview
 
@@ -44,13 +45,16 @@ them, without a new version of Wattlark.
 Each discount is for everything, for whole kinds such as Wash, or only for the items the owner picks. All else keeps its
 normal price. It can have a first and a last day, and can apply by itself: that is how a **Christmas sale** is made.
 
+A discount can also ask for a **voucher code**. It is either one code for everyone, such as XMAS10, or codes that Wattlark
+makes and that work once each. How many items a code is good for is the owner's choice, such as one free dry.
+
 An attendant puts other discounts on a sale by hand, and can pick which lines one is for, such as only the senior's own load
 when a neighbour's is in the same sale. A sale can have several discounts, but **no item gets two**. They can change how
 much it is for that sale, which asks for their PIN and is flagged for the owner.
 
 Out of scope for discounts: working out VAT or the VAT exemption; discounts that apply by themselves by weekday, hour,
-quantity or customer; voucher codes, points and loyalty cards; two discounts on one item; a discount on a sale already
-recorded; checking that an ID is real.
+quantity or customer; points and loyalty cards; vouchers that are sold for money; sending vouchers to customers; two
+discounts on one item; a discount on a sale already recorded; checking that an ID is real.
 
 Out of scope for the licence: the prices; taking the payment for a licence inside Wattlark; a price for each sale; reading a
 shop's sales from outside; the owner's screens from outside the shop; issuing BIR invoices, with the accreditation it needs.
@@ -288,6 +292,39 @@ the last day.
 8. **AS9-8** **Given** a running discount, **When** the owner ends it early or changes its items, **Then** sales made after
    that follow it, and the sales already made stay as they were.
 
+---
+
+### User Story 10 - Voucher codes (Priority: P3)
+
+Liza makes Free dry: 100% off one Dry, with 50 codes that work once, until January 31. She prints them and hands them out. A
+customer gives Ramon one. He types the code, one dry becomes free, and the code cannot be used again.
+
+**Why this priority**: The other discounts are of use without it, and it needs US6, US7 and the days of US9.
+
+**Independent Test**: Make one discount with a code for everyone and one with 3 codes that work once. Use the first twice and
+one of the others twice. Only the last use is refused.
+
+**Acceptance Scenarios**:
+
+1. **AS10-1** **Given** a discount, **When** the owner turns on Ask for a code, **Then** they choose one code for everyone,
+   which they type, or codes that work once, and how many of those to make.
+2. **AS10-2** **Given** such a discount, **When** the owner sets what a code is good for, **Then** it is all the items it is
+   for, or a number of them.
+3. **AS10-3** **Given** codes that work once, **When** the owner prints them, **Then** each has the name of the shop and of the
+   discount, what it is for, its last day and its code.
+4. **AS10-4** **Given** a sale, **When** the attendant types a good code, **Then** its discount is on the sale as in US7. If it is
+   good for fewer items than there are, it starts on those that cost most.
+5. **AS10-5** **Given** a code that is unknown, used, cancelled, or not good today, **When** it is typed, **Then** nothing is
+   taken off and the app says which of these it is.
+6. **AS10-6** **Given** a sale with a code that works once, **When** it is recorded, **Then** the code is used, and the owner
+   sees on which sale, when and by whom.
+7. **AS10-7** **Given** codes that are not used, **When** the owner cancels one or all of them, **Then** they no longer work.
+   Used ones stay as they were.
+8. **AS10-8** **Given** a tablet without a connection, **When** a code it knows is typed, **Then** it is taken. If it turns out
+   to be used elsewhere before, both sales are kept and the later one is flagged.
+9. **AS10-9** **Given** an attendant, **When** they look anywhere in the app, **Then** they find no list of codes, and no code
+   that a customer did not give.
+
 ### Edge Cases
 
 - A discount in pesos is more than what it is for: it takes off that much and no more, so a total is never below zero.
@@ -309,6 +346,14 @@ the last day.
 - A sale is open when the day changes: the app shows the new total before it can be paid.
 - A sale made offline on the last day reaches the server later: it keeps its discount, by the time it was made.
 - A sale comes in with a discount that was not running when it was made: it is kept, and flagged.
+- A customer has two vouchers of one kind: both can be in one sale, each on its own items.
+- A code is typed but the sale is not recorded: the code is not used.
+- A sale with a used code is voided: the code can be used again until its last day.
+- What the code is for is not in the sale: the app says what it is for, and the code is not used.
+- Codes were made while a tablet had no connection: the tablet does not know them and says that it cannot check them now.
+- A code is typed in small letters or with spaces: it is the same code.
+- The owner changes a discount whose codes are handed out: the codes follow the change. The owner is told before saving.
+- A voucher makes the sale ₱0: it is recorded without a payment, as with any discount.
 - The attendant forgot the PIN: they use their password, as for the lock.
 - The licence lapsed: discounts, PINs and flags work as before. The flags are read on the sale, which is not a report.
 - The shop's clock is set back: the licence goes by the latest time the server has recorded, so no days are gained.
@@ -367,9 +412,9 @@ the last day.
 - **FR-022**: A discount MUST have a name that no other of the shop has, a percentage above 0 and up to 100 or an amount in
   pesos, what it is for (FR-039), and whether it asks for an ID number.
 - **FR-023**: Every shop MUST start with no discounts. The system MUST NOT add, suggest or fill in one by itself.
-- **FR-024**: A unit of an item MUST have at most one discount. A sale MAY have several, each once, put on before it is
-  recorded. It MUST keep for each the name, how it was set, what was given, what it took off and the ID number, whatever
-  changes later.
+- **FR-024**: A unit of an item MUST have at most one discount. A sale MAY have several, each once, or once for each voucher
+  code, put on before it is recorded. It MUST keep for each the name, how it was set, what was given, what it took off and
+  the ID number, whatever changes later.
 - **FR-025**: Each discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
 - **FR-026**: Item totals MUST share what was taken off over the units it was for, in proportion to their prices, and MUST add
   up to what was charged.
@@ -415,6 +460,24 @@ the last day.
   be kept and flagged.
 - **FR-045**: A discount MUST NOT change the price list. The normal price MUST stay on the sale beside what was taken off.
 
+**Voucher codes**
+
+- **FR-046**: A discount MAY ask for a code: one for everyone, typed by the owner, or codes that work once, made by the system.
+  It then MUST NOT be put on without a good code, and MUST NOT apply by itself. All other rules of discounts MUST hold.
+- **FR-047**: Two codes of a shop MUST NOT be the same. Codes MUST be the same without regard to capitals and spaces. Those the
+  system makes MUST NOT be guessable from each other, and MUST have no letters and digits that look alike.
+- **FR-048**: The owner MUST be able to set how many items a code is good for, or all that the discount is for. The attendant
+  MUST be able to choose which of the items these are.
+- **FR-049**: A code that works once MUST be used when its sale is recorded, and MUST be free again when that sale is voided.
+  Each of these MUST be a new entry that is kept.
+- **FR-050**: The owner MUST be able to print codes that are not used, make more, cancel those not used, and see for each
+  whether it is used, on which sale, when and by whom.
+- **FR-051**: A tablet without a connection MUST take a code by what it last knew. When a code that works once is on two sales,
+  both MUST be kept, and the one made later MUST be flagged for the owner.
+- **FR-052**: Only the owner may see codes that are not used. The app MUST only say whether a typed code is good. Codes MUST NOT
+  be readable on the tablet.
+- **FR-053**: A typed code MUST NOT ask for a PIN or flag the sale. Changing how much it takes off MUST, as in FR-030 and FR-031.
+
 ### Key Entities
 
 - **Licence**: belongs to one shop; an end date or for good; a number of machines; when it was put in and by whom.
@@ -423,6 +486,8 @@ the last day.
   asks for an ID number or not, on, off or retired. What it was before stays on record.
 - **Discount of a sale**: which discount, as it was set, as it was given, the lines and units it was for, what it took
   off, the ID number, and who changed it.
+- **Voucher code**: belongs to one discount; for everyone or for one use; cancelled or not. Its uses are entries of their own,
+  each with its sale.
 - **Seen mark**: who looked at a flagged sale, and when.
 
 ## Success Criteria *(mandatory)*
@@ -446,6 +511,9 @@ the last day.
   discounts.
 - **SC-013**: In 100% of tested cases, a discount with dates is used on its first and last day and not on the day before or
   after, on tablets with and without a connection.
+- **SC-014**: In 100% of tested cases with a connection, a code that works once is taken once. Without one, every second use is
+  flagged when the sales arrive.
+- **SC-015**: The owner makes and prints 50 codes within 2 minutes, and an attendant puts one on a sale within 10 seconds.
 
 ## Assumptions
 
@@ -462,8 +530,13 @@ the last day.
 - One discount for an item follows RA 9994 and RA 10754, under which these discounts are not combined with each other or with
   a promotion. The laws give them for the person's own use, which is why lines can be picked.
 - One for an item, not for a sale, because a sale on a few items would else take away a discount on the others.
-- Voucher codes are for later. A code used once cannot be checked by a tablet without a connection, so it needs its own rules.
-- Some sales promotions need a permit of the DTI. Whether a price cut inside one shop does is not confirmed; the owner asks.
+- A tablet without a connection takes a code instead of refusing it, because selling goes on offline and a customer with a
+  good voucher should not be turned away. The price is that a code can be used twice in that time, which is then flagged.
+- A code for everyone can be typed by an attendant for a customer who did not have it. Codes that work once are the safer
+  choice; the owner sees how often each discount is given (FR-027).
+- Codes are typed, not scanned. How many times a code for everyone can be used has no limit but its days.
+- Some sales promotions, vouchers too, need a permit of the DTI. Whether a price cut inside one shop does is not confirmed;
+  the owner asks.
 - A reason for a changed discount is not asked, as it was not requested.
 - No discount is ready-made, for seniors and PWD either: RA 9994 and RA 10754 do not list laundry among the services that
   must give one, so each owner decides. An accountant has to confirm this, and whether the separate discount on basic
