@@ -197,7 +197,7 @@ impl AuditEntry {
     }
 
     /// The entries reachable from the genesis link, oldest first, and the ones left over.
-    fn linked(entries: &[Self]) -> (Vec<&Self>, Vec<&Self>) {
+    pub fn linked(entries: &[Self]) -> (Vec<&Self>, Vec<&Self>) {
         let mut by_prev: HashMap<[u8; 32], &Self> =
             entries.iter().map(|e| (to32(&e.prev_hash), e)).collect();
         let mut chain = Vec::with_capacity(entries.len());

@@ -6,10 +6,13 @@ pub use crate::f021_common as f021;
 
 use std::cell::Cell;
 
+use app::actions::catalogue_items::ItemChanges;
 use app::actions::queue_names::NewStepName;
 use app::actions::queues::{self, GoneStep, QueueForm};
-use app::models::{OwnQueue, Queue, Shop};
+use app::actions::{Made, void_requests};
+use app::models::{CatalogueItem, OwnQueue, Queue, Sale, Shop};
 use app::services::order_replay::{At, Thing, ThingNow};
+use app::support::now_ms;
 use f021::asking;
 pub use f021::f018::f014;
 use f021::f018::f014::*;
@@ -186,6 +189,39 @@ impl<'a> Orders<'a> {
     /// Order `number` with `lines`, paid in cash.
     pub async fn sold(&self, number: i64, lines: &[Value]) -> i64 {
         self.sold_as(number, lines, false).await
+    }
+
+    /// Adds `add_on`, at 50 pesos, to single item 1 of line 1 of the order of record `to`, on a tablet that waited.
+    pub async fn adds(&self, to: i64, add_on: &CatalogueItem, queue: Option<&OwnQueue>) -> Sale {
+        let mut taken = json!({ "line": 1, "piece": 1, "item_id": add_on.id, "quantity": 1,
+                                "shown_minor": 5_000 });
+        if let Some(queue) = queue {
+            taken = goes_to(taken, queue);
+        }
+        let (seq, ms) = self.next();
+        let sale = json!({ "payment": "later", "add_ons": [taken], "shift": { "key": key(1) },
+                           "order": { "key": key(to) } });
+        let record = self.f.ana.record(seq, "sale", ms, sale);
+        assert_eq!(outcomes(self.app, &[record]).await, ["stored"]);
+        let sales = Sale::query().order_by(Sale::ts_ms.desc());
+        sales.first_or_fail().await.unwrap()
+    }
+
+    /// A wash can be sold with `add_ons` from now on.
+    pub async fn offers(&self, add_ons: &[&CatalogueItem]) {
+        let changes = ItemChanges {
+            add_ons: Some(add_ons.iter().map(|i| i.id).collect()),
+            ..ItemChanges::default()
+        };
+        f021::f018::change(self.kit(), &self.kit().pos.wash, changes).await;
+    }
+
+    /// The owner voids `sale`.
+    pub async fn voids(&self, sale: &Sale) {
+        let made = Made::at(now_ms());
+        void_requests::request(&self.kit().pos.owner, sale, "Wrong item", None, &made)
+            .await
+            .unwrap();
     }
 
     /// `steps` on order `number` in one record that waited on the tablet: what became of it.

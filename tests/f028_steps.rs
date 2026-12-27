@@ -284,3 +284,32 @@ async fn f028_fr010_ben_and_ana_mark_offline_and_nothing_is_lost(app: Applicatio
     assert_eq!(o.steps_in(&o.shoes, 1).await, ["Cleaning"; 2]);
     assert_eq!(order(1).await.entries.len(), 2);
 }
+
+#[laravel::test]
+async fn f028_fr010_a_late_mark_on_a_voided_add_on_is_kept(app: Application) {
+    let o = Orders::on(&app).await;
+    let ironing = &o.f.sells.ironing;
+    o.offers(&[ironing]).await;
+    let sold = o.sold(1, &[o.washes(1)]).await;
+    let added = o.adds(sold, ironing, Some(&o.ironing)).await;
+    assert_eq!(o.steps_in(&o.ironing, 1).await, ["To iron"]);
+    app.travel(1.hours());
+    o.voids(&added).await;
+    let ironed = [goes(&o.ironing, "To iron", "Ready", &[item(1, 1)])];
+    o.refused(1, &ironed, "step_not_possible").await;
+    let mark = o.marked(1, &ironed).await;
+    assert_eq!(effects(1).await, (0, 1));
+    assert_eq!(order(1).await.things_of(mark).len(), 1);
+    // The tablet gives it back too: it is in no queue any more, and the wash stays.
+    let release = o.marked(1, &[release(&[item(1, 1)])]).await;
+    assert_eq!(effects(1).await, (0, 2));
+    assert_eq!(order(1).await.things_of(release).len(), 1);
+    assert_eq!(o.left(1).await, 1);
+    // What the order never had is not kept.
+    assert_ne!(
+        o.waited(1, &[goes(&o.ironing, "To iron", "Ready", &[item(1, 2)])])
+            .await,
+        "stored"
+    );
+    assert_history_agrees().await;
+}

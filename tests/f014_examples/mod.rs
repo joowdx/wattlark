@@ -317,6 +317,10 @@ impl Example {
         list(&self.additions, |added| Addition {
             ms: added["ts_ms"].as_i64().unwrap(),
             to: thing(&added["to"]),
+            run: added.get("run").map(|run| match thing(run) {
+                Thing::Run(run) => run,
+                Thing::Piece(_) => panic!("no run {run}"),
+            }),
             queues: list(&added["queues"], |queue| id(queue).unwrap()),
             runs: list(&added["runs"], |run| match thing(run) {
                 Thing::Run(run) => run,

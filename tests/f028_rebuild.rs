@@ -8,12 +8,13 @@ use app::actions::item_asks::AskedChanges;
 use app::actions::kind_order;
 use app::actions::queue_names::NewStepName;
 use app::actions::queues::{self, GoneStep, QueueForm};
+use app::actions::rebuild::survey;
 use app::models::{CatalogueItem, ChainStatus, ItemKind, OwnQueue, Queue, Shop, User};
 use app::support::now_ms;
 use common::on_file::PROGRAM;
 #[allow(unused_imports)]
 use common::tablet::f013 as f013_common;
-use common::{Computer, busy_shop, texts};
+use common::{Computer, busy_shop, run, texts};
 use laravel::str::Uuid;
 
 const KEPT: [&str; 4] = [
@@ -111,4 +112,21 @@ async fn f028_sc003_a_rebuild_keeps_the_queues_and_the_order_of_the_kinds() {
     assert!(out.status.success(), "{said}");
     assert_eq!(kept(&shop).await, before);
     assert_checked(&shop).await;
+}
+
+#[tokio::test]
+async fn f028_fr015_a_partly_released_order_is_still_in_the_queue_before_a_rebuild() {
+    let shop = busy_shop().await;
+    let in_queue = async || {
+        let read = async || survey::read(&shop.database(), now_ms()).await;
+        let found = shop.app().scope(read).await.unwrap();
+        found.left_out.in_queue
+    };
+    let before = in_queue().await;
+    let some = "DROP TRIGGER queue_entries_no_update;
+        UPDATE queue_entries SET leaves_some = 1 WHERE id IN (
+            SELECT id FROM queue_entries e WHERE step = 'released' AND NOT EXISTS (
+                SELECT 1 FROM queue_entries u WHERE u.undoes_id = e.id) LIMIT 1)";
+    run(&shop.database(), some).await;
+    assert_eq!(in_queue().await, before + 1);
 }

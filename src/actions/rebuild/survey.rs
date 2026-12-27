@@ -179,12 +179,20 @@ async fn kept() -> laravel::Result<Kept> {
     only(kept.select_as().await?)
 }
 
-/// An order is in the queue until it is released, or voided before anything was done to it. A step
+/// An order is in the queue until the last of it is released, or voided before anything was done to it. A step
 /// counts unless its submission is taken back (`order_states::in_queue`).
 async fn left_out() -> laravel::Result<LeftOut> {
-    let left_out = db::query!(
+    let columns: Vec<(String,)> = db::query!("SELECT name FROM pragma_table_info('queue_entries')")
+        .select_as()
+        .await?;
+    // Before 028 a release was always of all.
+    let leaves_some = match columns.iter().any(|(name,)| name == "leaves_some") {
+        true => "e.leaves_some",
+        false => "0",
+    };
+    let left_out = format!(
         "WITH stands AS (
-             SELECT e.order_id, e.step FROM queue_entries e
+             SELECT e.order_id, e.step, {leaves_some} AS leaves_some FROM queue_entries e
              WHERE NOT EXISTS (
                  SELECT 1 FROM queue_entries x JOIN queue_entries u ON u.undoes_id = x.id
                  WHERE x.order_id = e.order_id AND x.submit_key = e.submit_key)
@@ -192,7 +200,8 @@ async fn left_out() -> laravel::Result<LeftOut> {
          SELECT (SELECT count(*) FROM sales) AS sales,
                 (SELECT count(*) FROM orders) AS orders,
                 (SELECT count(*) FROM orders o
-                 WHERE o.id NOT IN (SELECT order_id FROM stands WHERE step = 'released')
+                 WHERE o.id NOT IN (SELECT order_id FROM stands
+                                    WHERE step = 'released' AND leaves_some = 0)
                    AND (o.id IN (SELECT order_id FROM stands WHERE step IN ('put_in', 'packed', 'started'))
                         OR NOT EXISTS (SELECT 1 FROM void_requests v
                                        JOIN void_decisions d ON d.request_id = v.id
@@ -205,6 +214,7 @@ async fn left_out() -> laravel::Result<LeftOut> {
                    AND NOT EXISTS (SELECT 1 FROM held_decisions d WHERE d.record_id = r.id)
                 ) AS to_check"
     );
+    let left_out = db::default_connection()?.query(AssertSqlSafe(left_out));
     only(left_out.select_as().await?)
 }
 

@@ -83,20 +83,21 @@ pub(super) fn additions(
         let item = bought.iter().find(of_line)?;
         // Without a queue of its own there is more to do for what it was added to.
         let followed = bought.iter().filter(of_line).find(|i| i.queue_id.is_some());
-        let (to, queue) = match (add_on.queue_id, followed) {
-            (Some(own), _) => (Thing::Piece(to), Some(own)),
+        let (to, run, queue) = match (add_on.queue_id, followed) {
+            (Some(own), _) => (Thing::Piece(to), at(item, to.no), Some(own)),
             (None, Some(item)) => {
-                let with = add_on.taken_with.as_ref()?.piece;
-                (
-                    Thing::Piece(piece(item, first_in(item, with))),
-                    item.queue_id,
-                )
+                let no = first_in(item, add_on.taken_with.as_ref()?.piece);
+                (Thing::Piece(piece(item, no)), at(item, no), item.queue_id)
             }
-            (None, None) => (at(item, to.no).map_or(Thing::Piece(to), Thing::Run), None),
+            (None, None) => {
+                let run = at(item, to.no);
+                (run.map_or(Thing::Piece(to), Thing::Run), None, None)
+            }
         };
         Some(Addition {
             ms,
             to,
+            run,
             queues: queue.into_iter().collect(),
             runs: own.clone(),
         })

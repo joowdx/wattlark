@@ -40,14 +40,17 @@ pub(super) struct Given {
 }
 
 impl Marking<'_> {
-    /// Refused only for what the order never had, when the step waited.
+    /// Refused only for what the order never had, when the step waited: the add-on that brought it to the
+    /// queue can be voided by now.
     pub(super) fn moved(&self, step: QueueStep, moving: &Moving) -> laravel::Result<Details> {
         let finishes = step == QueueStep::Finished;
         let queues = &self.order.sold.queues;
         let of = |q: &&QueueSteps| moving.queue.map_or(q.original, |id| q.id == id);
         let queue = queues.iter().find(of).ok_or_else(does_not_fit)?;
         let part = self.now.queues.iter().find(|p| p.queue == queue.id);
-        let part = part.ok_or_else(does_not_fit)?;
+        if part.is_none() && !self.waited() {
+            return Err(does_not_fit());
+        }
         // In progress of the first queue has its id.
         let first = if finishes { queue.id } else { queue.first() };
         let from = moving.from.unwrap_or(first);
@@ -67,10 +70,13 @@ impl Marking<'_> {
             }
         };
         let pieces = match &moving.things {
-            None => at_step(part, queue.now(At::Step(from)), queue),
+            None => part.map_or_else(Vec::new, |part| {
+                at_step(part, queue.now(At::Step(from)), queue)
+            }),
             Some(named) => {
                 let pieces = self.pieces(named)?;
-                let in_queue = pieces.iter().all(|piece| part.thing(*piece).is_some());
+                let is_there = |piece: &Piece| part.is_some_and(|p| p.thing(*piece).is_some());
+                let in_queue = pieces.iter().all(is_there);
                 if !in_queue && !self.waited() {
                     return Err(does_not_fit());
                 }
@@ -124,7 +130,7 @@ impl Marking<'_> {
             things if things.is_empty() => part.is_some_and(|p| p.thing(*piece).is_some()),
             things => things.contains(&Thing::Piece(*piece)),
         };
-        if !pieces.iter().all(of_mark) {
+        if !self.waited() && !pieces.iter().all(of_mark) {
             return Err(does_not_fit());
         }
         Ok(pieces.into_iter().map(Thing::Piece).collect())

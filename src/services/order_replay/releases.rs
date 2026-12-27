@@ -97,7 +97,11 @@ impl Replay<'_> {
         let runs = |added: &Addition| added.runs.clone().into_iter().map(Thing::Run);
         let all: Vec<Thing> = later.clone().flat_map(runs).collect();
         let none_left = left.iter().all(|thing| all.contains(thing));
-        let out = later.filter(|added| none_left || taken.contains(&added.to));
+        let with = |added: &Addition| {
+            let run = added.run.map(Thing::Run);
+            taken.contains(&added.to) || run.is_some_and(|run| taken.contains(&run))
+        };
+        let out = later.filter(|added| none_left || with(added));
         let mut out: Vec<Thing> = out.flat_map(runs).collect();
         out.retain(|thing| left.contains(thing));
         out
@@ -105,14 +109,15 @@ impl Replay<'_> {
 
     /// Whether what `added` was added to is out, or all that the order had.
     pub(super) fn is_gone(&self, added: &Addition) -> bool {
+        let is_out = |run: Run| {
+            let mut runs = self.runs.iter();
+            runs.any(|r| r.run == run && r.released.is_some())
+        };
         let own = match added.to {
-            Thing::Run(run) => self
-                .runs
-                .iter()
-                .any(|r| r.run == run && r.released.is_some()),
+            Thing::Run(run) => is_out(run),
             Thing::Piece(piece) => {
                 let mut of = self.queues.iter().filter_map(|p| p.thing(piece));
-                of.any(|t| !t.is_here())
+                of.any(|t| !t.is_here()) || added.run.is_some_and(is_out)
             }
         };
         own || (!self.releases.is_empty() && self.left().is_empty())

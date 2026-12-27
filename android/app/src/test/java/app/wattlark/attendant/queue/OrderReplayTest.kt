@@ -25,7 +25,7 @@ class OrderReplayTest {
     private data class ThingSold(val thing: Thing, val queues: List<String>)
 
     @Serializable
-    private data class Added(@SerialName("ts_ms") val tsMs: Long, val to: Thing, val queues: List<String>, val runs: List<Thing> = emptyList())
+    private data class Added(@SerialName("ts_ms") val tsMs: Long, val to: Thing, val queues: List<String>, val runs: List<Thing> = emptyList(), val run: Thing? = null)
 
     @Serializable
     private data class PhotoExample(
@@ -188,7 +188,7 @@ class OrderReplayTest {
             val what = example.what
             // The server sends them in its own order; the app adds its own at the end.
             val sent = example.entries.sortedWith(compareBy({ it.arrivedMs }, { it.submission }, { it.position })).map { it.entry() }
-            val added = example.additions.map { extra -> Extra(extra.tsMs, extra.to, extra.queues, extra.runs.map { Run(it.run!!, it.no!!) }) }
+            val added = example.additions.map { extra -> Extra(extra.tsMs, extra.to, extra.queues, extra.runs.map(::run), extra.run?.let(::run)) }
 
             val now = replay(Sold(example.washes, example.dries, example.things.sold(), example.shopQueues, example.soldMs), added, sent)
 
@@ -225,6 +225,8 @@ class OrderReplayTest {
         assertTrue(withItems.any { it.laundry?.stage == "ready" && it.queues!!.any { queue -> queue.step !in setOf(READY, "released") } })
         assertTrue(withItems.any { it.queues!!.size > 1 })
     }
+
+    private fun run(thing: Thing) = Run(thing.run!!, thing.no!!)
 
     private fun List<ThingSold>.sold() = map { SoldThing(it.thing, it.queues) }
 

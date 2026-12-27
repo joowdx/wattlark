@@ -327,3 +327,19 @@ async fn f028_fr022_the_30_days_count_from_the_last_release(app: Application) {
     let found = page.reload_only(&["released"]).await;
     found.has_count("released", 0);
 }
+
+/// The other wash of the order is still in the shop.
+#[laravel::test]
+async fn f028_fr015_what_is_added_to_a_wash_that_is_out_is_out_with_it(app: Application) {
+    let o = Orders::on(&app).await;
+    let ironing = &o.f.sells.ironing;
+    o.offers(&[ironing]).await;
+    let sold = o.sold(1, &[o.washes(2)]).await;
+    o.marked(1, &[release(&[load("washer", 1)])]).await;
+    o.adds(sold, ironing, Some(&o.ironing)).await;
+    let state = order(1).await;
+    assert_eq!(state.added.len(), 1);
+    assert!(state.now.queues.is_empty(), "{:?}", state.now.queues);
+    assert_eq!(o.left(1).await, 1, "only the other wash");
+    assert_history_agrees().await;
+}

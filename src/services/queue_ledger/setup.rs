@@ -57,13 +57,13 @@ type Said = (Uuid, Value);
 
 /// The first queue or order of kinds that is not as the entries say; None when all agree.
 pub(super) async fn check() -> laravel::Result<Option<ChainStatus>> {
-    let entries = AuditEntry::query()
-        .filter(AuditEntry::entity.eq("shop"))
-        .order_by(AuditEntry::ts_ms);
+    let entries = AuditEntry::query().get().await?;
+    // Only the links say which came last: the clock can have been set back.
+    let (chain, _) = AuditEntry::linked(&entries);
     let mut queues: BTreeMap<String, Said> = BTreeMap::new();
     let mut places: HashMap<String, Said> = HashMap::new();
     let mut kinds: HashMap<Uuid, Said> = HashMap::new();
-    for entry in entries.get().await? {
+    for entry in chain.into_iter().filter(|e| e.entity == "shop") {
         let data: Value = serde_json::from_str(&entry.data).unwrap_or(Value::Null);
         if let Some(id) = data["queue"]["id"].as_str() {
             places.remove(id);

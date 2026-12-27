@@ -17,8 +17,8 @@ data class SoldThing(val thing: Thing, val queues: List<String>)
 /** [queues] are at least those that [things] and what was added name, in the order of the shop. */
 data class Sold(val washes: Int, val dries: Int, val things: List<SoldThing>, val queues: List<ShopQueue>, val ms: Long)
 
-/** What was added at [ms]: more to do for [to] in [queues], or more [runs]. */
-data class Extra(val ms: Long, val to: Thing, val queues: List<String>, val runs: List<Run> = emptyList())
+/** What was added at [ms]: more to do for [to] in [queues], or more [runs]. [run] is the wash or dry that a single item [to] is, which can be out by itself. */
+data class Extra(val ms: Long, val to: Thing, val queues: List<String>, val runs: List<Run> = emptyList(), val run: Run? = null)
 
 /** How far it is, with the [queues] of the shop. */
 fun Order.now(queues: List<ShopQueue>): OrderNow {
@@ -62,12 +62,17 @@ private fun Order.extra(item: SoldItem, at: Int, addOn: SoldAddOn, ms: Long, que
     val to = item.thing(at, item.firstIn(addOn.piece))
     val followed = items.withIndex().find { (_, it) -> it.line == item.line && it.tracked && (item.line != null || it == item) }
     return when {
-        addOn.tracked -> Extra(ms, to, listOf(queues.named(addOn.queueId).id))
-        followed != null -> followed.value.let { Extra(ms, it.thing(followed.index, it.firstIn(addOn.piece)), it.queueIn(queues)) }
+        addOn.tracked -> Extra(ms, to, listOf(queues.named(addOn.queueId).id), run = runAt(at, item.firstIn(addOn.piece)))
+        followed != null -> followed.value.let {
+            val piece = it.firstIn(addOn.piece)
+            Extra(ms, it.thing(followed.index, piece), it.queueIn(queues), run = runAt(followed.index, piece))
+        }
         item.kind.machine != null -> Extra(ms, Thing(runOf(at, item.firstIn(addOn.piece))), emptyList())
         else -> Extra(ms, to, emptyList())
     }
 }
+
+private fun Order.runAt(at: Int, piece: Int): Run? = items[at].kind.machine?.let { runOf(at, piece) }
 
 /** The wash or dry that is single item [piece] of what is number [at] in the order. */
 internal fun Order.runOf(at: Int, piece: Int): Run {

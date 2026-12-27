@@ -4803,6 +4803,74 @@
       "no_effect": [],
       "taken_back": [],
       "handled": true
+    },
+    {
+      "what": "added: of another queue, to a wash that is out",
+      "washes": 2,
+      "dries": 0,
+      "sold_ms": 0,
+      "shop_queues": [
+        {"id": 100, "name": "Services", "place": 1, "original": true, "has_services": true, "removed_ms": null, "steps": [{"id": 101, "name": "To do", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 100, "name": "In progress", "place": 1, "created_ms": 0, "removed_ms": null, "before_id": null}]},
+        {"id": 200, "name": "Shoes", "place": 2, "original": false, "has_services": true, "removed_ms": null, "steps": [{"id": 201, "name": "To do", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 202, "name": "Cleaning", "place": 1, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 203, "name": "Drying", "place": 2, "created_ms": 0, "removed_ms": null, "before_id": null}]},
+        {"id": 300, "name": "Ironing", "place": 3, "original": false, "has_services": true, "removed_ms": null, "steps": [{"id": 301, "name": "To iron", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}]}
+      ],
+      "things": [],
+      "additions": [
+        {"ts_ms": 30, "to": {"line": 1, "piece": 1}, "run": {"run": "washer", "no": 1}, "queues": [300]}
+      ],
+      "entries": [
+        {"id": 1, "submission": "s01", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s02", "position": 0, "step": "released", "things": [{"run": "washer", "no": 1}], "reason": "x", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [
+        {"kind": "washer", "machine": 1, "no": 1, "put_in_ms": 5, "state": "out"},
+        {"kind": "washer", "no": 2, "state": "waiting"}
+      ],
+      "stage": "to_wash",
+      "since_ms": 0,
+      "laundry": {"loads": [{"no": 1, "released": 2, "things": [{"no": 1, "run": "washer"}]}, {"no": 2, "released": null, "things": [{"no": 2, "run": "washer"}]}], "since_ms": 0, "stage": "to_wash", "undoes_next": 1},
+      "queues": [],
+      "releases": [
+        {"early": true, "id": 2, "ms": 20, "things": [{"no": 1, "run": "washer"}]}
+      ],
+      "no_effect": [],
+      "taken_back": [],
+      "handled": true
+    },
+    {
+      "what": "added: of another queue, to a wash that goes out after it",
+      "washes": 2,
+      "dries": 0,
+      "sold_ms": 0,
+      "shop_queues": [
+        {"id": 100, "name": "Services", "place": 1, "original": true, "has_services": true, "removed_ms": null, "steps": [{"id": 101, "name": "To do", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 100, "name": "In progress", "place": 1, "created_ms": 0, "removed_ms": null, "before_id": null}]},
+        {"id": 200, "name": "Shoes", "place": 2, "original": false, "has_services": true, "removed_ms": null, "steps": [{"id": 201, "name": "To do", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 202, "name": "Cleaning", "place": 1, "created_ms": 0, "removed_ms": null, "before_id": null}, {"id": 203, "name": "Drying", "place": 2, "created_ms": 0, "removed_ms": null, "before_id": null}]},
+        {"id": 300, "name": "Ironing", "place": 3, "original": false, "has_services": true, "removed_ms": null, "steps": [{"id": 301, "name": "To iron", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null}]}
+      ],
+      "things": [],
+      "additions": [
+        {"ts_ms": 10, "to": {"line": 1, "piece": 1}, "run": {"run": "washer", "no": 1}, "queues": [300]}
+      ],
+      "entries": [
+        {"id": 1, "submission": "s01", "position": 0, "step": "put_in", "run": {"kind": "washer", "no": 1}, "machine": 1, "ts_ms": 5, "arrived_ms": 5},
+        {"id": 2, "submission": "s02", "position": 0, "step": "released", "things": [{"run": "washer", "no": 1}], "reason": "x", "ts_ms": 20, "arrived_ms": 20}
+      ],
+      "runs": [
+        {"kind": "washer", "machine": 1, "no": 1, "put_in_ms": 5, "state": "out"},
+        {"kind": "washer", "no": 2, "state": "waiting"}
+      ],
+      "stage": "to_wash",
+      "since_ms": 0,
+      "laundry": {"loads": [{"no": 1, "released": 2, "things": [{"no": 1, "run": "washer"}]}, {"no": 2, "released": null, "things": [{"no": 2, "run": "washer"}]}], "since_ms": 0, "stage": "to_wash", "undoes_next": 1},
+      "queues": [
+        {"queue_id": 300, "since_ms": 10, "step": 301, "things": [{"by": null, "released": null, "since_ms": 10, "step": 301, "step_name": "To iron", "thing": {"line": 1, "piece": 1}, "undoes_next": null}]}
+      ],
+      "releases": [
+        {"early": true, "id": 2, "ms": 20, "things": [{"no": 1, "run": "washer"}]}
+      ],
+      "no_effect": [],
+      "taken_back": [],
+      "handled": true
     }
   ],
   "photos": [

@@ -100,15 +100,15 @@ private class Replay(sold: Sold, private val added: List<Extra>, private val sta
 
     /** Whether what [extra] was added to is out, or all that the order had. */
     private fun isGone(extra: Extra): Boolean {
-        val own = if (extra.to.isRun) runs.find { Thing(it.run) == extra.to }?.released else queues.releaseOf(extra.to)
-        return own != null || releases.isNotEmpty() && left().isEmpty()
+        val own = if (extra.to.isRun) null else queues.releaseOf(extra.to)
+        return own != null || runs.any { it.released != null && extra.isWith(Thing(it.run)) } || releases.isNotEmpty() && left().isEmpty()
     }
 
     /** The washes and dries that are added after [ms] to something of [taken], or once nothing else is left: they are out with it. */
     private fun laterRuns(ms: Long, taken: List<Thing>, left: List<Thing>): List<Thing> {
         val later = added.filter { it.ms >= ms }
         val noneLeft = later.flatMap { it.runs }.map { Thing(it) }.containsAll(left)
-        return later.filter { noneLeft || it.to in taken }.flatMap { it.runs }.map { Thing(it) }.filter { it in left }
+        return later.filter { extra -> noneLeft || taken.any { extra.isWith(it) } }.flatMap { it.runs }.map { Thing(it) }.filter { it in left }
     }
 
     /** Does [what], and sees since when the order and its queues are where they are then. */
@@ -218,6 +218,9 @@ private class Replay(sold: Sold, private val added: List<Extra>, private val sta
 
     private fun has(kind: MachineKind, state: RunState) = runs.any { it.released == null && it.run.kind == kind && it.state == state }
 }
+
+/** Whether it was added to [thing], or to the single item that is this wash or dry. */
+private fun Extra.isWith(thing: Thing) = to == thing || run?.let { Thing(it) } == thing
 
 private fun RunNow.whyNot(step: QueueStep): Why? = when (step) {
     QueueStep.PutIn -> Why.AlreadyPutIn.takeUnless { state == RunState.Waiting || state == RunState.NotDone }

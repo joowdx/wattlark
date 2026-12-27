@@ -366,3 +366,18 @@ async fn f028_fr036_a_change_past_the_app_is_found(app: Application) {
         f014::assert_history_agrees().await;
     }
 }
+
+/// The clock of the server was set back between two changes: the last one is the last in the history.
+#[laravel::test]
+async fn f028_fr036_the_links_say_which_change_came_last(app: Application) {
+    let kit = f010::kit().await;
+    let before = laravel::now();
+    app.travel(2.hours());
+    for name in ["Shoes", "Bags", "Rugs"] {
+        let mut body = first(&app, &kit).await;
+        body["name"] = json!(name);
+        assert_saved(&save(&app, &kit, body).await);
+        f014::assert_history_agrees().await;
+        app.travel_to(before.clone());
+    }
+}

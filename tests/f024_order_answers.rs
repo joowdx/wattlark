@@ -53,8 +53,7 @@ async fn f024_as8_5_the_tablet_has_the_sales_of_an_order_and_when_they_added(app
     assert_eq!(now["sales"], json!(three));
     assert_eq!(now["sale_id"], json!(first.id));
     assert_eq!(now["owed_minor"], first.total_minor + RUSH + 2 * LACES);
-    let added = json!([{ "ts_ms": rush.ts_ms, "tracked": true },
-                       { "ts_ms": laces.ts_ms, "tracked": true }]);
+    let added = json!([{ "ts_ms": rush.ts_ms }, { "ts_ms": laces.ts_ms }]);
     assert_eq!(now["additions"], added);
     let of_items = now["items"][0]["add_ons"].as_array().unwrap().iter();
     let mut of_items: Vec<_> = of_items

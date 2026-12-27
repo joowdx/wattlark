@@ -36,6 +36,8 @@ pub struct Addition {
     pub ms: i64,
     /// What it was added to.
     pub to: Thing,
+    /// The wash or dry that `to` is, when that is a single item: it can be out by itself.
+    pub run: Option<Run>,
     /// Its own queue; without one, that of what it was added to.
     pub queues: Vec<Uuid>,
     /// The washes and dries that it is.
