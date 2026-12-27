@@ -7,6 +7,8 @@
 **Status**: Approved 2026-12-25. Changed 2026-12-26 after the owner tried it: photos belong to each single item, and
 can change until its service starts. Look approved 2026-12-26: [mockups/items.html](mockups/items.html).
 
+> Changed by [028](../028-own-queues/spec.md): a service has a queue of the owner in place of Track in Queue, and each single item has its own step (FR-013, FR-014, FR-016, FR-018, FR-021, FR-022).
+
 **Input**: User description: "when creating services, we should be able to add there if we'd like to put some
 PHOTOS for it? I mean let's say shoe cleaning. Now in android, when shoe cleaning is clicked, it is either
 optional or not (settable too in owner) to provide image. That way we know initial state or which service is

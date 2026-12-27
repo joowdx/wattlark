@@ -7,6 +7,8 @@
 **Status**: Approved 2026-12-26. Extended 2026-12-27 as the owner asked; the look of picking waits for their yes. Goes
 together with [025 Variants](../025-item-variants/spec.md) and [027 What a service uses](../027-service-supplies/spec.md)
 
+> Changed by [028](../028-own-queues/spec.md): an add-on puts back only the item it is on, not the whole order (AS8-7).
+
 **Input**: User description: "we need to add add-on. basically zero or more option unlike the choice we have. and
 then there should be products or services that ARE add on only or choice only." With a photo of a shoe cleaning
 shop's poster: cleaning services at ₱199 to ₱449, and under them "Add-ons: Water Repellent ₱120, Partial Reglue

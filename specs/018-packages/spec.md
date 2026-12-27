@@ -6,6 +6,8 @@
 
 **Status**: Approved 2026-12-25
 
+> Changed by [028](../028-own-queues/spec.md): the owner orders the kinds on Sale (FR-010), and each service in a package goes to its own queue.
+
 **Input**: User description: "can we have like a kind which is a package? [...] we select which products or
 services are included in it? let's say we have standard package like 1 wash 1 dry. and if we add another
 service for folding then we add it in the package?" Then: "in shift tab of android there is no breakdown. when
