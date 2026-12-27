@@ -41,8 +41,19 @@ const NAMES: [(&str, &str); 19] = [
     ("api plugs", "api meters"),
 ];
 
-/// What a page tells beside the figures of before.
-const NEW: [&str; 2] = ["channel_id", "paymentsToCheck"];
+/// What a page tells beside the figures of before: 026 the payments to check, 024 the add-ons.
+const NEW: [&str; 10] = [
+    "channel_id",
+    "paymentsToCheck",
+    "add_ons",
+    "as_add_on",
+    "item_id",
+    "items",
+    "offered_by",
+    "one_only",
+    "picked_in",
+    "sold",
+];
 
 /// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
 /// as the program stores it (contracts/http.md). By the place it stands in, and its keys.
@@ -98,8 +109,8 @@ const FIGURES: &str = concat!(
 
 #[laravel::test]
 async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
-    let past = past::two_weeks(&app).await;
-    let now = figures(&past.floor, &past).await;
+    let past = Box::pin(past::two_weeks(&app)).await;
+    let now = Box::pin(figures(&past.floor, &past)).await;
     if !Path::new(FIGURES).exists() {
         let text = serde_json::to_string_pretty(&now).unwrap();
         std::fs::write(FIGURES, text + "\n").unwrap();
@@ -110,8 +121,8 @@ async fn f022_sc007_the_figures_of_every_page_are_as_before(app: Application) {
 
 #[laravel::test]
 async fn f022_as1_6_the_history_says_meter_and_keeps_time_person_and_details(app: Application) {
-    let past = past::two_weeks(&app).await;
-    let now = &figures(&past.floor, &past).await["api audit"];
+    let past = Box::pin(past::two_weeks(&app)).await;
+    let now = &Box::pin(figures(&past.floor, &past)).await["api audit"];
     let before = &before()["api audit"];
     let mut meters = 0;
     for (was, is) in before
