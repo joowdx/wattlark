@@ -1,8 +1,11 @@
 import { isChoice, partsSold } from '@/lib/packages';
 import type { PartSold } from '@/lib/packages';
-import type { CounterItem } from '@/types';
+import { leftAfterUses, shortOf, usedBy } from '@/lib/uses';
+import type { UsingLine } from '@/lib/uses';
+import type { CounterItem, CounterRow } from '@/types';
 
-// Nothing is sold that is not on hand (010 FR-006).
+// Nothing is sold that is not on hand (010 FR-006). What a sale uses is only shown, and warns when
+// there is too little of it (027 research R6).
 
 /**
  * The units of each product that a sale leaves, below zero when it takes too many. What is not in
@@ -10,7 +13,7 @@ import type { CounterItem } from '@/types';
  */
 export type UnitsLeft = Map<string, number>;
 
-export const unitsLeft = (items: CounterItem[], taken: PartSold[]) =>
+export const unitsLeft = (items: CounterRow[], taken: PartSold[]) =>
     without(
         new Map(
             items.flatMap(({ id, on_hand }) =>
@@ -33,6 +36,32 @@ function without(left: UnitsLeft, taken: PartSold[]): UnitsLeft {
 
     return after;
 }
+
+/** What the cards show: `left` less what the lines use. */
+export const unitsAfterUses = (
+    items: CounterRow[],
+    left: UnitsLeft,
+    lines: UsingLine[],
+): UnitsLeft => leftAfterUses(left, usedBy(items, lines));
+
+/** A product that a sale uses more of than is left. */
+export type ShortSupply = {
+    id: string;
+    name: string;
+    unit: string | null;
+    left: number;
+};
+
+export const shortSupplies = (
+    items: CounterRow[],
+    left: UnitsLeft,
+    lines: UsingLine[],
+): ShortSupply[] =>
+    shortOf(left, usedBy(items, lines)).flatMap(({ product_id, left }) =>
+        items
+            .filter(({ id }) => id === product_id)
+            .map(({ id, name, unit }) => ({ id, name, unit, left })),
+    );
 
 export const has = (left: UnitsLeft, { item_id, quantity }: PartSold) =>
     quantity <= (left.get(item_id) ?? Infinity);
@@ -84,7 +113,7 @@ export function picksFrom(left: UnitsLeft, item: CounterItem): string[] | null {
 
 /** "Only 2 Ariel left", for the first product of `taken` that there is not enough of; null for none. */
 export function shortage(
-    items: CounterItem[],
+    items: CounterRow[],
     taken: PartSold[],
 ): string | null {
     const left = unitsLeft(items, taken);

@@ -9,7 +9,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 use serde_json::{Map, Value};
 
-use super::{family_changes, labels, photo_changes};
+use super::{family_changes, labels, photo_changes, supply_changes, use_changes};
 use crate::models::package_part::listed;
 use crate::models::{Asks, AuditEntry, Shop, item_picture};
 use crate::support::Money;
@@ -109,6 +109,9 @@ fn details(data: &Map<String, Value>, currency: &str) -> String {
                 "tracked" => tracked(v).map(str::to_owned),
                 "sold" | "one_only" => way(k, v),
                 "add_ons" => add_ons(v),
+                "uses" => use_changes::in_words(v),
+                "left_out" => supply_changes::left_out(v),
+                "pack" => supply_changes::pack(data),
                 "active" if data.contains_key("variant") => {
                     let on = if v.as_bool()? { "on" } else { "off" };
                     Some(format!("{}: {on}", data["variant"].as_str()?))

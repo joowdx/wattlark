@@ -49,7 +49,7 @@ pub(super) async fn save_not_for(
     let hidden = |id: &Uuid| {
         !items
             .get(id)
-            .is_some_and(|i| i.active && ways.now(i).sold != SoldAs::Choice)
+            .is_some_and(|i| i.active && ways.now(i).can_be_add_on())
     };
     let shown = || stored.iter().filter(|id| !hidden(id));
     let changed = add_ons.filter(|sent| stored != *sent && !shown().eq(*sent));
@@ -193,6 +193,7 @@ fn check(
                     other.name
                 )
             }
+            Some(other) if !ways.now(other).is_sold() => not_sold(other),
             Some(other) if !seen.insert(id) => format!("{} is already in the list.", other.name),
             Some(_) => continue,
         };
@@ -244,6 +245,14 @@ async fn add(
         item_ids: add_ons.to_vec(),
         not_for,
     })
+}
+
+/// Why `item` cannot be picked as something that is sold (027).
+pub(super) fn not_sold(item: &CatalogueItem) -> String {
+    format!(
+        "{} is Not sold. Change that first, or pick another.",
+        item.name
+    )
 }
 
 pub(super) fn refused(field: &str, message: impl Into<String>) -> laravel::Error {

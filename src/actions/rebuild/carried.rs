@@ -121,6 +121,25 @@ pub const CARRIED: &[Carried] = &[
         "package_part_items",
         "o.part_id IN (SELECT id FROM main.package_parts)",
     ),
+    // What each item uses now, and what each package leaves out of it, from when that was (027).
+    some(
+        "use_sets",
+        "o.id = (SELECT s.id FROM old.use_sets s WHERE s.item_id = o.item_id
+                 ORDER BY s.from_ms DESC, s.id DESC LIMIT 1)",
+    ),
+    some(
+        "use_set_items",
+        "o.set_id IN (SELECT id FROM main.use_sets)",
+    ),
+    some(
+        "left_out_sets",
+        "o.id = (SELECT s.id FROM old.left_out_sets s WHERE s.package_id = o.package_id
+                 ORDER BY s.from_ms DESC, s.id DESC LIMIT 1)",
+    ),
+    some(
+        "left_out_items",
+        "o.set_id IN (SELECT id FROM main.left_out_sets)",
+    ),
     all("payment_methods"),
     some(
         "payment_codes",

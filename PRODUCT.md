@@ -25,7 +25,8 @@ stock mistakes and reviews everything in the browser, with the device named on e
 Wattlark is the main server of a laundry-shop point of sale. Meters watch every washer and
 dryer independently of the attendant; the server keeps an append-only, hash-chained record of
 readings and gaps, and (with 003/004) reconciles machine cycles against recorded sales so
-unrecorded sales become visible to the owner. Products for sale carry stock: every sale, void,
+unrecorded sales become visible to the owner. Products carry stock, those for sale and those that
+only a service uses, such as the detergent of a wash: every sale, what it used, every void,
 delivery, write-off and count is an append-only stock entry, so units that went missing with no
 sale and no write-off show up by product and week.
 

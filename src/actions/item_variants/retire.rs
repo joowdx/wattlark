@@ -50,6 +50,7 @@ fn shared(changes: &ItemChanges) -> Option<&'static str> {
     let sent = [
         ("name", changes.name.is_some()),
         ("unit", changes.unit.is_some()),
+        ("pack", changes.pack.is_some()),
         ("icon", changes.icon.is_some()),
         ("colour", changes.colour.is_some()),
         ("asks_photo", asked.photo.is_some()),
@@ -58,6 +59,7 @@ fn shared(changes: &ItemChanges) -> Option<&'static str> {
         ("sold", way.sold.is_some()),
         ("one_only", way.one_only.is_some()),
         ("add_ons", changes.add_ons.is_some()),
+        ("uses", changes.uses.is_some()),
         ("parts", changes.parts.is_some()),
     ];
     let sent = sent.into_iter().find(|(_, sent)| *sent);

@@ -94,9 +94,10 @@ describe('the form of an item that gets or has variants', () => {
 
     it('f025 AS4-2 a new value has its own rows, and the others stay', () => {
         show('small');
-        expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe(
-            'Linen Spray',
-        );
+        expect(
+            screen.getByRole<HTMLInputElement>('textbox', { name: 'Name' })
+                .value,
+        ).toBe('Linen Spray');
         expect(prices()).toEqual(['120.00', '200.00']);
         fill(1, 'Size', '300 ml');
         expect(prices()).toEqual(['120.00', '200.00', '']);

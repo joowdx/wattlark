@@ -46,7 +46,7 @@ async fn set_up(shop: &Computer) {
             catalogue_items::NewItem {
                 name: "Folding".to_owned(),
                 kind: app::models::ItemKind::Service,
-                price: app::support::Money(3_000),
+                price: Some(app::support::Money(3_000)),
                 unit: None,
                 opening: None,
                 low_stock: None,
@@ -55,7 +55,10 @@ async fn set_up(shop: &Computer) {
                 asked: Default::default(),
                 way: Default::default(),
                 add_ons: None,
+                uses: None,
                 parts: None,
+                left_out: None,
+                pack: None,
             },
             now_ms(),
         );

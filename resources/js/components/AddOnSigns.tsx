@@ -9,7 +9,9 @@ export function SoldSigns({ item }: { item: CatalogueItem }) {
     const { sold = 'alone' } = item;
 
     return (
-        sold !== 'alone' && (
+        sold !== 'alone' &&
+        // On Prices these are together, under that name.
+        sold !== 'not_sold' && (
             <>
                 <Badge variant="outline">{soldAs(sold).label}</Badge>
                 {cannotBeSold(item) && (

@@ -20,7 +20,7 @@ use super::sale_stock;
 use super::{Made, Refusal, order_names, orders, receipt_details};
 use crate::models::{
     AskedFor, AuditAction, AuditEntity, AuditEntry, NewAuditEntry, Payment, ReceiptDetail, Sale,
-    SaleLine, Shop, SoldItem, SoldVariant, StockEntry, StockType, User,
+    SaleLine, Shop, SoldItem, SoldVariant, User,
 };
 use crate::services::{sales_ledger, stock_ledger};
 use crate::support::{Money, transaction};
@@ -138,7 +138,7 @@ async fn store(
         let message = "Only a wash, a dry or a tracked service can be paid later.";
         return Err(Refusal::invalid("payment", message));
     }
-    let stock = stock_of(&sale, &sold).await?;
+    let stock = sale_stock::leaves(&sale, &sold, made).await?;
     data["asked"] = sale_asks::tell(&priced);
     data["stock"] = stock_ledger::many(&stock);
     tell(&sale, data, receipt, made).await?;
@@ -217,29 +217,4 @@ pub(super) async fn tell(
     })
     .await?;
     Ok(())
-}
-
-/// One `sold` entry for each product sold (010 AS3-1).
-pub(super) async fn stock_of(sale: &Sale, sold: &[SoldItem]) -> laravel::Result<Vec<StockEntry>> {
-    let mut entries = Vec::new();
-    for item in sold.iter().filter(|i| i.kind.stocked()) {
-        entries.push(
-            create!(StockEntry {
-                shop_id: sale.shop_id,
-                item_id: item.item_id,
-                r#type: StockType::Sold,
-                delta: -item.quantity,
-                sale_id: Some(sale.id),
-                sale_part_id: item.part_id,
-                sale_add_on_id: item.taken_with.as_ref().map(|with| with.add_on_id),
-                recorded_by: sale.recorded_by,
-                phone_id: sale.phone_id,
-                ts_ms: sale.ts_ms,
-                arrived_ms: sale.arrived_ms,
-                time_certain: sale.time_certain,
-            })
-            .await?,
-        );
-    }
-    Ok(entries)
 }

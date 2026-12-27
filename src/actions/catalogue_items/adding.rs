@@ -5,9 +5,10 @@ use laravel::model::create;
 use laravel::str::Uuid;
 use serde_json::json;
 
-use super::{NewItem, add_price, audit};
+use super::{NewItem, add_price, audit, pricing};
 use crate::actions::{
-    Refusal, add_on_sets, item_asks, item_pictures, item_ways, opening_stock, package_parts,
+    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_uses, item_ways, left_out,
+    opening_stock, package_parts,
 };
 use crate::models::{AskedFor, AuditAction, CatalogueItem, ItemKind, VariantValue, item_picture};
 use crate::services::sales_ledger;
@@ -39,6 +40,7 @@ pub(in crate::actions) fn check(new: &NewItem) -> laravel::Result<()> {
     }
     item_pictures::check(new.kind, new.icon.as_deref(), new.colour)?;
     new.asked.on(AskedFor::start(new.kind), new.kind)?;
+    pricing::of_new(new)?;
     Ok(())
 }
 
@@ -56,12 +58,16 @@ pub(in crate::actions) async fn add(
         Some(chosen) => Some(chosen),
         None => item_pictures::starting_colour(shop, new.kind).await?,
     };
+    let pack = item_packs::checked(new.kind, new.pack.as_ref())?;
+    let (pack_name, pack_units) = pack.map(|pack| (pack.name, pack.units)).unzip();
     let item = create!(CatalogueItem {
         shop_id: shop,
         name: new.name.trim().to_owned(),
         kind: new.kind,
         unit: unit.map(str::to_owned),
         low_stock: new.low_stock,
+        pack_name,
+        pack_units,
         icon: new.icon.clone().or(plain),
         colour,
         asks_photo: asked.photo,
@@ -74,14 +80,20 @@ pub(in crate::actions) async fn add(
     if let Some(of) = of {
         give_values(&item, &of.values).await?;
     }
-    let price = add_price(actor, &item, new.price, now_ms).await?;
-    let mut data = sales_ledger::price_data(&price);
+    let mut data = json!({});
+    if let Some(price) = pricing::of_new(new)? {
+        let price = add_price(actor, &item, price, now_ms).await?;
+        data = sales_ledger::price_data(&price);
+    }
     data["name"] = json!(item.name);
     data["kind"] = json!(item.kind);
     item_asks::tell(&item, &mut data);
     if item.kind.stocked() {
         data["unit"] = json!(item.unit);
         data["low_stock"] = json!(item.low_stock);
+        if let Some(pack) = item.pack() {
+            data["pack"] = json!(pack);
+        }
     }
     if let (Some(icon), Some(colour)) = (&item.icon, item.colour) {
         data["icon"] = json!(icon);
@@ -102,6 +114,12 @@ pub(in crate::actions) async fn add(
     item_ways::save(actor, &item, new.way, now_ms).await?;
     if let Some(add_ons) = &new.add_ons {
         add_on_sets::save(actor, &item, add_ons, now_ms).await?;
+    }
+    if let Some(uses) = &new.uses {
+        item_uses::set(actor, &item, uses, now_ms).await?;
+    }
+    if let Some(sent) = &new.left_out {
+        left_out::save(actor, &item, sent, now_ms).await?;
     }
     Ok(item)
 }

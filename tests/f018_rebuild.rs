@@ -59,7 +59,7 @@ async fn with_a_package(shop: &Computer) -> (CatalogueItem, Vec<Value>) {
         let new = NewItem {
             name: "Clean".to_owned(),
             kind: ItemKind::Package,
-            price: Money(8_000),
+            price: Some(Money(8_000)),
             unit: None,
             opening: None,
             low_stock: None,
@@ -68,7 +68,10 @@ async fn with_a_package(shop: &Computer) -> (CatalogueItem, Vec<Value>) {
             asked: AskedChanges::default(),
             way: Default::default(),
             add_ons: None,
+            uses: None,
             parts: Some(vec![part(&wash, 1), part(&sachet, 1)]),
+            left_out: None,
+            pack: None,
         };
         let clean = catalogue_items::create(owner, wash.shop_id, new, now_ms()).await;
         let clean = clean.unwrap();

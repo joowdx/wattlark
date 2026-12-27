@@ -16,22 +16,28 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import UsesLines from '@/components/uses/UsesLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import VariantTableRows from '@/components/variants/VariantTableRows';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName } from '@/lib/priceList';
+import { underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
+import { usersText } from '@/lib/usesText';
 import { cn } from '@/lib/utils';
 
 /** The price list in a wide window: a column for each fact, and every button in sight. */
-export default function ItemTable({ rows, ...list }: PriceListProps) {
+export default function ItemTable({ label, rows, ...list }: PriceListProps) {
+    const priced = rows.some(({ price }) => price !== null);
+
     return (
-        <Table aria-label="Prices">
+        <Table aria-label={label}>
             <TableHeader>
                 <TableRow>
                     <TableHead>Item</TableHead>
                     <TableHead>Kind</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
+                    <TableHead className="text-right">
+                        {priced ? 'Price' : 'Used by'}
+                    </TableHead>
                     <TableHead>
                         <span className="sr-only">Actions</span>
                     </TableHead>
@@ -59,7 +65,7 @@ function ItemRow({
     open,
     onOpen,
     ...actions
-}: { of: PriceRow } & Omit<PriceListProps, 'rows'>) {
+}: { of: PriceRow } & Omit<PriceListProps, 'label' | 'rows'>) {
     const { id, item, family } = of;
     const isOpen = open.includes(id);
 
@@ -89,6 +95,7 @@ function ItemRow({
                                 />
                             )}
                             {underName(of)}
+                            <UsesLines rows={usingRows(of)} items={items} />
                             <OfferedAddOns
                                 of={item}
                                 items={items}
@@ -117,17 +124,23 @@ function ItemRow({
             </TableCell>
             <TableCell>{ITEM_KINDS[item.kind]}</TableCell>
             <TableCell className="text-right">
-                {of.price}
-                <span className="block text-sm text-muted-foreground">
-                    {item.unit && `per ${item.unit}`}
-                    {/* Each variant has a price of its own time. */}
-                    {!family && (
-                        <>
-                            {item.unit && ', '}since{' '}
-                            <DayTime ms={item.price_from_ms} tz={tz} />
-                        </>
-                    )}
-                </span>
+                {of.price ? (
+                    <>
+                        {of.price}
+                        <span className="block text-sm text-muted-foreground">
+                            {item.unit && `per ${item.unit}`}
+                            {/* Each variant has a price of its own time. */}
+                            {!family && (
+                                <>
+                                    {item.unit && ', '}since{' '}
+                                    <DayTime ms={item.price_from_ms} tz={tz} />
+                                </>
+                            )}
+                        </span>
+                    </>
+                ) : (
+                    usersText(item.used_by ?? [])
+                )}
             </TableCell>
             <TableCell className="rounded-r-md">
                 <div className="flex justify-end gap-2">

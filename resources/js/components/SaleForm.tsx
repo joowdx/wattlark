@@ -7,6 +7,7 @@ import NewOrder from '@/components/NewOrder';
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import SaleItems from '@/components/SaleItems';
 import SaleLineFields from '@/components/SaleLineFields';
+import ShortSupplies from '@/components/ShortSupplies';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useSaleLines } from '@/hooks/useSaleLines';
@@ -14,7 +15,7 @@ import type { PictureLimit } from '@/lib/linePhotos';
 import { moneyText } from '@/lib/money';
 import { catalogueItems, sales } from '@/lib/routes';
 import type { Family } from '@/lib/variants';
-import type { CounterItem, CounterMethod, Flash, OrderMade } from '@/types';
+import type { CounterMethod, CounterRow, Flash, OrderMade } from '@/types';
 
 /**
  * A sale being rung up (003 AS1-2 to AS1-4, 011 AS4-1): the shop's items as cards to tap, and
@@ -40,7 +41,8 @@ export default function SaleForm({
     /** The open shift the sale goes into; null for none. */
     shiftId: string | null;
     currency: string;
-    items: CounterItem[];
+    /** Also the products that are not sold, for what a sale uses of them. */
+    items: CounterRow[];
     /** The items with variants, whose variants are among `items` (025). */
     families?: Family[];
     methods: CounterMethod[];
@@ -60,7 +62,7 @@ export default function SaleForm({
         name: '',
     });
     const sale = useSaleLines(items, families);
-    const alone = items.filter(({ sold = 'alone' }) => sold === 'alone');
+    const alone = sale.forSale.filter(({ sold = 'alone' }) => sold === 'alone');
     const lack =
         sale.shortage ?? (sale.missing && `${sale.missing} needs a photo`);
     const { data, processing } = form;
@@ -136,6 +138,7 @@ export default function SaleForm({
                     items={alone}
                     families={families}
                     currency={currency}
+                    left={sale.leftOf}
                     picked={sale.count}
                     canAdd={sale.canAdd}
                     onPick={sale.add}
@@ -159,7 +162,7 @@ export default function SaleForm({
                                         key={line.key}
                                         shopId={shopId}
                                         line={line}
-                                        items={items}
+                                        items={sale.forSale}
                                         families={families}
                                         currency={currency}
                                         error={(...field) =>
@@ -187,6 +190,7 @@ export default function SaleForm({
                                         onPick={(at, product) =>
                                             sale.pick(line, at, product)
                                         }
+                                        left={sale.leftOf}
                                         canBecome={(variant) =>
                                             sale.canBecome(line, variant)
                                         }
@@ -264,6 +268,10 @@ export default function SaleForm({
                                 <span className="text-warning">{lack}</span>
                             )}
                         </p>
+                        <ShortSupplies
+                            short={sale.short}
+                            className="min-[821px]:order-first min-[821px]:mb-3"
+                        />
                         <p
                             ref={total}
                             tabIndex={-1}

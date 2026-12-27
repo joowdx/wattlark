@@ -12,17 +12,19 @@ import {
     ItemMedia,
     ItemTitle,
 } from '@/components/ui/item';
+import UsesLines from '@/components/uses/UsesLines';
 import VariantLines from '@/components/variants/VariantLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName } from '@/lib/priceList';
+import { underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
+import { usersText } from '@/lib/usesText';
 import type { CatalogueItem } from '@/types';
 
 /** The price list in a narrow window: one line for each item, its buttons in a menu. */
-export default function ItemRows({ rows, ...list }: PriceListProps) {
+export default function ItemRows({ label, rows, ...list }: PriceListProps) {
     return (
-        <ItemGroup aria-label="Prices">
+        <ItemGroup aria-label={label}>
             {rows.map((row) => (
                 <div key={row.id} id={`item-${row.id}`} role="listitem">
                     <ItemLine {...list} of={row} />
@@ -42,7 +44,7 @@ function ItemLine({
     open,
     onOpen,
     ...actions
-}: { of: PriceRow } & Omit<PriceListProps, 'rows'>) {
+}: { of: PriceRow } & Omit<PriceListProps, 'label' | 'rows'>) {
     const { id, item, family } = of;
     const under = underName(of);
 
@@ -60,14 +62,16 @@ function ItemLine({
             <ItemContent className="min-w-0 gap-0.5">
                 <ItemTitle className="wrap-anywhere">{of.name}</ItemTitle>
                 {/* The range of prices is too wide for beside the name. */}
-                {family && (
+                {family && of.price && (
                     <p className="font-semibold">
                         {of.price} <Unit of={item} />
                     </p>
                 )}
                 <ItemDescription>
                     {!item.active && 'Retired · '}
-                    {ITEM_KINDS[item.kind]}
+                    {of.price
+                        ? ITEM_KINDS[item.kind]
+                        : usersText(item.used_by ?? [])}
                     {under && ` · ${under}`}
                     {item.low && <span className="text-warning"> · Low</span>}
                 </ItemDescription>
@@ -84,9 +88,10 @@ function ItemLine({
                         />
                     </div>
                 )}
+                <UsesLines rows={usingRows(of)} items={items} />
                 <OfferedAddOns of={item} items={items} family={family} />
             </ItemContent>
-            {!family && (
+            {!family && of.price && (
                 <ItemContent className="flex-none gap-0.5 text-right">
                     <span className="text-base font-semibold">{of.price}</span>
                     <Unit of={item} />

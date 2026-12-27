@@ -89,6 +89,7 @@ export function showForm(
 ) {
     render(
         <ItemForm
+            onOpen={() => {}}
             shopId="shop-1"
             kinds={kinds}
             pictures={pictures}

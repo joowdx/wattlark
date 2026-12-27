@@ -10,10 +10,10 @@ import type { PictureLimit } from '@/lib/linePhotos';
 import { salesLayout } from '@/lib/sales';
 import { intoShift, otherShifts } from '@/lib/till';
 import type { Family } from '@/lib/variants';
-import type { CounterItem, Sale, SharedProps, Till } from '@/types';
+import type { CounterRow, Sale, SharedProps, Till } from '@/types';
 
 type Props = Till & {
-    items: CounterItem[];
+    items: CounterRow[];
     families: Family[];
     sales: Sale[];
     /** The customers' names of the orders in the queue. */

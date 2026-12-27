@@ -24,16 +24,17 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 ## Phase 1: Setup
 
-- [ ] T001 **Gate**: draw in `specs/027-service-supplies/mockups/`: Uses in the form of a wash and of a service with
+- [X] T001 **Gate**: draw in `specs/027-service-supplies/mockups/`: Uses in the form of a wash and of a service with
   variants, Used by and Comes in in the form of a product, Uses in the form of a package, Not sold on Prices, the
   warning on Sell and the Counter, the stock with packs and below zero on the web and in the app, Used on the page of a
   product and on a sale. At 360 px and wide. The owner accepts them; write the date in
   `specs/027-service-supplies/spec.md` Assumptions
-- [ ] T002 [P] Run every automated check of `specs/027-service-supplies/quickstart.md` on `master`, and write down what
-  is red before this feature
-- [ ] T003 [P] Add `("027", "027")` to `SPECS` and SC-001, SC-003 and SC-004 to `OWNER_GATES` in
+- [X] T002 [P] Run every automated check of `specs/027-service-supplies/quickstart.md` on `master`, and write down what
+  is red before this feature. Not run by 027 itself: the final run of 025, on the code that is `master` at 5ec74fd1, ended
+  with nothing red
+- [X] T003 [P] Add `("027", "027")` to `SPECS` and SC-001, SC-003 and SC-004 to `OWNER_GATES` in
   `src/support/parity/lists.rs`; `parity_every_027_…` in `tests/parity.rs`
-- [ ] T004 [P] Make `tests/f027_common/mod.rs` on 025's, with what can be made today: Ariel by sachet, Shoe Cleaner by
+- [X] T004 [P] Make `tests/f027_common/mod.rs` on 025's, with what can be made today: Ariel by sachet, Shoe Cleaner by
   ml, a wash, Shoe Cleaning by type, the package Full with a wash, a dry and a choice of detergent. T011 and T021 add
   who uses what, and Not sold
 
@@ -43,24 +44,24 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Purpose**: the tables, and one function that says what a sale uses. No screen changes.
 
-- [ ] T005 Test first in `tests/f027_update.rs`: `f027_sc007_…`: `tests/fixtures/shop_0_1_0.sql` and
+- [X] T005 Test first in `tests/f027_update.rs`: `f027_sc007_…`: `tests/fixtures/shop_0_1_0.sql` and
   `tests/fixtures/shop_025.sql`, made here by the code of 025 on that of 024, have the same prices, units, totals and
   history after the update as before, a stop halfway and a second run give the same; and in `tests/f027_schema.rs` every
   rule of `data-model.md` "New tables" and "Changed tables"
-- [ ] T006 `database/migrations/…_create_use_tables.rs` (research R9): `data-model.md` `use_sets.item_id`,
+- [X] T006 `database/migrations/…_create_use_tables.rs` (research R9): `data-model.md` `use_sets.item_id`,
   `use_sets.from_ms`, `use_sets.set_by`; `data-model.md` `use_set_items.product_id`, `use_set_items.amount`,
   `use_set_items.place`, `use_set_items.paused`; `data-model.md` `left_out_sets.package_id`, `left_out_sets.from_ms`,
   `left_out_sets.set_by`; `data-model.md` `left_out_items.item_id`, `left_out_items.product_id`; `data-model.md`
   `stock_entries.type`, `stock_entries.sale_id`, `stock_entries.used_by_id`, `stock_entries.used_by_name`,
   `stock_entries.puts_back_id`, `stock_entries.delta`; `data-model.md` `item_ways.sold`, `item_ways.one_only`;
   `data-model.md` `catalogue_items.pack_name`, `catalogue_items.pack_units`. Needs T005
-- [ ] T007 [P] `src/models/use_set.rs` and `left_out_set.rs` with their factories: what an item uses at a time, who uses
+- [X] T007 [P] `src/models/use_set.rs` and `left_out_set.rs` with their factories: what an item uses at a time, who uses
   a product, what a package leaves out. Needs T006
-- [ ] T008 [P] `tests/fixtures/uses.json` and `packs.json`: sales with lines, parts, picks, add-ons and variants, what
+- [X] T008 [P] `tests/fixtures/uses.json` and `packs.json`: sales with lines, parts, picks, add-ons and variants, what
   they use, what is left to sell, left after uses and short; units as packs and back (research R5, R8); read by T009,
   T018, T020 and T033 to T035
-- [ ] T009 `src/services/uses.rs`, pure, over `uses.json`, with tests in `tests/f027_uses.rs`. Needs T007, T008
-- [ ] T010 [P] `src/actions/rebuild/carried.rs`: and `first_entries.rs`: `data-model.md` "Lists of 017"; test in
+- [X] T009 `src/services/uses.rs`, pure, over `uses.json`, with tests in `tests/f027_uses.rs`. Needs T007, T008
+- [X] T010 [P] `src/actions/rebuild/carried.rs`: and `first_entries.rs`: `data-model.md` "Lists of 017"; test in
   `tests/f027_rebuild.rs`. Needs T006
 
 **Checkpoint**: the update is green on both shops, and nothing looks different.
@@ -71,18 +72,18 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: give a wash one product and a service two, and see them on Prices and in the history.
 
-- [ ] T011 [US1] Tests in `tests/f027_set_uses.rs`: `f027_as1_1_…` to `f027_as1_7_…` through HTTP, the cases of
+- [X] T011 [US1] Tests in `tests/f027_set_uses.rs`: `f027_as1_1_…` to `f027_as1_7_…` through HTTP, the cases of
   `data-model.md` "Rules on save" about uses, and what "With 025" says there; a save while a product is paused, after
   which putting it back gives it back to the same items. Needs T009
-- [ ] T012 [US1] `src/actions/item_uses.rs`: compare with the latest and write a new set only when something differs,
+- [X] T012 [US1] `src/actions/item_uses.rs`: compare with the latest and write a new set only when something differs,
   for one item or each variant, paused when a product is retired, with paused rows carried over; the refusal to drop a
   variant that is used, in `item_variants/steps.rs`; the check of these sets in `src/services/sales_ledger/uses.rs`,
   new, with a test that changes each column by hand; called by `src/actions/catalogue_items.rs` and `item_variants.rs`
   in the same transaction. Needs T011
-- [ ] T013 [US1] `uses` and `used_by` in `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/http/resources/` and
+- [X] T013 [US1] `uses` and `used_by` in `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/http/resources/` and
   the words in `history.rs`; `uses[]` in the catalogue answer of the app (`app_sales.rs`) and for the Counter
   (`counters.rs`). Needs T012
-- [ ] T014 [P] [US1] Vitest `f027 AS1-1` to `f027 AS1-4`, `f027 AS1-6`, `f027 AS1-7`; then
+- [X] T014 [P] [US1] Vitest `f027 AS1-1` to `f027 AS1-4`, `f027 AS1-6`, `f027 AS1-7`; then
   `resources/js/components/uses/UsesField.tsx`, `UsedBy.tsx`, `ItemForm.tsx`, `ItemRows.tsx`, `RetireItem.tsx`. Needs
   T001, T013
 
@@ -94,20 +95,20 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell two of a wash that uses one sachet, then approve a void.
 
-- [ ] T015 [US2] Tests in `tests/f027_sell.rs`: `f027_as2_1_…` to `f027_as2_5_…`, `f027_as2_8_…`, `f027_as2_9_…`, an
+- [X] T015 [US2] Tests in `tests/f027_sell.rs`: `f027_as2_1_…` to `f027_as2_5_…`, `f027_as2_8_…`, `f027_as2_9_…`, an
   extra sale on an order (024), and `f027_sc002_…` over random deliveries, sales, voids, write-offs and counts. Needs
   T012
-- [ ] T016 [US2] `src/actions/sale_stock.rs`: one `used` entry for each product and item, after what is sold; the check
+- [X] T016 [US2] `src/actions/sale_stock.rs`: one `used` entry for each product and item, after what is sold; the check
   only for what is sold (research R6). `void_decisions.rs`: `voided_back` for each entry with `data-model.md`
   `stock_entries.puts_back_id`. Needs T015
-- [ ] T017 [US2] `src/services/stock_ledger.rs`: `used_by_id`, `used_by_name` and `puts_back_id` in `stock_data`,
+- [X] T017 [US2] `src/services/stock_ledger.rs`: `used_by_id`, `used_by_name` and `puts_back_id` in `stock_data`,
   always; a test changes each column by hand and the check finds it. Needs T016
-- [ ] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
+- [X] T018 [P] [US2] `$APP/sale/Uses.kt`, pure, over `uses.json`; `api/Dto.kt` with the new fields; `sale/OnHand.kt`
   with left to sell, which `shortage`, `haveOneOf` and `lineFrom` ask, and left after uses for the cards. Needs T008,
   T013
-- [ ] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests
+- [X] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests
   `f027_as2_6_…`, `f027_as2_7_…`, `f027_as2_9_…`. Needs T001, T018
-- [ ] T020 [P] [US2] `resources/js/lib/uses.ts` over `uses.json`, `lib/unitsLeft.ts` with the same two figures,
+- [X] T020 [P] [US2] `resources/js/lib/uses.ts` over `uses.json`, `lib/unitsLeft.ts` with the same two figures,
   `components/ShortSupplies.tsx` in `SaleForm.tsx` and `AddToOrder.tsx`; vitest `f027 AS2-6`, `f027 AS2-7`,
   `f027 AS2-9`. Needs T001, T013
 
@@ -119,15 +120,15 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: add one. It is in the stock and under Uses, and nowhere else.
 
-- [ ] T021 [US3] Tests in `tests/f027_not_sold.rs`: `f027_as3_1_…` to `f027_as3_6_…`, and a sale that has it, attended
+- [X] T021 [US3] Tests in `tests/f027_not_sold.rs`: `f027_as3_1_…` to `f027_as3_6_…`, and a sale that has it, attended
   and waited, as `f027_sc005_…`. Needs T012
-- [ ] T022 [US3] `not_sold` in `src/actions/item_ways.rs` with the names to change first, no price in the requests, the
+- [X] T022 [US3] `not_sold` in `src/actions/item_ways.rs` with the names to change first, no price in the requests, the
   resources and `sale_pricing.rs`; the low-stock level and the stock as for any product. `CatalogueItem::supplies` in
   `src/models/catalogue_item.rs`, added in `src/http/resources/app_sales.rs` and `counters.rs`. The refusal to put back
   a package that has one, in `package_parts.rs`, and `offers.rs` without it, both with a test. Needs T013, T021
-- [ ] T023 [P] [US3] Vitest `f027 AS3-1`, `f027 AS3-3` to `f027 AS3-5`; then `SoldField.tsx`, `ItemForm.tsx`, and the
+- [X] T023 [P] [US3] Vitest `f027 AS3-1`, `f027 AS3-3` to `f027 AS3-5`; then `SoldField.tsx`, `ItemForm.tsx`, and the
   group Not sold in `ItemTable.tsx`. Needs T001, T022
-- [ ] T024 [P] [US3] `price_minor` may be empty in `$APP/api/Dto.kt`; not on Sell nor in its search, with its mark in
+- [X] T024 [P] [US3] `price_minor` may be empty in `$APP/api/Dto.kt`; not on Sell nor in its search, with its mark in
   `$APP/ui/stock/StockScreen.kt`; tests `f027_as3_2_…`, `f027_as3_6_…`. Needs T001, T018, T022
 
 **Checkpoint**: quickstart, the scenarios of US3.
@@ -138,12 +139,13 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell Full with and without the tick.
 
-- [ ] T025 [US4] Tests in `tests/f027_package.rs`: `f027_as4_1_…` to `f027_as4_4_…`; then `src/actions/left_out.rs`,
+- [X] T025 [US4] Tests in `tests/f027_package.rs`: `f027_as4_1_…` to `f027_as4_4_…`; then `src/actions/left_out.rs`,
   called by the save of a package, `left_out` in requests, resources, the app's answer, the Counter and the history, and
   its check in `sales_ledger/uses.rs`. A test saves a package while a product that it leaves out is paused. Needs T012,
   T016
-- [ ] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`; then `resources/js/components/uses/PackageUses.tsx` in
-  `PackageFields.tsx`, and the question of owner-web "The form" in `UsesField.tsx`. Needs T001, T014, T025
+- [X] T026 [P] [US4] Vitest `f027 AS4-1`, `f027 AS4-3`, `f027 AS4-5`; then `resources/js/components/uses/PackageUses.tsx`
+  in `PackageFields.tsx`, the question of owner-web "The form" with `Save and open Full` in `UsesField.tsx`, and what a
+  package leaves out in `ItemRows.tsx`. Needs T001, T014, T025
 
 **Checkpoint**: quickstart, the scenarios of US4.
 
@@ -153,14 +155,14 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: sell, use and count one fewer; all three are apart, and the range adds up.
 
-- [ ] T027 [US5] Tests in `tests/f027_reports.rs`: `f027_as5_1_…` to `f027_as5_5_…`, random ranges that
+- [X] T027 [US5] Tests in `tests/f027_reports.rs`: `f027_as5_1_…` to `f027_as5_5_…`, random ranges that
   add up, and `f027_sc006_…` that a changed amount leaves old entries as they were. Needs
   T017, T022
-- [ ] T028 [US5] `src/services/stock_reports.rs`, `stock_figures.rs`: `used`, and by service with what was put back
+- [X] T028 [US5] `src/services/stock_reports.rs`, `stock_figures.rs`: `used`, and by service with what was put back
   (research R10); no value for what is Not sold; `used` in the resource of a sale for the owner. Needs T027
-- [ ] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
+- [X] T029 [P] [US5] Vitest `f027 AS5-1` to `f027 AS5-3`, `f027 AS5-5`; then `pages/Stock/Index.tsx`, `Show.tsx`,
   `components/uses/SaleUsed.tsx` in `SaleList.tsx`. Needs T001, T028
-- [ ] T030 [P] [US5] Below zero in `$APP/ui/stock/StockScreen.kt`; test `f027_as2_8_…`. Needs T001, T024
+- [X] T030 [P] [US5] Below zero in `$APP/ui/stock/StockScreen.kt`; test `f027_as2_8_…`. Needs T001, T024
 
 **Checkpoint**: quickstart, the scenarios of US5.
 
@@ -170,16 +172,16 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: receive 2 packs of 4,000, count 1 and 1,500.
 
-- [ ] T031 [US6] Tests in `tests/f027_packs.rs`: `f027_as6_1_…`, `f027_as6_4_…`; then `pack` in
+- [X] T031 [US6] Tests in `tests/f027_packs.rs`: `f027_as6_1_…`, `f027_as6_4_…`; then `pack` in
   `src/actions/catalogue_items.rs`, the requests, resources and the history, by `data-model.md`
   `catalogue_items.pack_name` and `catalogue_items.pack_units`. `src/http/requests/stock_entries.rs` takes up to
   10,000,000 units; a test receives and counts 5,000,000, on the web and as a record. Needs T006, T013
-- [ ] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
+- [X] T032 [P] [US6] `resources/js/lib/packs.ts` over `packs.json`, `components/PackFields.tsx` in `ItemForm.tsx`;
   vitest `f027 AS6-1`. Needs T001, T008, T031
-- [ ] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, and units with
-  packs in `pages/Stock/`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
-- [ ] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
-- [ ] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
+- [X] T033 [US6] `resources/js/components/PackAmount.tsx` in the forms of stock-in, count and write-off, units with packs
+  in `pages/Stock/`, and what a product comes in on its page, `Show.tsx`; vitest `f027 AS6-2`, `f027 AS6-3`. Needs T032
+- [X] T034 [P] [US6] `$APP/records/Packs.kt`, pure, over `packs.json`. Needs T008
+- [X] T035 [US6] `$APP/ui/stock/PackAmount.kt` in `StockInSheet.kt`, `CountScreen.kt`, `WriteOffSheet.kt`; tests
   `f027_as6_2_…`, `f027_as6_3_…`. Needs T001, T018, T031, T034
 
 **Checkpoint**: quickstart, the scenarios of US6.
@@ -190,24 +192,25 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 **Independent test**: with the server stopped, sell three washes, change the amount on the web, and connect.
 
-- [ ] T036 [US7] Tests in `tests/f027_offline.rs`: `f027_as7_2_…`, `f027_as7_3_…`; then what they need in
+- [X] T036 [US7] Tests in `tests/f027_offline.rs`: `f027_as7_2_…`, `f027_as7_3_…`; then what they need in
   `src/actions/phone_records/apply.rs` and `held.rs`. Needs T016, T022
-- [ ] T037 [P] [US7] `$APP/records/ShownFigures.kt`, where `sellsProducts` also counts products that are used, and
+- [X] T037 [P] [US7] `$APP/records/ShownFigures.kt`, where `sellsProducts` also counts products that are used, and
   `WaitingSales.kt`; `$UNIT` `f027_as7_1_…`. Needs T018
 
 **Checkpoint**: quickstart, the scenarios of US7.
 
 ## Phase 10: Polish
 
-- [ ] T038 [P] `tests/browser_uses.rs`: the forms, Prices, Counter, Stock and a sale at 360, 768 and 1280 px with axe.
+- [X] T038 [P] `tests/browser_uses.rs`: the forms, Prices, Counter, Stock and a sale at 360, 768 and 1280 px with axe.
   Bundle size by `build/check-bundle.mjs`
-- [ ] T039 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R11); `README.md`
+- [X] T039 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R11); `README.md`
   and `PRODUCT.md` where they name the stock
-- [ ] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
+- [X] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
   month with 5,000 sales, the list and one product, in under 2 seconds. Needs T016, T028
 - [ ] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
-  real tablet; the parity check is green
-- [ ] T042 One review of the whole diff by a reader who did not write it; fix what it finds
+  real tablet; the parity check is green. Done on b6db61e6: every automated check, all green, and scenarios 1 to 10 on a
+  check server, in the browser or by their tests. Still open: the real tablet, and with it scenario 11 by hand
+- [X] T042 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T043 The owner's checks SC-001, SC-003 and SC-004 with [quickstart.md](quickstart.md)
 
 ## Dependencies

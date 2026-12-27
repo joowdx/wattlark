@@ -15,6 +15,7 @@ use super::photo_changes::photo_change_data;
 use super::receipts::Receipts;
 use super::received;
 use super::sales;
+use super::uses;
 use crate::models::{
     ChainStatus, ItemPrice, LaterPayment, PartSet, PaymentCode, PaymentMethodVersion,
     PaymentUndoDecision, PaymentUndoRequest, ServicePhoto, ServicePhotoChange, Shift,
@@ -33,6 +34,9 @@ pub async fn check() -> laravel::Result<Option<ChainStatus>> {
     }
     if found.is_ok() {
         found = offers::check(&mut ledger).await?;
+    }
+    if found.is_ok() {
+        found = uses::check(&mut ledger).await?;
     }
     if found.is_ok() {
         found = methods(&mut ledger).await?;

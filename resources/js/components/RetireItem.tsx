@@ -10,8 +10,9 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import RetireText from '@/components/uses/RetireText';
 import { useOpener } from '@/hooks/useOpener';
-import { namesText } from '@/lib/meters';
+import type { CatalogueItem } from '@/types';
 
 export type RetireAnswers = {
     onSuccess: () => void;
@@ -19,24 +20,19 @@ export type RetireAnswers = {
     onFinish: () => void;
 };
 
-const stops = (offeredBy: string[]) =>
-    offeredBy.length > 0
-        ? `${namesText(offeredBy)} will no longer offer it. `
-        : '';
-
 /**
  * Asks before an item is retired, and says why when it was not. It is open for as long as it is
  * mounted.
  */
 export default function RetireItem({
     name,
-    offeredBy = [],
+    item,
     onRetire,
     onClose,
 }: {
     name: string;
-    /** The names of the items that offer it as an add-on. */
-    offeredBy?: string[];
+    /** What is known of it: a variant that was never on has nothing. */
+    item?: Pick<CatalogueItem, 'used_by' | 'offered_by' | 'sold'>;
     /** Sends it, and calls back with the answer. */
     onRetire: (answers: RetireAnswers) => void;
     onClose: () => void;
@@ -68,8 +64,7 @@ export default function RetireItem({
                             : `Retire ${name}?`}
                     </AlertDialogTitle>
                     <AlertDialogDescription role={refused && 'alert'}>
-                        {refused ??
-                            `${stops(offeredBy)}The counter stops offering it. Past sales keep it, and you can put it back on the list later.`}
+                        {refused ?? <RetireText item={item ?? {}} />}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>

@@ -17,6 +17,7 @@ export default function VariantChange({
     family,
     variants,
     currency,
+    left,
     fits,
     onChange,
     onErase,
@@ -27,6 +28,7 @@ export default function VariantChange({
     family: Family;
     variants: CounterItem[];
     currency: string;
+    left: (variant: CounterItem) => number | null;
     /** Whether there is enough of `variant` for the whole line. */
     fits: (variant: CounterItem) => boolean;
     onChange: (variant: CounterItem) => void;
@@ -78,6 +80,7 @@ export default function VariantChange({
                 variants={variants}
                 picked={picked}
                 currency={currency}
+                left={left}
                 fits={fits}
                 onTap={(tapped) => {
                     const variant = pickedItem(variants, tapped);

@@ -321,7 +321,7 @@ describe('another variant for a line', () => {
         expect(line().getByText('Linen Spray')).toBeTruthy();
         press('Linen Spray, 100 ml, change');
         expect(dialog().getByRole('radio', { checked: true }).textContent).toBe(
-            '100 ml₱120.008 on hand',
+            '100 ml₱120.006 on hand',
         );
         tap('Size', '200 ml');
         expect(screen.queryByRole('dialog')).toBeNull();

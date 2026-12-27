@@ -3,7 +3,6 @@ package app.wattlark.attendant.records
 import app.wattlark.attendant.api.AddsTo
 import app.wattlark.attendant.api.ExtraAddOn
 import app.wattlark.attendant.api.ExtraSale
-import app.wattlark.attendant.api.ItemKind
 import app.wattlark.attendant.api.LaterPayment
 import app.wattlark.attendant.api.OrderRef
 import app.wattlark.attendant.api.PaidWhen
@@ -51,10 +50,6 @@ internal fun Shift.salesPaid(order: OrderRef, named: List<Which>): List<Sale> =
 
 /** The share of [sale] in a payment, which for one sale is all of it. */
 internal fun LaterPayment.shareOf(sale: Sale, named: List<Which>): LaterPayment = if (named.isEmpty()) this else copy(amountMinor = sale.totalMinor)
-
-internal val Entry.AddedToOrder.sellsProducts: Boolean get() = addOns.any { it.addOn.kind == ItemKind.Product }
-
-internal fun Entry.AddedToOrder.unitsOf(itemId: String): Long = addOns.filter { it.addOn.item.id == itemId }.sumOf { it.addOn.quantity }
 
 internal fun Entry.AddedToOrder.sale(made: NewRecord, time: MadeTime, shift: Shift): Sale {
     val to = shift.refOf(order, number)

@@ -10,6 +10,7 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::carried::{CARRIED, LEFT_OUT};
+use super::used;
 use crate::actions::item_asks;
 use crate::models::{
     Account, AddOns, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Fitting, ItemWays,
@@ -59,6 +60,7 @@ pub async fn write(
         self::item(owner, &item).await?;
         parts(owner, &item).await?;
         offered(owner, &item).await?;
+        used::entries(owner, &item).await?;
         if let Some(units) = on_hand.get(&item.id) {
             opening(owner, &item, *units, now_ms).await?;
         }
@@ -205,6 +207,9 @@ async fn item(owner: Uuid, item: &CatalogueItem) -> laravel::Result<()> {
         data["icon"] = json!(icon);
         data["colour"] = json!(colour);
     }
+    if let Some(pack) = used::pack(item) {
+        data["pack"] = pack;
+    }
     carried(owner, Some(item.shop_id), AuditEntity::Item, item.id, data).await
 }
 
@@ -270,7 +275,7 @@ async fn payment_methods(owner: Uuid) -> laravel::Result<()> {
     Ok(())
 }
 
-async fn carried(
+pub(super) async fn carried(
     owner: Uuid,
     shop: Option<Uuid>,
     entity: AuditEntity,

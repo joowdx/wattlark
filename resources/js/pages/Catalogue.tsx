@@ -8,6 +8,7 @@ import ItemForm from '@/components/ItemForm';
 import ItemRows from '@/components/ItemRows';
 import ItemTable from '@/components/ItemTable';
 import RetireItem from '@/components/RetireItem';
+import SectionHeading from '@/components/SectionHeading';
 import SetupHeader from '@/components/SetupHeader';
 import { Button } from '@/components/ui/button';
 import { useWide } from '@/hooks/useWide';
@@ -63,6 +64,7 @@ export default function Catalogue({
     const [busy, setBusy] = useState<string | null>(null);
     const [refused, setRefused] = useState<FormErrors>({});
     const add = () => setOpen({ form: 'add' });
+    const edit = (item: CatalogueItem) => setOpen({ form: 'edit', item });
     const close = () => setOpen(null);
     const putBack = (which: Priced) =>
         turn(which, true, {
@@ -74,7 +76,24 @@ export default function Catalogue({
             onFinish: () => setBusy(null),
         });
     const rows = priceRows(items, families);
+    const [sold, notSold] = [true, false].map((isSold) =>
+        rows.filter(({ item }) => (item.sold !== 'not_sold') === isSold),
+    );
     const List = wide ? ItemTable : ItemRows;
+    const list = {
+        items,
+        currency: shop.currency,
+        tz: shop.time_zone,
+        busy,
+        open: shown,
+        onOpen: (id: string) =>
+            setShown((now) =>
+                now.includes(id) ? now.filter((o) => o !== id) : [...now, id],
+            ),
+        onEdit: edit,
+        onRetire: (which: Priced) => setOpen({ form: 'retire', which }),
+        onPutBack: putBack,
+    };
 
     return (
         <>
@@ -94,36 +113,36 @@ export default function Catalogue({
                         Add item
                     </Button>
                     <FormError errors={{ _form: refused.active, ...refused }} />
-                    <List
-                        rows={rows}
-                        items={items}
-                        currency={shop.currency}
-                        tz={shop.time_zone}
-                        busy={busy}
-                        open={shown}
-                        onOpen={(id) =>
-                            setShown((now) =>
-                                now.includes(id)
-                                    ? now.filter((o) => o !== id)
-                                    : [...now, id],
-                            )
-                        }
-                        onEdit={(item) => setOpen({ form: 'edit', item })}
-                        onRetire={(which) => setOpen({ form: 'retire', which })}
-                        onPutBack={putBack}
-                    />
+                    {sold.length > 0 && (
+                        <List {...list} label="Prices" rows={sold} />
+                    )}
+                    {notSold.length > 0 && (
+                        <section
+                            aria-labelledby="not-sold"
+                            className="flex flex-col gap-3"
+                        >
+                            <SectionHeading
+                                id="not-sold"
+                                note="Only for the shop. They have a stock and no price."
+                            >
+                                Not sold
+                            </SectionHeading>
+                            <List {...list} label="Not sold" rows={notSold} />
+                        </section>
+                    )}
                 </>
             )}
             {open?.form === 'retire' && (
                 <RetireItem
                     name={open.which.name}
-                    offeredBy={open.which.item?.offered_by}
+                    item={open.which.item}
                     onRetire={(answers) => turn(open.which, false, answers)}
                     onClose={close}
                 />
             )}
             {(open?.form === 'add' || open?.form === 'edit') && (
                 <ItemForm
+                    key={open.form === 'edit' ? open.item.id : 'add'}
                     shopId={shop.id}
                     kinds={kinds}
                     pictures={pictures}
@@ -132,6 +151,7 @@ export default function Catalogue({
                     families={families}
                     currency={shop.currency}
                     item={open.form === 'edit' ? open.item : undefined}
+                    onOpen={edit}
                     onClose={close}
                 />
             )}

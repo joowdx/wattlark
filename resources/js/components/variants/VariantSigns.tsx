@@ -1,6 +1,7 @@
 import { ChevronRightIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { amountText } from '@/lib/packs';
 import type { PriceRow, VariantRow } from '@/lib/priceList';
 import { cn } from '@/lib/utils';
 
@@ -47,7 +48,8 @@ export function VariantName({ of: { label, item } }: { of: VariantRow }) {
             </span>
             {item && item.on_hand !== null && (
                 <span className="block text-sm text-muted-foreground">
-                    {item.on_hand} on hand
+                    {amountText(item.on_hand, item.price ? null : item.unit)} on
+                    hand
                     {item.active && item.low && (
                         <span className="text-warning"> · Low</span>
                     )}
@@ -57,5 +59,6 @@ export function VariantName({ of: { label, item } }: { of: VariantRow }) {
     );
 }
 
-export const variantPrice = ({ item }: VariantRow) =>
-    item?.price.text ?? 'No price';
+/** Nothing for one of a product that is not sold; one that was never on has no price yet. */
+export const variantPrice = ({ item }: VariantRow, of: PriceRow) =>
+    of.price === null ? null : (item?.price?.text ?? 'No price');

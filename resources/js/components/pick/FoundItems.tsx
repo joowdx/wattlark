@@ -7,12 +7,15 @@ import type { CounterItem } from '@/types';
 export default function FoundItems({
     items,
     typed,
+    left,
     picked,
     canAdd,
     onPick,
 }: {
     items: CounterItem[];
     typed: string;
+    /** What the sale leaves of it; null for what has no units to count. */
+    left: (item: CounterItem) => number | null;
     picked: (item: CounterItem) => number;
     canAdd: (item: CounterItem) => boolean;
     onPick: (item: CounterItem) => void;
@@ -55,7 +58,7 @@ export default function FoundItems({
                                 <span className="block font-bold wrap-anywhere">
                                     {item.name}
                                 </span>
-                                <OnHand item={item} />
+                                <OnHand left={left(item)} low={item.low} />
                             </span>
                             {count > 0 && (
                                 <span className="grid h-7.5 min-w-7.5 place-items-center rounded-full bg-primary px-1.5 font-bold text-primary-foreground">

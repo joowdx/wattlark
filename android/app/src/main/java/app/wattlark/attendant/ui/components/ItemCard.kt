@@ -37,7 +37,7 @@ import app.wattlark.attendant.ui.theme.picture
 import app.wattlark.attendant.ui.theme.pressEffect
 import java.util.Locale
 
-/** A product or service, or one with variants: picture, name, price, the units on hand as stored, and how many are in the sale. [ownUnits] when only this tablet counted them. Not [enabled] when no more can be sold. */
+/** A product or service, or one with variants: picture, name, price, the units on hand, and how many are in the sale. [ownUnits] when only this tablet counted them. Not [enabled] when no more can be sold. */
 @Composable
 fun ItemCard(card: SellCard, currency: String, inSale: Long, ownUnits: Boolean, enabled: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val item = card.item

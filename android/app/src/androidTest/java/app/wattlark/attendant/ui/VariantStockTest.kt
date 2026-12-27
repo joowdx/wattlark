@@ -68,12 +68,36 @@ class VariantStockTest : ScreenTest() {
         listOf("Linen Spray", "200 ml").forEach { assertFalse("$it is cut", layoutOf(hasText(it)).hasVisualOverflow) }
     }
 
+    /** The marks of 027's contracts/app-ui.md "Stock", on variants. */
+    @Test
+    fun f027_as6_2_variants_have_their_marks_and_packs() {
+        shop.answer("GET stock", BAGS)
+        openStock()
+        see(spoken("Bag, Small, Not sold, -5 on hand, pc, below zero, Below zero. Count it or type in a delivery."))
+        see(spoken("Bag, Large, Not sold, 250 on hand, pc, 2 bundles and 50 pc, Not counted yet"))
+
+        tap(button("Count the shelf"))
+        type("Counted Bag, Large (Bundles)", "2")
+        type("Counted Bag, Large (pc)", "10")
+        see("Together 210 pc")
+        tap(button("Record count"))
+
+        see("Count recorded")
+        val line = shop.sent("POST records/stock")["lines"]!!.jsonArray.single().jsonObject
+        assertEquals("large" to "210", line["item_id"]!!.jsonPrimitive.content to line["counted"]!!.jsonPrimitive.content)
+    }
+
     private fun openStock() {
         showHome()
         openTab("Stock")
     }
 
     private companion object {
+        const val BAG = """"unit":"pc","low":false,"sold":"not_sold","family":{"id":"bag","name":"Bag"},"pack":{"name":"bundle","units":100}"""
+        const val BAGS = """{"items":[
+            {"id":"small","name":"Bag, Small","on_hand":-5,"below_zero":true,$BAG,"values":["Small"]},
+            {"id":"large","name":"Bag, Large","on_hand":250,"below_zero":false,$BAG,"values":["Large"]}
+        ]}"""
         const val SPRAY = """"unit":"bottle","below_zero":false,"family":{"id":"spray","name":"Linen Spray"}"""
         const val STOCK = """{"items":[
             {"id":"soap","name":"Detergent","unit":"sachet","on_hand":22,"low":false,"below_zero":false},

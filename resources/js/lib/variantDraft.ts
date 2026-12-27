@@ -1,6 +1,7 @@
+import type { VariantRow } from '@/lib/usesForm';
 import { combinations } from '@/lib/variants';
 import type { Family } from '@/lib/variants';
-import type { CatalogueItem } from '@/types';
+import type { CatalogueItem, UsedBy } from '@/types';
 
 // What the form of an item holds of its variants while it is typed in, and what is sent of it
 // (025 contracts/owner-web.md). The server says what is wrong; here it is put beside its field.
@@ -34,6 +35,8 @@ export type Cell = {
     on_hand?: number | null;
     /** The item was this one until now. */
     before?: boolean;
+    /** What stops using it when it is turned off; none of one that is off already (027 AS1-6). */
+    used_by?: UsedBy[];
 };
 
 export type Combination = { key: string; values: DraftValue[] };
@@ -102,20 +105,46 @@ export const storedOptions = (
     }));
 };
 
+/** Of a stored variant, by its values; of an item without variants, empty. */
+export const storedKey = ({ values }: Pick<CatalogueItem, 'values'>) =>
+    keyOf(values ?? []);
+
+/**
+ * The variants in the order in which they are sent, for what is set for each elsewhere in the
+ * form (027 AS1-3).
+ */
+export const rowsOf = (
+    options: DraftOption[],
+    cell: (combination: Combination) => Cell,
+): VariantRow[] =>
+    combined(options).map((combination) => ({
+        key: combination.key,
+        name: nameOf(combination),
+        like: keyOf(combination.values.flatMap(({ id }) => id ?? [])),
+        off: !cell(combination).on,
+    }));
+
 /** What is stored of each variant, by its values; of an item without variants, by none. */
 export const storedCells = (variants: CatalogueItem[]): Record<string, Cell> =>
     Object.fromEntries(
-        variants.map((item) => [
-            keyOf(item.values ?? []),
-            {
-                on: item.active || !!item.retired_with_item,
-                price: (item.price.minor / 100).toFixed(2),
-                opening: '0',
-                low_stock: item.low_stock?.toString() ?? '',
-                on_hand: item.on_hand,
-                before: true,
-            },
-        ]),
+        variants.map((item) => {
+            const on = item.active || !!item.retired_with_item;
+
+            return [
+                storedKey(item),
+                {
+                    on,
+                    price: item.price
+                        ? (item.price.minor / 100).toFixed(2)
+                        : '',
+                    opening: '0',
+                    low_stock: item.low_stock?.toString() ?? '',
+                    on_hand: item.on_hand,
+                    before: true,
+                    used_by: on ? item.used_by : [],
+                },
+            ];
+        }),
     );
 
 /** Whether it has of each new option the value that the present variants have. */
@@ -200,7 +229,7 @@ const place = (keyed: { key: string }[], key?: string) => {
 export function sentVariants(
     options: DraftOption[],
     cell: (combination: Combination) => Cell,
-    isProduct: boolean,
+    { isProduct, priced }: { isProduct: boolean; priced: boolean },
     addOns: string[],
     notFor: NotFor,
 ) {
@@ -218,7 +247,7 @@ export function sentVariants(
                     place(options[at].values, key)!,
                 ),
                 on,
-                price_minor: minorOf(price),
+                price_minor: priced ? minorOf(price) : null,
                 ...(isProduct && { low_stock: low_stock.trim() || null }),
                 ...(isProduct && !before && { opening: opening.trim() || '0' }),
             };

@@ -106,6 +106,26 @@ class StockActionsTest : ScreenTest() {
         see(spoken("Detergent, 70 on hand, sachet"))
     }
 
+    /** The marks of 027's contracts/app-ui.md "Stock", with the two fields of a product that comes in packs. */
+    @Test
+    fun f027_as6_2_a_delivery_is_typed_in_packs() {
+        shop.answer("GET stock", PACKED)
+        showHome()
+        openTab("Stock")
+        see(spoken("Repellent Spray, Not sold, -30 on hand, ml, below zero, Below zero. Count it or type in a delivery."))
+        tap(spoken("Shoe Cleaner, Not sold, 5500 on hand, ml, 1 jug and 1,500 ml"))
+        see("5,500 ml on hand, 1 jug and 1,500 ml")
+
+        tap(sheetButton("Stock in"))
+        see("1 jug is 4,000 ml")
+        type("Jugs", "2")
+        see("Together 8,000 ml")
+        tap(button("Stock in 8,000 ml"))
+
+        see("Stock in recorded")
+        assertEquals("8000", entry()["quantity"]!!.jsonPrimitive.content)
+    }
+
     private fun openRow(action: String, shown: Boolean = false) {
         if (!shown) {
             showHome()
@@ -121,5 +141,9 @@ class StockActionsTest : ScreenTest() {
 
     private companion object {
         const val UNITS = "Units (sachet)"
+        const val PACKED = """{"items":[
+            {"id":"cleaner","name":"Shoe Cleaner","unit":"ml","on_hand":5500,"low":false,"below_zero":false,"sold":"not_sold","pack":{"name":"jug","units":4000}},
+            {"id":"spray","name":"Repellent Spray","unit":"ml","on_hand":-30,"low":true,"below_zero":true,"sold":"not_sold","pack":{"name":"can","units":500}}
+        ]}"""
     }
 }

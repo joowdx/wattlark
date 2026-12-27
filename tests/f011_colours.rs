@@ -26,7 +26,7 @@ impl Fx {
         let new = NewItem {
             name: name.to_owned(),
             kind,
-            price: Money(1_500),
+            price: Some(Money(1_500)),
             unit: kind.stocked().then(|| "sachet".to_owned()),
             opening: None,
             low_stock: None,
@@ -35,7 +35,10 @@ impl Fx {
             asked: AskedChanges::default(),
             way: Default::default(),
             add_ons: None,
+            uses: None,
             parts: None,
+            left_out: None,
+            pack: None,
         };
         catalogue_items::create(self.owner.id, shop.id, new, now_ms())
             .await

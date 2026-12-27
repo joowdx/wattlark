@@ -104,7 +104,7 @@ value.
 are what left; `Put back by voids` stays a row of its own for both. Closing is still the sum. Used opens to what each
 item used, by `used_by_id`, with what was put back of it. The list of products keeps its columns: it has none for Sold
 or Written off either. Attendants have no list of entries today and get none. The value of a count difference is left
-out for a product that is Not sold at the time of the count; its units are shown.
+out for a product that is Not sold now, also for a count from when it was sold; its units are shown.
 
 Item totals and shift totals read sale lines and stay as they are; a test proves it (AS5-4).
 

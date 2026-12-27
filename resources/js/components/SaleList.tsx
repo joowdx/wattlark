@@ -13,6 +13,7 @@ import { LineMarks } from '@/components/SaleMarks';
 import { RequestVoid, VoidNote } from '@/components/SaleVoid';
 import SoldParts from '@/components/SoldParts';
 import SoldRows from '@/components/SoldRows';
+import SaleUsed from '@/components/uses/SaleUsed';
 import { DayTime } from '@/components/ShopTime';
 import { Badge } from '@/components/ui/badge';
 import { SALE_STATES, paidBy, withDevice } from '@/lib/labels';
@@ -168,6 +169,12 @@ export default function SaleList({
                         (v) => (
                             <VoidNote key={v.id} info={v} />
                         ),
+                    )}
+                    {sale.used && sale.used.length > 0 && (
+                        <SaleUsed
+                            used={sale.used}
+                            voided={sale.state === 'voided'}
+                        />
                     )}
                 </Row>
             ))}

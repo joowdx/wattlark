@@ -46,15 +46,18 @@ function send(button: string) {
 }
 
 describe('where an item is sold', () => {
-    it.each(['service', 'product'] as const)(
+    it.each([
+        ['service', []],
+        ['product', ['Not sold']],
+    ] as const)(
         'f024 AS3-1 a new %s is sold On its own, and can be set to the others',
-        (kind) => {
+        (kind, more) => {
             showForm([kind]);
             expect(
                 within(sold()!)
                     .getAllByRole('radio')
                     .map((r) => r.textContent),
-            ).toEqual(['On its own', 'Add-on only', 'Choice only']);
+            ).toEqual(['On its own', 'Add-on only', 'Choice only', ...more]);
             expect(on()).toBe('On its own');
             expect(says(sold()!)).toBe(
                 'On Sell and the Counter. It can be an add-on or a choice too.',

@@ -19,8 +19,10 @@ pub struct Present {
     pub label: String,
     pub values: Vec<Uuid>,
     pub was_sold: bool,
-    /// It is in a package, or another item offers it.
+    /// It is in a package, or another item offers or uses it.
     pub has_places: bool,
+    /// Who uses it, in words: `Wash uses Linen Spray, 100 ml`.
+    pub used: Option<String>,
 }
 
 /// One combination that has a row, or gets one.
@@ -28,6 +30,8 @@ pub struct Present {
 pub struct Step {
     /// The place of its value of each option, from 0.
     pub values: Vec<usize>,
+    /// Its place in the list that was sent, from 0.
+    pub at: Option<usize>,
     /// None for a new row.
     pub item: Option<Uuid>,
     pub on: bool,
@@ -41,11 +45,13 @@ pub struct Steps {
     pub dropped: Vec<Uuid>,
 }
 
-/// `present` in the order of the owner. Everything wrong of one sort is told at once.
+/// `present` in the order of the owner; only what is `sold` has prices. Everything wrong of one sort
+/// is told at once.
 pub fn steps(
     family: Option<&Family>,
     present: &[Present],
     wanted: &Wanted,
+    sold: bool,
 ) -> Result<Steps, InvalidInput> {
     told(check_options(family, wanted))?;
     let combinations = combinations(&wanted.options)?;
@@ -60,7 +66,7 @@ pub fn steps(
         let item = kept.get(&values).copied();
         if let Some((at, variant)) = found {
             let priced = variant.price_minor.is_some_and(|price| price > 0);
-            if !priced && (on || variant.price_minor.is_some()) {
+            if sold && !priced && (on || variant.price_minor.is_some()) {
                 errors.add(
                     format!("variants.variants.{at}.price_minor"),
                     "Type a price, or turn it off.",
@@ -70,6 +76,7 @@ pub fn steps(
         if on || item.is_some() {
             rows.push(Step {
                 values,
+                at: found.map(|(at, _)| at),
                 item,
                 on,
                 wanted: found.map(|(_, variant)| variant.clone()),
@@ -88,10 +95,11 @@ pub fn steps(
 
 /// The row that stays when the variants are turned off; the others are dropped.
 pub fn without_variants(present: &[Present]) -> Result<Steps, InvalidInput> {
-    refuse_sold("variants", present.iter())?;
+    refuse_in_use("variants", present.iter())?;
     let mut items = present.iter().map(|row| row.item);
     let first = items.next().map(|item| Step {
         values: Vec::new(),
+        at: None,
         item: Some(item),
         on: true,
         wanted: None,
@@ -157,7 +165,7 @@ fn places(row: &Present, wanted: &Wanted, named: &[usize]) -> Option<Vec<usize>>
     wanted.options.iter().map(place).collect()
 }
 
-/// An option or a value goes only while no variant with it was sold.
+/// An option or a value goes only while no variant with it was sold or is used.
 fn refuse_removed(
     family: Option<&Family>,
     present: &[Present],
@@ -166,7 +174,7 @@ fn refuse_removed(
     for stored in family.into_iter().flat_map(|family| &family.options) {
         let mut options = wanted.options.iter();
         let Some(at) = options.position(|option| option.id == Some(stored.option.id)) else {
-            refuse_sold("variants.options", present.iter())?;
+            refuse_in_use("variants.options", present.iter())?;
             continue;
         };
         let stays = |id: Uuid| {
@@ -175,20 +183,26 @@ fn refuse_removed(
         };
         for value in stored.values.iter().filter(|value| !stays(value.id)) {
             let with = present.iter().filter(|row| row.values.contains(&value.id));
-            refuse_sold(&format!("variants.options.{at}.values"), with)?;
+            refuse_in_use(&format!("variants.options.{at}.values"), with)?;
         }
     }
     Ok(())
 }
 
-fn refuse_sold<'a>(
+fn refuse_in_use<'a>(
     field: &str,
     mut rows: impl Iterator<Item = &'a Present>,
 ) -> Result<(), InvalidInput> {
-    rows.find(|row| row.was_sold).map_or(Ok(()), |row| {
-        let message = format!("{} was sold already. Retire it instead.", row.label);
-        Err(wrong(field, message))
-    })
+    let said = |row: &Present| match &row.used {
+        _ if row.was_sold => Some(format!(
+            "{} was sold already. Retire it instead.",
+            row.label
+        )),
+        Some(used) => Some(format!("{used}. Take it out there first.")),
+        None => None,
+    };
+    rows.find_map(said)
+        .map_or(Ok(()), |message| Err(wrong(field, message)))
 }
 
 type ByPlace<'a> = HashMap<Vec<usize>, (usize, &'a WantedVariant)>;

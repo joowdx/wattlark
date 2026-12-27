@@ -233,7 +233,7 @@ async fn never_alone(l: &Late) -> CatalogueItem {
     let new = NewItem {
         name: "Glow Laces".to_owned(),
         kind: ItemKind::Service,
-        price: Money(5_000),
+        price: Some(Money(5_000)),
         unit: None,
         opening: None,
         low_stock: None,
@@ -245,7 +245,10 @@ async fn never_alone(l: &Late) -> CatalogueItem {
             one_only: None,
         },
         add_ons: None,
+        uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, l.from).await;

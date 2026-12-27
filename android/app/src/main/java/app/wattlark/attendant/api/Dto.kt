@@ -1,7 +1,15 @@
 package app.wattlark.attendant.api
 
+import app.wattlark.attendant.records.Pack
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.nullable
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonTransformingSerializer
@@ -106,12 +114,31 @@ enum class NoPhoto {
     @SerialName("skipped") Skipped,
 }
 
-/** Where a product or service is offered: on Sell, only on top of others, or only in the choices of packages (024). */
+/** Where a product or service is offered: on Sell, only on top of others, only in the choices of packages (024), or nowhere, as a supply of the shop (027). */
 @Serializable
 enum class Sold {
     @SerialName("alone") Alone,
     @SerialName("add_on") AddOn,
     @SerialName("choice") Choice,
+    @SerialName("not_sold") NotSold,
+}
+
+/** So much of a product goes into one of an item. */
+@Serializable
+data class ItemUse(@SerialName("item_id") val itemId: String, val amount: Long)
+
+/** The [part] of a package, or a pick in it, does not use this product there. */
+@Serializable
+data class LeftOut(val part: String, @SerialName("item_id") val itemId: String)
+
+/** The server has no price for what is not sold. */
+private object PriceShape : KSerializer<Long> {
+    override val descriptor = PrimitiveSerialDescriptor("app.wattlark.attendant.Price", PrimitiveKind.LONG).nullable
+
+    @OptIn(ExperimentalSerializationApi::class)
+    override fun deserialize(decoder: Decoder): Long = if (decoder.decodeNotNullMark()) decoder.decodeLong() else decoder.decodeNull().let { 0L }
+
+    override fun serialize(encoder: Encoder, value: Long) = encoder.encodeLong(value)
 }
 
 @Serializable
@@ -119,7 +146,8 @@ data class CatalogueItem(
     val id: String,
     val name: String,
     val kind: ItemKind,
-    @SerialName("price_minor") val priceMinor: Long,
+    /** 0 for what is [Sold.NotSold], which is shown with no price anywhere. */
+    @SerialName("price_minor") @Serializable(PriceShape::class) val priceMinor: Long,
     val unit: String? = null,
     @SerialName("on_hand") val onHand: Long? = null,
     val low: Boolean? = null,
@@ -142,6 +170,10 @@ data class CatalogueItem(
     /** Of a variant only: the id of its [Family], and of one value of each option, in their order (025). */
     val family: String? = null,
     val values: List<String> = emptyList(),
+    /** What one of it takes from the shelf beside itself. */
+    val uses: List<ItemUse> = emptyList(),
+    /** Of a package only. */
+    @SerialName("left_out") val leftOut: List<LeftOut> = emptyList(),
 )
 
 /** [notFor] are the values of this variant that it is not offered for; with none it can be taken. */
@@ -499,6 +531,9 @@ data class StockItem(
     /** Of a variant only: its item, and the names of its values. */
     val family: Ref? = null,
     val values: List<String> = emptyList(),
+    val sold: Sold = Sold.Alone,
+    /** What it is delivered in. */
+    val pack: Pack? = null,
 )
 
 @Serializable

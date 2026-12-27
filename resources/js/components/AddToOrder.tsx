@@ -9,13 +9,14 @@ import {
 import PaymentChoice, { CASH, LATER } from '@/components/PaymentChoice';
 import Picture from '@/components/Picture';
 import PlaceNumber from '@/components/PlaceNumber';
+import ShortSupplies from '@/components/ShortSupplies';
 import ExtraTiles from '@/components/pick/ExtraTiles';
 import ForWhich from '@/components/pick/ForWhich';
 import PickDialog from '@/components/pick/PickDialog';
 import { Button } from '@/components/ui/button';
 import { useOpener } from '@/hooks/useOpener';
 import { useSubmitKey } from '@/hooks/useSubmitKey';
-import { extendedBy, newWith } from '@/lib/addLater';
+import { extendedBy, newWith, shortFor } from '@/lib/addLater';
 import type { Extended, NewAddOns, Picks } from '@/lib/addLater';
 import type { At } from '@/lib/addOns';
 import { costMinor } from '@/lib/addOns';
@@ -23,6 +24,7 @@ import { moneyText } from '@/lib/money';
 import type { OnSale } from '@/lib/offers';
 import { orderAdditions } from '@/lib/routes';
 import { intoShift, otherShifts } from '@/lib/till';
+import type { ShortSupply } from '@/lib/unitsLeft';
 import type { OrderRow, Till } from '@/types';
 
 /**
@@ -92,6 +94,7 @@ export default function AddToOrder({
                     of={of}
                     added={added}
                     minor={minor}
+                    short={shortFor(added, onSale)}
                     till={till}
                     currency={currency}
                     onBack={() => setPaying(false)}
@@ -151,6 +154,7 @@ function PayNew({
     of,
     added,
     minor,
+    short,
     till: { open_shift, methods },
     currency,
     onBack,
@@ -159,6 +163,7 @@ function PayNew({
     of: Extended;
     added: NewAddOns[];
     minor: number;
+    short: ShortSupply[];
     till: Till;
     currency: string;
     onBack: () => void;
@@ -203,6 +208,7 @@ function PayNew({
         >
             {({ errors }) => (
                 <>
+                    <ShortSupplies short={short} />
                     <div>
                         <p className="text-sm text-muted-foreground">Total</p>
                         <p className="text-[2.625rem] leading-[1.1] font-bold tracking-[-.05em] tabular-nums">

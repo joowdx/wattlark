@@ -9,7 +9,7 @@ use super::Made;
 use super::add_on_sets::refused;
 use crate::models::package_part::listed;
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, HeldReason, ItemWay, ItemWays,
+    AuditAction, AuditEntity, AuditEntry, CatalogueItem, HeldReason, ItemKind, ItemWay, ItemWays,
     NewAuditEntry, SoldAs, Way,
 };
 use crate::services::offers::Offers;
@@ -39,9 +39,10 @@ pub(super) async fn save(
     }
     let ways = ItemWays::of([item.id]).await?;
     let now = ways.now(item);
+    let sold = changes.sold.unwrap_or(now.sold);
     let next = Way {
-        sold: changes.sold.unwrap_or(now.sold),
-        one_only: changes.one_only.unwrap_or(now.one_only),
+        sold,
+        one_only: sold != SoldAs::NotSold && changes.one_only.unwrap_or(now.one_only),
     };
     if next == now {
         return Ok(());
@@ -105,6 +106,16 @@ pub(super) fn right_in(
     }
 }
 
+/// Whether `item` is Not sold (027); of a sale that waited, whether it never was sold before.
+pub(super) async fn not_sold(item: &CatalogueItem, made: &Made) -> laravel::Result<bool> {
+    let ways = ItemWays::of([item.id]).await?;
+    Ok(if made.waited() {
+        !ways.until(item, made.ms).into_iter().any(Way::is_sold)
+    } else {
+        !ways.now(item).is_sold()
+    })
+}
+
 /// Refuses what would leave an item on sale with a pick or an add-on that cannot be taken.
 async fn check(item: &CatalogueItem, sold: SoldAs) -> laravel::Result<()> {
     let names = |of: Vec<&CatalogueItem>| -> Vec<String> {
@@ -120,6 +131,12 @@ async fn check(item: &CatalogueItem, sold: SoldAs) -> laravel::Result<()> {
         SoldAs::Choice => (names(offers.offering(item.id)), |names, many| {
             let offer = if many { "offer" } else { "offers" };
             format!("{names} {offer} it as an add-on. Take it off there first.")
+        }),
+        SoldAs::NotSold if item.kind != ItemKind::Product => {
+            return Err(refused("sold", "Only a product can be Not sold."));
+        }
+        SoldAs::NotSold => (offers.holding(item.id), |names, _| {
+            format!("Take it out of {names} first.")
         }),
     };
     if names.is_empty() {

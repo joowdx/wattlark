@@ -1,5 +1,7 @@
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
+import { ChevronRightIcon, XIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
+import ClosingTile from '@/components/ClosingTile';
 import DataTable from '@/components/DataTable';
 import Empty from '@/components/Empty';
 import Field from '@/components/Field';
@@ -15,28 +17,44 @@ import { DayTime } from '@/components/ShopTime';
 import StatTile from '@/components/StatTile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Collapsible } from '@/components/ui/collapsible';
 import { FieldDescription } from '@/components/ui/field';
+import UsedTile from '@/components/uses/UsedTile';
 import { WRITE_OFF_REASONS, withDevice } from '@/lib/labels';
+import { amountText, comesInText } from '@/lib/packs';
 import { stock, stockEntryReversals } from '@/lib/routes';
 import { salesLayout } from '@/lib/sales';
+import { entryUseText } from '@/lib/usesText';
 import type {
     Money,
+    Pack,
     ShopSummary,
     StockEntryRow,
     StockEntryType,
     StockRangeFields,
     StockRangeFilters,
     StockReport,
+    StockUse,
 } from '@/types';
 
 const TYPES: Record<StockEntryType, string> = {
     opening: 'Opening stock',
     stock_in: 'Stock in',
     sold: 'Sold',
+    used: 'Used',
     voided_back: 'Put back by voids',
     write_off: 'Written off',
     count: 'Count corrections',
     reversal: 'Reversals',
+};
+
+type StockItem = {
+    id: string;
+    name: string;
+    unit: string | null;
+    icon: string | null;
+    colour: number | null;
+    pack?: Pack | null;
 };
 
 /** One product's stock over the shop's days: the totals by kind of entry and every entry, newest first (010 US3-5). */
@@ -46,23 +64,31 @@ export default function StockShow({
     filters,
     fields,
     report,
+    used = [],
     entries,
 }: {
     shop: ShopSummary;
-    item: {
-        id: string;
-        name: string;
-        unit: string | null;
-        icon: string | null;
-        colour: number | null;
-    };
+    item: StockItem;
     filters: StockRangeFilters;
     fields: StockRangeFields;
     report: StockReport;
+    /** What each item used of it (027). */
+    used?: StockUse[];
     entries: StockEntryRow[];
 }) {
     /** The entry whose reverse form is open. */
     const [reversing, setReversing] = useState<string | null>(null);
+    /** The item whose use the entries are limited to. */
+    const [user, setUser] = useState<string | null>(null);
+    const by = used.find(({ item_id }) => item_id === user);
+    const shown = by
+        ? entries.filter(({ entry }) => entry.used_by_id === by.item_id)
+        : entries;
+    const section = useRef<HTMLElement>(null);
+    const showEntries = (item_id: string | null) => {
+        setUser(item_id);
+        section.current?.focus();
+    };
 
     return (
         <>
@@ -91,19 +117,46 @@ export default function StockShow({
                 filters={filters}
                 fields={fields}
             />
-            <Summary report={report} />
+            <Summary
+                report={report}
+                item={item}
+                used={used}
+                shown={by?.item_id ?? null}
+                onShow={showEntries}
+            />
             <section
+                ref={section}
+                tabIndex={-1}
                 aria-labelledby="stock-entries"
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-4 outline-none"
             >
-                <SectionHeading id="stock-entries" note="Newest first.">
+                <SectionHeading
+                    id="stock-entries"
+                    note={
+                        by
+                            ? `Used by ${by.name}. Newest first.`
+                            : 'Newest first.'
+                    }
+                    actions={
+                        by && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => showEntries(null)}
+                            >
+                                <XIcon data-icon="inline-start" />
+                                Show all
+                            </Button>
+                        )
+                    }
+                >
                     Entries
                 </SectionHeading>
-                {entries.length === 0 ? (
+                {shown.length === 0 ? (
                     <Empty>No stock entries on these days.</Empty>
                 ) : (
                     <EntryTable
-                        rows={entries}
+                        rows={shown}
                         tz={shop.time_zone}
                         onReverse={setReversing}
                     />
@@ -123,9 +176,22 @@ export default function StockShow({
 StockShow.layout = ({ item }: { item: { name: string } }) =>
     salesLayout('stock', `${item.name} stock`);
 
-const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+const signed = (n: number) => `${n < 0 ? '' : '+'}${amountText(n, null)}`;
 
-function Summary({ report }: { report: StockReport }) {
+function Summary({
+    report,
+    item: { unit, pack = null },
+    used,
+    shown,
+    onShow,
+}: {
+    report: StockReport;
+    item: StockItem;
+    used: StockUse[];
+    /** The id of the item whose entries are shown; null while all are. */
+    shown: string | null;
+    onShow: (item_id: string | null) => void;
+}) {
     const changes = (Object.keys(TYPES) as StockEntryType[]).filter(
         (t) => report.by_type[t] !== undefined,
     );
@@ -135,37 +201,73 @@ function Summary({ report }: { report: StockReport }) {
             aria-labelledby="stock-summary"
             className="flex flex-col gap-4"
         >
-            <SectionHeading id="stock-summary">Summary</SectionHeading>
-            <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
-                <StatTile label="Opening" value={report.opening} />
-                {changes.map((t) => (
+            <SectionHeading
+                id="stock-summary"
+                note={pack && comesInText(pack, unit)}
+            >
+                Summary
+            </SectionHeading>
+            <Collapsible className="flex flex-col gap-3">
+                <dl className="grid [grid-auto-flow:dense] grid-cols-[repeat(auto-fit,minmax(8.75rem,1fr))] gap-3 phone:grid-cols-2">
                     <StatTile
-                        key={t}
-                        label={TYPES[t]}
-                        value={signed(report.by_type[t] ?? 0)}
+                        label="Opening"
+                        value={amountText(report.opening, null)}
                     />
-                ))}
-                <StatTile label="Missing" value={report.missing}>
-                    <Worth value={report.missing_value} />
-                </StatTile>
-                <StatTile label="Surplus" value={report.surplus}>
-                    <Worth value={report.surplus_value} />
-                </StatTile>
-                <StatTile label="Closing" value={report.closing} />
-            </dl>
+                    {changes.map((t) =>
+                        t === 'used' ? (
+                            <UsedTile
+                                key={t}
+                                units={report.by_type.used ?? 0}
+                                used={used}
+                                unit={unit}
+                                shown={shown}
+                                onShow={onShow}
+                            />
+                        ) : (
+                            <StatTile
+                                key={t}
+                                label={TYPES[t]}
+                                value={signed(report.by_type[t] ?? 0)}
+                            />
+                        ),
+                    )}
+                    <StatTile
+                        label="Missing"
+                        value={amountText(report.missing, null)}
+                    >
+                        <Worth value={report.missing_value} />
+                    </StatTile>
+                    <StatTile
+                        label="Surplus"
+                        value={amountText(report.surplus, null)}
+                    >
+                        <Worth value={report.surplus_value} />
+                    </StatTile>
+                    <ClosingTile
+                        units={report.closing}
+                        unit={unit}
+                        pack={pack}
+                    />
+                </dl>
+            </Collapsible>
         </section>
     );
 }
 
-function Worth({ value }: { value: Money }) {
-    return <dd className="mt-1 text-sm text-muted-foreground">{value.text}</dd>;
+/** What is Not sold has no price, so its units have no value. */
+function Worth({ value }: { value: Money | null }) {
+    return (
+        <dd className="mt-1 text-sm text-muted-foreground">
+            {value?.text ?? '–'}
+        </dd>
+    );
 }
 
 /** The count's figures as worked out now, and the difference when counted if that was another. */
 function countFacts({ entry, variance }: StockEntryRow): string {
     const now = variance ?? entry.delta;
     const counted = entry.counted ?? 0;
-    const figures = `counted ${counted} of ${counted - now} expected`;
+    const figures = `counted ${amountText(counted, null)} of ${amountText(counted - now, null)} expected`;
 
     return now === entry.delta
         ? figures
@@ -194,7 +296,9 @@ function facts(row: StockEntryRow): string | null {
 }
 
 const detail = (row: StockEntryRow) =>
-    [facts(row), row.entry.note].filter(Boolean).join(' · ');
+    [entryUseText(row.entry) ?? facts(row), row.entry.note]
+        .filter(Boolean)
+        .join(' · ');
 
 function EntryTable({
     rows,
@@ -239,6 +343,24 @@ function EntryTable({
                             {signed(row.variance ?? row.entry.delta)}
                         </span>
                     ),
+                },
+                {
+                    key: 'sale',
+                    label: 'Sale',
+                    align: 'end',
+                    cell: ({ sale_url }) =>
+                        sale_url && (
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="-mr-2.5 gap-1 px-2.5 phone:mr-0 phone:-ml-2.5"
+                            >
+                                <Link href={sale_url}>
+                                    Go to the sale
+                                    <ChevronRightIcon />
+                                </Link>
+                            </Button>
+                        ),
                 },
                 {
                     key: 'action',

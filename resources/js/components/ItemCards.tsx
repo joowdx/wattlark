@@ -17,6 +17,7 @@ export default function ItemCards({
     items,
     families,
     currency,
+    left,
     picked,
     canAdd,
     onPick,
@@ -24,6 +25,8 @@ export default function ItemCards({
     items: CounterItem[];
     families: Family[];
     currency: string;
+    /** What the sale leaves of it; null for what has no units to count. */
+    left: (item: CounterItem) => number | null;
     picked: (...items: CounterItem[]) => number;
     canAdd: (item: CounterItem) => boolean;
     onPick: (item: CounterItem) => void;
@@ -45,6 +48,7 @@ export default function ItemCards({
                         family={family}
                         variants={card.items}
                         currency={currency}
+                        left={left}
                         fits={canAdd}
                         onPick={onPick}
                     />
@@ -67,7 +71,7 @@ export default function ItemCards({
                                 )}
                             </span>
                         )}
-                        <OnHand item={item} />
+                        <OnHand left={left(item)} low={item.low} />
                     </Card>
                 );
             })}

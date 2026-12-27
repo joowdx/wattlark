@@ -53,7 +53,7 @@ pub async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> Catalogue
     let new = NewItem {
         name: name.to_owned(),
         kind,
-        price: Money(price),
+        price: Some(Money(price)),
         unit: product.then(|| "sachet".to_owned()),
         opening: product.then_some(ON_HAND),
         low_stock: None,
@@ -62,7 +62,10 @@ pub async fn add(kit: &Kit, name: &str, kind: ItemKind, price: i64) -> Catalogue
         asked: AskedChanges::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, now().await).await;
@@ -117,7 +120,7 @@ pub async fn package(kit: &Kit, name: &str, price: i64, parts: Vec<NewPart>) -> 
     let new = NewItem {
         name: name.to_owned(),
         kind: ItemKind::Package,
-        price: Money(price),
+        price: Some(Money(price)),
         unit: None,
         opening: None,
         low_stock: None,
@@ -126,7 +129,10 @@ pub async fn package(kit: &Kit, name: &str, price: i64, parts: Vec<NewPart>) -> 
         asked: AskedChanges::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: Some(parts),
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (kit.pos.owner.id, kit.pos.shop.id);
     let added = catalogue_items::create(owner, shop, new, now().await).await;

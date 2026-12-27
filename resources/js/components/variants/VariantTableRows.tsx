@@ -30,7 +30,7 @@ export default function VariantTableRows({
                     !variant.item?.active && 'text-muted-foreground',
                 )}
             >
-                {variantPrice(variant)}
+                {variantPrice(variant, of)}
             </TableCell>
             <TableCell className="rounded-r-md py-1.5">
                 <div className="flex justify-end">

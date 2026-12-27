@@ -14,6 +14,7 @@ mod photo_changes;
 mod receipts;
 mod received;
 mod sales;
+mod uses;
 
 pub use additions::addition_data;
 pub use check::check;
@@ -27,3 +28,4 @@ pub use photo_changes::photo_change_data;
 pub use receipts::receipt_data;
 pub use received::received_data;
 pub use sales::sale_data;
+pub use uses::{left_out_set_data, use_set_data};

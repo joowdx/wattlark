@@ -16,6 +16,7 @@ import ItemSales from '@/pages/ItemSales';
 import Queue from '@/pages/Queue/Index';
 import type {
     CounterItem,
+    CounterRow,
     ExtraAddOn,
     OrderRow,
     Sale,
@@ -113,7 +114,11 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
     items: [two],
     ...more,
 });
-const page = (of: OrderRow | null, items = ITEMS, families: Family[] = []) => (
+const page = (
+    of: OrderRow | null,
+    items: CounterRow[] = ITEMS,
+    families: Family[] = [],
+) => (
     <Queue
         released_today={of?.released ? [of] : []}
         has_services
@@ -127,11 +132,16 @@ const page = (of: OrderRow | null, items = ITEMS, families: Family[] = []) => (
         server_now_ms={NOW}
     />
 );
-const open = (of = order(), items = ITEMS, families: Family[] = []) => {
+const open = (
+    of = order(),
+    items: CounterRow[] = ITEMS,
+    families: Family[] = [],
+) => {
     shared.url = '/shops/shop-1/queue?order=o33';
     const shown = render(page(of, items, families));
 
-    return (next: OrderRow, items = ITEMS) => shown.rerender(page(next, items));
+    return (next: OrderRow, items: CounterRow[] = ITEMS) =>
+        shown.rerender(page(next, items));
 };
 const top = () => screen.getAllByRole('dialog').at(-1)!;
 const button = (name: string | RegExp) =>
@@ -443,6 +453,111 @@ describe('add-ons for an open order', () => {
         expect(top().querySelector('input[type="file"]')).toBeNull();
         expect(within(top()).queryByRole('textbox')).toBeNull();
         expect(button('Take ₱150.00')).toHaveProperty('disabled', false);
+    });
+});
+
+describe('what new add-ons use', () => {
+    const GLUE = item('glue', 'service', 'Reglue', 20_000, {
+        sold: 'add_on',
+        uses: [{ item_id: 'cleaner', amount: 30 }],
+    });
+    const cleaner = (on_hand: number): CounterRow => ({
+        ...item('cleaner', 'product', 'Shoe Cleaner', 0, {
+            unit: 'ml',
+            on_hand,
+        }),
+        sold: 'not_sold',
+        price: null,
+    });
+    const sells = (on_hand: number): CounterRow[] => [
+        { ...DEEP, add_ons: offers('glue', 'laces', 'cleaner') },
+        GLUE,
+        LACES,
+        cleaner(on_hand),
+    ];
+    const pay = (...names: string[]) => {
+        addTo(1);
+        names.forEach(tap);
+        press('Go on');
+    };
+    const warnings = () =>
+        within(top())
+            .queryAllByText(/left in stock$/)
+            .map((p) => p.textContent);
+
+    it('f027 AS2-7 warns above the total, and can still be saved', () => {
+        open(order(), sells(20));
+        pay('Reglue');
+
+        expect(warnings()).toEqual(['Shoe Cleaner: only 20 ml left in stock']);
+        const warning = within(top()).getByText(/left in stock$/);
+        const total = within(top()).getByText('Total');
+        expect(
+            warning.compareDocumentPosition(total) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        expect(button('Take ₱200.00')).toHaveProperty('disabled', false);
+        submit();
+        expect(server.to).toBe('/orders/o33/additions');
+        expect(server.sent.add_ons).toEqual([
+            {
+                line: 1,
+                piece: 1,
+                item_id: 'glue',
+                quantity: 1,
+                shown_minor: 20_000,
+            },
+        ]);
+    });
+
+    it('f027 AS2-7 counts what is added for all of them', () => {
+        open(order(), sells(50));
+        addTo(1);
+        fireEvent.click(within(top()).getByRole('radio', { name: /^All/ }));
+        tap('Reglue');
+        press('Go on');
+
+        expect(warnings()).toEqual(['Shoe Cleaner: only 50 ml left in stock']);
+    });
+
+    it('f027 AS2-7 does not count again what the order has already', () => {
+        open(
+            order({ items: [{ ...two, add_ons: [has(2, GLUE)] }] }),
+            sells(30),
+        );
+        pay('Reglue');
+
+        expect(warnings()).toEqual([]);
+    });
+
+    it('f027 AS2-7 says so when there is none left', () => {
+        open(order(), sells(-10));
+        pay('Reglue');
+
+        expect(warnings()).toEqual(['Shoe Cleaner: none left in stock']);
+    });
+
+    it('f027 AS2-9 counts first what is sold of it', () => {
+        const last = { ...LACES, on_hand: 1 };
+        open(order(), [
+            { ...DEEP, add_ons: offers('glue', 'laces') },
+            { ...GLUE, uses: [{ item_id: 'laces', amount: 1 }] },
+            last,
+        ]);
+        pay('Reglue', 'Laces');
+
+        expect(warnings()).toEqual(['Laces: none left in stock']);
+        expect(button('Take ₱280.00')).toHaveProperty('disabled', false);
+    });
+
+    it('f027 AS2-6 offers no product that is not sold, and lists nothing used', () => {
+        open(order(), sells(500));
+        addTo(1);
+        expect(within(top()).queryByText('Shoe Cleaner')).toBeNull();
+        tap('Reglue');
+        press('Go on');
+
+        expect(words(top())).not.toContain('Shoe Cleaner');
     });
 });
 

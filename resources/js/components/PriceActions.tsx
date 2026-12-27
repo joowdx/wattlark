@@ -41,7 +41,7 @@ export default function PriceActions({
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
-                {item && !of.family && (
+                {item?.price && !of.family && (
                     <DropdownMenuLabel className="font-normal text-muted-foreground">
                         {item.price.text} since{' '}
                         <DayTime ms={item.price_from_ms} tz={tz} />

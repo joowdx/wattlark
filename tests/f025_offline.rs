@@ -84,7 +84,7 @@ async fn old(l: &Late, name: &str, opening: Option<i64>) -> CatalogueItem {
     let new = app::actions::catalogue_items::NewItem {
         name: name.to_owned(),
         kind: app::models::ItemKind::Product,
-        price: app::support::Money(SMALL),
+        price: Some(app::support::Money(SMALL)),
         unit: Some("bottle".to_owned()),
         opening,
         low_stock: None,
@@ -93,7 +93,10 @@ async fn old(l: &Late, name: &str, opening: Option<i64>) -> CatalogueItem {
         asked: Default::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: None,
+        left_out: None,
+        pack: None,
     };
     let (owner, shop) = (l.kit.pos.owner.id, l.kit.pos.shop.id);
     let added = app::actions::catalogue_items::create(owner, shop, new, l.from).await;

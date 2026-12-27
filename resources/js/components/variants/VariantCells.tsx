@@ -5,6 +5,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import NoMore from '@/components/uses/NoMore';
 import { nameOf } from '@/lib/variantDraft';
 import type { Cell, Combination, Errors } from '@/lib/variantDraft';
 import { cn } from '@/lib/utils';
@@ -23,6 +24,7 @@ export default function VariantCells({
     id,
     of,
     isProduct,
+    priced,
     columns,
     cell,
     errors,
@@ -31,12 +33,16 @@ export default function VariantCells({
     id: string;
     of: Combination;
     isProduct: boolean;
+    /** Not of a product that is not sold. */
+    priced: boolean;
     columns: string;
     cell: Cell;
     errors: Errors;
     onChange: (to: Partial<Cell>) => void;
 }) {
     const name = nameOf(of);
+    const stopping = cell.on ? [] : (cell.used_by ?? []);
+    const stoppingId = `${id}-no-more-${of.key}`;
     const label = cn(
         'text-sm text-muted-foreground',
         isProduct ? 'min-[768px]:sr-only' : 'sr-only',
@@ -87,7 +93,7 @@ export default function VariantCells({
             </p>
             {cell.on ? (
                 <>
-                    {field('price')}
+                    {priced && field('price')}
                     {isProduct &&
                         (cell.before ? (
                             <div className="flex min-w-0 flex-col gap-1">
@@ -106,10 +112,12 @@ export default function VariantCells({
                     className={cn(
                         'flex min-h-12.5 items-center text-sm text-muted-foreground',
                         isProduct &&
-                            'max-[767px]:hidden min-[768px]:col-span-3',
+                            (priced
+                                ? 'max-[767px]:hidden min-[768px]:col-span-3'
+                                : 'max-[767px]:hidden min-[768px]:col-span-2'),
                     )}
                 >
-                    Not sold
+                    {priced ? 'Not sold' : 'Off'}
                 </p>
             )}
             {/* The place around the switch turns it too: it is small for a finger. */}
@@ -122,11 +130,19 @@ export default function VariantCells({
             >
                 <Switch
                     checked={cell.on}
-                    aria-label={`${name} on sale`}
+                    aria-label={priced ? `${name} on sale` : `${name} on`}
+                    aria-describedby={
+                        stopping.length > 0 ? stoppingId : undefined
+                    }
                     onCheckedChange={(on) => onChange({ on })}
                     className="after:absolute after:inset-0"
                 />
             </span>
+            <NoMore
+                id={stoppingId}
+                of={stopping}
+                className="col-span-full text-sm"
+            />
             {(Object.keys(FIELDS) as FieldName[]).map((which) => (
                 <FieldError
                     key={which}

@@ -10,9 +10,11 @@ mod fitting;
 mod held_decision;
 mod held_name;
 mod item_family;
+mod item_listing;
 pub mod item_picture;
 mod item_way;
 mod later_payment;
+mod left_out_set;
 mod machine;
 mod meter;
 mod meter_channel;
@@ -20,6 +22,7 @@ mod no_shift_day;
 mod order;
 mod order_addition;
 mod order_number;
+mod pack;
 pub mod package_part;
 mod payment_code;
 mod payment_method;
@@ -48,6 +51,7 @@ mod shop;
 mod shop_icon;
 mod stock_entry;
 mod unrecognised_activity;
+mod use_set;
 mod user;
 mod void;
 
@@ -74,6 +78,7 @@ pub use item_family::{
 };
 pub use item_way::{ItemWay, ItemWays, SoldAs, Way};
 pub use later_payment::{LaterPayment, LaterPaymentPolicy, Payments};
+pub use left_out_set::{LeftOut, LeftOutItem, LeftOutSet, LeftOutSetFactory, Out};
 pub use machine::{Machine, MachineFactory, MachineKind};
 pub use meter::{Meter, MeterFactory, PasswordStatus};
 pub use meter_channel::MeterChannel;
@@ -81,6 +86,7 @@ pub use no_shift_day::NoShiftDay;
 pub use order::{Order, OrderPolicy};
 pub use order_addition::{AdditionReason, OrderAddition};
 pub use order_number::OrderNumber;
+pub use pack::Pack;
 pub use package_part::{PackagePart, PackagePartItem, PartSet, SetPart};
 pub use payment_code::{PaymentCode, PaymentCodeFactory};
 pub use payment_method::{PaymentMethod, PaymentMethodFactory, PaymentMethodPolicy};
@@ -107,7 +113,7 @@ pub use received_entry::ReceivedEntry;
 pub use reconciliation::ReconciliationInputs;
 pub use sale::{
     ItemTotal, ItemTotals, LineSpec, Payment, RefSource, Sale, SaleFactory, SaleLine, SaleLinePart,
-    SalePolicy, SoldItem, TakenWith,
+    SalePolicy, SoldItem, SoldPackage, TakenWith,
 };
 pub use sale_add_on::SaleAddOn;
 pub use sale_name::SaleName;
@@ -122,5 +128,6 @@ pub use shop::{Shop, ShopFactory};
 pub use shop_icon::{IconBackground, IconKind, IconMark, ShopIcon, ShopIconFactory};
 pub use stock_entry::{StockEntry, StockEntryFactory, StockEntryPolicy, StockType, WriteOffReason};
 pub use unrecognised_activity::UnrecognisedActivity;
+pub use use_set::{Use, UseSet, UseSetFactory, UseSetItem, Uses};
 pub use user::{Role, User, UserFactory};
 pub use void::{Outcome, SaleState, VoidDecision, VoidHistory, VoidRequest, VoidRequestPolicy};

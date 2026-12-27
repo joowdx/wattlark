@@ -174,7 +174,7 @@ function AddOn({
                             {item.name}
                         </p>
                         <p className="text-sm text-muted-foreground">
-                            {item.price.text}
+                            {item.price?.text}
                         </p>
                     </div>
                     {children}
@@ -233,7 +233,7 @@ function PickList({
                                 {item.name}
                             </span>
                             <span className="ml-auto text-muted-foreground tabular-nums">
-                                {item.price.text}
+                                {item.price?.text}
                             </span>
                             <CheckIcon
                                 className={

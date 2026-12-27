@@ -33,7 +33,7 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
     let new = NewItem {
         name: "Try".to_owned(),
         kind: ItemKind::Package,
-        price: Money(9_000),
+        price: Some(Money(9_000)),
         unit: None,
         opening: None,
         low_stock: None,
@@ -42,7 +42,10 @@ async fn refusal(kit: &Kit, parts: Vec<NewPart>, field: &str) -> String {
         asked: AskedChanges::default(),
         way: Default::default(),
         add_ons: None,
+        uses: None,
         parts: Some(parts),
+        left_out: None,
+        pack: None,
     };
     let made = catalogue_items::create(kit.pos.owner.id, kit.pos.shop.id, new, now_ms()).await;
     let error = made.expect_err("the parts are refused");

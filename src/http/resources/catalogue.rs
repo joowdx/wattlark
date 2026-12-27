@@ -3,8 +3,11 @@ use std::collections::{BTreeMap, HashMap};
 use laravel::str::Uuid;
 use serde::Serialize;
 
+use super::item_uses::{ItemUses, LeftOutPart, NamedUse, UserOfProduct};
 use super::{MoneyResource, OfferResource, VariantResource};
-use crate::models::{Asks, CatalogueItem, ItemKind, ItemPrice, PartSet, SetPart, item_picture};
+use crate::models::{
+    Asks, CatalogueItem, ItemKind, ItemPrice, Pack, PartSet, SetPart, item_picture,
+};
 use crate::services::item_usage::ItemUsage;
 use crate::services::offers::Offers;
 use crate::support::Money;
@@ -28,11 +31,14 @@ pub struct CatalogueRow {
     /// Whether it was ever sold, and whether it was, or something offers it or has it in it (025).
     pub was_sold: bool,
     pub in_use: bool,
-    pub price: MoneyResource,
-    pub price_from_ms: i64,
+    /// None for a product that is Not sold (027).
+    pub price: Option<MoneyResource>,
+    pub price_from_ms: Option<i64>,
     pub unit: Option<String>,
     pub on_hand: Option<i64>,
     pub low_stock: Option<i64>,
+    /// What it comes in (027).
+    pub pack: Option<Pack>,
     pub low: bool,
     #[serde(flatten)]
     pub offer: OfferResource<Uuid>,
@@ -44,6 +50,11 @@ pub struct CatalogueRow {
     /// The names of the items on sale that offer it, and of the packages with it in a choice.
     pub offered_by: Vec<String>,
     pub picked_in: Vec<String>,
+    /// What one sold uses, and for a product the items on sale that use it (027).
+    pub uses: Vec<NamedUse>,
+    pub used_by: Vec<UserOfProduct>,
+    /// Of a package, what it leaves out of what its parts use (027).
+    pub left_out: Vec<LeftOutPart>,
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
@@ -94,11 +105,10 @@ impl PartResource {
 impl CatalogueRow {
     pub fn new(
         item: CatalogueItem,
-        price: ItemPrice,
+        price: Option<ItemPrice>,
         on_hand: Option<i64>,
         parts: Option<Vec<PartResource>>,
-        offers: &Offers,
-        usage: &ItemUsage,
+        (offers, usage, uses): (&Offers, &ItemUsage, &ItemUses),
         currency: &str,
     ) -> Self {
         // An item with variants is said once.
@@ -123,6 +133,10 @@ impl CatalogueRow {
             variant: VariantResource::new(&item, &offers.families),
             offered_by: names(offers.offering(item.id)),
             picked_in: names(offers.picking(item.id)),
+            uses: uses.uses(item.id),
+            used_by: uses.used_by(item.id),
+            left_out: uses.left_out(item.id),
+            pack: item.pack(),
             low: on_hand.is_some_and(|units| item.is_low(units)),
             id: item.id,
             kind: item.kind,
@@ -135,8 +149,10 @@ impl CatalogueRow {
             retired_with_item: item.retired_with_item,
             was_sold: usage.was_sold(item.id),
             in_use: usage.was_sold(item.id) || usage.has_places(item.id),
-            price: MoneyResource::new(Money(price.price_minor), currency),
-            price_from_ms: price.from_ms,
+            price: price
+                .as_ref()
+                .map(|price| MoneyResource::new(Money(price.price_minor), currency)),
+            price_from_ms: price.map(|price| price.from_ms),
             on_hand,
             low_stock: item.low_stock,
             unit: item.unit,

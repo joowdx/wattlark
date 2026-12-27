@@ -131,8 +131,17 @@ pub async fn price_lines(
             }
         }
         let unit = Money(line.shown_minor);
+        let not_sold = item_ways::not_sold(&item, made).await?;
+        if not_sold && !made.waited() {
+            faults.changed(item_field, format!("{} is not sold.", item.name));
+            continue;
+        }
+        if not_sold && !made.accepted_despite(HeldReason::UnknownPrice) {
+            return Err(unknown_price(shop, &item, unit));
+        }
         let mut changed = Vec::new();
-        if !item_ways::fits(&item, Way::sold_alone, made).await? {
+        // The owner who accepted a sale of what was Not sold said that it was sold alone.
+        if !not_sold && !item_ways::fits(&item, Way::sold_alone, made).await? {
             if made.waited() {
                 return Err(never_alone(&item));
             }

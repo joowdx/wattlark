@@ -6,6 +6,7 @@ import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.apiResponse
 import app.wattlark.attendant.json
 import app.wattlark.attendant.record
+import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.data
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.sale.pricesAre
@@ -141,7 +142,7 @@ class StockViewModelTest {
 
         stock.close()
         stock.open(StockSheet.StockIn(item))
-        assertEquals("48", stock.state.value.draft!!.quantity)
+        assertEquals("48", stock.state.value.draft!!.amount.units)
     }
 
     @Test
@@ -158,8 +159,63 @@ class StockViewModelTest {
         val state = stock.state.first { !it.busy && it.problem != null }
 
         assertEquals(StockProblem.Refused("Each quantity is a whole number from 1 to 100000."), state.problem)
-        assertEquals("0", state.draft!!.quantity)
+        assertEquals("0", state.draft!!.amount.units)
         assertEquals("stock_in", server.takeRequest().record()["data"]!!.jsonObject["type"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun f027_as6_2_packs_and_units_are_sent_as_units() = runTest(timeout = 20.seconds) {
+        val stock = loaded(PACKED)
+        val (cleaner, spray) = stock.state.value.items!!
+        server.close()
+
+        stock.open(StockSheet.StockIn(cleaner))
+        assertFalse("nothing typed yet", stock.state.value.draft!!.ready)
+        stock.packsChanged("2")
+        assertEquals(8_000L, stock.state.value.draft!!.units)
+        stock.saved()
+        stock.open(StockSheet.WriteOff(cleaner))
+        stock.quantityChanged("250")
+        stock.reasonChosen(WriteOffReason.Damaged)
+        stock.saved()
+        stock.open(StockSheet.Count(focus = null))
+        stock.packsCounted("cleaner", "1")
+        stock.countChanged("cleaner", "1500")
+        stock.countChanged("spray", "0")
+        stock.saved()
+
+        assertEquals(
+            listOf(listOf("cleaner" to 8_000L), listOf("cleaner" to 250L), listOf("cleaner" to 5_500L, spray.id to 0L)),
+            shop.records.records.first().map { it.entry() as Entry.StockMoved }.map { entry -> entry.lines.map { it.itemId to (it.quantity ?: it.counted) } },
+        )
+        assertEquals("what was counted is what is there", listOf(5_500L, 0L), stock.state.first { it.items!!.last().onHand == 0L }.items!!.map { it.onHand })
+    }
+
+    @Test
+    fun f027_as6_2_packs_that_are_no_whole_number_are_not_saved() = runTest(timeout = 20.seconds) {
+        val stock = loaded(PACKED)
+        stock.open(StockSheet.StockIn(stock.state.value.items!!.first()))
+        stock.packsChanged("1.5")
+
+        stock.submit()
+
+        assertEquals(StockProblem.NotWhole, stock.state.value.problem)
+        assertEquals("1.5", stock.state.value.draft!!.amount.packs)
+    }
+
+    @Test
+    fun f027_as2_8_a_delivery_brings_a_product_back_from_below_zero() = runTest(timeout = 20.seconds) {
+        val stock = loaded(PACKED)
+        val spray = stock.state.value.items!!.last()
+        assertEquals(-30L to true, spray.onHand to spray.belowZero)
+        server.close()
+
+        stock.open(StockSheet.StockIn(spray))
+        stock.quantityChanged("500")
+        stock.saved()
+
+        val now = stock.state.first { it.unitsAreOwn && it.items!!.last().onHand > 0 }.items!!.last()
+        assertEquals(470L to false, now.onHand to now.belowZero)
     }
 
     private suspend fun StockViewModel.saved(): SavedStock {
@@ -168,8 +224,8 @@ class StockViewModelTest {
         return state.mapNotNull { it.saved }.first()
     }
 
-    private suspend fun loaded(): StockViewModel {
-        server.enqueue(apiResponse(200, STOCK))
+    private suspend fun loaded(items: String = STOCK): StockViewModel {
+        server.enqueue(apiResponse(200, items))
         val stock = StockViewModel(shop.container)
         stock.state.first { it.items != null }
         server.takeRequest()
@@ -181,6 +237,12 @@ class StockViewModelTest {
             {"id":"soap","name":"Detergent","unit":"sachet","on_hand":22,"low":false,"below_zero":false,"last_count_ms":null},
             {"id":"soft","name":"Softener","unit":"sachet","on_hand":3,"low":true,"below_zero":false}
         ]}"""
+
+        const val PACKED = """{"items":[
+            {"id":"cleaner","name":"Shoe Cleaner","unit":"ml","on_hand":5500,"low":false,"below_zero":false,"sold":"not_sold","pack":{"name":"jug","units":4000}},
+            {"id":"spray","name":"Repellent Spray","unit":"ml","on_hand":-30,"low":true,"below_zero":true,"sold":"not_sold","pack":{"name":"can","units":500}}
+        ]}"""
+
         const val FAMILY = """{"items":[],"machines":[],"families":[{"id":"wire","name":"Wire","options":[
             {"id":"colour","name":"Colour","values":[]},{"id":"length","name":"Length","values":[]}]}]}"""
     }

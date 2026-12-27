@@ -3,6 +3,7 @@ import {
     cellOf,
     errorsByKey,
     newOption,
+    rowsOf,
     sentVariants,
     storedCells,
     storedOptions,
@@ -26,7 +27,16 @@ export type VariantDraft = ReturnType<typeof useVariantDraft>;
 export function useVariantDraft(
     stored: CatalogueItem[],
     family: Family | undefined,
-    { can, isProduct }: { can: boolean; isProduct: boolean },
+    {
+        can,
+        isProduct,
+        priced,
+    }: {
+        can: boolean;
+        isProduct: boolean;
+        /** Not of a product that is not sold (027 AS3-1). */
+        priced: boolean;
+    },
 ) {
     const [wanted, setOn] = useState(family !== undefined);
     const [options, setOptions] = useState(() => storedOptions(family, stored));
@@ -42,6 +52,7 @@ export function useVariantDraft(
         can,
         on,
         isProduct,
+        priced,
         /** One of them was sold, so the item keeps having variants. */
         locked: family !== undefined && stored.some((i) => i.was_sold),
         /** What it has been until now goes on as one of the variants. */
@@ -49,6 +60,8 @@ export function useVariantDraft(
         options,
         notFor,
         cell,
+        /** None for an item without them. */
+        rows: on ? rowsOf(options, cell) : [],
         turn: (next: boolean) => {
             setOn(next);
 
@@ -77,7 +90,7 @@ export function useVariantDraft(
                     variants: sentVariants(
                         options,
                         cell,
-                        isProduct,
+                        { isProduct, priced },
                         addOns,
                         notFor,
                     ),

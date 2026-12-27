@@ -1,9 +1,15 @@
 import { valueNames } from '@/lib/families';
 import type { Family } from '@/lib/variants';
-import type { CounterItem } from '@/types';
+import type { CounterItem, CounterRow } from '@/types';
+
+/** A product that is not sold is among the items only for what a sale uses of it (027). */
+const isForSale = (item: CounterRow): item is CounterItem =>
+    item.sold !== 'not_sold' && item.price !== null;
 
 /** What the shop sells now, by its id. */
 export type OnSale = {
+    /** All that came, also what is only used. */
+    rows: CounterRow[];
     items: Map<string, CounterItem>;
     families: Map<string, Family>;
 };
@@ -17,10 +23,11 @@ export type Offers = { offered: CounterItem[]; refused: RefusedAddOn[] };
 const byId = <Thing extends { id: string }>(things: Thing[]) =>
     new Map(things.map((thing) => [thing.id, thing]));
 
-export const onSaleNow = (
-    items: CounterItem[],
-    families: Family[],
-): OnSale => ({ items: byId(items), families: byId(families) });
+export const onSaleNow = (rows: CounterRow[], families: Family[]): OnSale => ({
+    rows,
+    items: byId(rows.filter(isForSale)),
+    families: byId(families),
+});
 
 export function offersOf(itemId: string, { items, families }: OnSale): Offers {
     const item = items.get(itemId);

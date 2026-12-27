@@ -13,6 +13,7 @@ import {
 import type { PartSold } from '@/lib/packages';
 import { hasOffers, offersOf } from '@/lib/offers';
 import type { Offers, OnSale } from '@/lib/offers';
+import type { UsingLine } from '@/lib/uses';
 import type { Family } from '@/lib/variants';
 import type { CounterItem } from '@/types';
 
@@ -160,6 +161,17 @@ export const takenIn = (line: CounterLine): PartSold[] => [
         quantity,
     })),
 ];
+
+/** The line for what it uses beside that. */
+export const usingLine = (line: CounterLine): UsingLine => ({
+    item_id: line.item_id,
+    quantity: line.count,
+    parts: line.parts,
+    add_ons: line.addOns.map(({ item, quantity }) => ({
+        item_id: item.id,
+        quantity,
+    })),
+});
 
 /** Every single item of the line that asks for a photo or has one, with its name. */
 export const namedPieces = (line: CounterLine) =>

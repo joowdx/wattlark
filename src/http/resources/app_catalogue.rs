@@ -5,16 +5,20 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{AppShopIcon, FamilyResource, OfferResource, PartResource, VariantResource};
+use super::item_uses::LeftOutPart;
+use super::{
+    AppShopIcon, FamilyResource, OfferResource, PartResource, UsedProduct, VariantResource,
+};
 use crate::actions::machine_statuses::{StatusCode, StoredCycles};
 use crate::actions::meter_states::{self, MeterState};
 use crate::models::{
-    Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Shop, StockEntry,
+    Asks, CatalogueItem, ItemKind, ItemPrice, Machine, MachineKind, Pack, Shop, StockEntry,
 };
 use crate::services::ChannelLive;
 use crate::services::offers::Offers;
 
-/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4).
+/// `GET /catalogue`: active items at their current price, products with their stock (AS1-4), and those
+/// that are Not sold, which the items on sale can use (027).
 #[derive(Debug, Serialize)]
 pub struct AppCatalogue {
     pub families: Vec<FamilyResource>,
@@ -28,7 +32,8 @@ pub struct AppItem {
     pub id: Uuid,
     pub name: String,
     pub kind: ItemKind,
-    pub price_minor: i64,
+    /// None for a product that is Not sold (027).
+    pub price_minor: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -40,6 +45,8 @@ pub struct AppItem {
     pub low_stock: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub below_zero: Option<bool>,
+    /// What a product comes in (027).
+    pub pack: Option<Pack>,
     /// The picture that the owner chose; a machine's service has none (016 US5).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
@@ -53,9 +60,14 @@ pub struct AppItem {
     pub offer: OfferResource,
     #[serde(flatten)]
     pub variant: VariantResource,
+    /// What one sold uses (027).
+    pub uses: Vec<UsedProduct>,
     /// What is in a package now.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
+    /// What a package leaves out of what its parts use (027).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left_out: Option<Vec<LeftOutPart>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -68,21 +80,33 @@ pub struct AppMachine {
 impl AppCatalogue {
     pub async fn load(shop: &Shop) -> laravel::Result<Self> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id).await?;
+        let items = CatalogueItem::on_sale_and_supplies(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
+        let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
+        let all = items.iter().map(|(item, _)| item);
+        let mut left_out = LeftOutPart::of_packages(all, &uses).await?;
         let families = offers.families.among(items.iter().map(|(i, _)| i));
         let items = items
             .into_iter()
             .map(|(item, price)| {
                 let parts = parts.remove(&item.id);
+                let uses = uses.remove(&item.id).unwrap_or_default();
+                let left_out = left_out.remove(&item.id).unwrap_or_default();
                 let units = item
                     .kind
                     .stocked()
                     .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
                 let offer = OfferResource::new(&item, &offers);
                 let variant = VariantResource::new(&item, &offers.families);
-                AppItem::new(item, &price, units, (offer, variant), parts)
+                AppItem::new(
+                    item,
+                    price.as_ref(),
+                    units,
+                    (offer, variant),
+                    (uses, left_out),
+                    parts,
+                )
             })
             .collect();
         let machines = Machine::listed(shop.id)
@@ -107,18 +131,21 @@ impl AppCatalogue {
 impl AppItem {
     fn new(
         item: CatalogueItem,
-        price: &ItemPrice,
+        price: Option<&ItemPrice>,
         on_hand: Option<i64>,
         (offer, variant): (OfferResource, VariantResource),
+        (uses, left_out): (Vec<UsedProduct>, Vec<LeftOutPart>),
         parts: Option<Vec<PartResource>>,
     ) -> Self {
         Self {
+            pack: item.pack(),
+            left_out: (item.kind == ItemKind::Package).then_some(left_out),
             low: on_hand.map(|units| item.is_low(units)),
             low_stock: item.low_stock,
             below_zero: on_hand.map(|units| units < 0),
             id: item.id,
             kind: item.kind,
-            price_minor: price.price_minor,
+            price_minor: price.map(|price| price.price_minor),
             unit: item.unit,
             name: item.name,
             on_hand,
@@ -129,6 +156,7 @@ impl AppItem {
             tracked: item.tracked,
             offer,
             variant,
+            uses,
             parts,
         }
     }

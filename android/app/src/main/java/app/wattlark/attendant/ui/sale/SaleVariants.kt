@@ -16,18 +16,34 @@ import kotlinx.coroutines.flow.update
 data class VariantsOpen(val familyId: String, val picked: Picked, val lineId: Int? = null)
 
 /** A value to tap; [short] when the sale would take more of that variant than there is. */
-data class VariantTile(val of: ValueTile, val isPicked: Boolean, val short: Boolean) {
+data class VariantTile(
+    val of: ValueTile,
+    val isPicked: Boolean,
+    val short: Boolean,
+    /** Less what the sale sells and uses, as on the cards. */
+    val onHand: Long?,
+) {
     val canTap: Boolean get() = of.why == null && !short
 }
 
 /** What the open sheet shows; [line] is the one that it changes. */
-class VariantSheet(val family: Family, val variants: List<CatalogueItem>, val picked: Picked, val line: DraftLine?, private val fits: (CatalogueItem) -> Boolean) {
+class VariantSheet(
+    val family: Family,
+    val variants: List<CatalogueItem>,
+    val picked: Picked,
+    val line: DraftLine?,
+    private val shown: (CatalogueItem) -> CatalogueItem,
+    private val fits: (CatalogueItem) -> Boolean,
+) {
     val prices: LongRange get() = variants.priceRange
 
     /** The tiles of each option of the family. */
     val options: List<List<VariantTile>>
         get() = valueTiles(family.options, variants, picked).mapIndexed { at, tiles ->
-            tiles.map { VariantTile(it, isPicked = picked[at] == it.value.id, short = it.why == null && it.exact && variantWith(at, it.value.id)?.let(fits) == false) }
+            tiles.map { tile ->
+                val variant = if (tile.exact) variantWith(at, tile.value.id) else null
+                VariantTile(tile, isPicked = picked[at] == tile.value.id, short = tile.why == null && variant?.let(fits) == false, onHand = variant?.let(shown)?.onHand)
+            }
         }
     val pickedVariant: CatalogueItem? get() = variants.pickedVariant(picked)
 
@@ -52,7 +68,7 @@ val SaleScreenState.variantSheet: VariantSheet?
         val line = open.lineId?.let { id -> lines.firstOrNull { it.id == id } ?: return null }
         val variants = catalogue.variantsOf(family).ifEmpty { return null }
         val picked = family.options.indices.map(open.picked::getOrNull)
-        return VariantSheet(family, variants, picked, line) { if (line == null) oneOf(it) != null else canBecome(line, it) }
+        return VariantSheet(family, variants, picked, line, ::shown) { if (line == null) oneOf(it) != null else canBecome(line, it) }
     }
 
 /** Which variant of an item is sold, in the sale on screen (025 US2). */

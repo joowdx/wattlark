@@ -1,12 +1,16 @@
 //! What a sale takes from the shelf: no more than is on hand (010 FR-006). One that a tablet made
-//! without the server is kept as it is, because the customer already has the goods.
+//! without the server is kept as it is, because the customer already has the goods. What the sale uses
+//! only leaves the shelf with it, and never stops it (027).
 
 use std::collections::HashMap;
+
+use laravel::model::create;
 
 use super::sale_add_ons::PricedAddOn;
 use super::sale_pricing::Priced;
 use super::{Made, Refusal};
-use crate::models::{CatalogueItem, Shop, StockEntry};
+use crate::models::{CatalogueItem, Sale, Shop, SoldItem, StockEntry, StockType};
+use crate::services::uses::{self, Used};
 
 /// Units of an item that a sale takes, and where it was sent.
 pub(super) struct Takes<'a> {
@@ -70,6 +74,61 @@ pub(super) async fn check(shop: &Shop, takes: &[Takes<'_>], made: &Made) -> lara
         }
     }
     Ok(())
+}
+
+/// Writes what leaves the shelf with `sale`: one `sold` entry for each product sold (010 AS3-1), then
+/// one `used` entry for each product that an item of it uses (027). A sale that waited used what was
+/// set when it was made.
+pub(super) async fn leaves(
+    sale: &Sale,
+    sold: &[SoldItem],
+    made: &Made,
+) -> laravel::Result<Vec<StockEntry>> {
+    let mut entries = Vec::new();
+    for item in sold.iter().filter(|item| item.kind.stocked()) {
+        entries.push(sold_entry(sale, item).await?);
+    }
+    let then = if made.waited() { made.ms } else { i64::MAX };
+    for used in uses::at(sold, then).await? {
+        entries.push(used_entry(sale, used).await?);
+    }
+    Ok(entries)
+}
+
+async fn sold_entry(sale: &Sale, item: &SoldItem) -> laravel::Result<StockEntry> {
+    create!(StockEntry {
+        shop_id: sale.shop_id,
+        item_id: item.item_id,
+        r#type: StockType::Sold,
+        delta: -item.quantity,
+        sale_id: Some(sale.id),
+        sale_part_id: item.part_id,
+        sale_add_on_id: item.taken_with.as_ref().map(|with| with.add_on_id),
+        recorded_by: sale.recorded_by,
+        phone_id: sale.phone_id,
+        ts_ms: sale.ts_ms,
+        arrived_ms: sale.arrived_ms,
+        time_certain: sale.time_certain,
+    })
+    .await
+}
+
+async fn used_entry(sale: &Sale, used: Used) -> laravel::Result<StockEntry> {
+    create!(StockEntry {
+        shop_id: sale.shop_id,
+        item_id: used.product,
+        r#type: StockType::Used,
+        delta: -used.units,
+        sale_id: Some(sale.id),
+        used_by_id: Some(used.by),
+        used_by_name: Some(used.name),
+        recorded_by: sale.recorded_by,
+        phone_id: sale.phone_id,
+        ts_ms: sale.ts_ms,
+        arrived_ms: sale.arrived_ms,
+        time_certain: sale.time_certain,
+    })
+    .await
 }
 
 fn said(item: &CatalogueItem, left: i64) -> String {

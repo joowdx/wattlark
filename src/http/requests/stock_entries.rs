@@ -22,9 +22,9 @@ pub struct StoreStockEntries {
 pub struct StockLineInput {
     #[validate(required.message("Pick a product."))]
     pub item_id: Uuid,
-    #[validate(min_value(1).message("Type a whole number of units above zero."), max_value(100_000))]
+    #[validate(min_value(1).message("Type a whole number of units above zero."), max_value(10_000_000))]
     pub quantity: Option<i64>,
-    #[validate(min_value(0).message("Units on the shelf cannot be negative."), max_value(100_000))]
+    #[validate(min_value(0).message("Units on the shelf cannot be negative."), max_value(10_000_000))]
     pub counted: Option<i64>,
     pub reason: Option<WriteOffReason>,
     #[validate(max_length(200).message("Keep the note to 200 characters."))]

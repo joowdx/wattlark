@@ -1,0 +1,343 @@
+{
+    "items": [
+        { "id": "wash", "uses": [{ "item_id": "ariel", "amount": 1 }] },
+        { "id": "hot", "uses": [{ "item_id": "ariel", "amount": 2 }] },
+        { "id": "dry" },
+        { "id": "fold" },
+        { "id": "shoes-basic", "uses": [{ "item_id": "cleaner", "amount": 20 }] },
+        {
+            "id": "shoes-premium",
+            "uses": [
+                { "item_id": "cleaner", "amount": 40 },
+                { "item_id": "repellent", "amount": 15 }
+            ]
+        },
+        { "id": "repel", "uses": [{ "item_id": "repellent", "amount": 15 }] },
+        { "id": "full", "left_out": [{ "part": "wash", "item_id": "ariel" }] },
+        { "id": "standard" },
+        { "id": "day" },
+        { "id": "ariel" },
+        { "id": "surf" },
+        { "id": "cleaner" },
+        { "id": "repellent" }
+    ],
+    "sales": [
+        {
+            "what": "a service that uses nothing",
+            "on_hand": { "ariel": 5 },
+            "lines": [{ "item_id": "fold", "quantity": 2 }],
+            "used": [],
+            "left_to_sell": { "ariel": 5 },
+            "left_after_uses": { "ariel": 5 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "the amount times the quantity",
+            "on_hand": { "ariel": 24 },
+            "lines": [{ "item_id": "wash", "quantity": 2 }],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 2 }],
+            "left_to_sell": { "ariel": 24 },
+            "left_after_uses": { "ariel": 22 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "each variant uses its own amount",
+            "on_hand": { "cleaner": 5500, "repellent": 100 },
+            "lines": [
+                { "item_id": "shoes-basic", "quantity": 1 },
+                { "item_id": "shoes-premium", "quantity": 2 }
+            ],
+            "used": [
+                { "by": "shoes-basic", "product_id": "cleaner", "units": 20 },
+                { "by": "shoes-premium", "product_id": "cleaner", "units": 80 },
+                { "by": "shoes-premium", "product_id": "repellent", "units": 30 }
+            ],
+            "left_to_sell": { "cleaner": 5500, "repellent": 100 },
+            "left_after_uses": { "cleaner": 5400, "repellent": 70 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "an add-on uses as if it was sold alone, for each piece that has it",
+            "on_hand": { "cleaner": 5500, "repellent": 100 },
+            "lines": [
+                {
+                    "item_id": "shoes-basic",
+                    "quantity": 3,
+                    "add_ons": [
+                        { "piece": 1, "item_id": "repel", "quantity": 1 },
+                        { "piece": 3, "item_id": "repel", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [
+                { "by": "shoes-basic", "product_id": "cleaner", "units": 60 },
+                { "by": "repel", "product_id": "repellent", "units": 30 }
+            ],
+            "left_to_sell": { "cleaner": 5500, "repellent": 100 },
+            "left_after_uses": { "cleaner": 5440, "repellent": 70 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "the number of an add-on is not multiplied by the line",
+            "on_hand": { "ariel": 24 },
+            "lines": [{ "item_id": "fold", "quantity": 5, "add_ons": [{ "piece": 2, "item_id": "wash", "quantity": 2 }] }],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 2 }],
+            "left_to_sell": { "ariel": 24 },
+            "left_after_uses": { "ariel": 22 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "the parts of a package, times the packages",
+            "on_hand": { "ariel": 24 },
+            "lines": [
+                {
+                    "item_id": "standard",
+                    "quantity": 2,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 2 },
+                        { "item_id": "dry", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 4 }],
+            "left_to_sell": { "ariel": 24 },
+            "left_after_uses": { "ariel": 20 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "a service picked in a choice",
+            "on_hand": { "ariel": 24, "repellent": 100 },
+            "lines": [
+                {
+                    "item_id": "day",
+                    "quantity": 1,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 1 },
+                        { "item_id": "repel", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [
+                { "by": "wash", "product_id": "ariel", "units": 1 },
+                { "by": "repel", "product_id": "repellent", "units": 15 }
+            ],
+            "left_to_sell": { "ariel": 24, "repellent": 100 },
+            "left_after_uses": { "ariel": 23, "repellent": 85 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "a package that leaves it out",
+            "on_hand": { "ariel": 24, "surf": 42 },
+            "lines": [
+                {
+                    "item_id": "full",
+                    "quantity": 2,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 1 },
+                        { "item_id": "dry", "quantity": 1 },
+                        { "item_id": "surf", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [],
+            "left_to_sell": { "ariel": 24, "surf": 40 },
+            "left_after_uses": { "ariel": 24, "surf": 40 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "left out in that package and nowhere else",
+            "on_hand": { "ariel": 24, "surf": 42 },
+            "lines": [
+                {
+                    "item_id": "full",
+                    "quantity": 1,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 1 },
+                        { "item_id": "dry", "quantity": 1 },
+                        { "item_id": "surf", "quantity": 1 }
+                    ]
+                },
+                { "item_id": "wash", "quantity": 1 },
+                {
+                    "item_id": "standard",
+                    "quantity": 1,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 1 },
+                        { "item_id": "dry", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 2 }],
+            "left_to_sell": { "ariel": 24, "surf": 41 },
+            "left_after_uses": { "ariel": 22, "surf": 41 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "the picked product is sold, not used",
+            "on_hand": { "ariel": 24 },
+            "lines": [
+                {
+                    "item_id": "full",
+                    "quantity": 1,
+                    "parts": [
+                        { "item_id": "wash", "quantity": 1 },
+                        { "item_id": "dry", "quantity": 1 },
+                        { "item_id": "ariel", "quantity": 1 }
+                    ]
+                }
+            ],
+            "used": [],
+            "left_to_sell": { "ariel": 23 },
+            "left_after_uses": { "ariel": 23 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "one entry for each product and item, however many lines have it",
+            "on_hand": { "ariel": 24 },
+            "lines": [
+                { "item_id": "wash", "quantity": 1 },
+                { "item_id": "fold", "quantity": 1 },
+                { "item_id": "wash", "quantity": 2 }
+            ],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 3 }],
+            "left_to_sell": { "ariel": 24 },
+            "left_after_uses": { "ariel": 21 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "two items that use the same product",
+            "on_hand": { "ariel": 5 },
+            "lines": [
+                { "item_id": "wash", "quantity": 1 },
+                { "item_id": "hot", "quantity": 1 }
+            ],
+            "used": [
+                { "by": "wash", "product_id": "ariel", "units": 1 },
+                { "by": "hot", "product_id": "ariel", "units": 2 }
+            ],
+            "left_to_sell": { "ariel": 5 },
+            "left_after_uses": { "ariel": 2 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "exactly enough is no warning",
+            "on_hand": { "ariel": 2 },
+            "lines": [{ "item_id": "wash", "quantity": 2 }],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 2 }],
+            "left_to_sell": { "ariel": 2 },
+            "left_after_uses": { "ariel": 0 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "too little says what is left",
+            "on_hand": { "ariel": 1 },
+            "lines": [{ "item_id": "wash", "quantity": 2 }],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 2 }],
+            "left_to_sell": { "ariel": 1 },
+            "left_after_uses": { "ariel": -1 },
+            "short": [{ "product_id": "ariel", "left": 1 }],
+            "refused": []
+        },
+        {
+            "what": "what is sold and used together: a warning, and it can be sold",
+            "on_hand": { "ariel": 1 },
+            "lines": [
+                { "item_id": "wash", "quantity": 1 },
+                { "item_id": "ariel", "quantity": 1 }
+            ],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 1 }],
+            "left_to_sell": { "ariel": 0 },
+            "left_after_uses": { "ariel": -1 },
+            "short": [{ "product_id": "ariel", "left": 0 }],
+            "refused": []
+        },
+        {
+            "what": "more sold than on hand is refused",
+            "on_hand": { "ariel": 1 },
+            "lines": [
+                { "item_id": "wash", "quantity": 1 },
+                { "item_id": "ariel", "quantity": 2 }
+            ],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 1 }],
+            "left_to_sell": { "ariel": -1 },
+            "left_after_uses": { "ariel": -2 },
+            "short": [{ "product_id": "ariel", "left": 0 }],
+            "refused": ["ariel"]
+        },
+        {
+            "what": "more sold than on hand without any use",
+            "on_hand": { "ariel": 1 },
+            "lines": [{ "item_id": "ariel", "quantity": 2 }],
+            "used": [],
+            "left_to_sell": { "ariel": -1 },
+            "left_after_uses": { "ariel": -1 },
+            "short": [],
+            "refused": ["ariel"]
+        },
+        {
+            "what": "below zero already: the wash is sold with a warning",
+            "on_hand": { "ariel": -3 },
+            "lines": [{ "item_id": "wash", "quantity": 1 }],
+            "used": [{ "by": "wash", "product_id": "ariel", "units": 1 }],
+            "left_to_sell": { "ariel": -3 },
+            "left_after_uses": { "ariel": -4 },
+            "short": [{ "product_id": "ariel", "left": 0 }],
+            "refused": []
+        },
+        {
+            "what": "below zero already: it cannot be sold on its own",
+            "on_hand": { "ariel": -3 },
+            "lines": [{ "item_id": "ariel", "quantity": 1 }],
+            "used": [],
+            "left_to_sell": { "ariel": -4 },
+            "left_after_uses": { "ariel": -4 },
+            "short": [],
+            "refused": ["ariel"]
+        },
+        {
+            "what": "below zero already, and this sale does not touch it",
+            "on_hand": { "ariel": -3 },
+            "lines": [{ "item_id": "fold", "quantity": 1 }],
+            "used": [],
+            "left_to_sell": { "ariel": -3 },
+            "left_after_uses": { "ariel": -3 },
+            "short": [],
+            "refused": []
+        },
+        {
+            "what": "each product that is short once, in the order of the sale",
+            "on_hand": { "ariel": 1, "repellent": -30, "cleaner": 5500 },
+            "lines": [
+                { "item_id": "wash", "quantity": 1 },
+                { "item_id": "shoes-premium", "quantity": 1, "add_ons": [{ "piece": 1, "item_id": "repel", "quantity": 1 }] },
+                { "item_id": "wash", "quantity": 1 }
+            ],
+            "used": [
+                { "by": "wash", "product_id": "ariel", "units": 2 },
+                { "by": "shoes-premium", "product_id": "cleaner", "units": 40 },
+                { "by": "shoes-premium", "product_id": "repellent", "units": 15 },
+                { "by": "repel", "product_id": "repellent", "units": 15 }
+            ],
+            "left_to_sell": { "ariel": 1, "repellent": -30, "cleaner": 5500 },
+            "left_after_uses": { "ariel": -1, "repellent": -60, "cleaner": 5460 },
+            "short": [
+                { "product_id": "ariel", "left": 1 },
+                { "product_id": "repellent", "left": 0 }
+            ],
+            "refused": []
+        }
+    ]
+}

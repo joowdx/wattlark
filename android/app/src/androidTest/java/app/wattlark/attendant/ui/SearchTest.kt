@@ -40,6 +40,16 @@ class SearchTest : ScreenTest() {
     }
 
     @Test
+    fun f027_as3_2_what_is_not_sold_is_not_found() {
+        shop.answer("GET catalogue", NOT_SOLD)
+        showHome()
+        type("Search items", "linen")
+
+        see(spoken("Linen Spray, 100 ml"))
+        gone(spoken("Linen Spray, 200 ml"))
+    }
+
+    @Test
     fun f025_as2_7_a_full_name_is_never_cut_off() {
         showSmallest { HomeScreen(shop.container) }
         type("Search items", "premium")
@@ -62,5 +72,6 @@ class SearchTest : ScreenTest() {
             {"id":"spray500","name":"Linen Spray, 500 ml","price_minor":35000,"on_hand":0,$SPRAY,"values":["s500"]},
             {"id":"premiumwhite","name":"Shoe Cleaning, Premium, White","kind":"service","price_minor":49900,"family":"shoes","values":["premium","white"]}
         ],"machines":[]}"""
+        val NOT_SOLD = CATALOGUE.replace(""""price_minor":20000""", """"price_minor":null,"sold":"not_sold"""")
     }
 }

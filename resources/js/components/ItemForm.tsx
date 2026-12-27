@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import AddOnsField from '@/components/AddOnsField';
 import AsksFields from '@/components/AsksFields';
 import Choice from '@/components/Choice';
@@ -12,8 +12,12 @@ import Picture from '@/components/Picture';
 import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
 import SoldField from '@/components/SoldField';
+import StockFields from '@/components/StockFields';
 import { FieldDescription } from '@/components/ui/field';
+import ItemUses from '@/components/uses/ItemUses';
+import UsedBy from '@/components/uses/UsedBy';
 import VariantFields from '@/components/variants/VariantFields';
+import { useSupplies } from '@/hooks/useSupplies';
 import { useVariantDraft } from '@/hooks/useVariantDraft';
 import { startingAsks } from '@/lib/asks';
 import { ITEM_KINDS } from '@/lib/labels';
@@ -35,6 +39,7 @@ export default function ItemForm({
     families,
     currency,
     item,
+    onOpen,
     onClose,
 }: {
     shopId: string;
@@ -47,6 +52,8 @@ export default function ItemForm({
     currency: string;
     /** One of its variants when it has them: the form is for all of them. */
     item?: CatalogueItem;
+    /** Opens the form of another item in place of this one. */
+    onOpen: (item: CatalogueItem) => void;
     onClose: () => void;
 }) {
     // The page behind may bring the item again while the form is open: the form keeps its own.
@@ -74,32 +81,41 @@ export default function ItemForm({
     const [way, setWay] = useState(() =>
         start ? wayOf(start) : startingWay(kind),
     );
+    const isSold = way.sold !== 'not_sold';
     const [addOns, setAddOns] = useState(start?.add_ons ?? []);
     const [refused, setRefused] = useState<{
         parts: DraftPart[];
         addOns: string[];
     }>({ parts: [], addOns: [] });
-    const variants = useVariantDraft(
+    const [stored] = useState(() =>
         family
             ? items.filter((i) => i.family === family.id)
             : start
               ? [start]
               : [],
-        family,
-        { can: hasWay(kind), isProduct: kind === 'product' },
     );
+    const variants = useVariantDraft(stored, family, {
+        can: hasWay(kind),
+        isProduct: kind === 'product',
+        priced: isSold,
+    });
+    const supplies = useSupplies(stored, kind, variants, parts);
+    /** What this try to save opens after it. */
+    const next = useRef<CatalogueItem>(undefined);
     const name = family?.name ?? start?.name;
     // An item that has variants, or gets them, is saved with all of them.
     const update = family || variants.on ? itemVariants.update : routes.update;
     const sum = isPackage ? separately(parts, items) : 0;
     // Null while the price of a package follows the sum of its parts.
     const [typed, setTyped] = useState(() =>
-        start && start.price.minor !== sum
+        start?.price && start.price.minor !== sum
             ? priceText(start.price.minor)
             : null,
     );
     const price = typed ?? (sum > 0 ? priceText(sum) : '');
     const differs = sum > 0 && typedMinor(price) !== sum;
+    // One without it has nothing beside its picture but its name.
+    const hasPrice = isSold && !variants.on;
     const useSum = () => {
         setTyped(null);
         document.getElementById(`${id}-price`)?.focus();
@@ -120,11 +136,19 @@ export default function ItemForm({
                         ...(isPackage && { parts: sentParts(parts) }),
                         ...(kind !== 'product' && { add_ons: addOns }),
                         ...variants.body(kind === 'product' ? [] : addOns),
+                        ...supplies.body(),
                     }),
                 }}
                 onRefused={() => {
                     setRefused({ parts, addOns });
                     variants.onRefused();
+                    supplies.onRefused();
+                }}
+                onSaved={() =>
+                    next.current ? onOpen(next.current) : onClose()
+                }
+                onFinished={() => {
+                    next.current = undefined;
                 }}
                 save={start ? 'Save' : 'Add the item'}
                 saving={start ? 'Saving…' : 'Adding…'}
@@ -164,7 +188,7 @@ export default function ItemForm({
                                 data-part="picture"
                                 className={cn(
                                     'shrink-0',
-                                    variants.on ? 'w-19' : 'w-[10.65rem]',
+                                    hasPrice ? 'w-[10.65rem]' : 'w-19',
                                     isPackage && 'phone:w-28',
                                 )}
                             >
@@ -184,7 +208,7 @@ export default function ItemForm({
                                     defaultValue={name}
                                     error={errors.name}
                                 />
-                                {!variants.on && (
+                                {hasPrice && (
                                     <Field
                                         id={`${id}-price`}
                                         name="price"
@@ -241,20 +265,46 @@ export default function ItemForm({
                                 errors={errors}
                             />
                         )}
+                        {kind !== 'product' && (
+                            <ItemUses
+                                id={id}
+                                supplies={supplies}
+                                parts={isPackage ? parts : undefined}
+                                variants={variants.rows}
+                                rows={stored}
+                                items={items}
+                                onSaveAndOpen={(box) => {
+                                    next.current = box;
+                                }}
+                                errors={errors}
+                            />
+                        )}
                         {kind === 'product' && (
-                            <Stock
+                            <StockFields
                                 id={id}
                                 item={start}
+                                isSold={isSold}
                                 hasVariants={variants.on}
+                                pack={supplies.pack}
+                                onPack={supplies.setPack}
                                 errors={errors}
                             />
                         )}
                         {hasWay(kind) && (
                             <SoldField
                                 id={id}
+                                kind={kind}
                                 way={way}
                                 onChange={setWay}
                                 errors={errors}
+                            />
+                        )}
+                        {start && kind === 'product' && (
+                            <UsedBy
+                                id={id}
+                                products={stored}
+                                family={family?.name}
+                                items={items}
                             />
                         )}
                         {kind !== 'product' && (
@@ -299,10 +349,11 @@ export default function ItemForm({
                         )}
                         {start && (
                             <FieldDescription>
-                                A new price applies to sales from then on; past
-                                sales keep theirs. {ITEM_KINDS[start.kind]}{' '}
-                                stays as it is. To sell it as another kind,
-                                retire it and add a new item.
+                                {isSold &&
+                                    'A new price applies to sales from then on; past sales keep theirs. '}
+                                {ITEM_KINDS[start.kind]} stays as it is. To sell
+                                it as another kind, retire it and add a new
+                                item.
                             </FieldDescription>
                         )}
                     </>
@@ -317,56 +368,4 @@ const priceText = (minor: number) => (minor / 100).toFixed(2);
 /** Whether the owner chooses the picture; a washer or dryer item has the machine's. */
 function isPictured(kind: ItemKind): kind is ItemPictureKind {
     return kind !== 'washer' && kind !== 'dryer';
-}
-
-/** What only a product has: its unit, what is on the shelf when it is added, and when it is low. */
-function Stock({
-    id,
-    item,
-    hasVariants,
-    errors,
-}: {
-    id: string;
-    item?: CatalogueItem;
-    /** Each has units and a low level of its own. */
-    hasVariants: boolean;
-    errors: Partial<Record<string, string>>;
-}) {
-    return (
-        <div className="grid grid-cols-2 items-start gap-5 phone:gap-3.5">
-            <Field
-                id={`${id}-unit`}
-                name="unit"
-                label="Sold by the"
-                hint="Like sachet or bottle."
-                autoComplete="off"
-                defaultValue={item?.unit ?? ''}
-                error={errors.unit}
-            />
-            {!item && !hasVariants && (
-                <Field
-                    id={`${id}-opening`}
-                    name="opening"
-                    label="Units on the shelf now"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    defaultValue="0"
-                    error={errors.opening}
-                />
-            )}
-            {!hasVariants && (
-                <Field
-                    id={`${id}-low`}
-                    name="low_stock"
-                    label="Low at"
-                    hint="Marked low at this many or fewer. Empty for no warning."
-                    inputMode="numeric"
-                    autoComplete="off"
-                    defaultValue={item?.low_stock?.toString() ?? ''}
-                    error={errors.low_stock}
-                    className={item ? undefined : 'col-span-full'}
-                />
-            )}
-        </div>
-    );
 }

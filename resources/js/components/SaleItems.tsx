@@ -11,6 +11,7 @@ export default function SaleItems({
     items,
     families,
     currency,
+    left,
     picked,
     canAdd,
     onPick,
@@ -18,6 +19,8 @@ export default function SaleItems({
     items: CounterItem[];
     families: Family[];
     currency: string;
+    /** What the sale leaves of it; null for what has no units to count. */
+    left: (item: CounterItem) => number | null;
     /** The units of all of `items` that are in the sale. */
     picked: (...items: CounterItem[]) => number;
     canAdd: (item: CounterItem) => boolean;
@@ -33,6 +36,7 @@ export default function SaleItems({
                 <FoundItems
                     items={found}
                     typed={typed}
+                    left={left}
                     picked={picked}
                     canAdd={canAdd}
                     onPick={onPick}
@@ -42,6 +46,7 @@ export default function SaleItems({
                     items={items}
                     families={families}
                     currency={currency}
+                    left={left}
                     picked={picked}
                     canAdd={canAdd}
                     onPick={onPick}

@@ -28,7 +28,7 @@ export default function VariantLines({
                             !variant.item?.active && 'text-muted-foreground',
                         )}
                     >
-                        {variantPrice(variant)}
+                        {variantPrice(variant, of)}
                     </span>
                     <span className="-mr-2.5">
                         <PriceActions {...actions} of={variant} row={of} />

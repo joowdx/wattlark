@@ -5,30 +5,36 @@
 
 pub(super) mod adding;
 pub(super) mod changing;
+mod pricing;
 
 use laravel::model::create;
 use laravel::str::Uuid;
 use serde_json::Value;
 
 use super::item_asks::AskedChanges;
+use super::item_packs::WantedPack;
+use super::item_uses::WantedUse;
 use super::item_variants::CHANGED;
 use super::item_ways::WayChanges;
 use super::package_parts::NewPart;
 use super::{Refusal, item_variants};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, ItemFamily, ItemKind, ItemPrice,
-    NewAuditEntry,
+    NewAuditEntry, Out,
 };
 use crate::support::{Money, transaction};
 
 pub struct NewItem {
     pub name: String,
     pub kind: ItemKind,
-    pub price: Money,
+    /// None only for a product that is Not sold (027).
+    pub price: Option<Money>,
     /// Products only: what one unit is ("sachet"), the units on the shelf, the low-stock level.
     pub unit: Option<String>,
     pub opening: Option<i64>,
     pub low_stock: Option<i64>,
+    /// What it comes in (027).
+    pub pack: Option<WantedPack>,
     /// The picture of a product or service; None takes the one the form suggests (016 AS2-5).
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -36,8 +42,12 @@ pub struct NewItem {
     pub way: WayChanges,
     /// Its add-ons in order (024); None for none.
     pub add_ons: Option<Vec<Uuid>>,
+    /// What it uses each time it is sold (027); None for nothing.
+    pub uses: Option<Vec<WantedUse>>,
     /// What is in a package, None for another kind.
     pub parts: Option<Vec<NewPart>>,
+    /// What it leaves out of what its parts use (027).
+    pub left_out: Option<Vec<Out>>,
 }
 
 /// What an owner changes on an item; `None` keeps the stored value.
@@ -51,12 +61,15 @@ pub struct ItemChanges {
     pub unit: Option<String>,
     /// `Some(None)` clears the level.
     pub low_stock: Option<Option<i64>>,
+    pub pack: Option<Option<WantedPack>>,
     pub icon: Option<String>,
     pub colour: Option<i64>,
     pub asked: AskedChanges,
     pub way: WayChanges,
     pub add_ons: Option<Vec<Uuid>>,
+    pub uses: Option<Vec<WantedUse>>,
     pub parts: Option<Vec<NewPart>>,
+    pub left_out: Option<Vec<Out>>,
 }
 
 pub async fn create(

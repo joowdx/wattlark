@@ -10,11 +10,9 @@ use super::wanted::Wanted;
 use super::{Row, Shared, Stored, name_of, names_of, options, told};
 use crate::actions::catalogue_items::adding::{self, VariantOf};
 use crate::actions::catalogue_items::{ItemChanges, changing};
-use crate::actions::item_asks::AskedChanges;
-use crate::actions::item_ways::WayChanges;
-use crate::actions::{add_on_sets, item_pictures, package_parts};
+use crate::actions::{add_on_sets, package_parts};
 use crate::models::{
-    AuditAction, AuditEntity, AuditEntry, CatalogueItem, Family, ItemFamily, ItemKind, ItemWays,
+    AuditAction, AuditEntity, AuditEntry, CatalogueItem, Family, ItemFamily, ItemKind,
     NewAuditEntry, NotFor,
 };
 use crate::support::Money;
@@ -42,6 +40,7 @@ impl Save<'_> {
         let names = steps.rows.iter().map(|s| name_of(&name, wanted, &s.values));
         let names: Vec<String> = names.collect();
         self.refuse_taken(family, rows, &name, &names).await?;
+        self.check_uses(steps).await?;
         self.drop_rows(rows, &steps.dropped).await?;
         self.free_names(rows, steps, &names).await?;
 
@@ -53,6 +52,7 @@ impl Save<'_> {
             if let Some((item, _)) = of_step(rows, step) {
                 self.keep(item, id, step, name, wanted, &stored).await?;
                 self.offer(item, not_for.as_ref()).await?;
+                self.uses(item, step, item.id).await?;
                 source = source.or(Some(item.id));
             }
         }
@@ -69,6 +69,8 @@ impl Save<'_> {
                 if source.is_none() {
                     self.offer(&item, not_for.as_ref()).await?;
                 }
+                let like = same_as.unwrap_or(item.id);
+                self.uses(&item, step, like).await?;
             }
         }
 
@@ -106,6 +108,7 @@ impl Save<'_> {
                 price,
                 low_stock,
                 add_ons: self.shared.add_ons.clone(),
+                uses: self.shared.uses.clone(),
                 ..self.shared.changes(Some(name.clone()))
             };
             changing::check(item, &changes)?;
@@ -181,7 +184,7 @@ impl Save<'_> {
         of: &VariantOf,
     ) -> laravel::Result<CatalogueItem> {
         let own = step.wanted.as_ref().expect("a new row is one that is on");
-        let price = Money(own.price_minor.unwrap_or_default());
+        let price = own.price_minor.map(Money);
         let mut new = shared.new_item(self.kind, name.to_owned(), price);
         new.opening = own.opening;
         new.low_stock = own.low_stock;
@@ -226,33 +229,6 @@ impl Save<'_> {
             .await?;
         }
         Ok(())
-    }
-
-    /// What a new variant has: as sent, and else as the present ones.
-    async fn shared_by_all(&self, rows: &[Row]) -> laravel::Result<Shared> {
-        let mut shared = self.shared.clone();
-        let Some((item, _)) = rows.first() else {
-            if shared.colour.is_none() {
-                shared.colour = item_pictures::starting_colour(self.shop, self.kind).await?;
-            }
-            return Ok(shared);
-        };
-        let way = ItemWays::of([item.id]).await?.now(item);
-        shared.unit = shared.unit.or(item.unit.clone());
-        shared.icon = shared.icon.or(item.icon.clone());
-        shared.colour = shared.colour.or(item.colour);
-        shared.way = WayChanges {
-            sold: shared.way.sold.or(Some(way.sold)),
-            one_only: shared.way.one_only.or(Some(way.one_only)),
-        };
-        if self.kind == ItemKind::Service {
-            shared.asked = AskedChanges {
-                photo: shared.asked.photo.or(Some(item.asks_photo)),
-                name: shared.asked.name.or(Some(item.asks_name)),
-                tracked: shared.asked.tracked.or(Some(item.tracked)),
-            };
-        }
-        Ok(shared)
     }
 
     async fn tell_family(

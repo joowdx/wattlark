@@ -5,6 +5,8 @@ use laravel::str::Uuid;
 use laravel::validation::Sometimes;
 
 use super::catalogue::StoreItem;
+use super::item_packs::PackInput;
+use super::item_uses::{UseInput, uses};
 use crate::actions::item_asks::AskedChanges;
 use crate::actions::item_variants::wanted::{
     Wanted, WantedNotFor, WantedOption, WantedValue, WantedVariant,
@@ -118,6 +120,7 @@ impl From<&StoreItem> for Shared {
         Self {
             name: Some(sent.name.clone()),
             unit: sent.unit.clone(),
+            pack: sent.pack.clone().map(|pack| Some(pack.into())),
             icon: sent.icon.clone(),
             colour: sent.colour,
             asked: AskedChanges {
@@ -130,6 +133,7 @@ impl From<&StoreItem> for Shared {
                 one_only: sent.one_only,
             },
             add_ons: sent.add_ons.clone(),
+            uses: sent.uses.clone().map(uses),
         }
     }
 }
@@ -144,6 +148,7 @@ pub struct UpdateVariants {
     pub active: Sometimes<bool>,
     #[validate(required, max_length(20))]
     pub unit: Sometimes<String>,
+    pub pack: Sometimes<Option<PackInput>>,
     pub icon: Sometimes<String>,
     pub colour: Sometimes<i64>,
     pub asks_photo: Sometimes<Asks>,
@@ -152,11 +157,12 @@ pub struct UpdateVariants {
     pub sold: Sometimes<SoldAs>,
     pub one_only: Sometimes<bool>,
     pub add_ons: Sometimes<Vec<Uuid>>,
+    pub uses: Sometimes<Vec<UseInput>>,
     /// Null turns them off.
     pub variants: Sometimes<Option<VariantsInput>>,
     /// These two are of the item without variants.
-    #[validate(required, Amount::positive())]
-    pub price: Sometimes<String>,
+    #[validate(required_unless(sold, "not_sold"), Amount::positive())]
+    pub price: Sometimes<Option<String>>,
     #[validate(min_value(0), max_value(1_000_000))]
     pub low_stock: Sometimes<Option<i64>>,
 }
@@ -168,6 +174,7 @@ impl UpdateVariants {
             shared: Shared {
                 name: self.name.present().cloned(),
                 unit: self.unit.present().cloned(),
+                pack: self.pack.present().cloned().map(|p| p.map(Into::into)),
                 icon: self.icon.present().cloned(),
                 colour: self.colour.present().copied(),
                 asked: AskedChanges {
@@ -180,10 +187,14 @@ impl UpdateVariants {
                     one_only: self.one_only.present().copied(),
                 },
                 add_ons: self.add_ons.present().cloned(),
+                uses: self.uses.present().cloned().map(uses),
             },
             active: self.active.present().copied(),
             variants: variants.map(|sent| sent.map(Into::into)),
-            price: self.price.present().and_then(|p| Money::parse(p)),
+            price: self
+                .price
+                .present()
+                .and_then(|p| Money::parse(p.as_deref()?)),
             low_stock: self.low_stock.present().copied(),
         }
     }

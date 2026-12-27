@@ -98,6 +98,7 @@ pub fn sold(sold: SoldAs) -> &'static str {
         SoldAs::Alone => "On its own",
         SoldAs::AddOn => "Add-on only",
         SoldAs::Choice => "Choice only",
+        SoldAs::NotSold => "Not sold",
     }
 }
 

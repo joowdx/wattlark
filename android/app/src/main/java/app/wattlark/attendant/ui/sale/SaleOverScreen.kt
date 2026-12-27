@@ -115,6 +115,7 @@ fun UndoAndRecorded(state: SaleScreenState, viewModel: SaleViewModel, currency: 
 private fun SaleScreenState.sheetModel(shop: Shop, photos: LinePhotos) = SaleSheetModel(
     lines = lines,
     fullLines = lines.filterNot { hasOneMoreOf(it) }.map { it.id }.toSet(),
+    shortSupplies = shortSupplies,
     payment = payment,
     totalMinor = totalMinor,
     currency = shop.currency,

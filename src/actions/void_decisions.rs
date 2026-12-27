@@ -89,19 +89,20 @@ pub(super) async fn answer(
     Ok(decision)
 }
 
-/// An approved void puts back every unit its sale took off the shelf (010 AS3-2).
+/// An approved void puts back every unit that its sale took off the shelf, sold (010 AS3-2) or used
+/// (027).
 async fn voided_back(
     actor: &User,
     request: &VoidRequest,
     decision: &VoidDecision,
 ) -> laravel::Result<Vec<StockEntry>> {
-    let sold = StockEntry::query()
+    let taken = StockEntry::query()
         .filter(StockEntry::sale_id.eq(request.sale_id))
-        .filter(StockEntry::r#type.eq(StockType::Sold))
+        .filter(StockEntry::r#type.is_in([StockType::Sold, StockType::Used]))
         .get()
         .await?;
-    let mut entries = Vec::with_capacity(sold.len());
-    for entry in sold {
+    let mut entries = Vec::with_capacity(taken.len());
+    for entry in taken {
         entries.push(
             create!(StockEntry {
                 shop_id: entry.shop_id,
@@ -109,6 +110,7 @@ async fn voided_back(
                 r#type: StockType::VoidedBack,
                 delta: -entry.delta,
                 void_decision_id: Some(decision.id),
+                puts_back_id: Some(entry.id),
                 recorded_by: actor.id,
                 ts_ms: decision.ts_ms,
                 arrived_ms: decision.ts_ms,

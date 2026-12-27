@@ -4,7 +4,10 @@
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::{FamilyResource, MoneyResource, OfferResource, PartResource, VariantResource};
+use super::item_uses::LeftOutPart;
+use super::{
+    FamilyResource, MoneyResource, OfferResource, PartResource, UsedProduct, VariantResource,
+};
 use crate::models::{
     Asks, CatalogueItem, ItemKind, PaymentCode, PaymentMethodVersion, Shop, StockEntry,
 };
@@ -17,7 +20,8 @@ pub struct CounterItem {
     pub id: Uuid,
     pub name: String,
     pub kind: ItemKind,
-    pub price: MoneyResource,
+    /// None for a product that is Not sold, which is here for the warning only (027).
+    pub price: Option<MoneyResource>,
     /// The picture of a product or service.
     pub icon: Option<String>,
     pub colour: Option<i64>,
@@ -28,6 +32,10 @@ pub struct CounterItem {
     /// What is in a package now; not on the other kinds.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub parts: Option<Vec<PartResource>>,
+    /// What one sold uses (027).
+    pub uses: Vec<UsedProduct>,
+    /// What a package leaves out of what its parts use (027).
+    pub left_out: Vec<LeftOutPart>,
     #[serde(flatten)]
     pub offer: OfferResource,
     #[serde(flatten)]
@@ -41,9 +49,12 @@ impl CounterItem {
     /// With the items that some of them are variants of.
     pub async fn for_shop(shop: &Shop) -> laravel::Result<(Vec<Self>, Vec<FamilyResource>)> {
         let on_hand = StockEntry::on_hand_all(shop.id).await?;
-        let items = CatalogueItem::on_sale(shop.id).await?;
+        let items = CatalogueItem::on_sale_and_supplies(shop.id).await?;
         let offers = Offers::of(shop.id).await?;
         let mut parts = PartResource::of_packages(items.iter().map(|(i, _)| i)).await?;
+        let mut uses = UsedProduct::of_items(items.iter().map(|(i, _)| i)).await?;
+        let all = items.iter().map(|(item, _)| item);
+        let mut left_out = LeftOutPart::of_packages(all, &uses).await?;
         let families = offers.families.among(items.iter().map(|(i, _)| i));
         let items = items.into_iter().map(|(item, price)| {
             let left = item
@@ -52,6 +63,8 @@ impl CounterItem {
                 .then(|| on_hand.get(&item.id).copied().unwrap_or(0));
             Self {
                 parts: parts.remove(&item.id),
+                uses: uses.remove(&item.id).unwrap_or_default(),
+                left_out: left_out.remove(&item.id).unwrap_or_default(),
                 offer: OfferResource::new(&item, &offers),
                 variant: VariantResource::new(&item, &offers.families),
                 asks_photo: item.asks_photo,
@@ -59,7 +72,8 @@ impl CounterItem {
                 tracked: item.tracked,
                 low: left.map(|units| item.is_low(units)),
                 on_hand: left,
-                price: MoneyResource::new(Money(price.price_minor), &shop.currency),
+                price: price
+                    .map(|price| MoneyResource::new(Money(price.price_minor), &shop.currency)),
                 id: item.id,
                 kind: item.kind,
                 icon: item.icon,
