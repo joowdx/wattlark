@@ -18,7 +18,15 @@ import {
     showPrices,
     sold,
 } from './soldForm';
-import { fill, press, send, type } from './variantForm';
+import {
+    FAMILIES,
+    fill,
+    press,
+    send,
+    table,
+    type,
+    VARIED,
+} from './variantForm';
 
 // What items use, set in the form of an item and seen on Prices (027 US1, US4 and US6).
 
@@ -314,6 +322,74 @@ const SHOE_USERS = [
     user('basic', 'Shoe Cleaning, Basic', 20, FAMILY),
     user('deep', 'Shoe Cleaning, Deep', 30, FAMILY),
 ];
+
+describe('f027 AS1-6 turning off a variant that is used', () => {
+    const shoes = { id: 'shoes', name: 'Shoe Cleaning' };
+    const using: Record<string, Partial<CatalogueItem>> = {
+        small: { used_by: [user('wash', 'Wash', 1)] },
+        large: {
+            used_by: [
+                user('soak', 'Soak', 2),
+                user('deep', 'Shoe Cleaning, Deep', 1, shoes),
+                user('premium', 'Shoe Cleaning, Premium', 1, shoes),
+            ],
+        },
+    };
+    const open = (more = using) => {
+        const items = VARIED.map((i) => ({ ...i, ...more[i.id] }));
+        showForm(
+            ['product'],
+            items.find(({ id }) => id === 'small'),
+            items,
+            FAMILIES,
+        );
+    };
+    const turn = (name: string) =>
+        within(table()).getByRole('switch', { name: `${name} on sale` });
+    const notes = () =>
+        within(table())
+            .queryAllByText(/no more\.$/)
+            .map((note) => note.textContent);
+    const described = (of: HTMLElement) =>
+        document.getElementById(of.getAttribute('aria-describedby') ?? '')
+            ?.textContent;
+
+    it('f027 AS1-6 names what uses that variant, with its switch', () => {
+        open();
+        expect(notes()).toEqual([]);
+        expect(turn('100 ml').hasAttribute('aria-describedby')).toBe(false);
+
+        fireEvent.click(turn('100 ml'));
+        expect(notes()).toEqual(['Wash uses it. It will use it no more.']);
+        expect(described(turn('100 ml'))).toBe(notes()[0]);
+        expect(turn('200 ml').hasAttribute('aria-describedby')).toBe(false);
+
+        fireEvent.click(turn('200 ml'));
+        expect(described(turn('200 ml'))).toBe(
+            'Soak and Shoe Cleaning use it. They will use it no more.',
+        );
+    });
+
+    it('f027 AS1-6 says nothing once it is on again', () => {
+        open();
+        fireEvent.click(turn('100 ml'));
+        fireEvent.click(turn('100 ml'));
+
+        expect(notes()).toEqual([]);
+        expect(turn('100 ml').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('f027 AS1-6 says nothing of a variant that nothing uses, or that was off', () => {
+        open({ small: {}, large: { ...using.large, active: false } });
+        fireEvent.click(turn('100 ml'));
+        expect(notes()).toEqual([]);
+
+        fireEvent.click(turn('200 ml'));
+        fireEvent.click(turn('200 ml'));
+        expect(notes()).toEqual([]);
+        expect(turn('200 ml').hasAttribute('aria-describedby')).toBe(false);
+    });
+});
 
 describe('f027 AS1-6 retiring a product that is used', () => {
     const question = (items: CatalogueItem[], name: string) => {
