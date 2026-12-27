@@ -4,7 +4,7 @@ import { counted } from '@/lib/labels';
 import { amountText } from '@/lib/packs';
 import { combinations } from '@/lib/variants';
 import type { Family } from '@/lib/variants';
-import type { CatalogueItem } from '@/types';
+import type { CatalogueItem, QueueName } from '@/types';
 
 /** What a button of the list is for: an item as a whole, or one of its variants. */
 export type Priced = {
@@ -41,6 +41,8 @@ export type PriceListProps = {
     rows: PriceRow[];
     /** The whole price list. */
     items: CatalogueItem[];
+    /** Those in use. */
+    queues: QueueName[];
     currency: string;
     /** The shop's time zone. */
     tz: string;
@@ -125,6 +127,13 @@ const variantRows = (family: Family, items: CatalogueItem[]): VariantRow[] =>
             item,
         };
     });
+
+/** `Queue: Shoes`, for a service that goes to one (028 AS2-3). */
+export function queueText({ item }: PriceRow, queues: QueueName[]) {
+    const queue = queues.find(({ id }) => id === item.queue_id);
+
+    return queue ? `Queue: ${queue.name}` : null;
+}
 
 /** What stands for its uses: the item, or its variants that are on, all of them when none is. */
 export function usingRows({ item, variants }: PriceRow) {

@@ -55,6 +55,7 @@ const item = (
     name,
     price: peso(minor),
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

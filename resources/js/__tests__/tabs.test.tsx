@@ -133,6 +133,7 @@ describe('the Setup tabs', () => {
             'Machines',
             'Meters',
             'Prices',
+            'Queues',
             'Payments',
             'Attendants',
             'Devices',

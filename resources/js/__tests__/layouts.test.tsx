@@ -428,7 +428,10 @@ describe('AuthLayout', () => {
         const pages = [...wall.querySelectorAll('[data-setup-picture]')].map(
             (picture) => picture.getAttribute('data-setup-picture'),
         );
-        expect(new Set(pages)).toEqual(new Set(Object.keys(SETUP)));
+        // The wall is the app's too, and is from before the queues (028).
+        expect(new Set(pages)).toEqual(
+            new Set(Object.keys(SETUP).filter((page) => page !== 'queues')),
+        );
         expect(
             wall.querySelectorAll('[data-picture=product]').length,
         ).toBeGreaterThan(12);

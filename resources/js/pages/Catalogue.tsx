@@ -8,6 +8,7 @@ import type { FormErrors } from '@/components/FormError';
 import ItemForm from '@/components/ItemForm';
 import ItemRows from '@/components/ItemRows';
 import ItemTable from '@/components/ItemTable';
+import KindOrder from '@/components/queues/KindOrder';
 import RetireItem from '@/components/RetireItem';
 import SectionHeading from '@/components/SectionHeading';
 import SetupHeader from '@/components/SetupHeader';
@@ -24,12 +25,13 @@ import type {
     CatalogueItem,
     ItemKind,
     PictureChoices,
+    QueueName,
     SharedProps,
 } from '@/types';
 
-/** What is open over the list: the form for a new item or for one of them, or a question. */
+/** What is open over the list: a form for an item or for the order, or a question. */
 type Open =
-    | { form: 'add' }
+    | { form: 'add' | 'order' }
     | { form: 'edit'; item: CatalogueItem }
     | { form: 'retire'; which: Priced }
     | { form: 'delete'; row: PriceRow };
@@ -60,12 +62,15 @@ export default function Catalogue({
     items,
     families,
     kinds,
+    queues,
     pictures,
     suggested_colour,
 }: {
     items: CatalogueItem[];
     families: Family[];
+    /** All five, in the order of Sale. */
     kinds: ItemKind[];
+    queues: QueueName[];
     pictures: PictureChoices;
     suggested_colour: number;
 }) {
@@ -98,6 +103,7 @@ export default function Catalogue({
     const List = wide ? ItemTable : ItemRows;
     const list = {
         items,
+        queues,
         currency: shop.currency,
         tz: shop.time_zone,
         busy,
@@ -129,6 +135,12 @@ export default function Catalogue({
                     <div className="flex flex-wrap items-center gap-3">
                         <Button data-add onClick={add}>
                             Add item
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={() => setOpen({ form: 'order' })}
+                        >
+                            Order
                         </Button>
                         <ToggleGroup
                             type="single"
@@ -176,6 +188,9 @@ export default function Catalogue({
                     )}
                 </>
             )}
+            {open?.form === 'order' && (
+                <KindOrder shopId={shop.id} kinds={kinds} onClose={close} />
+            )}
             {open?.form === 'retire' && (
                 <RetireItem
                     name={open.which.name}
@@ -196,6 +211,7 @@ export default function Catalogue({
                     key={open.form === 'edit' ? open.item.id : 'add'}
                     shopId={shop.id}
                     kinds={kinds}
+                    queues={queues}
                     pictures={pictures}
                     suggestedColour={suggested_colour}
                     items={items}

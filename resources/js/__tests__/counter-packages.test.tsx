@@ -95,6 +95,7 @@ const sold = (
     name,
     price: money(pesos * 100),
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

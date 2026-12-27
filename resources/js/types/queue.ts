@@ -131,6 +131,16 @@ export type Queue = {
     steps: QueueStep[];
 };
 
+/** A queue as a service on the price list names it. */
+export type QueueName = Pick<Queue, 'id' | 'name'>;
+
+/** A queue in use, in Setup: with the services that go to it, and its orders not released. */
+export type QueueInUse = Pick<Queue, 'id' | 'name' | 'steps'> & {
+    services: { id: string; name: string }[];
+    orders: number;
+    step_orders: Record<string, number>;
+};
+
 /** A release that stands. */
 export type ReleaseNow = {
     id: string;

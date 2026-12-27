@@ -81,7 +81,7 @@ export const tabsOf = (queues: Queue[], orders: OrderRow[]): Part[] => [
 
 const READY = { id: 'ready', name: 'Ready' };
 
-export const stepsInUse = (queue?: Queue): QueueStep[] =>
+export const stepsInUse = (queue?: Pick<Queue, 'steps'>): QueueStep[] =>
     (queue?.steps ?? [])
         .filter((step) => step.removed_ms === null)
         .toSorted((a, b) => a.place - b.place);

@@ -16,7 +16,7 @@ import UsesLines from '@/components/uses/UsesLines';
 import VariantLines from '@/components/variants/VariantLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName, usingRows } from '@/lib/priceList';
+import { queueText, underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
 import { usersText } from '@/lib/usesText';
 import type { CatalogueItem } from '@/types';
@@ -40,6 +40,7 @@ export default function ItemRows({ label, rows, ...list }: PriceListProps) {
 function ItemLine({
     of,
     items,
+    queues,
     currency,
     open,
     onOpen,
@@ -47,6 +48,7 @@ function ItemLine({
 }: { of: PriceRow } & Omit<PriceListProps, 'label' | 'rows'>) {
     const { id, item, family } = of;
     const under = underName(of);
+    const queue = queueText(of, queues);
 
     return (
         <Item size="sm" className="flex-nowrap items-start gap-3 px-0 py-2">
@@ -75,6 +77,7 @@ function ItemLine({
                     {under && ` · ${under}`}
                     {item.low && <span className="text-warning"> · Low</span>}
                 </ItemDescription>
+                {queue && <ItemDescription>{queue}</ItemDescription>}
                 <div className="flex flex-wrap gap-1.5 empty:hidden">
                     <SoldSigns item={item} />
                     <AsksSigns item={item} />

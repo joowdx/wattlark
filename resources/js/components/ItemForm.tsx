@@ -11,6 +11,7 @@ import type { ItemPictureKind } from '@/components/ItemPicture';
 import Picture from '@/components/Picture';
 import PicturePicker from '@/components/PicturePicker';
 import type { Chosen } from '@/components/PicturePicker';
+import QueueField from '@/components/queues/QueueField';
 import SoldField from '@/components/SoldField';
 import StockFields from '@/components/StockFields';
 import { FieldDescription } from '@/components/ui/field';
@@ -27,12 +28,19 @@ import { catalogueItems as routes, itemVariants } from '@/lib/routes';
 import { canBeAddOn, hasWay, startingWay, wayOf } from '@/lib/soldAs';
 import { cn } from '@/lib/utils';
 import type { Family } from '@/lib/variants';
-import type { Asked, CatalogueItem, ItemKind, PictureChoices } from '@/types';
+import type {
+    Asked,
+    CatalogueItem,
+    ItemKind,
+    PictureChoices,
+    QueueName,
+} from '@/types';
 
 /** Adds an item to the price list, or changes `item`, over the page. */
 export default function ItemForm({
     shopId,
     kinds,
+    queues,
     pictures,
     suggestedColour,
     items,
@@ -45,6 +53,8 @@ export default function ItemForm({
 }: {
     shopId: string;
     kinds: ItemKind[];
+    /** Those in use, which a service can go to. */
+    queues: QueueName[];
     pictures: PictureChoices;
     suggestedColour: number;
     /** The whole price list, for what a package can have in it. */
@@ -78,6 +88,7 @@ export default function ItemForm({
     const [asked, setAsked] = useState<Asked>(
         () => start ?? startingAsks(kind),
     );
+    const [queue, setQueue] = useState(start?.queue_id ?? null);
     const id = start ? `item-${start.id}` : 'item';
     const isPackage = kind === 'package';
     const [parts, setParts] = useState(() => (start?.parts ?? []).map(draft));
@@ -180,6 +191,7 @@ export default function ItemForm({
                                         setKind(k as ItemKind);
                                         setChosen(starting(k as ItemKind));
                                         setAsked(startingAsks(k as ItemKind));
+                                        setQueue(null);
                                         setWay(startingWay(k as ItemKind));
                                         setAddOns([]);
                                     }}
@@ -344,10 +356,19 @@ export default function ItemForm({
                             id={id}
                             kind={kind}
                             asked={asked}
-                            wasTracked={start?.tracked ?? false}
                             onChange={setAsked}
                             errors={errors}
                         />
+                        {kind === 'service' && (
+                            <QueueField
+                                id={`${id}-queue`}
+                                queues={queues}
+                                value={queue}
+                                forVariants={variants.on}
+                                onPick={setQueue}
+                                error={errors.queue_id}
+                            />
+                        )}
                         {isPictured(kind) && (
                             <PicturePicker
                                 id={id}

@@ -86,6 +86,7 @@ afterEach(() => {
 function add(...kinds: ItemKind[]) {
     render(
         <ItemForm
+            queues={[]}
             onOpen={() => {}}
             families={[]}
             shopId="s1"
@@ -103,6 +104,7 @@ function add(...kinds: ItemKind[]) {
 function edit(item: Partial<CatalogueItem>) {
     render(
         <ItemForm
+            queues={[]}
             onOpen={() => {}}
             families={[]}
             shopId="s1"
@@ -117,7 +119,7 @@ function edit(item: Partial<CatalogueItem>) {
                 kind: 'service',
                 asks_photo: 'no',
                 asks_name: 'no',
-                tracked: false,
+                queue_id: null,
                 unit: null,
                 low_stock: null,
                 icon: 'shoe',

@@ -6,6 +6,7 @@ import {
     paymentMethods,
     phones,
     meters,
+    shopQueues,
     shops,
 } from '@/lib/routes';
 import type { Machine } from '@/types';
@@ -29,6 +30,12 @@ export const SETUP = {
         href: catalogueItems.index.url,
         tint: '#4B2A86',
         about: 'What the counter sells, and for how much.',
+    },
+    queues: {
+        name: 'Queues',
+        href: shopQueues.index.url,
+        tint: '#5a3a14',
+        about: 'Where the work of an order waits, and its steps.',
     },
     'payment-methods': {
         name: 'Payments',

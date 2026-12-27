@@ -15,6 +15,7 @@ const service = (
     name,
     price: { minor: 10_000, text: '₱100.00' },
     ...startingAsks('service'),
+    tracked: false,
     asks_photo: 'optional',
     icon: null,
     unit: null,

@@ -70,6 +70,7 @@ const item = (
     kind,
     price: money(5_000),
     ...startingAsks(kind),
+    tracked: false,
     asks_name,
     icon: null,
     colour: null,

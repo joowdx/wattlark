@@ -432,7 +432,7 @@ describe('an order in a queue of the owner', () => {
             },
         ]);
 
-        expect(steps()[0]).toContain('Washing: Shoe cleaning 1');
+        expect(steps()[0]).toContain('Shoe cleaning 1: Washing');
         expect(steps()[1]).toContain('Washing');
     });
 

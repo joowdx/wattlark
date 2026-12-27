@@ -1,0 +1,57 @@
+{
+    "light": "#ffb347",
+    "deep": "#6b3a06",
+    "pieces": [
+        {
+            "d": "M20 24L80 24",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.35
+        },
+        {
+            "d": "M20 24L38 24",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.96
+        },
+        {
+            "d": "M34 24A4 4 0 1 0 42 24A4 4 0 1 0 34 24Z",
+            "fill": "deep",
+            "opacity": 1
+        },
+        {
+            "d": "M20 50L80 50",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.35
+        },
+        {
+            "d": "M20 50L59 50",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.96
+        },
+        {
+            "d": "M55 50A4 4 0 1 0 63 50A4 4 0 1 0 55 50Z",
+            "fill": "deep",
+            "opacity": 1
+        },
+        {
+            "d": "M20 76L80 76",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.35
+        },
+        {
+            "d": "M20 76L80 76",
+            "stroke": "white",
+            "width": 13,
+            "opacity": 0.96
+        },
+        {
+            "d": "M76 76A4 4 0 1 0 84 76A4 4 0 1 0 76 76Z",
+            "fill": "deep",
+            "opacity": 1
+        }
+    ]
+}

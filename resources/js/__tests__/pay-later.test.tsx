@@ -216,6 +216,7 @@ describe('a sale to be paid later', () => {
         kind,
         price: money(7_000),
         ...startingAsks(kind),
+        tracked: false,
         icon: null,
         colour: null,
         unit: null,
