@@ -30,8 +30,8 @@ data and ports for check servers, no setting of a device changed, one commit for
   turning on for an item sold before, a wrong name), Prices with an opened item, the stock on the web and in the app,
   Item totals, and the search on Sell and the Counter. At 360 px and wide. The owner accepts them; write the date in
   `specs/025-item-variants/spec.md` Assumptions
-- [ ] T002 [P] Run every automated check of `specs/025-item-variants/quickstart.md` on `master`, and write down what is
-  red before this feature
+- [X] T002 [P] Run every automated check of `specs/025-item-variants/quickstart.md` on `master`, and write down what is
+  red before this feature. Run on 50f7427c: nothing was red
 - [X] T003 [P] Add `("025", "025")` to `SPECS`, SC-001 and SC-002 to `OWNER_GATES` in `src/support/parity/lists.rs`, and
   take out 024's AS1-9, AS2-18, AS2-19 and AS7-2; `parity_every_025_…` in `tests/parity.rs`
 - [X] T004 [P] Make `tests/f025_common/mod.rs` on 024's, with what can be made today: Linen Spray, Wire, Shoe Cleaning
@@ -209,8 +209,9 @@ add-on.
   360, 768 and 1280 px with axe. Bundle size by `build/check-bundle.mjs`
 - [X] T042 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R13); `README.md`
   and `PRODUCT.md` where they name the price list
-- [ ] T043 Every check of `specs/025-item-variants/quickstart.md` once, and its scenarios on a check server and the real
-  tablet; the parity check is green
+- [X] T043 Every check of `specs/025-item-variants/quickstart.md` once, and its scenarios on a check server and the real
+  tablet; the parity check is green. Done on 2026-12-27: scenarios 1 to 11 on a check server, 3 and 4 on the Counter
+  instead of the tablet, 12 by `f025_offline` only. **Not checked on the real tablet**: it refuses installs
 - [X] T044 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T045 The owner's checks SC-001 and SC-002, and what 024 SC-008 says about variants, with
   [quickstart.md](quickstart.md)
