@@ -2,7 +2,8 @@
 #![allow(dead_code)]
 
 use app::services::order_replay::{
-    Addition, Entry, OrderNow, Outcome, PartNow, Run, RunNow, Sold, Step, replay,
+    Addition, At, Entry, Load, Mark, OrderNow, Outcome, OwnStep, PartNow, Piece, QueuePart,
+    QueueSteps, ReleaseNow, Run, RunNow, Sold, Step, Thing, ThingNow, replay,
 };
 use laravel::str::Uuid;
 use serde::Deserialize;
@@ -21,18 +22,19 @@ pub struct PhotoExample {
     pub what: String,
     pub washes: i64,
     pub dries: i64,
-    pub tracked: bool,
+    pub shop_queues: Value,
+    pub things: Value,
     pub sold_ms: i64,
     pub entries: Value,
     pub at: Vec<PhotosAt>,
 }
 
-/// Whether the photos of each part could change at a time.
+/// Whether the photos of the laundry could change at a time, and the single items whose could.
 #[derive(Deserialize)]
 pub struct PhotosAt {
     pub ms: i64,
     pub laundry: bool,
-    pub services: bool,
+    pub open: Value,
 }
 
 #[derive(Deserialize)]
@@ -40,27 +42,25 @@ pub struct Example {
     pub what: String,
     pub washes: i64,
     pub dries: i64,
-    #[serde(default)]
-    pub tracked: bool,
+    /// Those of the shop, as the contract has them.
+    pub shop_queues: Value,
+    /// Each single item with a queue, and the queues it was sold in.
+    pub things: Value,
     pub sold_ms: i64,
     /// What was added to it later (024).
     #[serde(default)]
-    pub additions: Vec<ExampleAddition>,
+    pub additions: Value,
     pub entries: Vec<ExampleEntry>,
     pub runs: Value,
     pub stage: Value,
     pub since_ms: i64,
     pub laundry: Value,
-    pub services: Value,
+    /// How far it is in each queue.
+    pub queues: Value,
+    pub releases: Value,
     pub no_effect: Value,
     pub taken_back: Value,
     pub handled: bool,
-}
-
-#[derive(Deserialize)]
-pub struct ExampleAddition {
-    ts_ms: i64,
-    tracked: bool,
 }
 
 #[derive(Deserialize)]
@@ -73,8 +73,87 @@ pub struct ExampleEntry {
     machine: Option<u128>,
     reason: Option<String>,
     undoes: Option<u128>,
+    queue_id: Option<u128>,
+    from_step_id: Option<u128>,
+    to_step_id: Option<u128>,
+    step_name: Option<String>,
+    /// None from before 028.
+    things: Option<Value>,
     ts_ms: i64,
     arrived_ms: i64,
+}
+
+fn id(value: &Value) -> Option<Uuid> {
+    value.as_u64().map(|id| Uuid::from_u128(id.into()))
+}
+
+fn number(id: Uuid) -> u64 {
+    id.as_u128() as u64
+}
+
+fn list<T>(values: &Value, read: impl Fn(&Value) -> T) -> Vec<T> {
+    values.as_array().into_iter().flatten().map(read).collect()
+}
+
+fn thing(value: &Value) -> Thing {
+    match value["run"].as_str() {
+        Some(_) => Thing::Run(Run {
+            kind: serde_json::from_value(value["run"].clone()).unwrap(),
+            no: value["no"].as_i64().unwrap(),
+        }),
+        None => Thing::Piece(piece(value)),
+    }
+}
+
+fn piece(value: &Value) -> Piece {
+    Piece {
+        line: id(&value["line"]).unwrap(),
+        part: id(&value["part"]),
+        no: value["piece"].as_i64().unwrap(),
+    }
+}
+
+fn thing_json(thing: &Thing) -> Value {
+    match thing {
+        Thing::Run(run) => json!({ "run": run.kind, "no": run.no }),
+        Thing::Piece(piece) => {
+            let mut json = json!({ "line": number(piece.line) });
+            if let Some(part) = piece.part {
+                json["part"] = json!(number(part));
+            }
+            json["piece"] = json!(piece.no);
+            json
+        }
+    }
+}
+
+fn queue(value: &Value) -> QueueSteps {
+    QueueSteps {
+        id: id(&value["id"]).unwrap(),
+        original: value["original"].as_bool().unwrap(),
+        steps: list(&value["steps"], |step| OwnStep {
+            id: id(&step["id"]).unwrap(),
+            name: step["name"].as_str().unwrap().to_owned(),
+            place: step["place"].as_i64().unwrap(),
+            removed_ms: step["removed_ms"].as_i64(),
+            before: id(&step["before_id"]),
+        }),
+    }
+}
+
+/// What was sold, in the queues of an example.
+pub fn sold(washes: i64, dries: i64, things: &Value, queues: &Value, ms: i64) -> Sold {
+    let of = |value: &Value| {
+        let queues = list(&value["queues"], |queue| id(queue).unwrap());
+        (piece(&value["thing"]), queues)
+    };
+    Sold {
+        washes,
+        dries,
+        things: list(things, of),
+        queues: list(queues, queue),
+        ms,
+    }
 }
 
 impl ExampleEntry {
@@ -86,6 +165,15 @@ impl ExampleEntry {
                 no: run["no"].as_i64().unwrap(),
             }
         };
+        let of = |id: Option<u128>| id.map(Uuid::from_u128);
+        let mark = || Mark {
+            queue: of(self.queue_id),
+            from: of(self.from_step_id),
+            to: of(self.to_step_id),
+            name: self.step_name.clone(),
+            things: self.things.as_ref().map(|things| list(things, piece)),
+        };
+        let things = || self.things.as_ref().map(|things| list(things, thing));
         let machine = || Uuid::from_u128(self.machine.unwrap());
         let step = match self.step.as_str() {
             "put_in" => Step::PutIn {
@@ -107,14 +195,16 @@ impl ExampleEntry {
                 reason: self.reason.clone().unwrap(),
             },
             "packed" => Step::Packed,
-            "started" => Step::Started,
-            "finished" => Step::Finished,
+            "started" => Step::Started(mark()),
+            "finished" => Step::Finished(mark()),
             "released" => Step::Released {
                 reason: self.reason.clone(),
+                things: things(),
             },
             "named" => Step::Named,
             "undo" => Step::Undo {
                 undoes: Uuid::from_u128(self.undoes.unwrap()),
+                things: things(),
             },
             other => panic!("no step {other}"),
         };
@@ -143,13 +233,58 @@ fn run_json(now: &RunNow) -> Value {
     run
 }
 
-fn part_json(part: &Option<PartNow>) -> Value {
-    part.as_ref().map_or(Value::Null, |part| {
-        json!({
-            "stage": part.stage,
-            "since_ms": part.since_ms,
-            "undoes_next": part.undoes_next.map(|id| id.as_u128() as u64),
-        })
+fn load_json(load: &Load) -> Value {
+    let runs = load.runs.iter().map(|run| thing_json(&Thing::Run(*run)));
+    json!({
+        "no": load.no,
+        "things": runs.collect::<Value>(),
+        "released": load.released.map(number),
+    })
+}
+
+fn laundry_json(part: &PartNow, now: &OrderNow) -> Value {
+    json!({
+        "stage": part.stage,
+        "since_ms": part.since_ms,
+        "undoes_next": part.undoes_next.map(number),
+        "loads": now.loads().iter().map(load_json).collect::<Value>(),
+    })
+}
+
+fn at_json(at: At) -> Value {
+    match at {
+        At::Step(id) => json!(number(id)),
+        At::Ready => json!("ready"),
+    }
+}
+
+fn thing_now_json(thing: &ThingNow) -> Value {
+    json!({
+        "thing": thing_json(&Thing::Piece(thing.piece)),
+        "step": at_json(thing.at),
+        "since_ms": thing.since_ms,
+        "by": thing.by.map(number),
+        "step_name": thing.name,
+        "undoes_next": thing.undoes_next.map(number),
+        "released": thing.released.map(number),
+    })
+}
+
+fn queue_json(part: &QueuePart) -> Value {
+    json!({
+        "queue_id": number(part.queue),
+        "step": part.at.map_or(json!("released"), at_json),
+        "since_ms": part.since_ms,
+        "things": part.things.iter().map(thing_now_json).collect::<Value>(),
+    })
+}
+
+fn release_json(release: &ReleaseNow) -> Value {
+    json!({
+        "id": number(release.entry),
+        "ms": release.ms,
+        "early": release.early,
+        "things": release.things.iter().map(thing_json).collect::<Value>(),
     })
 }
 
@@ -174,20 +309,20 @@ fn taken_back(now: &OrderNow) -> Value {
 
 impl Example {
     pub fn sold(&self) -> Sold {
-        Sold {
-            washes: self.washes,
-            dries: self.dries,
-            tracked: self.tracked,
-            ms: self.sold_ms,
-        }
+        let (things, queues) = (&self.things, &self.shop_queues);
+        sold(self.washes, self.dries, things, queues, self.sold_ms)
     }
 
     pub fn additions(&self) -> Vec<Addition> {
-        let addition = |a: &ExampleAddition| Addition {
-            ms: a.ts_ms,
-            tracked: a.tracked,
-        };
-        self.additions.iter().map(addition).collect()
+        list(&self.additions, |added| Addition {
+            ms: added["ts_ms"].as_i64().unwrap(),
+            to: thing(&added["to"]),
+            queues: list(&added["queues"], |queue| id(queue).unwrap()),
+            runs: list(&added["runs"], |run| match thing(run) {
+                Thing::Run(run) => run,
+                Thing::Piece(_) => panic!("no run {run}"),
+            }),
+        })
     }
 
     pub fn entries(&self) -> Vec<Entry> {
@@ -207,8 +342,9 @@ pub fn made(now: &OrderNow) -> Value {
         "stage": now.stage,
         "since_ms": now.since_ms,
         "runs": now.runs.iter().map(run_json).collect::<Value>(),
-        "laundry": part_json(&now.laundry),
-        "services": part_json(&now.services),
+        "laundry": now.laundry.as_ref().map(|part| laundry_json(part, now)),
+        "queues": now.queues.iter().map(queue_json).collect::<Value>(),
+        "releases": now.releases.iter().map(release_json).collect::<Value>(),
         "no_effect": no_effect(now),
         "taken_back": taken_back(now),
         "handled": now.handled,
@@ -221,13 +357,14 @@ pub fn agree(text: &str) -> usize {
     for example in &examples.orders {
         let (what, mut entries) = (&example.what, example.entries());
         let mut added = example.additions();
-        let now = replay(example.sold(), &added, &entries);
+        let now = replay(&example.sold(), &added, &entries);
         let says = json!({
             "stage": example.stage,
             "since_ms": example.since_ms,
             "runs": example.runs,
             "laundry": example.laundry,
-            "services": example.services,
+            "queues": example.queues,
+            "releases": example.releases,
             "no_effect": example.no_effect,
             "taken_back": example.taken_back,
             "handled": example.handled,
@@ -236,7 +373,7 @@ pub fn agree(text: &str) -> usize {
         entries.reverse();
         added.reverse();
         assert_eq!(
-            replay(example.sold(), &added, &entries),
+            replay(&example.sold(), &added, &entries),
             now,
             "{what}: in any order"
         );

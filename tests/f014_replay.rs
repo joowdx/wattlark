@@ -30,7 +30,8 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
     let sold = Sold {
         washes: 1,
         dries: 0,
-        tracked: false,
+        things: Vec::new(),
+        queues: Vec::new(),
         ms: 0,
     };
     let machine = Uuid::from_u128(9);
@@ -44,9 +45,9 @@ fn f014_as2_12_saying_that_it_is_still_in_watches_the_machine_from_then_on() {
             others: None,
         },
     )];
-    assert!(replay(sold, &[], &entries).stays[0].still_in.is_empty());
+    assert!(replay(&sold, &[], &entries).stays[0].still_in.is_empty());
     entries.push(entry(2, 60, Step::StillIn { run }));
-    let now = replay(sold, &[], &entries);
+    let now = replay(&sold, &[], &entries);
     assert_eq!(now.stays[0].still_in, [60]);
     assert_eq!(now.runs[0].put_in.unwrap().ms, 10);
 }
@@ -60,12 +61,13 @@ fn f014_as2_3_a_run_that_was_not_sold_is_no_run_of_the_order() {
     let sold = Sold {
         washes: 1,
         dries: 1,
-        tracked: false,
+        things: Vec::new(),
+        queues: Vec::new(),
         ms: 0,
     };
     let machine = Uuid::from_u128(9);
     let now = replay(
-        sold,
+        &sold,
         &[],
         &[entry(
             1,
