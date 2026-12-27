@@ -200,11 +200,11 @@ data and ports for check servers, no setting of a device changed, one commit for
 
 ## Phase 10: Polish
 
-- [ ] T038 [P] `tests/browser_uses.rs`: the forms, Prices, Counter, Stock and a sale at 360, 768 and 1280 px with axe.
+- [X] T038 [P] `tests/browser_uses.rs`: the forms, Prices, Counter, Stock and a sale at 360, 768 and 1280 px with axe.
   Bundle size by `build/check-bundle.mjs`
-- [ ] T039 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R11); `README.md`
+- [X] T039 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs` (research R11); `README.md`
   and `PRODUCT.md` where they name the stock
-- [ ] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
+- [X] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
   month with 5,000 sales, the list and one product, in under 2 seconds. Needs T016, T028
 - [ ] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
   real tablet; the parity check is green
