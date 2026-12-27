@@ -1,9 +1,8 @@
 //! 017 US1 for the tablet: an attended step on a running machine asks, a step that waited is stored
 //! (contracts/attendant-api.md kind `queue`).
 
-mod f014_tablet;
-#[path = "f017_common/meters.rs"]
-mod meters;
+use crate::f014_tablet;
+use crate::f017_common::meters;
 
 use app::models::{Machine, MachineKind, Running};
 use app::services::order_replay::{NoEffect, Outcome, Run, Stage};

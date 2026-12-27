@@ -1,10 +1,9 @@
 //! The load test of 001 (SC-002) with more than one maker: 20 meters, half of them Shellys and one of
 //! those with three channels, and 5 that do not answer.
 
-mod f001_recorder_common;
-#[path = "f022_common/shelly.rs"]
-mod shelly;
-mod shelly_meter;
+use crate::f001_recorder_common;
+use crate::f022_common::shelly;
+use crate::shelly_meter;
 
 use f001_recorder_common::*;
 use laravel::str::Uuid;

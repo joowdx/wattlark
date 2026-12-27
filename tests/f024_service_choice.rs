@@ -1,6 +1,6 @@
 //! 024 US4: a choice in a package can be between services.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::models::{Asks, CatalogueItem, SaleLinePart, SaleName, ServicePhoto, SoldAs, StockEntry};

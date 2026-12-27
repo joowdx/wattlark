@@ -1,6 +1,6 @@
 //! 027 plan: how long the largest sale takes, and the stock of a busy month.
 
-mod f027_common;
+use crate::f027_common;
 
 use std::time::{Duration, Instant};
 

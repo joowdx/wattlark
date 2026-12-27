@@ -1,6 +1,6 @@
 //! Spec 002 replay: the bench recordings and synthetic streams through the detector.
 
-mod f002_cycles_common;
+use crate::f002_cycles_common;
 
 use std::collections::HashSet;
 

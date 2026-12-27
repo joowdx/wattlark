@@ -1,6 +1,6 @@
 //! 014 US8: money counts in the shift that took it, and what was sold and not paid is said apart.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::models::{AuditEntry, ChainStatus, LaterPayment, Shift};
 use app::services::AuditGate;

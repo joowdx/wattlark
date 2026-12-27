@@ -1,7 +1,7 @@
 //! 014 US6: the steps that a tablet marks on an order, online and kept until it has a connection
 //! (contracts/attendant-api.md kind `queue`).
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use app::models::{HeldName, Machine, PhoneRecord, QueueEntry, QueueStep, SaleName};
 use app::services::order_replay::Stage;

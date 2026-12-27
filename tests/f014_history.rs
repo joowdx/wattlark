@@ -1,7 +1,7 @@
 //! 014 FR-018: orders and their steps cannot be changed, removed or added past the app without the
 //! history's check finding it.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, ChainStatus, Order, QueueEntry, Sale};
 use app::services::AuditGate;

@@ -1,7 +1,6 @@
 //! 004 User Story 4: one machine's sales, cycles and blind stretches on one timeline.
 
-mod f003_common;
-mod f004_common;
+use crate::f004_common;
 
 use std::time::Instant;
 

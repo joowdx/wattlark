@@ -1,7 +1,7 @@
 //! Spec 002 US3: gaps, cancels, unknown loads and ambiguous boundaries are recorded with their
 //! reason; nothing is invented or dropped (research R5, R6).
 
-mod f002_cycles_common;
+use crate::f002_cycles_common;
 
 use app::support::fake::channel_of;
 use std::collections::HashSet;

@@ -1,7 +1,7 @@
 //! 014 data-model.md: what the database itself refuses about orders, their numbers, steps and
 //! names, and about payments made later.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, Machine, MachineKind, Phone, PhoneSignIn, Shift, Shop, User};
 use f003_common::ledger::{refused, run};

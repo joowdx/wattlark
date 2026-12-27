@@ -1,6 +1,6 @@
 //! 014 US3: an order is released once, by a known person, and what was not done is kept.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::{Made, void_requests};
 use app::models::{MachineKind, Order, QueueStep};

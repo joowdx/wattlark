@@ -1,6 +1,6 @@
 //! Ported from `contract_system.rs` (T064): `GET /health`, `GET /audit` and `GET /audit/verify`.
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use std::collections::BTreeSet;
 

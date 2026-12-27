@@ -1,6 +1,6 @@
 //! 027 US3: products that are Not sold.
 
-mod f027_common;
+use crate::f027_common;
 
 use app::models::{CatalogueItem, PhoneRecord};
 use f027_common::f025::{as_now, on, option, put, variants};

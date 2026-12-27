@@ -1,7 +1,7 @@
 //! 030 US1: the owner deletes an item that no sale has. It leaves every list, what offers it and
 //! what uses it; what was sold can only be retired.
 
-mod f027_common;
+use crate::f027_common;
 
 use app::models::{AuditEntry, CatalogueItem, PhoneRecord};
 use f027_common::f018::f014::f010::f003::last_entry;

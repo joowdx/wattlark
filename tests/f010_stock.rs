@@ -1,8 +1,7 @@
 //! US3 stock follows sales and voids (AS3-1 to AS3-4, SC-003, SC-006 stock half): `sold` and
 //! `voided_back` entries land in the same transaction as the sale and the approval.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{
     AuditAction, AuditEntity, AuditEntry, ChainStatus, NewAuditEntry, StockEntry, StockType,

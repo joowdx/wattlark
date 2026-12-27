@@ -1,7 +1,6 @@
 //! 004 User Story 3: the owner looks at a day or a range of days.
 
-mod f003_common;
-mod f004_common;
+use crate::f004_common;
 
 use f004_common::*;
 use laravel::db;

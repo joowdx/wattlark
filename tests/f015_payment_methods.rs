@@ -1,8 +1,8 @@
 //! 015 US6 and AS5-6: the owner adds a payment method by name and number and changes it later. Every
 //! change ends one version and adds the next, so earlier sales keep what they were made with.
 
-mod f003_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_owner;
 
 use app::models::{PaymentMethodVersion, Sale};
 use app::services::{AuditGate, sales_ledger};

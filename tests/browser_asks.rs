@@ -1,7 +1,7 @@
 //! 021 User Story 1 in a real browser: what a service asks for is chosen in its form, kept, and
 //! said in the price list, from 360 pixels wide.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::CatalogueItem;
 use browser_common::*;

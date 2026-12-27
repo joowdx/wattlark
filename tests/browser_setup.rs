@@ -2,7 +2,7 @@
 //! sign-in refusal, and from setup to a recording meter with the screens alone, by mouse and by
 //! keyboard.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::{Machine, Meter};
 use browser_common::*;

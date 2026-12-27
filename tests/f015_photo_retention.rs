@@ -1,8 +1,7 @@
 //! 015 AS8-10 and SC-009: photos of receipts are kept for 90 days, their sales for ever.
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
-mod f015_photos;
+use crate::f013_common;
+use crate::f015_photos;
 
 use std::sync::Arc;
 

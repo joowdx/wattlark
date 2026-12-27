@@ -1,8 +1,7 @@
 //! US7 lanes (AS7-6, FR-020): attendants sell only from the app; the owner keeps the browser
 //! counter; an app too old for the server is told to update.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use common::{PASSWORD, PHONE_TOKEN, kit};
 use laravel::testing::prelude::*;

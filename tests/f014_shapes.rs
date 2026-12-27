@@ -1,7 +1,7 @@
 //! 014 US1, US6: a sale says which order it made, wherever it is shown, and a shift on the tablet
 //! what is not paid (contracts/attendant-api.md "Changed shapes").
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use app::actions::sales::NewLine;
 use app::models::LaterPayment;

@@ -1,9 +1,7 @@
 //! 017 US3: the tablets and the people of the shop go on after its data was rebuilt.
 
-#[path = "f017_common/calls.rs"]
-mod calls;
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::calls;
+use crate::f017_common::rebuild as common;
 
 use std::time::{Duration, Instant};
 
@@ -13,7 +11,7 @@ use app::support::now_ms;
 use calls::{call, contact, contact_of, look, now};
 use common::on_file::{self, PROGRAM};
 use common::tablet::f013::f010::{PASSWORD, PHONE_TOKEN};
-use common::tablet::f013::{self as f013_common, SECOND_TOKEN, Signed, key, opening, sign_in};
+use common::tablet::f013::{SECOND_TOKEN, Signed, key, opening, sign_in};
 use common::{Computer, LOST_TOKEN, busy_shop, count, older_shop, shop_before_022, texts};
 use laravel::str::Uuid;
 use laravel::testing::prelude::*;

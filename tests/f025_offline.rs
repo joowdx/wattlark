@@ -1,7 +1,7 @@
 //! 025 US7: a sale that waited on a tablet while the owner changed the variants is stored as it was
 //! right when it was made, and one that never was right waits for the owner.
 
-mod f025_common;
+use crate::f025_common;
 
 use std::sync::Arc;
 

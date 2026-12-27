@@ -1,8 +1,7 @@
 //! 025 research R11: the update of a shop that runs on 0.1.0, or on 024, changes nothing in it: every
 //! item is there without variants, and a run that was cut off left nothing.
 
-#[path = "common/shop_0_1_0.rs"]
-mod shop_0_1_0;
+use crate::common::shop_0_1_0;
 
 use app::models::{CatalogueItem, ItemPrice, Sale, SaleAddOn, Shop, StockEntry};
 use laravel::db::sqlx::{Connection, raw_sql};

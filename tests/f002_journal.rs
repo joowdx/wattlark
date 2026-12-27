@@ -1,7 +1,7 @@
 //! Spec 002 journal: detector outputs stored once, from a replay or from the live poller.
 
-mod f001_recorder_common;
-mod f002_cycles_common;
+use crate::f001_recorder_common;
+use crate::f002_cycles_common;
 
 use std::collections::HashSet;
 

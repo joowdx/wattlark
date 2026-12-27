@@ -2,8 +2,7 @@
 //! sends them.
 #![allow(dead_code)]
 
-#[path = "../f010_common/mod.rs"]
-pub mod f010;
+pub use crate::f010_common as f010;
 
 use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;

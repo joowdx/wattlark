@@ -2,8 +2,7 @@
 //! them with.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f018_common/mod.rs"]
-pub mod f018;
+pub use crate::f018_common as f018;
 pub mod photos;
 pub mod shoes;
 

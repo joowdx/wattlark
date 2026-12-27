@@ -1,7 +1,7 @@
 //! 014 US8: a sale to be paid later is a sale like any other, stands as not paid until its money is
 //! taken, and is paid once.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::later_payments::{self, NewLaterPayment};
 use app::actions::places::Place;

@@ -2,8 +2,7 @@
 //! owner sells and marks steps through the web, as the Queue page does.
 #![allow(dead_code)]
 
-#[path = "../f003_common/mod.rs"]
-pub mod f003;
+pub use crate::f003_common as f003;
 pub mod money;
 
 use app::support::fake::channel_of;

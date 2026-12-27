@@ -1,7 +1,7 @@
 //! 025: an item with variants as it is stored: its options and values in the owner's order, the names
 //! of a variant, and what of it is on sale (data-model.md, research R1, R2).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{
     CatalogueItem, Families, Family, ItemFamily, ItemKind, ItemOption, ItemOptionValue,

@@ -1,8 +1,7 @@
 //! 015 US8: what a sale keeps of its receipt's photo, and what the owner is told about it.
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
-mod f015_photos;
+use crate::f013_common;
+use crate::f015_photos;
 
 use app::models::{PaymentMethodVersion, RefSource};
 use f013_common::f010::f003::*;

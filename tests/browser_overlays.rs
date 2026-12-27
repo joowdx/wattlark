@@ -2,7 +2,7 @@
 //! stays where it was, and nothing typed is lost by accident. The Price list stands for every
 //! page: they all open their forms with the one `FormOverlay`.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::CatalogueItem;
 use browser_common::*;

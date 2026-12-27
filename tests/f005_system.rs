@@ -1,6 +1,6 @@
 //! f005 AS5: the System page, its storage estimate, the change-history check and the history.
 
-mod common;
+use crate::common;
 
 use std::sync::Arc;
 

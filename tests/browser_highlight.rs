@@ -1,7 +1,7 @@
 //! 011 US5 in a real browser: sky, the third highlight. Green and amber are in `browser_look` and
 //! `browser_a11y`. And 020 US5: Wattlark's mark, which no highlight changes.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

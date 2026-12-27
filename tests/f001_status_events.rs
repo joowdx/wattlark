@@ -1,6 +1,6 @@
 //! 001 US3-AS3 (old `us3_status.rs`): the event log over HTTP, filtered and newest first.
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::models::{Event, EventKind, GapCause};
 use app::support::fake::MeterState;

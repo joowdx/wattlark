@@ -1,10 +1,8 @@
 //! 017 US2: a newer app or a newer server never ends the enrolment of a tablet.
 
-#[path = "f017_common/calls.rs"]
-mod calls;
-mod f013_common;
-#[path = "f017_common/on_file.rs"]
-mod on_file;
+use crate::f013_common;
+use crate::f017_common::calls;
+use crate::f017_common::on_file;
 
 use app::actions::phones;
 use app::support::now_ms;

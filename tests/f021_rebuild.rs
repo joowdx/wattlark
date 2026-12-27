@@ -1,15 +1,13 @@
 //! 021 T013: a rebuild of the shop's data takes along what each item asks for, and leaves the
 //! photos of services in the copy (017).
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::fs;
 
 use app::actions::rebuild::carried::LEFT_OUT;
 use app::models::{AskedFor, CatalogueItem, ItemKind};
 use common::on_file::PROGRAM;
-use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, count, files, older_shop, run, texts};
 
 const SETTINGS: &str = "SELECT name || ' ' || asks_photo || ' ' || asks_name || ' ' || tracked

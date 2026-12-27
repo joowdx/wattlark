@@ -1,6 +1,6 @@
 //! 027 US4: what the parts of a package use, and what a package leaves out.
 
-mod f027_common;
+use crate::f027_common;
 
 use f027_common::*;
 use laravel::testing::prelude::*;

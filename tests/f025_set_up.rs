@@ -4,7 +4,7 @@
 //! `variants` is sent as in contracts/owner-web.md: `values` has the place of one value of each
 //! option, from 1.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, CatalogueItem, StockEntry};
 use f003_common::{Pos, count, line_error, pos};

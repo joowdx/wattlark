@@ -1,7 +1,7 @@
 //! 003 AS1-2 to AS1-4: recording a sale at the browser counter, the owner's since 010 FR-023.
 //! Lines keep the price shown and machine services name one active machine of their kind.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, Machine, Outcome, Sale};
 use f003_common::*;

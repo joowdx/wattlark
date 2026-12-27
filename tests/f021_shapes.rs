@@ -1,7 +1,7 @@
 //! 021 US4 in the app's answers (contracts/attendant-api.md): what of an order is tracked, its photos
 //! and their files, for every attendant of the shop.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::actions::phones;
 use app::models::{Asks, IDLE_LIMIT_MS, Phone, PhoneSession, ServicePhoto};

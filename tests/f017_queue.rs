@@ -1,7 +1,7 @@
 //! 017: what the web and the app read about a running machine (contracts/owner-web.md,
 //! contracts/attendant-api.md `GET /queue`).
 
-mod f017_common;
+use crate::f017_common;
 
 use f017_common::*;
 use laravel::testing::prelude::*;

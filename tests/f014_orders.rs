@@ -1,6 +1,6 @@
 //! 014 US1: the sale of a wash or a dry makes one numbered order, and names no machine.
 
-mod f010_common;
+use crate::f010_common;
 
 use app::models::{AuditEntry, Machine, Order, PhoneRecord, SaleName, Shift};
 use app::services::order_replay::Stage;

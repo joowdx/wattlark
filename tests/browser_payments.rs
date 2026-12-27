@@ -1,8 +1,8 @@
 //! Payment codes in a real browser (015 US1, US3): from a picture to a method that shows its code,
 //! and the code with ₱1.00 in it that the owner tries. And a method added by mistake, deleted (US9).
 
-mod browser_common;
-mod f015_common;
+use crate::browser_common;
+use crate::f015_common;
 
 use browser_common::*;
 use f015_common::{BPI, example, png};

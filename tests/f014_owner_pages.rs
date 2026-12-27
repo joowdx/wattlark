@@ -1,6 +1,6 @@
 //! 014 US5: the owner sees what became of every order, and works on it like an attendant.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::{Made, void_requests};
 use app::models::{MachineKind, Order, Phone, QueueStep};

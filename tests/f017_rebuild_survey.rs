@@ -1,7 +1,6 @@
 //! 017 US3: what the owner is told before a rebuild, and what stops it.
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use app::actions::rebuild::survey::{self, Survey};
 use app::support::now_ms;

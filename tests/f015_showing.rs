@@ -1,9 +1,9 @@
 //! 015 US2 on the server: the web counter's picture of a code, with the total in it when the
 //! code takes one.
 
-mod f003_common;
-mod f015_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::models::PaymentMethodVersion;
 use app::support::Money;

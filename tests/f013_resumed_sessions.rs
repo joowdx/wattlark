@@ -1,7 +1,7 @@
 //! 013 US4: a tablet that signed its attendant in offline gets a session with the sign-in's key
 //! (contracts/device-records.md `POST /sessions/resumed`).
 
-mod f013_common;
+use crate::f013_common;
 
 use app::models::{AuditEntry, EndReason, PhoneSession, PhoneSignIn, Shift};
 use f013_common::f010::{APP, PHONE_TOKEN, api_get, kit, stored};

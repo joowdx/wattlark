@@ -1,7 +1,7 @@
 //! 017 AS1-5, AS1-6 and AS1-9: clothes that joined others in a machine have its cycles as those had
 //! them when they were joined, whatever comes of those later (research R4).
 
-mod f017_common;
+use crate::f017_common;
 
 use app::models::Order;
 use app::services::PollState;

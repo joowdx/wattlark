@@ -1,7 +1,7 @@
 //! 027: what items use and what of it was taken is in the change history, and a row changed or taken
 //! away past the app is found (constitution V).
 
-mod f027_common;
+use crate::f027_common;
 
 use app::models::{AuditEntry, ChainStatus, UseSet};
 use f027_common::f018::f014::f010::f003::ledger::run;

@@ -3,8 +3,7 @@
 //! which was sold already.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f024_common/mod.rs"]
-pub mod f024;
+pub use crate::f024_common as f024;
 
 use app::models::{Asks, CatalogueItem, Families, ItemKind};
 pub use f024::f018;

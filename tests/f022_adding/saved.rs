@@ -5,10 +5,10 @@ use app::support::fake::{FAKE_DRIVER, FAKE_THREE_CHANNELS, FAKE_TWO_CHANNELS};
 use laravel::testing::prelude::*;
 use serde_json::{Value, json};
 
-use crate::adding::{Adding, history_of};
-use crate::common::meter_shop::{IP, MAC};
-use crate::common::{USERNAME, data};
-use crate::{OWN_PASSWORD, body};
+use crate::f022_adding::adding::{Adding, history_of};
+use crate::f022_adding::common::meter_shop::{IP, MAC};
+use crate::f022_adding::common::{USERNAME, data};
+use crate::f022_adding::{OWN_PASSWORD, body};
 
 #[laravel::test]
 async fn f022_as2_4_the_model_and_the_name_are_those_the_meter_told(app: Application) {

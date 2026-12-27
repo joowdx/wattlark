@@ -1,6 +1,6 @@
 //! 018 US2: a package is sold as one line, with what the owner put in it and nothing else.
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::actions::package_parts::NewPart;

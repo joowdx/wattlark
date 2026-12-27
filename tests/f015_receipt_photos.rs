@@ -1,9 +1,8 @@
 //! 015 US8 on the server: a photo of a receipt arrives after its sale, once, and is shown to the
 //! owner and, while the shift is open, to the attendant who recorded the sale.
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
-mod f015_photos;
+use crate::f013_common;
+use crate::f015_photos;
 
 use app::models::{PhoneRecord, ReceiptPhoto, Sale, Shift};
 use app::services::{AuditGate, receipt_photos};

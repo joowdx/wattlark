@@ -1,7 +1,7 @@
 //! 018 SC-003 to SC-006 over generated packages and sales: the stock, the check against the
 //! machines, both views of Item totals, and what was sold before a change.
 
-mod f018_common;
+use crate::f018_common;
 
 use std::collections::HashMap;
 

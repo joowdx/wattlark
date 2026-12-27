@@ -1,8 +1,7 @@
 //! The two sizes of a photo of what a customer left (spec 021, FR-024 and FR-026), on the module
 //! alone. Files our libraries cannot write are in `tests/fixtures/shop-icons`.
 
-#[path = "f021_common/photos.rs"]
-mod photos;
+use crate::f021_common::photos;
 
 use std::time::Duration;
 

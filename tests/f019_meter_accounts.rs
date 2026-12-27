@@ -1,7 +1,7 @@
 //! 019 User Story 2 on the server: the accounts are sent to the Meters page, one made with its first
 //! meter (022 FR-009) comes back there, both links about a refused password lead there, and the Accounts page is gone.
 
-mod common;
+use crate::common;
 
 use std::fs;
 use std::path::{Path, PathBuf};

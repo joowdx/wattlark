@@ -1,8 +1,7 @@
 //! Orders as the app sends them: the 013 tablet with washes and dries, their steps and their money.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f013_common/mod.rs"]
-pub mod f013;
+pub use crate::f013_common as f013;
 
 use app::models::{AuditEntry, ChainStatus, Order};
 use app::services::order_replay::{Outcome, Stage};

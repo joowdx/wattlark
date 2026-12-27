@@ -2,8 +2,8 @@
 //! offline end up with their sale, and what steps make of an order with both parts, which the app's
 //! tests read too.
 
-mod f014_examples;
-mod f021_common;
+use crate::f014_examples;
+use crate::f021_common;
 
 use std::time::{Duration, Instant};
 

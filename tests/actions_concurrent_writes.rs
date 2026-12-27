@@ -1,7 +1,7 @@
 //! Actions beside other writers: the recorder stores readings all the time, and two people can
 //! save at once. A save waits its turn; it never fails because someone else wrote.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::support::fake::channel_of;
 use std::time::Duration;

@@ -1,8 +1,7 @@
 //! US6 the owner reviews stock (AS6-1 to AS6-4, SC-004, SC-008): a list with flags and the units
 //! missing or found over a range, and one product's movements with every entry.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::StockEntry;
 use common::{Kit, kit, sign_in, stored};

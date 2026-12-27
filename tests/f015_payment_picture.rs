@@ -1,6 +1,6 @@
 //! Spec 015: finding the payment code in a picture (research R1). The pictures are drawn here.
 
-mod f015_common;
+use crate::f015_common;
 
 use app::support::payment_qr::{CodeRefusal, picture};
 use f015_common::{drawn, encoded, examples, png};

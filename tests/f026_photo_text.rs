@@ -1,9 +1,8 @@
 //! 026 US5, FR-022: the text of a receipt's photo is kept beside the photo, as long as the photo, and
 //! nobody is given it (contracts/attendant-api.md `POST receipt-photos`).
 
-#[path = "f013_common/mod.rs"]
-mod f013_common;
-mod f015_photos;
+use crate::f013_common;
+use crate::f015_photos;
 
 use std::sync::Arc;
 

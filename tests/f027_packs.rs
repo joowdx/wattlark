@@ -1,6 +1,6 @@
 //! 027 US6: what a product comes in. Packs are only typed and shown; units are what is stored.
 
-mod f027_common;
+use crate::f027_common;
 
 use f027_common::f018::f014::f010::record;
 use f027_common::f025::{as_now, assert_saved, on, option, put, variants};

@@ -1,13 +1,11 @@
 //! 017 US3: the copy that is made before anything is changed.
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
 use app::actions::rebuild::copy;
-use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, count, files, older_shop};
 
 /// 25 December 2026, 2:15 PM in Manila.

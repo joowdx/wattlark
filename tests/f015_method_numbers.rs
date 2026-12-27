@@ -1,10 +1,9 @@
 //! 015 US6: a method without a payment code has a name and a number. The customer is shown the
 //! number as the owner typed it, and a sale keeps the one it was made with.
 
-#[path = "f010_common/mod.rs"]
-mod common;
-mod f015_common;
-mod f015_owner;
+use crate::f010_common as common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::models::{PaymentMethodVersion, Sale};
 use app::services::sales_ledger;

@@ -1,7 +1,7 @@
 //! 021 US4: the photos of an order change until the work on them starts (R22 to R24).
 
-mod f014_examples;
-mod f021_common;
+use crate::f014_examples;
+use crate::f021_common;
 
 use std::collections::HashMap;
 

@@ -3,7 +3,7 @@
 //! f001_api_us3.rs).
 use laravel::str::Uuid;
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::models::AuditEntry;
 use f001_api_common::*;

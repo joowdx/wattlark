@@ -1,7 +1,7 @@
 //! 008 in a real browser: zooming and panning the readings window with a wheel, a trackpad and
 //! fingers, and what the address and the page's scroll do meanwhile.
 
-mod browser_common;
+use crate::browser_common;
 
 use std::time::Duration;
 

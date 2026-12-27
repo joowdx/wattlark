@@ -1,7 +1,7 @@
 //! The shop's own icon in a real browser (020 US1, US2): choosing, seeing, saving and removing it,
 //! how it stands in its square, and an SVG made to do harm.
 
-mod browser_common;
+use crate::browser_common;
 
 use std::io::Cursor;
 use std::sync::Arc;

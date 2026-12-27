@@ -166,7 +166,10 @@ fn f020_sc006_a_damaged_avif_is_refused_and_the_next_one_is_taken() {
         let ended = std::thread::spawn(damaged_avif).join();
         std::process::exit(i32::from(ended.is_err()));
     }
-    let name = "f020_sc006_a_damaged_avif_is_refused_and_the_next_one_is_taken";
+    let name = concat!(
+        "f020_shop_picture_refusals::",
+        "f020_sc006_a_damaged_avif_is_refused_and_the_next_one_is_taken"
+    );
     let alone = Command::new(std::env::current_exe().unwrap())
         .args(["--exact", name, "--nocapture"])
         .env(ALONE, "1")

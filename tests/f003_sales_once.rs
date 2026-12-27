@@ -2,7 +2,7 @@
 //! wash and dry put in names exactly one machine of its kind, and nothing is recorded while the
 //! change history is broken.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, Machine, QueueEntry, Shift};
 use app::services::AuditGate;

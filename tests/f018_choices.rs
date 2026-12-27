@@ -1,7 +1,7 @@
 //! 018 US3: the owner leaves a product of a package open, and the one that was picked leaves the
 //! stock.
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::{self, NewItem};
 use app::actions::item_asks::AskedChanges;

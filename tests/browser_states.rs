@@ -1,7 +1,7 @@
 //! 009 in a real browser: a machine's one status changes on an open status page without a
 //! reload.
 
-mod browser_common;
+use crate::browser_common;
 
 use std::time::Duration;
 

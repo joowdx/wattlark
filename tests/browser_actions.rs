@@ -2,7 +2,7 @@
 //! on its page and still works (`contracts/web-ui.md` "Pages"). Meters, scans and held records are
 //! worked in `browser_forms.rs` and `browser_setup.rs`, zoom and move in `browser_readings.rs`.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

@@ -1,6 +1,6 @@
 //! 010 US2: the price list by kind; a product's unit, opening stock and low-stock level.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::http::resources::StockRow;
 use app::models::{AuditEntry, CatalogueItem, ItemKind, StockEntry, StockType};

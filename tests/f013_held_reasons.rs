@@ -1,7 +1,7 @@
 //! 013 research R4: why a record that waited is held for the owner. A held record counts in no
 //! total, and each reason is one the owner can act on.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::{attendants, catalogue_items, phones};
 use app::models::{HeldReason, PhoneRecord, Sale, Shift, StockEntry, VoidRequest};

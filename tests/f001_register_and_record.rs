@@ -1,7 +1,7 @@
 //! 001 US1 (old `us1_register_and_record.rs`): registering a meter records it; recording survives
 //! restarts; a replaced meter's readings follow the assignment history.
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use app::actions::machine_channels;
 use app::models::Machine;

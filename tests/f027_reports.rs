@@ -1,6 +1,6 @@
 //! 027 US5: what was used, apart from what was sold and written off.
 
-mod f027_common;
+use crate::f027_common;
 
 use app::models::StockType;
 use app::services::stock_reports::StockReport;

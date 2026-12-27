@@ -1,8 +1,8 @@
 //! 022 T045: every finder tells the same of a meter by its network and by its address, and never
 //! sends a sign-in (contracts/meter-driver.md "MeterFinder"). Loopback only.
 
-mod shelly_meter;
-mod tplink_meter;
+use crate::shelly_meter;
+use crate::tplink_meter;
 
 use std::time::{Duration, Instant};
 

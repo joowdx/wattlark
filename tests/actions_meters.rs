@@ -2,7 +2,7 @@
 //! disabling, with the refusal codes of the 001 API.
 use laravel::str::Uuid;
 
-mod common;
+use crate::common;
 
 use std::time::Duration;
 

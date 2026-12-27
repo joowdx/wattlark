@@ -1,6 +1,6 @@
 //! Shop actions (001 FR-001): unique names, audit of only what changed.
 
-mod common;
+use crate::common;
 
 use app::actions::shops::{self, NewShop, ShopChanges};
 use common::{data, kit, last_audit_of, refused};

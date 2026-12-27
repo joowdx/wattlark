@@ -1,7 +1,7 @@
 //! 015 US9 with 014 US8: a method that took the money of an unpaid order was used as well, and a
 //! payment that waited shows the owner that its method was deleted meanwhile.
 
-mod f014_tablet;
+use crate::f014_tablet;
 
 use app::actions::payment_methods;
 use app::models::{LaterPayment, PaymentMethod, PaymentMethodVersion};

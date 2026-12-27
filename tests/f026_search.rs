@@ -1,6 +1,6 @@
 //! 026 US4: a payment is found by its reference or its InstaPay number, however it is typed.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::models::{ReceiptDetail, Shift};
 use app::services::payment_rows::{PaymentRow, PaymentRows, newest_first};

@@ -1,6 +1,6 @@
 //! 022 User Story 4 in a real browser: one meter for several machines.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::services::DriverError;
 use app::support::fake::{Behaviour, FAKE_THREE_CHANNELS, FAKE_TWO_CHANNELS, MeterState};

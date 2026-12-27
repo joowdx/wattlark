@@ -1,8 +1,8 @@
 //! 014 FR-020 and SC-008: a customer's name is gone 30 days after the order was released and paid,
 //! or left the queue by a void, and it is in no other place before that.
 
-mod f014_common;
-mod leaks;
+use crate::f014_common;
+use crate::leaks;
 
 use app::actions::{Made, void_requests};
 use app::models::{

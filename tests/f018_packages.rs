@@ -1,7 +1,7 @@
 //! 018 US1: a package of fixed parts on the price list, its rules on save, and what a change of it
 //! leaves alone (data-model.md "A package").
 
-mod f018_common;
+use crate::f018_common;
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::models::{CatalogueItem, ItemKind, Shop, User};

@@ -2,8 +2,7 @@
 //! Built on that of 025.
 #![allow(dead_code, unused_imports)]
 
-#[path = "../f025_common/mod.rs"]
-pub mod f025;
+pub use crate::f025_common as f025;
 
 use f018::f014::f010::f003::ledger::{audit_catalogue, audit_stock, run};
 pub use f025::f018;

@@ -1,8 +1,8 @@
 //! 001 US1-AS5 / SC-005 and 005: a vendor password, accepted or refused, never comes back in an
 //! API response, a log line, a page, a redirect, the session or the database.
 
-mod f001_api_common;
-mod leaks;
+use crate::f001_api_common;
+use crate::leaks;
 
 use f001_api_common::*;
 use laravel::testing::prelude::*;

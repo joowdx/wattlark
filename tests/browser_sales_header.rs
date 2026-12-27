@@ -1,7 +1,7 @@
 //! 019 FR-033 in a real browser: the pages of Sales share one header, so their tabs never move,
 //! whatever was sold and however wide the window is.
 
-mod browser_common;
+use crate::browser_common;
 
 use browser_common::*;
 use laravel::testing::prelude::*;

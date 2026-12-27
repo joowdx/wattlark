@@ -1,6 +1,6 @@
 //! 014 research R16: every save that changes a shop's queue raises its number once, after the save.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::{Made, Refusal, order_names, void_decisions, void_requests};
 use app::http::resources::LiveEvent;

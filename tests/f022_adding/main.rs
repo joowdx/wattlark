@@ -1,10 +1,8 @@
 //! 022 User Story 2: a meter is added after it was asked again, signed in to and read once, and
 //! then with its channels, account and machine together (data-model.md "Rules on save").
 
-#[path = "../f022_common/adding.rs"]
-mod adding;
-#[path = "../common/mod.rs"]
-mod common;
+use crate::common;
+use crate::f022_common::adding;
 
 mod machines;
 mod refusals;

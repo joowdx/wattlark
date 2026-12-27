@@ -1,6 +1,6 @@
 //! 026 SC-007: 20,000 payments, 200 of them needing a look.
 
-mod f026_common;
+use crate::f026_common;
 
 use std::time::{Duration, Instant};
 

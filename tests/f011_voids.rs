@@ -1,7 +1,7 @@
 //! 011 AS1-6 and AS1-7: an owner's sale is marked as the owner's wherever it is listed, and only
 //! the owner voids it.
 
-mod f011_common;
+use crate::f011_common;
 
 use app::models::{Sale, SaleState, Shift};
 use f011_common::f010::f003::*;

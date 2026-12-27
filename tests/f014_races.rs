@@ -1,7 +1,7 @@
 //! 014: two of the shop's people at the same moment. The save that comes second is answered, not
 //! failed, and the queue counts one.
 
-mod f014_common;
+use crate::f014_common;
 
 use app::actions::Made;
 use app::actions::later_payments::{self, NewLaterPayment};

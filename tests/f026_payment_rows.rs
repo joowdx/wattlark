@@ -1,6 +1,6 @@
 //! 026 research R1, R3 and R7: every payment as one list, what does not count, and what needs a look.
 
-mod f026_common;
+use crate::f026_common;
 
 use app::models::Order;
 use app::services::money_taken::Left;

@@ -1,7 +1,7 @@
 //! 024 research R11: what an item offers, and who offers or holds an item now; and how an item was
 //! sold at a time.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{AddOns, CatalogueItem, ItemKind, ItemWay, ItemWays, SoldAs, Way};
 use app::services::offers::Offers;

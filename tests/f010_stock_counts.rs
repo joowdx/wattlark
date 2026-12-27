@@ -1,8 +1,7 @@
 //! US5 writing off and counting stock (AS5-1 to AS5-4, SC-002): a count stores what was expected,
 //! what was counted and the variance, and sets units on hand.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{StockEntry, StockType};
 use common::{Kit, kit, record, refused, sign_in, stored};

@@ -9,8 +9,7 @@ use laravel::str::Uuid;
 
 // Some browser programs have it from `f003_common` or `f014_common` too.
 #[allow(clippy::duplicate_mod)]
-#[path = "../f003_common/queue.rs"]
-pub mod queue;
+pub use crate::f003_common::queue;
 
 use queue::{Step, order_of};
 

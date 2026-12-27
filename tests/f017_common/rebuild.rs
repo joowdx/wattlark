@@ -4,20 +4,14 @@
 //! A test that uses it has `use common::tablet::f013 as f013_common;` for the photos.
 #![allow(dead_code)]
 
-#[path = "../f014_tablet/mod.rs"]
-pub mod tablet;
+pub use crate::f014_tablet as tablet;
 
-#[path = "../f015_common/mod.rs"]
-pub mod codes;
-#[path = "on_file.rs"]
-pub mod on_file;
-#[path = "../f015_photos/mod.rs"]
-pub mod photos;
+pub use crate::f015_common as codes;
+pub use crate::f015_photos as photos;
+pub use crate::f017_common::on_file;
 
-#[path = "busy.rs"]
-mod busy;
-#[path = "older.rs"]
-pub mod older;
+use crate::f017_common::busy;
+pub use crate::f017_common::older;
 
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt;
@@ -32,7 +26,7 @@ pub use busy::{ACCOUNT_PASSWORD, LOST_TOKEN};
 pub use on_file::Computer;
 
 /// The files of a computer's folder, by their path in it.
-type Files = Vec<(PathBuf, Vec<u8>)>;
+pub type Files = Vec<(PathBuf, Vec<u8>)>;
 
 /// The shop, its server stopped and no device with records waiting.
 pub async fn busy_shop() -> Computer {

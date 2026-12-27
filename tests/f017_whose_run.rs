@@ -1,6 +1,6 @@
 //! 017 AS1-6: after "it has stopped", which of its machine's cycles are an order's (research R4).
 
-mod f017_common;
+use crate::f017_common;
 
 use app::models::Order;
 use app::services::PollState;

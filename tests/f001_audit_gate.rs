@@ -1,7 +1,7 @@
 //! SC-008 through the API: a broken audit chain turns configuration writes off, both when the
 //! owner asks for a verify and when the server starts again.
 
-mod f001_api_common;
+use crate::f001_api_common;
 
 use app::models::AuditEntry;
 use app::services::AuditGate;

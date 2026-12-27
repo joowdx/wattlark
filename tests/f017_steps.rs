@@ -1,6 +1,6 @@
 //! 017 US1 on the web: an order goes into a running machine only with an answer.
 
-mod f017_common;
+use crate::f017_common;
 
 use app::models::{AuditEntry, ChainStatus, MachineKind, QueueStep, Running};
 use app::services::AuditGate;

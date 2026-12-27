@@ -1,7 +1,6 @@
 //! 017 US3: what the owner set up and enrolled is in the new database, and what happened is not.
 
-#[path = "f017_common/rebuild.rs"]
-mod common;
+use crate::f017_common::rebuild as common;
 
 use std::path::PathBuf;
 
@@ -11,7 +10,6 @@ use app::actions::{attendants, order_numbers};
 use app::models::{AuditEntity, AuditEntry, Machine, Phone, User};
 use app::services::{Secret, SecretBox};
 use app::support::now_ms;
-use common::tablet::f013 as f013_common;
 use common::{
     ACCOUNT_PASSWORD, Computer, busy_shop, count, number, older_shop, run, shop_before_022, texts,
 };

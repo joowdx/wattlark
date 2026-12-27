@@ -1,7 +1,7 @@
 //! f005 on every owner screen: the shared props and banners, the Error page, and the web rules
 //! that the JSON API does not take.
 
-mod common;
+use crate::common;
 
 use app::actions::accounts::{self, NewAccount};
 use app::actions::{setup, shops};

@@ -1,6 +1,6 @@
 //! 024 US3: an item can be Add-on only or Choice only.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Sale, SoldAs, StockEntry};
 use f024_common::f021::f018::f014::f010::f003::count;

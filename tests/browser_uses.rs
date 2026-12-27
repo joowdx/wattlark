@@ -1,7 +1,7 @@
 //! 027 in a real browser, at three widths: a service that uses a product is set up and sold, what
 //! only the shop uses is Not sold, and the stock says what used it.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::CatalogueItem;
 use browser_common::*;

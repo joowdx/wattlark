@@ -1,7 +1,7 @@
 //! 018 data-model.md: what the database itself refuses about packages, their parts and the parts
 //! of a sale.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, ItemKind, Phone, PhoneSignIn, Shop, User};
 use f003_common::ledger::refused;

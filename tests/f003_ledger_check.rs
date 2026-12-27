@@ -1,6 +1,6 @@
 //! 003 SC-003: a change made past the triggers is caught by the ledger check (research R4a).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, ChainStatus};
 use app::services::AuditGate;

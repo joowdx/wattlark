@@ -1,7 +1,7 @@
 //! 021 US2 over `POST /service-photos`: the file of a photo arrives after its sale, is checked
 //! against it, and is kept in two sizes.
 
-mod f021_common;
+use crate::f021_common;
 
 use app::models::{ServicePhoto, ServicePhotoFile, ServicePhotoState};
 use app::services::{AuditGate, service_photos};

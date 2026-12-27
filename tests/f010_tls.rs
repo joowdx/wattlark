@@ -1,8 +1,7 @@
 //! 010 research R2: the TLS front's certificate, the client address the app sees through it, and
 //! the front staying shut until an owner exists.
 
-#[path = "f010_common/tls.rs"]
-mod tls;
+use crate::f010_common::tls;
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::os::unix::fs::PermissionsExt;

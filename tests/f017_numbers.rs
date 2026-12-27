@@ -1,7 +1,7 @@
 //! A tablet's numbers after the data was built again (017 US3): of its records, which go on from the
 //! last one received before, and of the orders it still has to give.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::actions::{order_numbers, phone_records};
 use app::models::{OrderNumber, Phone};

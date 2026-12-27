@@ -1,6 +1,6 @@
 //! 015 FR-011 and research R10: a closing keeps what each method took, under the name it had then.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{Outcome, Shift, ShiftMethodTotal};
 use f003_common::*;

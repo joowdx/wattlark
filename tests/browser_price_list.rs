@@ -1,7 +1,7 @@
 //! 016 User Story 1 in a real browser, the Price list itself: an empty one, one row for each item
 //! in a narrow window, and columns with buttons in a wide one.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::Shop;
 use browser_common::*;

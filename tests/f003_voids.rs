@@ -2,7 +2,7 @@
 //! approved void takes a sale out of the totals. Attendants ask from the shop's phone (010 FR-023);
 //! the owner sees the shift's page.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, Outcome, Sale, VoidDecision, VoidRequest};
 use f003_common::voids::*;

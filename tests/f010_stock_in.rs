@@ -1,8 +1,7 @@
 //! US4 recording stock that comes in (AS4-1 to AS4-3): from the app and the owner's browser, with
 //! an owner-only reversal.
 
-#[path = "f010_common/mod.rs"]
-mod common;
+use crate::f010_common as common;
 
 use app::models::{StockEntry, StockType};
 use common::{Kit, api_post, kit, record, refused, sign_in, stored};

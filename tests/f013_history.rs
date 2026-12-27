@@ -1,7 +1,7 @@
 //! 013 data-model.md "Change history": what a tablet sent is in the history with its tablet, its
 //! attendant and both times, and a change made past the triggers is found.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::actions::places::Place;
 use app::actions::sale_payments::NewPayment;

@@ -1,6 +1,6 @@
 //! 025 US5: a package, a choice and an add-on name a variant, never the item as a whole.
 
-mod f025_common;
+use crate::f025_common;
 
 use app::models::{CatalogueItem, SoldAs};
 use f025_common::f018::f014::f010::{api_get, refused, stored};

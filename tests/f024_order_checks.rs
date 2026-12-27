@@ -1,7 +1,7 @@
 //! 024 US8: what came late for an order is with what the owner should look at, and a payment of a
 //! whole order is one there.
 
-mod f024_common;
+use crate::f024_common;
 
 use app::models::{Order, Sale};
 use f024_common::f018::f014::f010::f003::last_sale;

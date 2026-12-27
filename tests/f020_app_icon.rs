@@ -1,10 +1,9 @@
 //! The shop's icon in the attendant app (020 US4): what the price list says of it, and the picture.
 
-mod f010_common;
-mod f020_owner;
+use crate::f010_common;
+use crate::f020_owner;
 
 use app::models::ShopIcon;
-use f010_common::f003 as f003_common;
 use f010_common::{APP, Kit, api_get, kit};
 use f020_owner::{BLUE, RED, png, remove_icon, save, save_icon, svg};
 use laravel::testing::prelude::*;

@@ -1,8 +1,7 @@
 //! US7 enrolment (AS7-1): the owner's one-time code and the app redeeming it.
 
-#[path = "f010_common/mod.rs"]
-mod common;
-mod f015_common;
+use crate::f010_common as common;
+use crate::f015_common;
 
 use app::actions::enrolments;
 use app::models::{AuditEntry, EnrolmentCode, Phone, token_hash};

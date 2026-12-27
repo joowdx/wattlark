@@ -2,7 +2,7 @@
 //! close, and the owner's count of what is waiting. Attendants work from the shop's phone (010
 //! FR-023).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditEntry, Outcome, Sale, Shift, VoidDecision};
 use f003_common::voids::*;

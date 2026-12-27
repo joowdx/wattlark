@@ -1,7 +1,7 @@
 //! 024 research R1: what a sale really sold, with what was taken with each single item, also when
 //! that was added to an order later. The app reads the same fixture.
 
-mod f024_common;
+use crate::f024_common;
 
 use std::collections::HashMap;
 

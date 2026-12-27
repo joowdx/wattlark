@@ -1,7 +1,7 @@
 //! The change history that starts after a rebuild (017 FR-019): its entries stand for the rows that
 //! were carried over, like the entries that first recorded them, and the owner can read them.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{
     AuditAction, AuditEntity, CatalogueItem, ChainStatus, PaymentCode, PaymentMethod,

@@ -2,7 +2,7 @@
 //! what the actions refuse. 016 replaced the rule that a colour never changes: see
 //! `f016_schema_a_picture_can_change_and_the_kind_still_cannot`.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{AuditAction, AuditEntity, ChainStatus, Phone, Sale, Shift, Shop, User};
 use app::services::{AuditGate, sales_ledger};

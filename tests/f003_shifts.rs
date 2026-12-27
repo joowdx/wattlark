@@ -1,7 +1,7 @@
 //! 003 AS4-1, AS4-2 and AS4-4: the owner's shift list with its totals and filters, and closing a
 //! shift its attendant left open.
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{Shift, User};
 use f003_common::shifts::*;

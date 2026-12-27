@@ -1,6 +1,6 @@
 //! 027 US1: the owner says what a service uses.
 
-mod f027_common;
+use crate::f027_common;
 
 use app::models::CatalogueItem;
 use f027_common::*;

@@ -1,7 +1,7 @@
 //! 022 User Story 1 in a real browser: Meters lists meters and nothing else, and each says what it
 //! signs in with.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::support::fake::{FAKE_NO_SIGN_IN, FAKE_OWN_PASSWORD};
 use browser_common::*;

@@ -1,8 +1,8 @@
 //! 015 US3: before the amount is put in a code, the owner tries it with one of ₱1.00.
 
-mod f003_common;
-mod f015_common;
-mod f015_owner;
+use crate::f003_common;
+use crate::f015_common;
+use crate::f015_owner;
 
 use app::models::PaymentMethodVersion;
 use f003_common::*;

@@ -1,7 +1,6 @@
 //! 024 research R16: the update of a shop that runs on 0.1.0 changes nothing in it.
 
-#[path = "common/shop_0_1_0.rs"]
-mod shop_0_1_0;
+use crate::common::shop_0_1_0;
 
 use std::path::Path;
 

@@ -3,7 +3,7 @@
 
 #[path = "contract_transport/tpap.rs"]
 mod tpap;
-mod tplink_meter;
+use crate::tplink_meter;
 #[path = "contract_transport/vectors.rs"]
 mod vectors;
 

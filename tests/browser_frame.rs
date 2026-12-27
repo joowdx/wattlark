@@ -1,7 +1,7 @@
 //! 011 User Story 3 in a real browser: the pictures move while a machine runs, the side list and
 //! the bottom bar stay in place from page to page, and one live connection feeds them all.
 
-mod browser_common;
+use crate::browser_common;
 
 use std::time::Duration;
 

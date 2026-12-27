@@ -1,7 +1,7 @@
 //! The reconciliation and one machine's timeline in a real browser (004 AS4-5, SC-006): they fit a
 //! 360 px phone with 44 px targets and no serious axe finding, and load nothing from another host.
 
-mod browser_common;
+use crate::browser_common;
 
 use app::models::{
     CatalogueItem, Cycle, CycleStatus, ItemKind, LineSpec, Machine, Sale, Shift, Shop, User,

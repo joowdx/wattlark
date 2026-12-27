@@ -1,7 +1,7 @@
 //! The 010 schema refuses bad writes past the app: phones, enrolment codes, phone sessions, the
 //! stock ledger and the new item kinds (data-model.md).
 
-mod f003_common;
+use crate::f003_common;
 
 use app::models::{CatalogueItem, Phone, Shop, User};
 use f003_common::ledger::{refused, run};

@@ -5,6 +5,8 @@ edition = "2024"
 rust-version = "1.99"
 license = "UNLICENSED"
 publish = false
+# Two test programs; one for each file took 70 GB.
+autotests = false
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -16,6 +18,14 @@ todo = "warn"
 # The skeleton's convention: the library is `app` whatever the package is called.
 [lib]
 name = "app"
+
+[[test]]
+name = "all"
+path = "tests/all.rs"
+
+[[test]]
+name = "browser"
+path = "tests/browser.rs"
 
 [dependencies]
 laravel-rust = { version = "0.2", features = ["database-sqlite"] }

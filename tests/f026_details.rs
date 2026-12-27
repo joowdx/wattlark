@@ -1,10 +1,9 @@
 //! 026 US5: what the app read from a receipt is stored with its payment, and never refuses it
 //! (contracts/attendant-api.md, records `sale` and `payment`).
 
-mod f014_tablet;
-mod f015_photos;
-#[path = "f026_common/old_shop.rs"]
-mod old_shop;
+use crate::f014_tablet;
+use crate::f015_photos;
+use crate::f026_common::old_shop;
 
 use app::models::{AuditEntry, ChainStatus, LaterPayment, ReceiptDetail, ReceiptState, Sale};
 use app::services::payment_rows::{PaymentRow, PaymentRows, newest_first};

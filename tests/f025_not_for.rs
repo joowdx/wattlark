@@ -1,6 +1,6 @@
 //! 025 US1 and US5, 024 US1: an add-on that some values of an item with variants do not have.
 
-mod f025_common;
+use crate::f025_common;
 
 use f025_common::f024::{ids, in_catalogue, owner_page, row, says};
 use f025_common::*;

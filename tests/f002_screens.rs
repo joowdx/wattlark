@@ -1,8 +1,8 @@
 //! Spec 002 US4: the open cycle and today's count on the status card, live; the readings page's
 //! cycle bands and its history by shop-local day, with flags and gaps in words.
 
-mod f001_recorder_common;
-mod f002_cycles_common;
+use crate::f001_recorder_common;
+use crate::f002_cycles_common;
 
 use app::support::fake::channel_of;
 use std::sync::Arc;

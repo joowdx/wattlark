@@ -2,7 +2,7 @@
 //! reachable meter still records in at least 95% of 2-second windows over 10 minutes (manual
 //! clock).
 
-mod f001_recorder_common;
+use crate::f001_recorder_common;
 
 use f001_recorder_common::*;
 use laravel::testing::prelude::*;

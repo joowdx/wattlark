@@ -1,7 +1,7 @@
 //! 013 contracts/device-records.md `POST /records`: the one address a tablet writes to, asked by an
 //! attendant or sent after waiting.
 
-mod f013_common;
+use crate::f013_common;
 
 use app::models::{
     HeldReason, PhoneRecord, PhoneSession, RecordOutcome, Sale, Shift, StockEntry, VoidRequest,
