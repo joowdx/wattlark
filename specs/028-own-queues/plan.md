@@ -13,9 +13,9 @@ owner also sets the order of the kinds on Sale.
 - **A mark says from which step to which** (R2), and a removed step leads to the one before it (R3). So changing a queue
   writes to no order.
 - **What was recorded before is read as the shop's first queue** (R4). The update changes no row.
-- **What an order is now stays worked out, never stored** (R5): one part for each queue, in Rust and in Kotlin, from the same
-  examples.
-- **A release says which things it takes** (R6, R7), also when it takes all.
+- **What an order is now stays worked out, never stored** (R5): one part for each queue, in which each single item has its own
+  step, in Rust and in Kotlin, from the same examples.
+- **A mark says which things it takes** (R6, R7), a step as well as a release, also when it takes all.
 - **One column of the shop** holds the order of the kinds (R10), and the tablets hear of a change within seconds (R11).
 
 ## Technical Context
@@ -42,7 +42,7 @@ in the app.
 
 **Scale/Scope**: One new page and changes on six on the web, three screens in the app. Up to 20 queues with 7 steps.
 
-No open clarifications. The mock-ups of Queues, the field on a service, Order in Prices, the tabs and `Release some` are the
+No open clarifications. The mock-ups of Queues, the field on a service, Order in Prices, the tabs, `Which one?` and `Release some` are the
 first tasks and need the owner's yes.
 
 ## Constitution Check
@@ -73,11 +73,11 @@ first tasks and need the owner's yes.
 
 | Principle | Here |
 |---|---|
-| Single responsibility | Settings (`queues`), what an order is now (`order_replay`), what a release takes (`release_things`) and the words on screen are apart |
+| Single responsibility | Settings (`queues`), what an order is now (`order_replay`), what a mark takes (`entry_things`) and the words on screen are apart |
 | Open/closed | The replay goes through a list of parts; a new queue is data, not code |
 | Liskov, interface segregation | A part of a queue answers the same questions whichever queue it is. No new trait |
 | Dependency inversion | The replay is a pure function of the sale, the marks and the steps; time through the clock |
-| No needless layers | No engine for workflows, no conditions, no steps for single items. One place reads empty columns |
+| No needless layers | No engine for workflows, no conditions, no setting for one by one or together. One place reads empty columns |
 
 ## Project Structure
 
@@ -94,7 +94,7 @@ specs/028-own-queues/
 │   ├── attendant-api.md
 │   ├── app-ui.md
 │   └── owner-web.md
-├── mockups/                # Queues, Queue of a service, Order, tabs, Release some: first task
+├── mockups/                # Queues, Queue of a service, Order, tabs, Which one, Release some: first task
 ├── checklists/requirements.md
 └── tasks.md
 ```
@@ -104,7 +104,7 @@ specs/028-own-queues/
 ```text
 database/migrations/…_create_own_queue_tables.rs   # new
 src/
-├── models/queue.rs, release_thing.rs              # new: queue with its steps and policy; things
+├── models/queue.rs, entry_thing.rs                # new: queue with its steps and policy; things
 ├── models/ (shop, catalogue_item, queue_entry, sale/sold_items, item_listing)
 ├── actions/queues.rs, kind_order.rs               # new: saving the settings
 ├── actions/ (queue_steps/, queue_entries, later_payments, sales, sale_packages, sale_add_ons, order_additions,
@@ -115,12 +115,12 @@ src/
 ├── http/requests/ (queues, catalogue, item_variants, orders, later_payments)
 └── http/resources/ (queues, app_catalogue, orders, order_pages, history)
 resources/js/
-├── pages/Queues.tsx, components/queues/           # new: list, form, Order of kinds, ReleaseSome
+├── pages/Queues.tsx, components/queues/           # new: list, form, Order of kinds, WhichOne, ReleaseSome
 ├── lib/ (setup, queue, queueSteps, labels, priceList)
 └── pages/ (Catalogue, Counter, Queue/*), components/ (QueueTabs, QueueGroups, OrderSheet, ReleaseForm, …)
 android/app/src/main/java/app/wattlark/attendant/
 ├── queue/Queues.kt, Things.kt                     # new; OrderReplay, ShownQueue, SoldItems, OrderSales
-├── ui/queue/ReleaseSome.kt                        # new; QueueParts, OrderSheet, ReleaseSheet, QueueViewModel, …
+├── ui/queue/WhichOne.kt, ReleaseSome.kt            # new; QueueParts, OrderSheet, ReleaseSheet, QueueViewModel, …
 └── ui/sale/SaleScreenState.kt, ui/components/KindChips.kt, api/, records/, contact/
 tests/f028_*.rs, tests/browser_queues.rs
 tests/fixtures/queue_orders.json                   # more examples, read by both sides
@@ -148,7 +148,7 @@ tests/fixtures/queue_orders.json                   # more examples, read by both
 | FR-007 | research R13; data-model "In the change history" |
 | FR-008 | research R4; owner-web "Prices" |
 | FR-010, FR-011, FR-014 | research R5; app-ui "Queue"; owner-web "Queue, order, Released, Unpaid" |
-| FR-012 | research R2; data-model "An order now"; attendant-api "Marks" |
+| FR-012, FR-023 | research R2, R5, R6; app-ui "Which one?"; data-model "An order now"; attendant-api "Marks" |
 | FR-015, FR-016 | research R10; app-ui "Sale"; owner-web "Prices" |
 | FR-017 | data-model "Changed tables": nothing about money, stock or counted cycles |
 | FR-018 to FR-020 | research R6, R7; app-ui "Release"; attendant-api "Marks" |
@@ -164,5 +164,5 @@ No violation of the constitution. Additions that need a reason:
 | Addition | Why needed | Simpler way rejected because |
 |---|---|---|
 | A step's row keeps the step before it | Orders in a removed step go back, without writing to them | Moving each order would make marks that nobody made |
-| A row for each thing of a release | One of three shoes can leave, and one release can be undone | A mark for the whole order cannot say which |
+| A row for each thing of a mark | One of three shoes can be cleaned or leave by itself, and be undone | A mark for the whole order cannot say which |
 | `leaves_some` on a release | Old orders stay out of the query while a partly released one stays in | Counting in SQL would write the replay a second time |

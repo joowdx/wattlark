@@ -38,20 +38,21 @@ The first step and the owner's own. Ready and Released are not here.
 
 Rows are never deleted (trigger). A removed row cannot be changed or come back (trigger).
 
-### `release_things`
+### `entry_things`
 
-What a release takes (R6). Refuses update and delete.
+Which things a mark takes (R6). Refuses update and delete.
 
 | Column | Type | Rule |
 |---|---|---|
-| `entry_id`, `no` | TEXT, INTEGER | key; `entry_id` is a mark `released` (trigger) |
+| `entry_id`, `no` | TEXT, INTEGER | key; `entry_id` is a mark `released`, `started` or `finished` with a queue, or an `undo` (trigger) |
 | `shop_id` | TEXT | |
-| `run_kind`, `run_no` | TEXT, INTEGER | a wash or a dry of the order; both or none |
+| `run_kind`, `run_no` | TEXT, INTEGER | a wash or a dry of the order; both or none; only for `released` |
 | `sale_line_id` | TEXT | a line of the order's sale or of one that was added to it; when there is no run |
 | `sale_part_id` | TEXT | the part, for something in a package |
 | `piece` | INTEGER | from 1; with `sale_line_id` |
 
-A thing is once in a release. Add-ons are not listed: they go with their item.
+A thing is once in a mark. Add-ons are not listed. A release takes them with their item. A step moves the item, its add-ons
+or both, whatever of them is in the queue of the mark.
 
 ## Changed tables
 
@@ -77,32 +78,36 @@ One place in the code answers this, `models/queue`; no other looks at an empty `
 | `tracked` without `queue_id` | the queue the shop started with |
 | `started` without `queue_id` | in that queue, from its first step to its In progress |
 | `finished` without `queue_id` | in that queue, from its In progress to Ready |
-| `released` without `release_things` | the whole order; only from before the update |
+| `started`, `finished` without `entry_things` | all of the queue; only from before the update |
+| `released` without `entry_things` | the whole order; only from before the update |
+| `undo` without `entry_things` | the whole mark that it undoes |
 | `kind_order` empty | Wash, Dry, Packages, Services, Products |
 
 ## An order now
 
-Worked out by the replay, never stored (R5). Of each queue the order has something for:
+Worked out by the replay, never stored (R5). Of each thing, in each queue it is in:
 
 | | |
 |---|---|
 | step | the first, one of the owner's, Ready or Released |
-| since | when it came there |
-| things | how many, and which are released, when and by which release |
+| since | when it came there, and by whom |
+| last mark | the one that its Undo takes back |
+| release | when it is out: which one |
 
 | Mark | Counts when | Then |
 |---|---|---|
-| `started` | the queue is at `from_step_id` | at `to_step_id` |
-| `finished` | the queue is at `from_step_id` | Ready |
+| `started` | one of its things is in the shop and at `from_step_id` | those are at `to_step_id` |
+| `finished` | one of its things is in the shop and at `from_step_id` | those are Ready |
 | `released` | one of its things is in the shop | those are out; a queue or Laundry with nothing left is Released |
-| `undo` of a step | it is the last step of its queue or of Laundry | as before the step |
-| `undo` of a release | the release stands | its things are back, at the step where their queue is |
-| something added to it | the queue is at Ready | at the step it was in before Ready |
+| `undo` of a step | it is the last step of one of its things, still in the shop, or of Laundry | those are as before the step |
+| `undo` of a release | the release stands | its things are back, each at the step it was in |
+| something added to an item | the item is at Ready | at the step it was in before Ready; with it, what a mark without things brought there together |
 
 - "At" a step is read with the steps as they were at the time of the mark: one that was removed by then stands for the step
   before it, and that one in the same way (R3). At the end the steps of now are used.
 - A mark that does not count is kept, as today, and changes nothing.
-- The stage of the order is the lowest of all its parts, Laundry included. The order is released with its last thing, at the
+- The step of a queue in an order is the lowest of its things. The stage of the order is the lowest of all its parts, Laundry
+  included. The order is released with its last thing, at the
   time of that release.
 - A released wash or dry that waited is not done, with the reason of the release. One in a machine is out.
 - Things: a single item of a service with a queue; a wash with its dry (spec, Overview). An item without a queue whose
@@ -118,7 +123,7 @@ Refused with 422 beside the field, 403 for an attendant.
 | Number of queues | at most 20 in use, so that a mistake cannot fill the tabs |
 | Name of a step | as above, within the queue; not `Ready` nor `Released` |
 | Steps | the first is there and stays first; at most 5 more |
-| Removing a step | the number of orders in it is sent with it; when it is another by now, 409 with the new number, and the owner is asked again |
+| Removing a step | the number of orders with something in it is sent with it; when it is another by now, 409 with the new number, and the owner is asked again |
 | Removing a queue | refused while a service on the price list goes to it, or an order in it is not released: `Shoe Cleaning goes to it, and 2 orders are in it.` |
 | Queue of an item | a service, or none; a queue of the shop in use |
 | Order of kinds | all five, each once |
@@ -127,6 +132,13 @@ A retired service that went to a removed queue has none when it comes back.
 
 A queue is saved whole: its name and its steps in one transaction, with the `setup_revision` that the page was made
 with (R11). When something was saved since, 409, and the page shows what is there now.
+
+A step:
+
+| What | Rule |
+|---|---|
+| Things | at least one; each of this order and in this queue; else 422 |
+| None of them at the step it comes from | 409 `order_changed`, as today; when some are, those move and are kept |
 
 Release:
 

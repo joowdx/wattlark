@@ -42,7 +42,8 @@ Tab `Queues`, after Prices.
 
 ## Queue, order, Released, Unpaid
 
-- Tabs, groups, words, `Release` and `Release some` as in [app-ui](app-ui.md), from 360 px.
+- Tabs, groups, words, `Which one?`, `Release` and `Release some` as in [app-ui](app-ui.md), from 360 px. Rows to pick from
+  are at least 44 px.
 - The owner can release without payment, with a reason, as today.
 - Released has the orders of which nothing is left. The page of an order shows each release with its things.
 - Unpaid and a payment say `Some released` for an order of which some is out.

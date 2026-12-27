@@ -69,51 +69,65 @@ rows that differ); taking `tracked` away (six tables and their triggers made aga
 
 ## R5: The replay has a part for each queue
 
-**Decision**: `OrderNow.services` becomes a list with one part for each queue of the order, each with its step, since when,
-and which of its things are out. The laundry part stays. The order's stage stays the lowest of all parts. The server and the
+**Decision**: `OrderNow.services` becomes a list with one part for each queue of the order. A part has its things, each with
+its step, since when, by whom, and whether it is out. The laundry part stays, with one stage for all loads. The order's stage stays the lowest of all parts. The server and the
 app change together, with the same examples.
 
-- An add-on that is added to an order at Ready puts its queue back to the step before Ready, as today to In progress.
-- Photos can be changed while their own queue is at its first step.
+- An add-on that is added to an item at Ready puts that item back to the step it was in before Ready, as today to In
+  progress. What came to Ready with it by a mark from before the update goes back with it, as it did then.
+- Photos can be changed while their own item is at the first step.
+- An item with an add-on of another queue is a thing in both, with a step in each.
 
-**Alternatives considered**: storing the step on the order (a second truth beside the marks, wrong when a late mark comes).
+**Alternatives considered**: storing the step on the order (a second truth beside the marks, wrong when a late mark comes);
+a step for each load (the machines already say where each load is, and Laundry stays as it is).
 
-## R6: A release says which things it takes
+## R6: A mark says which things it takes
 
-**Decision**: A new table with a row for each thing of a release: a wash or a dry by number, or a single item by line, part
-and piece. The mark `released` stays one per release.
+**Decision**: A new table with a row for each thing of a mark: a wash or a dry by number, or a single item by line, part and
+piece. `released`, `started` and `finished` have them, and an `undo` that is only for some. One tap is one mark, also for
+several things.
+
+Steps:
+
+- A mark moves those of its things that are at the step it comes from. When none is, it has no effect.
+- A step from before the update has no rows and moves all of its queue. So old orders are read as they were (SC-003).
+- An `undo` with things takes back only those; without, the whole mark. Each thing goes back only when that mark is its last
+  step.
+
+Releases:
 
 - Every new release has its rows, also one of everything and one sent in the old form. Only those from before the update
   have none, and mean the whole order.
 - Things that are already out are left away. When none is left, the release has no effect.
-- An undo may name any release that stands, and brings back only its things.
+- An undo may name any release that stands, and brings back all its things and no others.
 - A load is kept as its washes and dries, not as a load number.
 
 **Rationale**: "Everything left" said without rows would mean something else once an earlier release is undone: shoe 1 would
 stay out, although nobody released it any more. The pairs of washes and dries can change when something is added to the
 order; the washes and dries themselves cannot.
 
-**Alternatives considered**: one mark for each thing (undo of a release would be many undos, and one tap many marks); a list
+**Alternatives considered**: one mark for each thing (undo of a release would be many undos, and one tap many marks that
+could be sent apart); all things of a queue together (the shop does shoes one by one); a setting of each queue, one by one or
+together (one more thing to understand, and wrong for the order that is the other way); a list
 in JSON on the mark (no reference to the sale, nothing for the database to guard).
 
 ## R7: What a release does to the rest
 
 **Decision**:
 
-- *Queue*: its other things stay at their step. The queue is Released when its last thing is.
+- *Queue*: its other things stay at their steps. The queue is Released when its last thing is.
 - *Laundry*: a released wash or dry that waited is not done, with the reason. One in a machine comes out. The stage is
   worked out from the loads that are left.
-- *Reason*: only when a ticked thing is not ready: a single item, or one of its add-ons, whose queue is not at Ready, or a
+- *Reason*: only when a ticked thing is not ready: a single item that is not at Ready in each queue it is in, or a
   load while Laundry is not at Ready.
 - *An add-on of another queue* goes with its item, and counts in its own queue too.
-- *Undo*: the things come back to the step where their queue is. When the others went on meanwhile, they come back there.
+- *Undo*: each thing comes back to the step it was in.
 - *Not paid*: any release asks for the whole payment first; the rule for the owner stays.
 - *Released for good*: the time of the release that took the last thing. Photos, name and search count from it.
 
-**Rationale**: Things of one queue go through the steps together (spec, Assumptions), so there is one step for each queue
-and not one for each shoe.
+**Rationale**: Each shoe has its own step, so what is ready can go without a word about the others.
 
-**Alternatives considered**: a step for each single item (out of scope in the spec); a load that counts as ready when it is
+**Alternatives considered**: a load that counts as ready when it is
 dry (then giving one load early would ask nothing, and giving both would ask why they are not folded).
 
 ## R8: Leaving old orders out of the query
@@ -130,8 +144,8 @@ order's things (slower with each year).
 ## R9: The app must be updated
 
 **Decision**: The lowest app version becomes the one that has this, as with 024, 025 and 027. What an old app kept is
-understood after its update: a sale with `tracked` and no queue, `started` and `finished` without steps, `released` without
-things (R1, R4, R6). The spec said that an old app goes on with all queues shown as Services; it now says that it asks for
+understood after its update: a sale with `tracked` and no queue, `started` and `finished` without steps or things,
+`released` without things (R1, R4, R6). The spec said that an old app goes on with all queues shown as Services; it now says that it asks for
 the update.
 
 **Rationale**: Every tablet has to be updated for the next release anyway. A second view of the queue for old apps would have

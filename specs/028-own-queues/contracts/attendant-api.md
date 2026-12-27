@@ -35,10 +35,11 @@ The same list in `GET /catalogue` and in `GET /queue`, so that an order is never
 `GET /queue`, `GET /released-orders`:
 
 - `items[]` and their add-ons have `queue_id`.
-- `entries[]` have `queue_id`, `from_step_id`, `to_step_id`, `step_name`, and for a release `things`.
+- `entries[]` have `queue_id`, `from_step_id`, `to_step_id`, `step_name` and `things`.
 - `things`: `{"run": "washer", "no": 1}`, or `{"line": 2, "part": 1, "piece": 3}` with the numbers that the order's items have;
   `part` is left out when the line is not a package. For an item that was added to the order later, there is `sale_id` too.
-- A release without `things` is one of the whole order from before the update.
+- A mark without `things` is from before the update: a release of the whole order, a step of all of its queue. An `undo`
+  without them is of the whole mark.
 - `queue_revision` changes when a queue changes, `released_revision` with any release.
 - `GET /released-orders` has the orders of which nothing is left. A partly released one is in `GET /queue`.
 
@@ -47,22 +48,25 @@ The same list in `GET /catalogue` and in `GET /queue`, so that an order is never
 The kind `queue` of `POST /records`:
 
 ```json
-{ "step": "started", "queue_id": "…", "from_step_id": "…", "to_step_id": "…" }
-{ "step": "finished", "queue_id": "…", "from_step_id": "…" }
+{ "step": "started", "queue_id": "…", "from_step_id": "…", "to_step_id": "…", "things": [ { "line": 1, "piece": 2 } ] }
+{ "step": "finished", "queue_id": "…", "from_step_id": "…", "things": [ { "line": 1, "piece": 1 }, { "line": 1, "piece": 2 } ] }
+{ "step": "undo", "undoes": "…", "things": [ { "line": 1, "piece": 2 } ] }
 { "step": "released", "things": [ { "line": 1, "piece": 1 }, { "run": "washer", "no": 1 }, { "run": "dryer", "no": 1 } ],
   "reason": "Customer could not wait" }
 ```
 
 - The server takes the name of the step from its own row; for one that was renamed meanwhile, the name of now.
 - `released` without `things` means everything that is left when the server stores it, and is kept with those things.
-- `started` and `finished` without a queue are of the original queue.
+- `started` and `finished` without `things` mean everything of the queue that is at that step when the server stores it, and
+  are kept with those things. Without a queue they are of the original queue. Only an old app sends them so.
+- `undo` names the mark as today. `things` is for a step only, and only things of that mark; a release is undone as one.
 - A payment with `release: true` can have `things` too; payment and release are stored together, as today.
 - A sale, and something added to an order, has `queue_id` beside `tracked` on each line, part and add-on.
 
 | Refused | When |
 |---|---|
-| 422 `step_not_possible` | the order has nothing for that queue; a step of another queue; a thing that is not of the order |
-| 409 `order_changed` | the queue is not at `from_step_id`, marked with a connection |
+| 422 `step_not_possible` | the order has nothing for that queue; a step of another queue; a thing that is not of the order, of that queue or of the mark to undo |
+| 409 `order_changed` | none of the things is at `from_step_id`, or has the mark as its last step, marked with a connection |
 | 409 `already_released` | none of the things is in the shop any more |
 | 409 `not_paid`, 422 `reason` | as today; the reason only for the things of this release |
 
@@ -71,4 +75,4 @@ and counts by the rules of the replay.
 
 ## Photos of what was handed in
 
-Changing them is refused once the queue of that item is past its first step.
+Changing them is refused once that single item is past the first step of its queue.
