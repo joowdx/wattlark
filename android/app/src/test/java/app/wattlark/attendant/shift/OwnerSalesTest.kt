@@ -3,6 +3,7 @@ package app.wattlark.attendant.shift
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Sale
 import app.wattlark.attendant.ui.shift.canAskVoid
+import app.wattlark.attendant.ui.shift.canUndoPayment
 import app.wattlark.attendant.ui.shift.ownerName
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +25,14 @@ class OwnerSalesTest {
         assertTrue(sale(""","recorded_by":"Ana","by_owner":false""").canAskVoid)
         assertFalse(sale(""","recorded_by":"jude","by_owner":true""").canAskVoid)
         assertFalse(sale(""","recorded_by":"jude","by_owner":true""", state = "void_rejected").canAskVoid)
+    }
+
+    @Test
+    fun f014_fr035_a_voided_sales_payment_is_not_offered_to_be_undone() {
+        val taken = ""","taken":{"id":"p1","key":"k1","order":{"id":"o9","number":9},"ts_ms":5000,"amount_minor":7500}"""
+        assertTrue(sale(taken).canUndoPayment)
+        assertFalse(sale(taken, state = "voided").canUndoPayment)
+        assertFalse("paid at once", sale("").canUndoPayment)
     }
 
     private fun sale(more: String, state: String = "recorded"): Sale = ApiJson.decodeFromString(

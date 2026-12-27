@@ -188,6 +188,7 @@ impl<'a> Known<'a> {
         let kind = if later.is_some() { "payments" } else { "sales" };
         let name = |user: Uuid| self.people.get(&user).cloned().unwrap_or_default();
         let shows_tick = self.viewer.is_owner() && row.received && version.is_some();
+        let state = PaymentState::from(all.left(row.id));
         let received = shows_tick.then(|| row.received_by.zip(row.received_ms));
         Ok(PaymentResource {
             id: row.id,
@@ -206,7 +207,7 @@ impl<'a> Known<'a> {
             photo_url: (photo == PhotoState::Here).then(|| format!("/{kind}/{}/photo", row.id)),
             receipt: ReceiptInfo::of(&row, &self.shop.currency),
             doubts,
-            state: all.left(row.id).into(),
+            state,
             old_details: version.is_some_and(|v| self.history.were_old(v, row.ts_ms)),
             deleted_method: version.is_some_and(|v| self.history.is_deleted(v)),
             by: name(row.user_id),
@@ -221,7 +222,7 @@ impl<'a> Known<'a> {
             ref_source: row.ref_source,
             ref_read: row.ref_read,
             shift_id: later.as_ref().map_or(about.sale.shift_id, |l| l.shift_id),
-            can_undo: later.as_ref().is_some_and(|l| l.can_undo),
+            can_undo: state != PaymentState::Voided && later.as_ref().is_some_and(|l| l.can_undo),
             undo: later.as_ref().map_or(UndoState::None, |l| l.undo),
             pays: later.as_ref().is_none_or(|l| l.pays),
             share: None,
