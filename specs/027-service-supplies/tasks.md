@@ -207,9 +207,9 @@ data and ports for check servers, no setting of a device changed, one commit for
   and `PRODUCT.md` where they name the stock
 - [X] T040 In `tests/f027_generated.rs`: a sale of 50 lines that uses 10 products in under 1 second, and the stock of a
   month with 5,000 sales, the list and one product, in under 2 seconds. Needs T016, T028
-- [ ] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
+- [X] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
   real tablet; the parity check is green. Done on b6db61e6: every automated check, all green, and scenarios 1 to 10 on a
-  check server, in the browser or by their tests. Still open: the real tablet, and with it scenario 11 by hand
+  check server, in the browser or by their tests. Then on the real tablet, scenario 11 included
 - [X] T042 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T043 The owner's checks SC-001, SC-003 and SC-004 with [quickstart.md](quickstart.md)
 

@@ -80,7 +80,7 @@ fun SaleRow(sale: Sale, customer: String?, waiting: Boolean, shop: Shop, picture
                 }
             }
         }
-        if (sale.canAskVoid || sale.hasPhoto || sale.taken != null) {
+        if (sale.canAskVoid || sale.hasPhoto || sale.canUndoPayment) {
             RoundButton(R.drawable.ic_dots, stringResource(R.string.sale_more, time), onMenu, filled = false)
         } else {
             Spacer(Modifier.width(48.dp))
@@ -110,7 +110,7 @@ fun SaleActions(
     ActionSheet(
         title = sale.words,
         facts = saleFacts(sale, shop),
-        actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, undo.takeIf { sale.taken?.canBeTakenBack == true }, void.takeIf { sale.canAskVoid }),
+        actions = listOfNotNull(photo.takeIf { sale.hasPhoto }, undo.takeIf { sale.canUndoPayment }, void.takeIf { sale.canAskVoid }),
         onDismiss = onDismiss,
     ) { SalePicture(sale, pictures, it) }
 }
@@ -148,6 +148,9 @@ internal val Sale.ownerName: String? get() = recordedBy.takeIf { byOwner }
 /** Only the owner voids the owner's sales (011 AS1-7), and only the shift that took an order's money asks for it (014 FR-037). */
 internal val Sale.canAskVoid: Boolean
     get() = !byOwner && (state == SaleState.Recorded || state == SaleState.VoidRejected) && !isPaidElsewhere
+
+/** A voided sale's money has left the shift already. */
+internal val Sale.canUndoPayment: Boolean get() = taken?.canBeTakenBack == true && state != SaleState.Voided
 
 private val Sale.isPaidElsewhere: Boolean get() = paid == PaidWhen.Later && taken == null
 

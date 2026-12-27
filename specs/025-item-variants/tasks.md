@@ -211,7 +211,7 @@ add-on.
   and `PRODUCT.md` where they name the price list
 - [X] T043 Every check of `specs/025-item-variants/quickstart.md` once, and its scenarios on a check server and the real
   tablet; the parity check is green. Done on 2026-12-27: scenarios 1 to 11 on a check server, 3 and 4 on the Counter
-  instead of the tablet, 12 by `f025_offline` only. **Not checked on the real tablet**: it refuses installs
+  instead of the tablet, 12 by `f025_offline`; then on the real tablet too. The held variant of 12 by its tests only
 - [X] T044 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T045 The owner's checks SC-001 and SC-002, and what 024 SC-008 says about variants, with
   [quickstart.md](quickstart.md)

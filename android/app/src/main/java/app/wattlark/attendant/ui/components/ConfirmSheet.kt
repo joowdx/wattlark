@@ -68,7 +68,7 @@ fun ConfirmSheet(
                     singleLine = !words,
                     keyboardOptions = KeyboardOptions(keyboardType = reasonKeyboard),
                 )
-                if (words) {
+                if (words && reason.isBlank()) {
                     Text(
                         stringResource(R.string.confirm_sheet_reason_required),
                         style = MaterialTheme.typography.bodySmall,

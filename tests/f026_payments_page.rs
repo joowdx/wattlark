@@ -445,3 +445,19 @@ async fn f026_as3_1_a_tick_on_the_page(app: Application) {
         .equals("payments.data.0.received.by", "owner")
         .equals("totals.open.count", 0);
 }
+
+#[laravel::test]
+async fn f014_fr035_the_payment_of_a_voided_sale_cannot_be_undone(app: Application) {
+    let f = floor(&app).await;
+    let shift = f.opens(&f.p.ana).await;
+    let order = f.sell_later(Some(&shift), 1, 0).await;
+    f.takes_cash(&f.p.ana, &shift, &order).await;
+    let sale = f.sale(&order).await;
+    void_requests::request(&f.p.owner, &sale, "Wrong order", None, &Made::at(f.now()))
+        .await
+        .unwrap();
+    payments(&f, "")
+        .await
+        .equals("payments.data.0.state", "voided")
+        .equals("payments.data.0.can_undo", false);
+}
