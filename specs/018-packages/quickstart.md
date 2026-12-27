@@ -21,7 +21,7 @@ cargo test f018
 ```
 
 ```bash
-cargo test --test parity
+cargo test parity
 ```
 
 ```bash

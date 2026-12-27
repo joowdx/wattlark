@@ -6,8 +6,8 @@ What is expected in detail: [contracts/setup.md](contracts/setup.md).
 
 ```bash
 cargo test f023
-cargo test --test parity
-npm run build && cargo test --test browser_setup
+cargo test parity
+npm run build && cargo test --test browser browser_setup
 ```
 
 All pass. `f023_setup_code_output` starts the real program in a folder of its own.

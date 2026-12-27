@@ -92,7 +92,7 @@ async fn f021_as4_13_a_photo_is_replaced_in_the_queue_until_the_start(app: Appli
 
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    let page = format!("{}?part=services", f.kit.pos.path("/queue"));
+    let page = format!("{}?in={}", f.kit.pos.path("/queue"), f.kit.pos.shop.id);
     tab.sign_in_as_factory_owner(&page).await;
     let axe = axe_source();
     let reads_well = async |state: &str| {

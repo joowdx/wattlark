@@ -1,6 +1,6 @@
 # Quickstart: 030
 
-1. `cargo test --test f030_delete_items` and `npm test -- f030`.
+1. `cargo test f030_delete_items` and `npm test -- f030`.
 2. By hand, on a check server with its own data: add "Try-out" on Prices, open its menu, Delete, confirm: gone after 3
    taps. Add it again: accepted.
 3. Sell Wash, void the sale, open its menu: Retire, no Delete.
