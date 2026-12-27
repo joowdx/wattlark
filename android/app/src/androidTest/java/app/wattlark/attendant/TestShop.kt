@@ -14,6 +14,7 @@ import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.ReleasedOrders
+import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ShopIcon
 import app.wattlark.attendant.api.SoldItem
@@ -115,8 +116,8 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     }
 
     /** What the server last told of the queue, and tells when it is asked. */
-    fun hasInQueue(vararg orders: Order) {
-        val queue = Queue(revision = 0, orders = orders.toList())
+    fun hasInQueue(vararg orders: Order, queues: List<ShopQueue> = emptyList()) {
+        val queue = Queue(revision = 0, orders = orders.toList(), queues = queues)
         answer("GET queue", ApiJson.encodeToString(queue))
         keep(Answer.InQueue, queue)
     }

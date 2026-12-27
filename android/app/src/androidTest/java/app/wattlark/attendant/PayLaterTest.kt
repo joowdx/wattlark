@@ -81,10 +81,10 @@ class PayLaterTest : ScreenTest() {
         shop.answer("POST records/queue", "{}")
         openQueue(ready)
         tap(spoken("Order 28"))
-        tap(button("Released"))
+        tap(sheetButton("Release"))
         tap(button("Take ₱ 140.00 and release"))
 
-        see("28 is released")
+        see("Order 28: released")
         sent("POST records/queue")
         val payment = shop.sent("POST records/payment")
         assertEquals("14000", payment["amount_minor"]!!.jsonPrimitive.content)
@@ -97,7 +97,7 @@ class PayLaterTest : ScreenTest() {
         openQueue(ready)
         shop.cutOff()
         tap(spoken("Order 28"))
-        tap(button("Released"))
+        tap(sheetButton("Release"))
         see(button("Take ₱ 140.00 and release"))
         tap(hasClickAction() and hasContentDescription("Back"))
 

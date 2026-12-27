@@ -94,7 +94,7 @@ class QueueTest : ScreenTest() {
         see(spoken("Order 27, Ana, drying, Dry in Dryer 2"))
         step("27 is packed", spoken("Order 27"), button("Packed"))
         see(spoken("Order 27, Ana, ready"))
-        step("27 is released", spoken("Order 27"), button("Released"))
+        step("Order 27: released", spoken("Order 27"), sheetButton("Release"))
 
         see("Nothing in the queue.")
     }
@@ -276,12 +276,12 @@ class QueueTest : ScreenTest() {
         openQueue(ana)
         shop.cutOff()
         tap(spoken("Order 27"))
-        tap(button("Release now"))
+        tap(sheetButton("Release"))
         see("Not done yet: Wash, Dry.")
         type("Why is it released now?", "Customer in a hurry")
         tap(button("Release anyway"))
 
-        see("27 is released")
+        see("Order 27: released")
         see("Nothing in the queue.")
         type("Number or name", "ana")
         tap(spoken("Order 27, Ana, Released today"))

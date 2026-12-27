@@ -11,6 +11,7 @@ import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.ReleasedOrders
+import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.Shift
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.api.apiResponse
@@ -110,8 +111,8 @@ class TestShop(private val folder: File) : AutoCloseable {
     }
 
     /** The queue as the server last told it. */
-    fun hasInQueue(vararg orders: Order) = runBlocking {
-        container.cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, orders.toList()), through = 0))
+    fun hasInQueue(vararg orders: Order, queues: List<ShopQueue> = emptyList()) = runBlocking {
+        container.cache.keep(Answer.InQueue, ApiResult.Ok(Queue(1, orders.toList(), queues), through = 0))
     }
 
     fun hasReleased(vararg orders: Order) = runBlocking {
