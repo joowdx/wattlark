@@ -51,11 +51,14 @@ A **thing** below is what a customer can take home by itself: one single item of
 its add-ons, or one load of laundry. A load is a wash with its dry, paired by number as 014 does: with three washes and
 two dries there are two loads, and the last dry takes the washes that are left. Without a dry, each wash is a load.
 
+An order is **not released** in a queue while something of it in that queue is still in the shop. The number on a tab counts
+these orders.
+
 Apart from that, the owner decides in which order Wash, Dry, Packages, Services and Products come on Sale.
 
 Out of scope: a step for each load of laundry; taking part of a load; other steps for Laundry; services that go through the
-Laundry tab; one service in several queues; skipping a step; a time limit or a message for a step; steps only some attendants may mark; names the owner types for the kinds on
-Sale; the order of items inside a kind; dragging.
+Laundry tab; one service in several queues; skipping a step; a time limit or a message for a step; steps only some
+attendants may mark; names the owner types for the kinds on Sale; the order of items inside a kind; dragging.
 
 ### Rules this feature changes
 
@@ -138,26 +141,25 @@ Then sell three of it in one order and take only the second one to Ready.
 
 **Acceptance Scenarios**:
 
-1. **AS3-1** **Given** a queue that a service on the price list goes to, or that has an order not released, **When** the
-   Queue is opened, **Then** it has a tab with its number of orders, after Laundry and in the owner's order. Other queues
-   have no tab. When none has one, the Queue is only the laundry, without tabs, as today.
-2. **AS3-2** **Given** an order with one single item in a step, **When** its button there is tapped, **Then** that goes to the
-   next step. The button says Start on
-   the first step, Done when the next is Ready, and in between the name of the next step. With the steps of today that is
-   Start and Done, as today.
-3. **AS3-3** **Given** a step was marked, **When** the attendant undoes it for a single item, **Then** that one is in the step before.
-   Every step is kept with who and when, under the name it had then.
+1. **AS3-1** **Given** a queue that a service on the price list goes to, or that has an order not released in it, **When**
+   the Queue is opened, **Then** it has a tab with its number of orders, after Laundry and in the owner's order. Other
+   queues have no tab. When none has one, the Queue is only the laundry, without tabs, as today.
+2. **AS3-2** **Given** an order with one single item in a step, **When** its button there is tapped, **Then** that goes to
+   the next step. The button says Start on the first step, Done when the next is Ready, and in between the name of the next
+   step. With the steps of today that is Start and Done, as today.
+3. **AS3-3** **Given** a step was marked, **When** the attendant undoes it for a single item, **Then** that one is in the
+   step before. Every step is kept with who and when, under the name it had then.
 4. **AS3-4** **Given** a sale of a wash, a shoe cleaning and an ironing, **When** it is recorded, **Then** it is one order
    with one number in three tabs, each with its own step, and each says how the others stand.
 5. **AS3-5** **Given** an order with several single items in one step, **When** its button there is tapped, **Then** the
    attendant sees them by name, number and photo, and taps the one that goes on, or All.
-6. **AS3-6** **Given** an item with photos, **When** it leaves the first step, **Then** its photos are locked, as today when it
-   is started. Those of the others are not.
+6. **AS3-6** **Given** an item with photos, **When** it leaves the first step, **Then** its photos are locked, as today when
+   it is started. Those of the others are not.
 7. **AS3-7** **Given** no connection, **When** the attendant marks a step, **Then** it works and is sent later.
-8. **AS3-8** **Given** an order whose items are in different steps, **When** the Queue is opened, **Then** the order is under
-   each of these steps, says there how many of its items are in it, such as "1 of 3", and shows only those.
-9. **AS3-9** **Given** such an order, **When** it is opened, **Then** each item says its step, who marked it and when, and has
-   its own next step and Undo.
+8. **AS3-8** **Given** an order whose items are in different steps, **When** the Queue is opened, **Then** the order is
+   under each of these steps, says there how many of its items are in it, such as "1 of 3", and shows only those.
+9. **AS3-9** **Given** such an order, **When** it is opened, **Then** each item says its step, who marked it and when, and
+   has its own next step and Undo.
 
 ---
 
@@ -181,8 +183,8 @@ Queue says what is still in the shop.
    each thing left, by queue, with its number, photo and step, and can tick single ones or all of a queue.
 3. **AS4-3** **Given** an order of which only some is ready, **When** the attendant taps Release, **Then** the same list
    opens, with what is ready ticked.
-4. **AS4-4** **Given** three shoes, **When** shoe 1 is released, **Then** the other two stay in their steps, and the order says
-   "1 of 3 released" there. In the opened order shoe 1 says when and by whom.
+4. **AS4-4** **Given** three shoes, **When** shoe 1 is released, **Then** the other two stay in their steps, and the order
+   says "1 of 3 released" there. In the opened order shoe 1 says when and by whom.
 5. **AS4-5** **Given** two loads of laundry, **When** one is released, **Then** the order stays under Laundry for the other,
    in the stage of the other. The machine that held the released one is free.
 6. **AS4-6** **Given** all the shoes of an order are released and its laundry is not, **When** the Queue is opened,
@@ -215,8 +217,8 @@ gone.
    and after saving what was in it is in the step before it.
 2. **AS5-2** **Given** orders in a queue, **When** a step is renamed, added or moved, **Then** each item stays in the step
    it is in, and goes on from there by the new steps.
-3. **AS5-3** **Given** a queue that a service goes to, or that has an order not released, **When** the owner removes it,
-   **Then** it is refused, and says which services and how many orders.
+3. **AS5-3** **Given** a queue that a service on the price list goes to, or that has an order not released in it, **When**
+   the owner removes it, **Then** it is refused, and says which services and how many orders.
 4. **AS5-4** **Given** a queue that was removed, **When** an old order of it is found by search, **Then** it still says the
    name of the queue and its steps.
 
@@ -245,6 +247,8 @@ tablet, Packages is now first.
 - A queue has no step between the first and Ready: its only button says Done.
 - The names are long or there are many tabs: a long name ends with "…", the tabs can be moved sideways, and a screen
   reader says all of the name.
+- A service is sold on a tablet without a connection, and its queue was removed meanwhile: the order is in that queue, which
+  has a tab again until the order is released there.
 - A step is marked on a tablet without a connection, and the owner removed that step meanwhile: the mark is kept in the
   history, and the order is in the nearest step before it that is still there.
 - Two tablets mark the same step of the same item: it counts once, as today. Marked for different items, both count.
@@ -254,7 +258,8 @@ tablet, Packages is now first.
 - Two tablets without a connection release the same shoe: it is released once, by the first one made.
 - A release is undone after the other shoes went on to a later step: the shoe is back at its own step.
 - A shoe with an add-on of another queue: the shoe is one thing, and is released with its add-on, in both queues.
-- An add-on is added to an order of which some is released: only to a thing that is still in the shop.
+- An add-on is added to an order of which some is released: only to a thing that is still in the shop. When a tablet without
+  a connection added it to one that was given back meanwhile, it is kept with that one, as released.
 - An add-on is added to an item that is Ready: that item goes back a step, as today, and the others stay.
 - A load is released before it was dried: its dry is kept as not done, with the reason, as today.
 - A partly released order is voided: it leaves the Queue, and its releases stay in the history.
@@ -284,8 +289,8 @@ tablet, Packages is now first.
 - **FR-005**: Every shop, new or in use, MUST start with one queue, Services, with To do, In progress, Ready and Released,
   and until the owner changes something the Queue MUST look and work as before, but for the steps of single items (FR-023)
   and releasing in parts (FR-018).
-- **FR-006**: A queue with a service or with an order not released MUST NOT be removable. A removed one MUST stay readable
-  in old orders.
+- **FR-006**: A queue with a service on the price list or with an order not released in it MUST NOT be removable. A removed
+  one MUST stay readable in old orders.
 - **FR-007**: Every change of a queue and its steps MUST be in the permanent change history, with who and when.
 
 **Services**
@@ -298,7 +303,7 @@ tablet, Packages is now first.
 **The Queue**
 
 - **FR-010**: The Queue on the tablet and on the web MUST have a tab for Laundry and for each queue in use (AS3-1), with
-  its name, its number of orders not released, a group for each step and the group Released.
+  its name, its number of orders not released in it, a group for each step and the group Released.
   An order whose items are in several steps MUST be in the group of each, with how many of them, and MUST count once.
 - **FR-011**: An order MUST be in each queue that it has something for, with one number. It MUST be Ready only when all that
   is left of it is.
@@ -314,8 +319,8 @@ tablet, Packages is now first.
 
 - **FR-018**: An order MUST be releasable as a whole, by queue, and by single things (see Overview), in the app and by the
   owner on the web. Releasing all that is left when it is ready MUST take one tap.
-- **FR-019**: What is not released MUST stay in the Queue, each thing at its step. The Queue MUST say how many of an order's things in
-  that queue are released, and MUST put the order under Released there once all are.
+- **FR-019**: What is not released MUST stay in the Queue, each thing at its step. The Queue MUST say how many of an order's
+  things in that queue are released, and MUST put the order under Released there once all are.
 - **FR-020**: Each release MUST keep which things, who, when and on which device, and a reason when one of them was not
   ready. It MUST work offline and MUST be undoable as one.
 - **FR-021**: The first release of an order not paid MUST ask for its whole payment. The rule for releasing without payment
@@ -351,7 +356,8 @@ tablet, Packages is now first.
 - **SC-003**: After the update, a shop that changes nothing sees the same Queue, Sale, Counter and Prices as before, and
   every order is where it was.
 - **SC-004**: In 100% of tested changes of steps, every order is still in the Queue with its whole history.
-- **SC-005**: An attendant gives back one thing of three within 10 seconds from the opened order, and everything with one tap.
+- **SC-005**: An attendant gives back one thing of three within 10 seconds from the opened order, and everything with one
+  tap.
 - **SC-006**: In 100% of tested cases, what the Queue says is in the shop is all that was not released.
 - **SC-007**: A tablet with a connection shows a changed queue or a changed order of kinds within one minute.
 - **SC-008**: The owner moves a kind to the top of Sale and saves within 15 seconds.

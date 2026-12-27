@@ -8,7 +8,7 @@ The same list in `GET /catalogue` and in `GET /queue`, so that an order is never
 
 ```json
 "queues": [
-  { "id": "…", "name": "Shoes", "place": 1, "original": true, "removed_ms": null,
+  { "id": "…", "name": "Shoes", "place": 1, "original": true, "has_services": true, "removed_ms": null,
     "steps": [
       { "id": "…", "name": "To do", "place": 0, "created_ms": 0, "removed_ms": null, "before_id": null },
       { "id": "…", "name": "Cleaning", "place": 1, "created_ms": 0, "removed_ms": null, "before_id": null }
@@ -17,6 +17,7 @@ The same list in `GET /catalogue` and in `GET /queue`, so that an order is never
 ```
 
 - Removed queues and steps are in it, for the orders that still name them.
+- `has_services`: a service on the price list goes to it, so it has a tab also without an order.
 - `original` is the queue the shop started with: what the app kept from before its update goes there (data-model "How empty
   columns are read"). Its original step is the one with the same `id` as the queue.
 
@@ -36,11 +37,12 @@ The same list in `GET /catalogue` and in `GET /queue`, so that an order is never
 
 - `items[]` and their add-ons have `queue_id`.
 - `entries[]` have `queue_id`, `from_step_id`, `to_step_id`, `step_name` and `things`.
-- `things`: `{"run": "washer", "no": 1}`, or `{"line": 2, "part": 1, "piece": 3}` with the numbers that the order's items have;
-  `part` is left out when the line is not a package. For an item that was added to the order later, there is `sale_id` too.
+- `things`: `{"run": "washer", "no": 1}`, or `{"line": 2, "part": 1, "piece": 3}` with the numbers that the order's items
+  have; `part` is left out when the line is not a package. For an item that was added to the order later, there is `sale_id`
+  too.
 - A mark without `things` is from before the update: a release of the whole order, a step of all of its queue. An `undo`
   without them is of the whole mark.
-- `queue_revision` changes when a queue changes, `released_revision` with any release.
+- `queue_revision` changes when a queue changes, or which services go to it; `released_revision` with any release.
 - `GET /released-orders` has the orders of which nothing is left. A partly released one is in `GET /queue`.
 
 ## Marks
@@ -67,7 +69,7 @@ The kind `queue` of `POST /records`:
 |---|---|
 | 422 `step_not_possible` | the order has nothing for that queue; a step of another queue; a thing that is not of the order, of that queue or of the mark to undo |
 | 409 `order_changed` | none of the things is at `from_step_id`, or has the mark as its last step, marked with a connection |
-| 409 `already_released` | none of the things is in the shop any more |
+| 409 `already_released` | none of the things is in the shop any more; something is added to an item that is not |
 | 409 `not_paid`, 422 `reason` | as today; the reason only for the things of this release |
 
 What waited offline is not refused for any of these, except for something that is not of the order or the shop. It is kept,

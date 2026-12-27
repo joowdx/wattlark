@@ -34,7 +34,8 @@ could be wrong).
 **Decision**: `queue_entries` gets nullable columns: the queue, the step it comes from, the step it goes to, and the name
 of that step at the time. `started` goes to a step of the owner, `finished` goes to Ready. No new kind of step.
 
-A mark counts only when the order is at the step the mark comes from. So one that two tablets make counts once, as today.
+A mark moves only those of its things that are at the step it comes from (R6). So one that two tablets make counts once, as
+today.
 
 **Rationale**: The mark holds all that is needed to read it later, whatever the owner changes. The list of kinds of
 `queue_entries` stays, so the table need not be made again.
@@ -49,8 +50,8 @@ shown at that step, followed further if that one was removed too. The replay loo
 were at the time of the mark, and at the end with those of now.
 
 **Rationale**: No order is written to when the owner saves, so nothing can be lost and the history stays. The same change
-can never alter how earlier marks were read, so no order can move ahead by it (FR-013). A mark made offline on a removed step
-puts the order at the nearest step before it, as the spec asks.
+can never alter how earlier marks were read, so no order can move ahead by it (FR-013). A mark made offline on a removed
+step puts the order at the nearest step before it, as the spec asks.
 
 **Alternatives considered**: writing a mark for each order when a step is removed (marks that nobody made, in the name of
 nobody).
@@ -70,8 +71,8 @@ rows that differ); taking `tracked` away (six tables and their triggers made aga
 ## R5: The replay has a part for each queue
 
 **Decision**: `OrderNow.services` becomes a list with one part for each queue of the order. A part has its things, each with
-its step, since when, by whom, and whether it is out. The laundry part stays, with one stage for all loads. The order's stage stays the lowest of all parts. The server and the
-app change together, with the same examples.
+its step, since when, by whom, and whether it is out. The laundry part stays, with one stage for all loads. The order's
+stage stays the lowest of all parts. The server and the app change together, with the same examples.
 
 - An add-on that is added to an item at Ready puts that item back to the step it was in before Ready, as today to In
   progress. What came to Ready with it by a mark from before the update goes back with it, as it did then.
@@ -107,9 +108,9 @@ stay out, although nobody released it any more. The pairs of washes and dries ca
 order; the washes and dries themselves cannot.
 
 **Alternatives considered**: one mark for each thing (undo of a release would be many undos, and one tap many marks that
-could be sent apart); all things of a queue together (the shop does shoes one by one); a setting of each queue, one by one or
-together (one more thing to understand, and wrong for the order that is the other way); a list
-in JSON on the mark (no reference to the sale, nothing for the database to guard).
+could be sent apart); all things of a queue together (the shop does shoes one by one); a setting of each queue, one by one
+or together (one more thing to understand, and wrong for the order that is the other way); a list in JSON on the mark (no
+reference to the sale, nothing for the database to guard).
 
 ## R7: What a release does to the rest
 
@@ -145,11 +146,11 @@ order's things (slower with each year).
 
 **Decision**: The lowest app version becomes the one that has this, as with 024, 025 and 027. What an old app kept is
 understood after its update: a sale with `tracked` and no queue, `started` and `finished` without steps or things,
-`released` without things (R1, R4, R6). The spec said that an old app goes on with all queues shown as Services; it now says that it asks for
-the update.
+`released` without things (R1, R4, R6). The spec said that an old app goes on with all queues shown as Services; it now says
+that it asks for the update.
 
-**Rationale**: Every tablet has to be updated for the next release anyway. A second view of the queue for old apps would have
-to be made, tested and kept, for nobody.
+**Rationale**: Every tablet has to be updated for the next release anyway. A second view of the queue for old apps would
+have to be made, tested and kept, for nobody.
 
 **Alternatives considered**: the old view (as above).
 
@@ -165,7 +166,8 @@ each tablet (the owner asked for one).
 
 **Decision**: How the shop stands gets `setup_revision`: the number of entries that the shop's own settings have in the
 change history (R13). When it differs from the one the app has, the app reads the catalogue again. The bag and the chosen
-button stay.
+button stay. A price-list change that puts a service in a queue, or takes the last one out, changes `queue_revision`, so the
+Queue is read again and `has_services` says which tabs there are.
 
 **Rationale**: The history is always written with the change, it only grows, and it is right after a restart. The app asks
 every 3 seconds, so a minute (SC-007) is easily met.

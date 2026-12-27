@@ -1,16 +1,16 @@
 # Contract: Owner's site
 
-Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate). All controls are shadcn components.
+Look: `mockups/web.html`, accepted by the owner on 2026-12-27. All controls are shadcn components.
 
 ## Routes
 
 | Route | What |
 |---|---|
-| `GET /shops/{shop}/queues` | new page of Setup: the queues in use, each with its steps, services and orders not released, and the number of orders in each step |
+| `GET /shops/{shop}/queues` | new page of Setup: the queues in use, each with its steps, services and orders not released, and the number of orders in each step; `revision` |
 | `POST /shops/{shop}/queues` | `name`, `steps[]` (`name`) |
 | `PATCH /queues/{queue}` | `name`, `steps[]` (`id` when it is there already, `name`), `removed[]` (`id`, `orders`), `revision` |
 | `DELETE /queues/{queue}` | takes it out of use |
-| `PUT /shops/{shop}/queue-order` | `queues[]`: their ids in order |
+| `PUT /shops/{shop}/queue-order` | `queues[]`: the ids of all in use, in order |
 | `PUT /shops/{shop}/kind-order` | `kinds[]`: the five kinds |
 | `GET /shops/{shop}/prices`, and saving an item or its variants | `queue_id` in place of `tracked`; `kinds` |
 | `GET /shops/{shop}/counter` | `kinds`; items in that order |
@@ -47,4 +47,5 @@ Tab `Queues`, after Prices.
 - The owner can release without payment, with a reason, as today.
 - Released has the orders of which nothing is left. The page of an order shows each release with its things.
 - Unpaid and a payment say `Some released` for an order of which some is out.
+- `Add` in an opened order offers only the items that are still in the shop.
 - An old order found by search says the name of its queue and steps, also when they were removed.

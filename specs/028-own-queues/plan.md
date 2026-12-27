@@ -13,8 +13,8 @@ owner also sets the order of the kinds on Sale.
 - **A mark says from which step to which** (R2), and a removed step leads to the one before it (R3). So changing a queue
   writes to no order.
 - **What was recorded before is read as the shop's first queue** (R4). The update changes no row.
-- **What an order is now stays worked out, never stored** (R5): one part for each queue, in which each single item has its own
-  step, in Rust and in Kotlin, from the same examples.
+- **What an order is now stays worked out, never stored** (R5): one part for each queue, in which each single item has its
+  own step, in Rust and in Kotlin, from the same examples.
 - **A mark says which things it takes** (R6, R7), a step as well as a release, also when it takes all.
 - **One column of the shop** holds the order of the kinds (R10), and the tablets hear of a change within seconds (R11).
 
@@ -40,10 +40,11 @@ changed queue is on a tablet with a connection within one minute (SC-007).
 **Constraints**: Works offline (013). Rust files at most 300 lines. From 360 px; targets of 44 px on the web and 48 dp
 in the app.
 
-**Scale/Scope**: One new page and changes on six on the web, three screens in the app. Up to 20 queues with 7 steps.
+**Scale/Scope**: One new page and changes on six on the web, three screens in the app. Up to 20 queues, each with up to 5
+steps of the owner's own.
 
-No open clarifications. The mock-ups of Queues, the field on a service, Order in Prices, the tabs, `Which one?` and `Release some` are the
-first tasks and need the owner's yes.
+No open clarifications. The mock-ups of Queues, the field on a service, Order in Prices, the tabs, `Which one?` and
+`Release some` were accepted by the owner on 2026-12-27.
 
 ## Constitution Check
 
@@ -94,7 +95,7 @@ specs/028-own-queues/
 │   ├── attendant-api.md
 │   ├── app-ui.md
 │   └── owner-web.md
-├── mockups/                # Queues, Queue of a service, Order, tabs, Which one, Release some: first task
+├── mockups/                # Queues, Queue of a service, Order, tabs, Which one, Release some: accepted
 ├── checklists/requirements.md
 └── tasks.md
 ```
@@ -107,20 +108,22 @@ src/
 ├── models/queue.rs, entry_thing.rs                # new: queue with its steps and policy; things
 ├── models/ (shop, catalogue_item, queue_entry, sale/sold_items, item_listing)
 ├── actions/queues.rs, kind_order.rs               # new: saving the settings
-├── actions/ (queue_steps/, queue_entries, later_payments, sales, sale_packages, sale_add_ons, order_additions,
-│   shops, phone_records/, rebuild/)
+├── actions/ (queue_steps/, queue_entries, later_payments, order_payments, sales, sale_packages, sale_add_ons,
+│   order_additions, photo_changes, catalogue_items/, item_variants/, shops, phone_records/, rebuild/)
 ├── services/order_replay/ (+ parts.rs, releases.rs, steps_then.rs)
-├── services/ (order_states, queue_ledger, queue_view/, queue_checks, settled, unpaid_orders)
+├── models/reconciliation/queue.rs, services/ (order_states, queue_ledger, sales_ledger/, audit_gate, queue_news,
+│   queue_view/, queue_checks, settled, unpaid_orders)
 ├── http/handlers/shop_queues.rs, kind_orders.rs   # new
-├── http/requests/ (queues, catalogue, item_variants, orders, later_payments)
-└── http/resources/ (queues, app_catalogue, orders, order_pages, history)
+├── http/handlers/ (queues, orders, released_orders, api/attendant/)
+├── http/requests/ (queues, catalogue, item_variants, orders, later_payments, records/)
+└── http/resources/ (queues, app_catalogue, app_orders, orders, order_pages, history/, …)
 resources/js/
-├── pages/Queues.tsx, components/queues/           # new: list, form, Order of kinds, WhichOne, ReleaseSome
+├── pages/Queues.tsx, components/queues/           # new: list, form, Order of kinds, WhichItem, ReleaseSome
 ├── lib/ (setup, queue, queueSteps, labels, priceList)
 └── pages/ (Catalogue, Counter, Queue/*), components/ (QueueTabs, QueueGroups, OrderSheet, ReleaseForm, …)
 android/app/src/main/java/app/wattlark/attendant/
 ├── queue/Queues.kt, Things.kt                     # new; OrderReplay, ShownQueue, SoldItems, OrderSales
-├── ui/queue/WhichOne.kt, ReleaseSome.kt            # new; QueueParts, OrderSheet, ReleaseSheet, QueueViewModel, …
+├── ui/queue/WhichItem.kt, ReleaseSome.kt           # new; QueueParts, OrderSheet, ReleaseSheet, QueueViewModel, …
 └── ui/sale/SaleScreenState.kt, ui/components/KindChips.kt, api/, records/, contact/
 tests/f028_*.rs, tests/browser_queues.rs
 tests/fixtures/queue_orders.json                   # more examples, read by both sides
@@ -130,10 +133,10 @@ tests/fixtures/queue_orders.json                   # more examples, read by both
 
 ## Order of Work
 
-1. **Gate**: draw the mock-ups and get the owner's yes. Meanwhile step 2.
+1. **Gate**: the mock-ups. Accepted by the owner on 2026-12-27.
 2. **Ground**: the migration on data of 0.1.0, the models, the examples, then the replay in Rust and in Kotlin side by side.
    With only the first queue, all old tests of the queue still pass.
-3. **Order on Sale** (US6), which needs nothing of the rest, beside **queues** (US1) and **services** (US2).
+3. **Queues** (US1), then **services** (US2). **Order on Sale** (US6) needs only the ground, and goes when a lane is free.
 4. **The Queue** (US3), then **release** (US4) and **changing a queue with orders** (US5), side by side on server, web and
    tablet.
 5. All checks once, the real tablet, the owner's checks.
@@ -155,7 +158,7 @@ tests/fixtures/queue_orders.json                   # more examples, read by both
 | FR-021, FR-022 | research R7; data-model "Rules on save", "An order now" |
 | SC-001, SC-002, SC-005, SC-008 | quickstart "The owner's checks" |
 | SC-003, SC-004, SC-006 | quickstart "Generated tests", "The update of a shop in use" |
-| SC-007 | research R11 |
+| SC-007 | research R11; attendant-api "How the shop stands" |
 
 ## Complexity Tracking
 

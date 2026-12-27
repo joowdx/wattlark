@@ -1,6 +1,6 @@
 # Contract: App screens
 
-Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate).
+Look: `mockups/app.html`, accepted by the owner on 2026-12-27.
 
 ## Sale
 
@@ -10,17 +10,18 @@ Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate).
 
 ## Queue: the tabs
 
-- Laundry, then each queue with a service on the price list or an order not released, in the owner's order. With no such
-  queue there are no tabs, as today.
-- A tab has the name and the number of orders not released. A long name ends with `…`; the screen reader says it whole.
-  Tabs that do not fit are moved sideways, and the chosen one is always in view.
+- Laundry, then each queue with a service on the price list or an order not released in it, in the owner's order. With no
+  such queue there are no tabs, as today.
+- A tab has the name and the number of orders not released in it. A long name ends with `…`; the screen reader says it
+  whole. Tabs that do not fit are moved sideways, and the chosen one is always in view.
 - When the chosen tab is gone after a change, Laundry is chosen.
 
 ## Queue: the list of a queue
 
 - One group for each step in use, by its name, then Ready, then Released.
 - An order is in the group of each step where it has an item, with its one number. A row names and shows only the items of
-  that step, and says `1 of 3` when the order has more of them in this queue. The numbers of the items stay: `Shoe Cleaning 2`.
+  that step, and says `1 of 3` when the order has more of them in this queue. The numbers of the items stay:
+  `Shoe Cleaning 2`.
 - A tab counts an order once. A group counts the orders in it.
 - Its button is `Start` at the first step, the name of the next step after that, and `Done` when the next is Ready. A queue
   without steps of the owner has only `Done`. At Ready it is `Release`.
@@ -47,6 +48,7 @@ Look: `mockups/`, drawn first and accepted by the owner (tasks, Gate).
 - A released single item or load says when and by whom, and has no button.
 - `Undo` for the last step of Laundry and of each item, `Not released` for each release that stands.
 - Photos can be changed while their item is at the first step.
+- `Add` offers only the items that are still in the shop.
 
 ## Release
 

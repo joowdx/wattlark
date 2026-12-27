@@ -106,9 +106,8 @@ Worked out by the replay, never stored (R5). Of each thing, in each queue it is 
 - "At" a step is read with the steps as they were at the time of the mark: one that was removed by then stands for the step
   before it, and that one in the same way (R3). At the end the steps of now are used.
 - A mark that does not count is kept, as today, and changes nothing.
-- The step of a queue in an order is the lowest of its things. The stage of the order is the lowest of all its parts, Laundry
-  included. The order is released with its last thing, at the
-  time of that release.
+- The step of a queue in an order is the lowest of its things. The stage of the order is the lowest of all its parts,
+  Laundry included. The order is released with its last thing, at the time of that release.
 - A released wash or dry that waited is not done, with the reason of the release. One in a machine is out.
 - Things: a single item of a service with a queue; a wash with its dry (spec, Overview). An item without a queue whose
   add-on has one is a thing too, as it is followed today.
@@ -124,14 +123,19 @@ Refused with 422 beside the field, 403 for an attendant.
 | Name of a step | as above, within the queue; not `Ready` nor `Released` |
 | Steps | the first is there and stays first; at most 5 more |
 | Removing a step | the number of orders with something in it is sent with it; when it is another by now, 409 with the new number, and the owner is asked again |
-| Removing a queue | refused while a service on the price list goes to it, or an order in it is not released: `Shoe Cleaning goes to it, and 2 orders are in it.` |
-| Queue of an item | a service, or none; a queue of the shop in use |
+| Removing a queue | refused while a service on the price list goes to it, or something of an order is in it and not released: `Shoe Cleaning goes to it, and 2 orders are in it.` |
+| Queue of an item | only for a service; a queue of the shop in use, or none |
+| Queue of what is sold | that of the item now, on the Counter; the one the app sends, of the shop, also when it was removed or the item has another by now |
+| Order of the queues | all in use, each once; else 409, and the page shows what is there now |
 | Order of kinds | all five, each once |
 
 A retired service that went to a removed queue has none when it comes back.
 
 A queue is saved whole: its name and its steps in one transaction, with the `setup_revision` that the page was made
 with (R11). When something was saved since, 409, and the page shows what is there now.
+
+Something added to an order: only to an item that is still in the shop, else 409 `already_released`. Made offline, it is
+taken, and is released with the item that it is on.
 
 A step:
 
@@ -162,7 +166,7 @@ Release:
 ## Update of a shop in use
 
 - Each shop gets the queue Services with To do and In progress, and nothing else changes.
-- Tested on data of 0.1.0 and of the release with 026: every order is at the same step, with the same stage, before and
+- Tested on data of 0.1.0 and of 027, the last before this: every order is at the same step, with the same stage, before and
   after; the check of the history passes; the Queue, Sale, Counter and Prices show the same (SC-003).
 - The rebuild of an older shop (`actions/rebuild`) carries queues and their steps over like the shop's other settings.
 - A new shop gets the same queue when it is made.
