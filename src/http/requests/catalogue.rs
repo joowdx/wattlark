@@ -42,6 +42,8 @@ pub struct StoreItem {
     pub asks_photo: Option<Asks>,
     pub asks_name: Option<Asks>,
     pub tracked: Option<bool>,
+    /// The queue of a service, in place of `tracked` (028).
+    pub queue_id: Sometimes<Option<Uuid>>,
     /// How it is sold and what it offers (024); the actions have their rules.
     pub sold: Option<SoldAs>,
     pub one_only: Option<bool>,
@@ -112,6 +114,7 @@ impl From<StoreItem> for NewItem {
                 photo: input.asks_photo,
                 name: input.asks_name,
                 tracked: input.tracked,
+                queue: input.queue_id.present().copied(),
             },
             way: WayChanges {
                 sold: input.sold,
@@ -144,6 +147,7 @@ pub struct UpdateItem {
     pub asks_photo: Sometimes<Asks>,
     pub asks_name: Sometimes<Asks>,
     pub tracked: Sometimes<bool>,
+    pub queue_id: Sometimes<Option<Uuid>>,
     pub sold: Sometimes<SoldAs>,
     pub one_only: Sometimes<bool>,
     pub add_ons: Sometimes<Vec<Uuid>>,
@@ -171,6 +175,7 @@ impl UpdateItem {
                 photo: self.asks_photo.present().copied(),
                 name: self.asks_name.present().copied(),
                 tracked: self.tracked.present().copied(),
+                queue: self.queue_id.present().copied(),
             },
             way: WayChanges {
                 sold: self.sold.present().copied(),

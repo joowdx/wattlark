@@ -28,6 +28,7 @@ const OLDER: &[Older] = &[
                 ("model", "COALESCE(NULLIF(TRIM(o.model), ''), 'P110M')"),
             ],
             missing: &[],
+            made: false,
         },
     },
     Older {
@@ -38,6 +39,7 @@ const OLDER: &[Older] = &[
             // Each of these had one load, whose readings are found by the same id.
             set: &[("meter_id", "o.id"), ("number", "1"), ("reversed", "0")],
             missing: &[],
+            made: false,
         },
     },
     Older {
@@ -47,6 +49,7 @@ const OLDER: &[Older] = &[
             rows: "o.to_ms IS NULL",
             set: &[("channel_id", "o.device_id"), ("from_ms", NOW)],
             missing: &[],
+            made: false,
         },
     },
     Older {
@@ -62,6 +65,7 @@ const OLDER: &[Older] = &[
                 ("channel_id", "NULL"),
             ],
             missing: &[],
+            made: false,
         },
     },
 ];

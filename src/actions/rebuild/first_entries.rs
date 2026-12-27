@@ -10,7 +10,7 @@ use laravel::str::Uuid;
 use serde_json::{Map, Value, json};
 
 use super::carried::{CARRIED, LEFT_OUT};
-use super::used;
+use super::{queues, used};
 use crate::actions::item_asks;
 use crate::models::{
     Account, AddOns, AuditAction, AuditEntity, AuditEntry, CatalogueItem, Fitting, ItemWays,
@@ -38,6 +38,7 @@ pub async fn write(
             from.clone(),
         )
         .await?;
+        queues::entries(owner, &shop).await?;
     }
     users(owner).await?;
     meters_and_machines(owner).await?;

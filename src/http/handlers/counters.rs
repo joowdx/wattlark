@@ -29,6 +29,7 @@ pub async fn show(
             items,
             families,
             methods,
+            kinds => shop.kinds(),
             sales => sales_today(&shop, &user, clock.wall_ms()).await?,
             order_names => names_in_queue(&shop).await?,
             photo_limit => pictures::Limit::default(),

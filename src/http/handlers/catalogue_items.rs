@@ -9,9 +9,9 @@ use crate::actions::{item_pictures, item_variants};
 use crate::http::requests::catalogue::{StoreItem, UpdateItem};
 use crate::http::resources::families::sort_by_item;
 use crate::http::resources::{
-    CatalogueRow, FamilyResource, ItemUses, PartResource, PictureChoices,
+    CatalogueRow, FamilyResource, ItemUses, PartResource, PictureChoices, QueueChoice,
 };
-use crate::models::{CatalogueItem, ItemKind, Shop, StockEntry, User};
+use crate::models::{CatalogueItem, Shop, StockEntry, User};
 use crate::services::Clock;
 use crate::services::item_usage::ItemUsage;
 use crate::services::offers::Offers;
@@ -26,6 +26,9 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
     let offers = Offers::of(shop.id).await?;
     let usage = ItemUsage::of(shop.id).await?;
     sort_by_item(&mut stored, &offers.families, |item| item);
+    // By kind, in the owner's order, and then as before (028 US6).
+    let kinds = shop.kinds();
+    stored.sort_by_key(|item| kinds.iter().position(|kind| *kind == item.kind));
     let uses = ItemUses::of(&stored, &offers.families).await?;
     let mut parts = PartResource::of_packages(stored.iter()).await?;
     for item in stored {
@@ -49,7 +52,8 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
         props! {
             items,
             families => FamilyResource::list(offers.families.all()),
-            kinds => [ItemKind::Package, ItemKind::Washer, ItemKind::Dryer, ItemKind::Service, ItemKind::Product],
+            kinds,
+            queues => QueueChoice::of_shop(shop.id).await?,
             pictures => PictureChoices::all(),
             suggested_colour => item_pictures::suggested_colour(shop.id).await?,
         },

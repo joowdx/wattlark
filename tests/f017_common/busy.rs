@@ -34,14 +34,16 @@ use super::rebuild::{Computer, Files, count, files, photos, run};
 pub const LOST_TOKEN: &str = "lost-token-0123456789abcdefghijklmnopqrstuvw";
 pub const ACCOUNT_PASSWORD: &str = "the meters' password";
 
-/// It has no package (018), no service to take photos for (021), and no add-ons (024).
-const NOT_SOLD: [&str; 6] = [
+/// It has no package (018), no service to take photos for (021), and no add-ons (024), so nothing
+/// to mark by itself (028).
+const NOT_SOLD: [&str; 7] = [
     "sale_add_ons",
     "order_additions",
     "sale_line_parts",
     "service_photos",
     "service_photo_changes",
     "service_photo_files",
+    "entry_things",
 ];
 
 pub async fn build() -> Files {

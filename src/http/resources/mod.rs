@@ -48,6 +48,7 @@ mod payments;
 mod phones;
 mod photo_changes;
 mod queue_checks;
+mod queues;
 mod readings;
 mod readings_window;
 mod receipt_infos;
@@ -121,6 +122,7 @@ pub use payments::{PaymentResource, PaymentState};
 pub use phones::{EnrolmentShown, OfflineDevice, PhoneRow};
 pub use photo_changes::PhotoChangeResource;
 pub use queue_checks::CheckRow;
+pub use queues::{QueueChoice, QueueResource, SetupQueue};
 pub use readings::{ReadingMinuteResource, ReadingResource};
 pub use readings_window::{
     Asked, LATE_MS, MAX_MS, MIN_MS, ReadingWindow, WindowLimits, WindowLinks,

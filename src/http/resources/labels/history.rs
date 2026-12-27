@@ -1,6 +1,6 @@
 //! The words of the change history (005 AS5-3).
 
-use crate::models::{Asks, Running, SoldAs};
+use crate::models::{Asks, ItemKind, Running, SoldAs};
 
 pub fn audit_entity(e: &str) -> &'static str {
     match e {
@@ -103,6 +103,17 @@ pub fn sold(sold: SoldAs) -> &'static str {
 }
 
 /// The name of a field an entry holds.
+/// The kinds as the buttons on Sale say them (028).
+pub fn kinds_of(kind: ItemKind) -> &'static str {
+    match kind {
+        ItemKind::Washer => "Wash",
+        ItemKind::Dryer => "Dry",
+        ItemKind::Package => "Packages",
+        ItemKind::Service => "Services",
+        ItemKind::Product => "Products",
+    }
+}
+
 pub fn audit_field(key: &str) -> String {
     match key {
         "asks_photo" => "photo".into(),

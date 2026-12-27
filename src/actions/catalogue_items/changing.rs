@@ -7,8 +7,8 @@ use serde_json::{Map, Value, json};
 
 use super::{ItemChanges, add_price, audit, pricing};
 use crate::actions::{
-    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_uses, item_ways, left_out,
-    package_parts,
+    Refusal, add_on_sets, item_asks, item_packs, item_pictures, item_queues, item_uses, item_ways,
+    left_out, package_parts,
 };
 use crate::models::{AuditAction, CatalogueItem};
 use crate::services::sales_ledger;
@@ -52,7 +52,11 @@ pub(in crate::actions) async fn change(
         colour,
         ..
     } = *changes;
-    let asked = changes.asked.on(item.asked_for(), item.kind)?;
+    item_queues::check(item.shop_id, changes.asked).await?;
+    let mut asked = changes.asked.on(item.asked_for(), item.kind)?;
+    if active == Some(true) && !item.active {
+        asked = item_queues::put_back(item, asked).await?;
+    }
     let name = changes.name.as_deref().map(str::trim);
     let unit = changes.unit.as_deref().map(str::trim);
     let unit = unit.filter(|unit| !unit.is_empty());
@@ -88,6 +92,7 @@ pub(in crate::actions) async fn change(
         changed.insert("pack".into(), told);
     }
     item_asks::tell_changes(item, asked, &mut changed);
+    item_queues::tell_change(item, asked, &mut changed).await?;
     if !changed.is_empty() {
         let (pack_name, pack_units) = pack.map(|pack| (pack.name, pack.units)).unzip();
         update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
@@ -102,9 +107,12 @@ pub(in crate::actions) async fn change(
             asks_photo: asked.photo,
             asks_name: asked.name,
             tracked: asked.tracked,
+            queue_id: asked.queue,
         })
         .await?;
         audit(actor, item, AuditAction::Update, Value::Object(changed)).await?;
+        let now = CatalogueItem::find_or_fail(item.id).await?;
+        item_queues::after_save(&now, item.queue_now()).await?;
     }
     let previous = item.current_price().await?.map(|p| p.price_minor);
     let price = pricing::of_changes(item, changes, previous).await?;

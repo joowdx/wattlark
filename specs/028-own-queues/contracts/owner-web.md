@@ -49,3 +49,32 @@ Tab `Queues`, after Prices.
 - Unpaid and a payment say `Some released` for an order of which some is out.
 - `Add` in an opened order offers only the items that are still in the shop.
 - An old order found by search says the name of its queue and steps, also when they were removed.
+
+## What the pages are given
+
+Types in `resources/js/types/queue.ts`; the app works out the same from the entries (`queue/OrderReplay.kt`).
+
+```ts
+type Thing = { run: 'washer' | 'dryer'; no: number } | { line: number; part?: number; piece: number; sale_id?: string };
+type QueueStep = { id: string; name: string; place: number; created_ms: number; removed_ms: number | null; before_id: string | null };
+type Queue = { id: string; name: string; place: number; original: boolean; has_services: boolean; removed_ms: number | null; steps: QueueStep[] };
+
+type ReleaseNow = { id: string; ms: number; by: string; device: string | null; early: boolean; reason: string | null; things: Thing[] };
+type LoadNow = { no: number; things: Thing[]; released: string | null };          // id of its release
+type ThingNow = { thing: Thing; step: string; since_ms: number; by: string | null; // step: an id, or 'ready'
+                  step_name: string;                                               // as it was when marked
+                  undoes_next: string | null; released: string | null };           // step stays when it is out
+type QueuePart = { queue_id: string; step: string; since_ms: number; things: ThingNow[] };  // step: the lowest, or 'released'
+
+OrderRow = as today, but:  laundry: (PartNow & { loads: LoadNow[] }) | null;  queues: QueuePart[]  (in place of services);
+                           releases: ReleaseNow[]  (those that stand; `released` stays, for an order with nothing left)
+SoldItem, SoldAddOn, SoldPackage: queue_id: string | null beside tracked; SoldItem: open_pieces: number[] in place of photos_open
+QueuePage: queues: Queue[] in place of has_services (all of the shop, also removed ones)
+```
+
+- The stage of an order stays one of today's: `to_do` at a first step, `in_progress` at a step of the owner's, `ready`,
+  `released`; the lowest of all parts.
+- Loads: wash and dry with the same number; the last dry takes the washes that are left, the last wash the dries that are left.
+- Page `Queues`: `shop`, `queues` (in use, each with `services: {id, name}[]`, `orders: number`, `step_orders: {[step]: number}`), `revision`.
+- Prices, `Counter`: `kinds: ItemKind[]`; Prices also `queues: {id, name}[]`, and an item `queue_id`.
+- A step that is sent: `started`, `finished`, `undo`, `released` with `things`, as in attendant-api "Marks".

@@ -61,15 +61,12 @@ async fn f003_as2_5_a_price_change_applies_to_new_sales_only(app: Application) {
         .component("Catalogue")
         .equals(
             "kinds",
-            ["package", "washer", "dryer", "service", "product"],
+            ["washer", "dryer", "package", "service", "product"],
         )
-        .first("items", |i| {
-            i.equals("name", "Detergent")
-                .equals("kind", "service")
-                .equals("active", true)
-                .equals("price", json!({ "minor": 1_500, "text": "₱15.00" }))
-                .etc()
-        });
+        .equals("items.2.name", "Detergent")
+        .equals("items.2.kind", "service")
+        .equals("items.2.active", true)
+        .equals("items.2.price", json!({ "minor": 1_500, "text": "₱15.00" }));
 }
 
 #[laravel::test]
@@ -91,9 +88,8 @@ async fn f003_as2_6_a_retired_item_leaves_the_counter_but_not_past_sales(app: Ap
         .acting_as(&p.owner)
         .await
         .assert_inertia()
-        .first("items", |i| {
-            i.equals("name", "Detergent").equals("active", false).etc()
-        });
+        .equals("items.2.name", "Detergent")
+        .equals("items.2.active", false);
 
     // Back on the list.
     app.patch(format!("/items/{}", p.detergent.id))
