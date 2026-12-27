@@ -34,11 +34,12 @@ val Entry.SaleMade.soldItems: List<SoldItem>
                 if (isFirst) packageLine?.copy(photos = line.photos.shown) else packageLine, it.tracked, it.photos.shown, it.noPhoto,
                 line = i + 1, part = sold?.let { at + 1 }, it.asksPhoto,
                 addOns = if (isFirst) line.addOns.map { addOn -> addOn.sold() }.sortedBy { addOn -> addOn.piece } else emptyList(),
+                queueId = it.queueId,
             )
         }
     }
 
-private fun Entry.SaleMade.AddOn.sold() = SoldAddOn(piece, item.id, item.name, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, noPhoto = noPhoto)
+private fun Entry.SaleMade.AddOn.sold() = SoldAddOn(piece, item.id, item.name, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, noPhoto = noPhoto, queueId = queueId)
 
 /** As the server gives them once it has the sale. */
 val List<SoldPhoto>.shown: List<ItemPhoto> get() = map { ItemPhoto(sha256 = it.sha256, state = PhotoState.Waiting, piece = it.piece) }

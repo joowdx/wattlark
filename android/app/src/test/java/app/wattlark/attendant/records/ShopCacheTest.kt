@@ -21,12 +21,15 @@ import app.wattlark.attendant.api.PaymentMethods
 import app.wattlark.attendant.api.Queue
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Shift
+import app.wattlark.attendant.api.ShopQueue
+import app.wattlark.attendant.api.StepOfQueue
 import app.wattlark.attendant.api.Stock
 import app.wattlark.attendant.api.StockEntries
 import app.wattlark.attendant.api.StockEntry
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
 import app.wattlark.attendant.api.StockItem
+import app.wattlark.attendant.api.USUAL_KINDS
 import app.wattlark.attendant.api.UnpaidOrder
 import app.wattlark.attendant.device.ServerAddress
 import app.wattlark.attendant.washAndDry
@@ -52,6 +55,56 @@ class ShopCacheTest {
         prices.copy(items = listOf(CatalogueItem("shoes", "Shoe cleaning", ItemKind.Service, 25_000, icon = icon, colour = colour)))
 
     private val shift = Shift("shift1", openedMs = 1, openedBy = Ref("u1", "Ana"), floatMinor = 50_000)
+
+    private val shoes = ShopQueue("q1", "Shoes", original = true, hasServices = true, steps = listOf(StepOfQueue("s1", "To do"), StepOfQueue("q1", "Cleaning", place = 1)))
+
+    @Test
+    fun f028_sc007_another_setup_reads_the_price_list_again_and_only_then() = runTest {
+        var asked = 0
+        val cache = cache()
+        val setup = FollowedSetup(cache) {
+            asked += 1
+            ApiResult.Ok(prices.copy(queues = listOf(shoes.copy(name = "Shoes $asked"))), through = 0)
+        }
+
+        setup.follow(null)
+        assertEquals("a server without it says nothing", 0, asked)
+        repeat(2) { setup.follow(4) }
+        assertEquals("Shoes 1", cache.last(Answer.Prices)?.value?.queues?.single()?.name)
+        setup.follow(5)
+
+        assertEquals("Shoes 2", cache.last(Answer.Prices)?.value?.queues?.single()?.name)
+        assertEquals(2, asked)
+    }
+
+    @Test
+    fun f028_sc007_without_an_answer_it_is_asked_again_at_the_next_contact() = runTest {
+        val answers = ArrayDeque(listOf<ApiResult<Catalogue>>(ApiResult.Unreachable(java.io.IOException()), ApiResult.Ok(prices, through = 0)))
+        val cache = cache()
+        val setup = FollowedSetup(cache) { answers.removeFirst() }
+
+        repeat(3) { setup.follow(4) }
+
+        assertEquals(prices, cache.last(Answer.Prices)?.value)
+    }
+
+    @Test
+    fun f028_as1_2_the_new_name_is_there_after_the_app_was_stopped_without_a_connection() = runTest {
+        FollowedSetup(cache()) { ApiResult.Ok(prices.copy(queues = listOf(shoes)), through = 0) }.follow(4)
+
+        assertEquals(listOf(shoes), cache().last(Answer.Prices)?.value?.queues)
+    }
+
+    @Test
+    fun f028_what_the_version_before_kept_has_no_queues_and_the_usual_order() = runTest {
+        MemoryRecordStore(disk).keep("prices", Cached("""{"items":[],"machines":[]}""", 0, 0))
+        MemoryRecordStore(disk).keep("queue", Cached("""{"revision":4,"orders":[]}""", 0, 0))
+
+        val read = cache().last(Answer.Prices)!!.value
+
+        assertEquals(emptyList<ShopQueue>() to USUAL_KINDS, read.queues to read.kinds)
+        assertEquals(Queue(4, emptyList()), cache().last(Answer.InQueue)?.value)
+    }
 
     @Test
     fun f013_cache_gives_the_last_answer_with_its_time_after_the_app_was_stopped() = runTest {

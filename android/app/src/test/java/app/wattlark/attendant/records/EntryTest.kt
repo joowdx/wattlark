@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.RecordKind
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.Running
+import app.wattlark.attendant.api.Thing
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -20,6 +21,62 @@ import org.junit.Test
 /** What the records of 014 send: its contracts/attendant-api.md "POST /records". */
 class EntryTest {
     private val dry = Run(MachineKind.Dryer, 1)
+
+    private val shoe = Entry.SaleMade.Line(Ref("shoe", "Shoe Cleaning"), ItemKind.Service, 1, 25_000, tracked = true, queueId = "shoes")
+    private val sole = Entry.SaleMade.AddOn(piece = 1, Ref("sole", "Sole Unyellowing"), ItemKind.Service, 1, 15_000, tracked = true, queueId = "soles")
+
+    @Test
+    fun f028_record_of_a_sale_says_the_queue_of_each_line_part_and_add_on() {
+        val iron = Entry.SaleMade.Part(Ref("iron", "Ironing"), ItemKind.Service, quantity = 2, tracked = true, queueId = "ironing")
+        val full = Entry.SaleMade.Line(Ref("full", "Full"), ItemKind.Package, 1, 18_000, listOf(iron))
+
+        assertSends(
+            RecordKind.Sale,
+            """{"shift":{"id":"shift1"},"lines":[
+                {"item_id":"shoe","quantity":1,"shown_minor":25000,"tracked":true,"queue_id":"shoes","add_ons":[
+                    {"piece":1,"item_id":"sole","quantity":1,"shown_minor":15000,"tracked":true,"queue_id":"soles"}]},
+                {"item_id":"full","quantity":1,"shown_minor":18000,"parts":[{"item_id":"iron","quantity":2,"tracked":true,"queue_id":"ironing"}]}
+                ],"payment":"cash","order_number":27}""",
+            Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(shoe.copy(addOns = listOf(sole)), full), number = 27),
+        )
+    }
+
+    @Test
+    fun f028_record_of_an_extra_sale_says_the_queue_of_each_add_on() = assertSends(
+        RecordKind.Sale,
+        """{"shift":{"id":"shift1"},"order":{"id":"o1"},"payment":"later","add_ons":[
+            {"line":1,"piece":1,"item_id":"sole","quantity":1,"shown_minor":15000,"tracked":true,"queue_id":"soles"}]}""",
+        Entry.AddedToOrder(Which(id = "shift1"), Paid.Later, Which(id = "o1"), 33, listOf(Entry.AddedToOrder.ToLine(1, "Shoe Cleaning", sole))),
+    )
+
+    @Test
+    fun f028_record_of_a_mark_says_the_queue_the_steps_and_the_things() {
+        val second = listOf(Thing(line = 1, piece = 2))
+
+        assertSends(
+            RecordKind.Queue,
+            """{"order":{"id":"o1"},"after":"e9","steps":[
+                {"step":"started","queue_id":"q","from_step_id":"a","to_step_id":"b","things":[{"line":1,"piece":2}]},
+                {"step":"finished","queue_id":"q","from_step_id":"b","things":[{"line":1,"piece":2}]},
+                {"step":"released","things":[{"line":1,"piece":2},{"run":"washer","no":1}],"reason":"In a hurry"}]}""",
+            Entry.OrderMarked(
+                Which(id = "o1"),
+                after = "e9",
+                listOf(
+                    Entry.OrderMarked.Mark(QueueStep.Started, queueId = "q", fromStepId = "a", toStepId = "b", stepName = "Cleaning", things = second),
+                    Entry.OrderMarked.Mark(QueueStep.Finished, queueId = "q", fromStepId = "b", stepName = "Ready", things = second),
+                    Entry.OrderMarked.Mark(QueueStep.Released, reason = "In a hurry", things = second + Thing(Run(MachineKind.Washer, 1))),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun f028_record_of_an_undo_says_of_which_things() = assertSends(
+        RecordKind.Queue,
+        """{"order":{"id":"o1"},"after":"e9","steps":[{"step":"undo","undoes":{"id":"e9"},"things":[{"line":1,"piece":2}]}]}""",
+        Entry.StepUndone(Which(id = "o1"), after = "e9", undoes = Which(id = "e9"), things = listOf(Thing(line = 1, piece = 2))),
+    )
 
     @Test
     fun f014_record_of_a_sale_has_its_number_in_the_data_and_the_name_beside_it() {

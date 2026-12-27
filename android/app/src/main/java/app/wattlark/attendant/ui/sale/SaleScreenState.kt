@@ -41,7 +41,7 @@ import app.wattlark.attendant.sale.shortage
 import app.wattlark.attendant.sale.singleItems
 import app.wattlark.attendant.ui.components.Status
 
-/** The kind chips: All · Wash · Dry · Packages · Services · Products. */
+/** The kind chips. */
 enum class KindFilter(val kind: ItemKind?) {
     All(null),
     Wash(ItemKind.Washer),
@@ -117,9 +117,12 @@ data class SaleScreenState(
     /** A change that waits for a yes, because photos or add-ons go with it. */
     val erasing: Erasing? = null,
 ) {
-    /** Packages only in a shop that has them. */
+    /** All, and then in the owner's order each kind that the shop sells something of (028 US6). */
     val filters: List<KindFilter>
-        get() = KindFilter.entries.filter { it != KindFilter.Packages || catalogue?.items.orEmpty().any { item -> item.kind == ItemKind.Package } }
+        get() {
+            val sold = soldAlone.map { it.kind }.toSet()
+            return listOf(KindFilter.All) + catalogue?.kinds.orEmpty().filter { it in sold }.mapNotNull { kind -> KindFilter.entries.find { it.kind == kind } }
+        }
 
     /** What is sold on its own; add-ons and choices are offered with what they belong to. */
     val items: List<CatalogueItem> get() = soldAlone.filter { filter.kind == null || it.kind == filter.kind }

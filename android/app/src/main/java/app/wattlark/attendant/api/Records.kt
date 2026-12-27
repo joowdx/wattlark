@@ -72,4 +72,6 @@ data class Standing(
     @SerialName("queue_revision") val queueRevision: Long = 0,
     /** That of the shop's [ReleasedOrders] now. */
     @SerialName("released_revision") val releasedRevision: Long = 0,
+    /** That of the shop's queues and its order of kinds now; null from a server without it (028). */
+    @SerialName("setup_revision") val setupRevision: Long? = null,
 )

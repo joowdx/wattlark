@@ -75,4 +75,4 @@ private fun Order.isTracked(line: Int) = items.any { it.line == line && it.track
 
 /** The order has its photos by then, so it asks for none (AS8-10). */
 private fun Entry.SaleMade.AddOn.sold(saleId: String) =
-    SoldAddOn(piece, item.id, item.name, kind, quantity, saleId, tracked, asksPhoto = Asks.No)
+    SoldAddOn(piece, item.id, item.name, kind, quantity, saleId, tracked, asksPhoto = Asks.No, queueId = queueId)

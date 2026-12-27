@@ -288,6 +288,7 @@ fun DraftLine.sold(nowMs: Long) = Entry.SaleMade.Line(
     photos = photos.sold(nowMs),
     noPhoto = photos.noPhoto.takeIf { item.asksPhoto == Asks.Required },
     addOns = (1..quantity.toInt()).flatMap(::soldWith),
+    queueId = item.queueId,
 )
 
 /** The reason for a missing photo is on the line when that needs one itself, and else on each add-on that does. */
@@ -304,6 +305,7 @@ private fun DraftLine.soldWith(piece: Int): List<Entry.SaleMade.AddOn> {
             asksPhoto = addOn.asksPhoto,
             asksName = addOn.asksName,
             noPhoto = reason.takeIf { addOn.asksPhoto == Asks.Required },
+            queueId = addOn.queueId,
         )
     }
 }
@@ -320,5 +322,6 @@ private fun DraftPart.sold(nowMs: Long) = item?.let {
         asksName = it.asksName,
         photos = photos.sold(nowMs),
         noPhoto = photos.noPhoto,
+        queueId = it.queueId,
     )
 }

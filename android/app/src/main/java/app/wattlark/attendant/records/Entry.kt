@@ -19,6 +19,7 @@ import app.wattlark.attendant.api.SalePartRequest
 import app.wattlark.attendant.api.SoldPhoto
 import app.wattlark.attendant.api.StockEntryLine
 import app.wattlark.attendant.api.StockEntryType
+import app.wattlark.attendant.api.Thing
 import app.wattlark.attendant.sale.SoldPlace
 import java.util.UUID
 import kotlinx.serialization.KSerializer
@@ -155,6 +156,7 @@ sealed interface Entry {
             /** Why a required one is missing. */
             val noPhoto: NoPhoto? = null,
             val addOns: List<AddOn> = emptyList(),
+            val queueId: String? = null,
         ) {
             val totalMinor: Long get() = quantity * priceMinor + addOns.sumOf { it.totalMinor }
 
@@ -163,7 +165,7 @@ sealed interface Entry {
                 get() = if (kind == ItemKind.Package) {
                     parts.map { it.copy(quantity = it.quantity * quantity) }
                 } else {
-                    listOf(Part(item, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, photos = photos, noPhoto = noPhoto))
+                    listOf(Part(item, kind, quantity, tracked = tracked, asksPhoto = asksPhoto, photos = photos, noPhoto = noPhoto, queueId = queueId))
                 }
         }
 
@@ -180,6 +182,7 @@ sealed interface Entry {
             val asksName: Asks = Asks.No,
             /** Why it has no photo, when only the add-on needs one. */
             val noPhoto: NoPhoto? = null,
+            val queueId: String? = null,
         ) {
             val totalMinor: Long get() = quantity * priceMinor
         }
@@ -197,6 +200,7 @@ sealed interface Entry {
             val asksName: Asks = Asks.No,
             val photos: List<SoldPhoto> = emptyList(),
             val noPhoto: NoPhoto? = null,
+            val queueId: String? = null,
         )
 
         val totalMinor: Long get() = lines.sumOf { it.totalMinor }
@@ -229,6 +233,13 @@ sealed interface Entry {
             val reason: String? = null,
             val others: Others? = null,
             val running: Running? = null,
+            val queueId: String? = null,
+            val fromStepId: String? = null,
+            val toStepId: String? = null,
+            /** Only for this tablet: the server knows the name. */
+            val stepName: String? = null,
+            /** Without them it is of the whole order, or of all of the queue, as before 028. */
+            val things: List<Thing>? = null,
         )
     }
 
@@ -236,10 +247,10 @@ sealed interface Entry {
     @SerialName("order_named")
     data class OrderNamed(val order: Which, val name: String) : Entry
 
-    /** Takes back everything recorded with the step [undoes]. */
+    /** Takes back everything recorded with the step [undoes], or only what it did to [things]. */
     @Serializable
     @SerialName("step_undone")
-    data class StepUndone(val order: Which, val after: String?, val undoes: Which, val reason: String? = null) : Entry
+    data class StepUndone(val order: Which, val after: String?, val undoes: Which, val reason: String? = null, val things: List<Thing>? = null) : Entry
 
     /** One photo of a single item of the order: added, removed, or replaced when it says both. [removes] is a fingerprint. */
     @Serializable
@@ -326,6 +337,10 @@ fun Entry.data(): JsonObject = buildJsonObject {
                 entry.steps.forEach { mark ->
                     addJsonObject {
                         put("step", ApiJson.encodeToJsonElement(mark.step))
+                        mark.queueId?.let { put("queue_id", it) }
+                        mark.fromStepId?.let { put("from_step_id", it) }
+                        mark.toStepId?.let { put("to_step_id", it) }
+                        mark.things?.let { put("things", ApiJson.encodeToJsonElement(it)) }
                         mark.run?.let { put("run", ApiJson.encodeToJsonElement(it)) }
                         mark.machine?.let { put("machine_id", it.id) }
                         mark.reason?.let { put("reason", it) }
@@ -346,6 +361,7 @@ fun Entry.data(): JsonObject = buildJsonObject {
                 addJsonObject {
                     put("step", ApiJson.encodeToJsonElement(QueueStep.Undo))
                     put("undoes", ApiJson.encodeToJsonElement(entry.undoes))
+                    entry.things?.let { put("things", ApiJson.encodeToJsonElement(it)) }
                     entry.reason?.let { put("reason", it) }
                 }
             }
@@ -392,10 +408,10 @@ fun KeptRecord.entry(): Entry? = try {
 }
 
 private fun Entry.SaleMade.Line.request() =
-    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto, addOns.map { it.request() })
+    SaleLineRequest(item.id, quantity, priceMinor, parts.map { it.request() }, asksPhoto, asksName, tracked, photos, noPhoto, addOns.map { it.request() }, queueId)
 
-private fun Entry.SaleMade.AddOn.request() = SaleAddOnRequest(piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked, noPhoto)
+private fun Entry.SaleMade.AddOn.request() = SaleAddOnRequest(piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked, noPhoto, queueId)
 
-private fun Entry.AddedToOrder.ToLine.request() = addOn.run { ExtraAddOnRequest(line, piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked) }
+private fun Entry.AddedToOrder.ToLine.request() = addOn.run { ExtraAddOnRequest(line, piece, item.id, quantity, priceMinor, asksPhoto, asksName, tracked, queueId) }
 
-private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto)
+private fun Entry.SaleMade.Part.request() = SalePartRequest(item.id, quantity, asksPhoto, asksName, tracked, photos, noPhoto, queueId)

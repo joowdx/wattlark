@@ -19,7 +19,7 @@ android {
         minSdk = 26
         targetSdk = 37
         // Another one only to try an update (scripts/update-check.sh).
-        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(13)
+        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(14)
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -106,7 +106,7 @@ data class ExtraDraft(val of: Extended, val item: CatalogueItem, val places: Lis
 }
 
 private fun CatalogueItem.addOn(piece: Int, quantity: Long) =
-    Entry.SaleMade.AddOn(piece, Ref(id, name), kind, quantity, priceMinor, tracked, asksPhoto, asksName)
+    Entry.SaleMade.AddOn(piece, Ref(id, name), kind, quantity, priceMinor, tracked, asksPhoto, asksName, queueId = queueId)
 
 /** Without any taken; null when the price list of now offers nothing for it, or the tablet does not know its line. */
 fun Order.draftOf(of: Extended, catalogue: Catalogue): ExtraDraft? {
