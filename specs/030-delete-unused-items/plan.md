@@ -56,8 +56,8 @@ src/actions/sale_pricing.rs                   words for a deleted item
 src/http/resources/held_misfits.rs            the reason of a held sale
 resources/js/pages/Catalogue.tsx              the views
 resources/js/components/prices/…              Delete in the menu and row, the question
-tests/f029_delete_items.rs
-resources/js/__tests__/f029-prices.test.tsx
+tests/f030_delete_items.rs
+resources/js/__tests__/f030-prices.test.tsx
 ```
 
 **Structure Decision**: the existing layout; the new files sit beside their siblings.

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import type { Priced, PriceListProps, PriceRow } from '@/lib/priceList';
 
-/** Retires what is on sale, and puts back what is not. What was never sold is deleted instead (029). */
+/** Retires what is on sale, and puts back what is not. What was never sold is deleted instead (030). */
 export default function RetireButton({
     of,
     row,

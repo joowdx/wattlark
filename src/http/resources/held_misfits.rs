@@ -1,5 +1,5 @@
 //! What never was as a held sale has it: a price, the parts of a package, or how an item was taken
-//! (018, 024), or an item that is now sold in variants (025) or was deleted (029).
+//! (018, 024), or an item that is now sold in variants (025) or was deleted (030).
 
 use std::collections::HashMap;
 

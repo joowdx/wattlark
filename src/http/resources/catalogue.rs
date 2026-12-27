@@ -31,7 +31,7 @@ pub struct CatalogueRow {
     /// Whether it was ever sold, and whether it was, or something offers it or has it in it (025).
     pub was_sold: bool,
     pub in_use: bool,
-    /// Whether no sale has it, so that it can be deleted, and what then has it no more (029).
+    /// Whether no sale has it, so that it can be deleted, and what then has it no more (030).
     pub never_sold: bool,
     pub goes_from: Vec<String>,
     /// None for a product that is Not sold (027).

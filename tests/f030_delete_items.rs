@@ -1,4 +1,4 @@
-//! 029 US1: the owner deletes an item that no sale has. It leaves every list, what offers it and
+//! 030 US1: the owner deletes an item that no sale has. It leaves every list, what offers it and
 //! what uses it; what was sold can only be retired.
 
 mod f027_common;
@@ -51,7 +51,7 @@ async fn assert_kept(app: &Application, s: &Store, item: &CatalogueItem, name: &
 }
 
 #[laravel::test]
-async fn f029_as1_1_an_item_of_each_kind_is_gone_from_every_list(app: Application) {
+async fn f030_as1_1_an_item_of_each_kind_is_gone_from_every_list(app: Application) {
     let s = store(&app).await;
     let full = s.full().await;
     assert_deleted(&app, &s, &full, "Full").await;
@@ -69,24 +69,25 @@ async fn f029_as1_1_an_item_of_each_kind_is_gone_from_every_list(app: Applicatio
 }
 
 #[laravel::test]
-async fn f029_as1_1_a_retired_item_is_deleted_too(app: Application) {
+async fn f030_as1_1_a_retired_item_is_deleted_too(app: Application) {
     let s = store(&app).await;
     s.saved(&app, &s.shoes, json!({ "active": false })).await;
     assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
 }
 
 #[laravel::test]
-async fn f029_as1_3_what_was_sold_alone_or_voided_is_kept(app: Application) {
+async fn f030_sc002_what_was_sold_alone_or_voided_is_kept_and_the_rest_goes(app: Application) {
     let s = store(&app).await;
     s.sells(&app, &[s.ariel_alone(1)]).await;
     assert_kept(&app, &s, &s.ariel, "Ariel").await;
     let sale = s.sells(&app, &[line(&s.surf, 1, 1_000, &[])]).await;
     s.void(&app, &sale, "approve").await;
     assert_kept(&app, &s, &s.surf, "Surf").await;
+    assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
 }
 
 #[laravel::test]
-async fn f029_as1_3_what_was_sold_in_a_package_is_kept(app: Application) {
+async fn f030_as1_3_what_was_sold_in_a_package_is_kept(app: Application) {
     let s = store(&app).await;
     let full = s.full().await;
     s.sells(&app, &[s.fulls(&full, 1, &s.ariel)]).await;
@@ -103,7 +104,7 @@ async fn f029_as1_3_what_was_sold_in_a_package_is_kept(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_3_what_was_sold_as_an_add_on_or_used_is_kept(app: Application) {
+async fn f030_as1_3_what_was_sold_as_an_add_on_or_used_is_kept(app: Application) {
     let s = store(&app).await;
     s.wash_uses_ariel(&app).await;
     f024::offer(&s.kit, s.wash(), &[&s.surf]).await;
@@ -114,7 +115,7 @@ async fn f029_as1_3_what_was_sold_as_an_add_on_or_used_is_kept(app: Application)
 }
 
 #[laravel::test]
-async fn f029_as1_4_an_item_goes_with_all_its_variants(app: Application) {
+async fn f030_as1_4_an_item_goes_with_all_its_variants(app: Application) {
     let s = store(&app).await;
     let types = s.with_types(&app).await;
     let page = delete(&app, &s, &types[1]).await;
@@ -128,7 +129,7 @@ async fn f029_as1_4_an_item_goes_with_all_its_variants(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_4_one_sold_variant_keeps_them_all(app: Application) {
+async fn f030_as1_4_one_sold_variant_keeps_them_all(app: Application) {
     let s = store(&app).await;
     let types = s.with_types(&app).await;
     s.sells(&app, &[line(&types[2], 1, 40_000, &[])]).await;
@@ -143,7 +144,7 @@ async fn f029_as1_4_one_sold_variant_keeps_them_all(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_5_an_item_in_a_package_is_refused_by_its_name(app: Application) {
+async fn f030_as1_5_an_item_in_a_package_is_refused_by_its_name(app: Application) {
     let s = store(&app).await;
     let full = s.full().await;
     delete(&app, &s, &s.surf)
@@ -160,7 +161,7 @@ async fn f029_as1_5_an_item_in_a_package_is_refused_by_its_name(app: Application
 }
 
 #[laravel::test]
-async fn f029_as1_6_nothing_offers_or_uses_it_any_more(app: Application) {
+async fn f030_as1_6_nothing_offers_or_uses_it_any_more(app: Application) {
     let s = store(&app).await;
     f024::offer(&s.kit, &s.shoes, &[&s.surf, &s.repellent]).await;
     let both = json!({ "uses": [uses(&s.surf, 2), uses(&s.ariel, 1)] });
@@ -180,7 +181,7 @@ async fn f029_as1_6_nothing_offers_or_uses_it_any_more(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_7_a_sale_since_the_page_was_opened_counts(app: Application) {
+async fn f030_as1_7_a_sale_since_the_page_was_opened_counts(app: Application) {
     let s = store(&app).await;
     assert_eq!(s.on_prices(&app, &s.ariel).await["never_sold"], true);
     s.sells(&app, &[s.ariel_alone(1)]).await;
@@ -188,7 +189,7 @@ async fn f029_as1_7_a_sale_since_the_page_was_opened_counts(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_8_the_name_is_free_for_a_new_item(app: Application) {
+async fn f030_as1_8_the_name_is_free_for_a_new_item(app: Application) {
     let s = store(&app).await;
     s.stock(&app, "stock_in", &s.surf, 6).await;
     let entries = count("stock_entries").await;
@@ -202,7 +203,7 @@ async fn f029_as1_8_the_name_is_free_for_a_new_item(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_9_the_history_says_who_deleted_what(app: Application) {
+async fn f030_as1_9_the_history_says_who_deleted_what(app: Application) {
     let s = store(&app).await;
     assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
     let entry: AuditEntry = last_entry(s.shoes.id).await;
@@ -216,7 +217,7 @@ async fn f029_as1_9_the_history_says_who_deleted_what(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_as1_10_an_attendant_cannot_delete(app: Application) {
+async fn f030_as1_10_an_attendant_cannot_delete(app: Application) {
     let s = store(&app).await;
     let answer = app
         .delete(format!("/items/{}", s.shoes.id))
@@ -229,7 +230,7 @@ async fn f029_as1_10_an_attendant_cannot_delete(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_fr002_a_sale_that_waits_for_the_owner_counts(app: Application) {
+async fn f030_fr002_a_sale_that_waits_for_the_owner_counts(app: Application) {
     let s = store(&app).await;
     s.wash_uses_ariel(&app).await;
     // A price that they never had.
@@ -243,7 +244,7 @@ async fn f029_fr002_a_sale_that_waits_for_the_owner_counts(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_fr003_a_second_delete_is_told_that_it_is_gone(app: Application) {
+async fn f030_fr003_a_second_delete_is_told_that_it_is_gone(app: Application) {
     let s = store(&app).await;
     assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
     delete(&app, &s, &s.shoes)
@@ -253,7 +254,7 @@ async fn f029_fr003_a_second_delete_is_told_that_it_is_gone(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_fr009_a_sale_made_offline_with_a_deleted_item_waits_for_the_owner(app: Application) {
+async fn f030_fr009_a_sale_made_offline_with_a_deleted_item_waits_for_the_owner(app: Application) {
     let s = store(&app).await;
     let sale = s.waited(2, 10, &[line(&s.shoes, 1, 20_000, &[])]);
     assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
@@ -278,7 +279,7 @@ async fn f029_fr009_a_sale_made_offline_with_a_deleted_item_waits_for_the_owner(
 }
 
 #[laravel::test]
-async fn f029_fr007_a_sale_with_a_deleted_item_names_it(app: Application) {
+async fn f030_fr007_a_sale_with_a_deleted_item_names_it(app: Application) {
     let s = store(&app).await;
     assert_deleted(&app, &s, &s.shoes, "Shoe Cleaning").await;
     let mut sale = s.sale(&[line(&s.shoes, 1, 20_000, &[])]);
@@ -291,7 +292,7 @@ async fn f029_fr007_a_sale_with_a_deleted_item_names_it(app: Application) {
 }
 
 #[laravel::test]
-async fn f029_fr011_no_other_row_changes(app: Application) {
+async fn f030_fr011_no_other_row_changes(app: Application) {
     let s = store(&app).await;
     s.sells(&app, &[s.ariel_alone(2)]).await;
     let others = format!(

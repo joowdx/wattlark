@@ -48,7 +48,7 @@ function turn({ item, family }: Priced, on: boolean, visit: VisitOptions) {
     }
 }
 
-/** Deletes an item, with all its variants (029). */
+/** Deletes an item, with all its variants (030). */
 const remove = ({ item }: PriceRow, visit: VisitOptions) =>
     router.delete(catalogueItems.destroy.url(item.id), {
         preserveScroll: true,

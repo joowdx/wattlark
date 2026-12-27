@@ -104,15 +104,18 @@ export function showForm(
 }
 
 export function showPrices(items = LIST, families: Family[] = []) {
-    render(
+    const page = (now: CatalogueItem[]) => (
         <Catalogue
-            items={items}
+            items={now}
             families={families}
             kinds={['washer', 'service', 'product']}
             pictures={pictures}
             suggested_colour={0}
-        />,
+        />
     );
+    const { rerender } = render(page(items));
+
+    return { now: (changed: CatalogueItem[]) => rerender(page(changed)) };
 }
 
 /** The signs beside the name of an item on Prices, without those of its add-ons. */

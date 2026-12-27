@@ -1,6 +1,6 @@
 # Tasks: Delete an item that was never sold, and show only the active ones
 
-**Input**: `specs/029-delete-unused-items/` (spec, plan, research, data-model, contracts/routes, quickstart)
+**Input**: `specs/030-delete-unused-items/` (spec, plan, research, data-model, contracts/routes, quickstart)
 
 **Tests**: yes, one server file, one page file, and the existing tests that expect retired items in the same list.
 Each test is named after the acceptance scenario that it covers, as `as1_1_…` or `AS1-1 …` (constitution V).
@@ -22,8 +22,8 @@ No setup: no migration, no new package.
 
 ### Tests
 
-- [X] T003 [P] [US1] Write `tests/f029_delete_items.rs`: each kind is deleted and gone from Prices, Stock, the Counter and what a tablet gets (AS1-1, FR-007); refused when sold alone, voided, in a package, as an add-on, used by a sold service, with one variant sold, or held (AS1-3, AS1-4, AS1-7, FR-002, SC-002), and `never_sold` says the same; a product with deliveries only is deleted and its entries stay (FR-008); all variants go together (AS1-4); refused in an active and in a retired package, by name (AS1-5, FR-005); taken off add-ons and uses of active and retired items, named by `goes_from` (AS1-6, FR-006); the name is free and the new item has no stock (AS1-8); the history (AS1-9); an attendant is refused (AS1-10, FR-001); a second delete is told it is gone; the last wash of the shop can go; a sale on the Counter names the item; an offline sale is held and can be accepted (FR-009); no other row changes (FR-011, SC-004)
-- [X] T004 [P] [US1] Write the Delete part of `resources/js/__tests__/f029-prices.test.tsx`: the menu and the wide row for the four cases of the spec's table, with and without variants (FR-004, SC-001); the question's words for a plain item, a product with units, and one that others offer or use; Cancel; a refusal is shown in the question (AS1-2, AS1-6, AS1-7)
+- [X] T003 [P] [US1] Write `tests/f030_delete_items.rs`: each kind is deleted and gone from Prices, Stock, the Counter and what a tablet gets (AS1-1, FR-007); refused when sold alone, voided, in a package, as an add-on, used by a sold service, with one variant sold, or held (AS1-3, AS1-4, AS1-7, FR-002, SC-002), and `never_sold` says the same; a product with deliveries only is deleted and its entries stay (FR-008); all variants go together (AS1-4); refused in an active and in a retired package, by name (AS1-5, FR-005); taken off add-ons and uses of active and retired items, named by `goes_from` (AS1-6, FR-006); the name is free and the new item has no stock (AS1-8); the history (AS1-9); an attendant is refused (AS1-10, FR-001); a second delete is told it is gone; the last wash of the shop can go; a sale on the Counter names the item; an offline sale is held and can be accepted (FR-009); no other row changes (FR-011, SC-004)
+- [X] T004 [P] [US1] Write the Delete part of `resources/js/__tests__/f030-prices.test.tsx`: the menu and the wide row for the four cases of the spec's table, with and without variants (FR-004, SC-001); the question's words for a plain item, a product with units, and one that others offer or use; Cancel; a refusal is shown in the question (AS1-2, AS1-6, AS1-7)
 
 ### Implementation
 
@@ -42,7 +42,7 @@ No setup: no migration, no new package.
 
 ### Tests
 
-- [X] T011 [P] [US2] Write the views part of `resources/js/__tests__/f029-prices.test.tsx`: opens on Active with both numbers (AS2-1, SC-003); Retired with Put back and its own Not sold heading (AS2-2); the view stays after Retire and Put back, and the numbers move (AS2-3); an empty view says so, and Active keeps Add item (AS2-4); adding from Retired shows Active (AS2-5); a retired variant stays in its active item (AS2-6)
+- [X] T011 [P] [US2] Write the views part of `resources/js/__tests__/f030-prices.test.tsx`: opens on Active with both numbers (AS2-1, SC-003); Retired with Put back and its own Not sold heading (AS2-2); the view stays after Retire and Put back, and the numbers move (AS2-3); an empty view says so, and Active keeps Add item (AS2-4); adding from Retired shows Active (AS2-5); a retired variant stays in its active item (AS2-6)
 
 ### Implementation
 
@@ -52,7 +52,7 @@ No setup: no migration, no new package.
 ## Phase 5: Polish
 
 - [X] T014 [P] Note the changed rules in `specs/003-pos-sales/spec.md`, `specs/016-item-icons/spec.md` and `specs/025-item-variants/spec.md`
-- [ ] T015 Run every check once: `cargo fmt`, `cargo clippy --all-targets`, all server tests, `npm run types`, `lint`, `format:check`, `npm test`, `npm run build`
+- [X] T015 Run every check once: `cargo fmt`, `cargo clippy --all-targets`, all server tests, `npm run types`, `lint`, `format:check`, `npm test`, `npm run build`
 - [X] T016 Go through `quickstart.md` 2 to 6 in the browser, wide and narrow, on a check server with its own data
 
 ## Dependencies

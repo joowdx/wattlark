@@ -1,4 +1,4 @@
-//! Deletes an item that no sale has (029 US1): it leaves the list, what offers it and what uses it.
+//! Deletes an item that no sale has (030 US1): it leaves the list, what offers it and what uses it.
 //! Its rows stay in the store for its past, in no list (research R1).
 
 use laravel::model::update;

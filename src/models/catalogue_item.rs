@@ -56,7 +56,7 @@ impl ItemKind {
 }
 
 /// A product or service on a shop's price list. Its row is kept: retired with `active`,
-/// deleted with `dropped_ms` (029).
+/// deleted with `dropped_ms` (030).
 #[model]
 pub struct CatalogueItem {
     pub id: Uuid,

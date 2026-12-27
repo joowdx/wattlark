@@ -2,7 +2,7 @@
 //! its unit and opening stock, and for a product or service its picture (016); rename, retire or
 //! reactivate it, and change its price, low-stock level or picture. A price is never edited; a
 //! change appends one (003 research R8). The kind never changes. One that was never sold can be
-//! deleted (029).
+//! deleted (030).
 
 pub(super) mod adding;
 pub(super) mod changing;

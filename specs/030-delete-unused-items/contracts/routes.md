@@ -1,4 +1,4 @@
-# Routes: 029
+# Routes: 030
 
 ## `DELETE /shops/{shop}/items/{catalogue_item}` (`catalogue_items.destroy`)
 

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::models::{CatalogueItem, ItemKind, Shop};
 
 /// An item with variants. Its row is kept; `ended_ms` is when its variants were turned off again, or
-/// when it was deleted (029).
+/// when it was deleted (030).
 #[model]
 pub struct ItemFamily {
     pub id: Uuid,

@@ -1,5 +1,5 @@
 //! What the items of a shop were used for until now, which says whether a variant may go (025
-//! research R6) and whether an item may be deleted (029 research R2).
+//! research R6) and whether an item may be deleted (030 research R2).
 
 use std::collections::{HashMap, HashSet};
 
@@ -52,7 +52,7 @@ impl ItemUsage {
     }
 
     /// Whether no sale has it, or another variant of its item: neither a voided one nor one that
-    /// waits for the owner (029 FR-002).
+    /// waits for the owner (030 FR-002).
     pub fn never_sold(&self, item: Uuid) -> bool {
         !self.in_sales.contains(&item)
     }
@@ -132,7 +132,7 @@ async fn in_sales(shop: Uuid) -> laravel::Result<HashSet<Uuid>> {
 }
 
 /// Those of `items` in a sale that waits for the owner. The search is in its text, which works for
-/// one that cannot be read too (029 research R3).
+/// one that cannot be read too (030 research R3).
 async fn held(shop: Uuid, items: &[CatalogueItem]) -> laravel::Result<Vec<Uuid>> {
     let mut records = held_records::undecided(shop).await?;
     records.retain(|record| record.kind != Some(RecordKind::Stock));

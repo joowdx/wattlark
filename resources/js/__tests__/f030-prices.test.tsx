@@ -1,11 +1,17 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    screen,
+    within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CatalogueItem } from '@/types';
 import { inShop, server } from './setupPages';
 import { fakeLayout, narrowWindow, showPrices, sold } from './soldForm';
 import { FAMILIES, press, VARIED } from './variantForm';
 
-// Deleting what was never sold, and the active and retired items apart (029).
+// Deleting what was never sold, and the active and retired items apart (030).
 
 vi.mock('@inertiajs/react', async () => (await import('./setupPages')).inertia);
 
@@ -61,7 +67,7 @@ function menu(name: string) {
 }
 
 describe('deleting an item', () => {
-    it('AS1-3 only what was never sold can be deleted', () => {
+    it('f030 AS1-3 only what was never sold can be deleted', () => {
         showPrices(LIST);
         expect(buttons('basic')).toEqual(['Edit', 'Delete']);
         expect(buttons('fold')).toEqual(['Edit', 'Retire']);
@@ -73,13 +79,22 @@ describe('deleting an item', () => {
     it.each([
         ['Basic', ['Edit', 'Delete']],
         ['Fold', ['Edit', 'Retire']],
-    ])('AS1-3 the menu of %s in a narrow window', (name, offers) => {
+    ])('f030 AS1-3 the menu of %s in a narrow window', (name, offers) => {
         vi.stubGlobal('matchMedia', narrowWindow);
         showPrices(LIST);
         expect(menu(name)).toEqual(offers);
     });
 
-    it('AS1-4 an item with variants is deleted as a whole', () => {
+    it('f030 SC-001 three taps delete an item in a narrow window', () => {
+        vi.stubGlobal('matchMedia', narrowWindow);
+        showPrices(LIST);
+        menu('Basic');
+        fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+        press('Delete');
+        expect(server.to).toBe('/items/basic');
+    });
+
+    it('f030 AS1-4 an item with variants is deleted as a whole', () => {
         const spray = (never_sold: boolean) =>
             VARIED.map((i) =>
                 i.family === 'spray'
@@ -102,7 +117,7 @@ describe('deleting an item', () => {
         expect(server.to).toBe('/items/small');
     });
 
-    it('AS1-2 the question says what goes, and Cancel changes nothing', () => {
+    it('f030 AS1-2 the question says what goes, and Cancel changes nothing', () => {
         showPrices(LIST);
         press('Delete Basic');
         expect(question()).toContain('Delete Basic?This cannot be undone.');
@@ -111,7 +126,7 @@ describe('deleting an item', () => {
         expect(server.to).toBe('');
     });
 
-    it('AS1-6 the question names what has it, and the units on hand', () => {
+    it('f030 AS1-6 the question names what has it, and the units on hand', () => {
         showPrices(LIST);
         press('Delete Surf');
         expect(question()).toContain(
@@ -124,7 +139,14 @@ describe('deleting an item', () => {
 });
 
 describe('the active and the retired items', () => {
-    it('AS2-1 Active is chosen first, and both say how many they have', () => {
+    it('f030 SC-003 no retired item is listed when Prices opens', () => {
+        showPrices(LIST);
+        const listed = LIST.filter(({ id }) => row(id));
+        expect(listed.filter(({ active }) => !active)).toEqual([]);
+        expect(listed).toHaveLength(3);
+    });
+
+    it('f030 AS2-1 Active is chosen first, and both say how many they have', () => {
         showPrices(LIST);
         expect(view(/Active/).getAttribute('aria-checked')).toBe('true');
         expect(view(/Active/).textContent).toBe('Active (3)');
@@ -133,7 +155,7 @@ describe('the active and the retired items', () => {
         expect(row('old')).toBeNull();
     });
 
-    it('AS2-2 Retired has only those, the Not sold ones apart', () => {
+    it('f030 AS2-2 Retired has only those, the Not sold ones apart', () => {
         showPrices(LIST);
         fireEvent.click(view(/Retired/));
         expect(row('fold')).toBeNull();
@@ -143,7 +165,36 @@ describe('the active and the retired items', () => {
         expect(apart.contains(row('old'))).toBe(false);
     });
 
-    it('AS2-4 a view with nothing in it says so', () => {
+    it('f030 AS2-3 an item changes views, and the chosen view stays', () => {
+        const as = (active: boolean) =>
+            LIST.map((i) => (i.id === 'fold' ? { ...i, active } : i));
+        const prices = showPrices(LIST);
+        prices.now(as(false));
+        expect(row('fold')).toBeNull();
+        expect(view(/Active/).getAttribute('aria-checked')).toBe('true');
+        fireEvent.click(view(/Retired \(3\)/));
+        expect(row('fold')).not.toBeNull();
+
+        prices.now(as(true));
+        expect(row('fold')).toBeNull();
+        expect(view(/Retired \(2\)/).getAttribute('aria-checked')).toBe('true');
+    });
+
+    it('f030 AS2-5 an added item is shown with the active ones', () => {
+        const prices = showPrices(LIST);
+        fireEvent.click(view(/Retired/));
+        press('Add item');
+        fireEvent.change(screen.getByLabelText('Name'), {
+            target: { value: 'New' },
+        });
+        press('Add the item');
+        act(() => server.save({}));
+        prices.now([...LIST, sold('new', 'New', 'service', 20)]);
+        expect(view(/Active/).getAttribute('aria-checked')).toBe('true');
+        expect(row('new')).not.toBeNull();
+    });
+
+    it('f030 AS2-4 a view with nothing in it says so', () => {
         showPrices(LIST.filter(({ active }) => active));
         fireEvent.click(view(/Retired/));
         expect(screen.getByText('No retired items.')).toBeTruthy();
@@ -154,7 +205,7 @@ describe('the active and the retired items', () => {
         expect(screen.getByRole('button', { name: 'Add item' })).toBeTruthy();
     });
 
-    it('AS2-6 a retired variant stays inside its active item', () => {
+    it('f030 AS2-6 a retired variant stays inside its active item', () => {
         showPrices(
             VARIED.map((i) => (i.id === 'small' ? { ...i, active: false } : i)),
             FAMILIES,

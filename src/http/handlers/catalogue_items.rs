@@ -1,5 +1,5 @@
 //! The price list of a shop (003 AS2-5 to AS2-7): list, add, change and
-//! delete (029) an item.
+//! delete (030) an item.
 
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;

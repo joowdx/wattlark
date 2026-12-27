@@ -29,7 +29,7 @@ export type PriceRow = Priced & {
     /** Null for a product that is not sold. */
     price: string | null;
     variants: VariantRow[];
-    /** No sale has it, or any of its variants (029). */
+    /** No sale has it, or any of its variants (030). */
     deletable: boolean;
 };
 

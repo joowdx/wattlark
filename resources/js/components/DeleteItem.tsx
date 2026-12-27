@@ -5,7 +5,7 @@ import { amountText } from '@/lib/packs';
 import { unitsOf } from '@/lib/priceList';
 import type { PriceRow } from '@/lib/priceList';
 
-/** Asks before an item that no sale has is deleted, and says what goes with it (029). */
+/** Asks before an item that no sale has is deleted, and says what goes with it (030). */
 export default function DeleteItem({
     of,
     onDelete,

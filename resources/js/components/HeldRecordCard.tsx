@@ -178,7 +178,7 @@ function Reason({
     }
 }
 
-/** What of a sale never was so (018, 024, 025, 029). */
+/** What of a sale never was so (018, 024, 025, 030). */
 function partsReason(wrong: WrongParts | null) {
     switch (wrong?.why) {
         case 'alone':
