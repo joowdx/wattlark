@@ -20,7 +20,7 @@ import UsesLines from '@/components/uses/UsesLines';
 import { Opener } from '@/components/variants/VariantSigns';
 import VariantTableRows from '@/components/variants/VariantTableRows';
 import { ITEM_KINDS } from '@/lib/labels';
-import { underName, usingRows } from '@/lib/priceList';
+import { queueText, underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
 import { usersText } from '@/lib/usesText';
 import { cn } from '@/lib/utils';
@@ -60,6 +60,7 @@ export default function ItemTable({ label, rows, ...list }: PriceListProps) {
 function ItemRow({
     of,
     items,
+    queues,
     currency,
     tz,
     open,
@@ -95,6 +96,9 @@ function ItemRow({
                                 />
                             )}
                             {underName(of)}
+                            {queueText(of, queues) && (
+                                <span>{queueText(of, queues)}</span>
+                            )}
                             <UsesLines rows={usingRows(of)} items={items} />
                             <OfferedAddOns
                                 of={item}

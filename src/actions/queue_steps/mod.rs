@@ -3,6 +3,7 @@
 
 mod checks;
 mod loading;
+mod things;
 
 use laravel::db;
 use laravel::http::StatusCode;
@@ -13,9 +14,10 @@ use super::queue_entries::{self, Details, Submission};
 use super::{Made, Refusal};
 use crate::models::{Order, Others, QueueEntry, QueueStep, Running, User};
 use crate::services::order_replay::{NoEffect, OrderNow, Outcome, Run, Stage};
-use crate::services::order_states::{self, OrderState};
+use crate::services::order_states::{self, Marked, OrderState};
 use crate::services::queue_news;
 use crate::support::transaction;
+pub use things::{Moving, NamedThing};
 
 /// A machine for a run, and the answers about the order in it and about the machine when it runs.
 #[derive(Clone, Debug)]
@@ -37,14 +39,18 @@ pub enum NewStep {
         reason: String,
     },
     Packed,
-    Started,
-    Finished,
+    Started(Moving),
+    Finished(Moving),
     Released {
         reason: Option<String>,
+        /// None for everything that is left.
+        things: Option<Vec<NamedThing>>,
     },
     Undo {
         undoes: Uuid,
         reason: Option<String>,
+        /// Only these of a step of a queue; None for all of it.
+        things: Option<Vec<NamedThing>>,
     },
 }
 
@@ -54,6 +60,18 @@ pub struct NewSteps {
     /// The last entry the device showed for the order; not looked at when the steps waited.
     pub after: Option<Uuid>,
     pub steps: Vec<NewStep>,
+}
+
+impl NewSteps {
+    /// Whether another tablet can have marked something else of the order meanwhile: only the things that
+    /// it names matter (028 FR-010).
+    fn names_its_things(&self) -> bool {
+        self.steps.iter().all(|step| match step {
+            NewStep::Started(moving) | NewStep::Finished(moving) => moving.things.is_some(),
+            NewStep::Released { things, .. } | NewStep::Undo { things, .. } => things.is_some(),
+            _ => false,
+        })
+    }
 }
 
 /// Saves `new` on `order` and returns its entries; the same key again returns the stored ones.
@@ -77,7 +95,7 @@ pub async fn mark(
         };
         let marking = Marking::of(actor, order, by).await?;
         let last = marking.order.entries.last().map(|e| e.id);
-        if !made.waited() && last != new.after {
+        if !made.waited() && last != new.after && !new.names_its_things() {
             return Err(checks::moved_on(&marking.now));
         }
         let entries = marking.all(&new.steps).await?;
@@ -99,14 +117,17 @@ pub async fn mark(
     }
 }
 
-/// Gives the clothes of `order` to the customer in the transaction of the payment for them.
+/// Gives `things` of `order`, or all that is left, to the customer in the transaction of the payment for
+/// it.
 pub(super) async fn release(
     actor: &User,
     order: &Order,
+    things: Option<Vec<NamedThing>>,
     by: Submission<'_>,
 ) -> laravel::Result<()> {
     let marking = Marking::of(actor, order, by).await?;
-    marking.all(&[NewStep::Released { reason: None }]).await?;
+    let reason = None;
+    marking.all(&[NewStep::Released { reason, things }]).await?;
     Ok(())
 }
 
@@ -125,7 +146,7 @@ struct Marking<'a> {
     by_owner: bool,
     order: OrderState,
     now: OrderNow,
-    added: Vec<QueueEntry>,
+    added: Vec<Marked>,
     position: i64,
     /// The save says that the order is packed, so its machines are those of the past.
     packs: bool,
@@ -155,7 +176,7 @@ impl<'a> Marking<'a> {
         for step in steps {
             self.one(step).await?;
         }
-        Ok(self.added)
+        Ok(self.added.into_iter().map(|marked| marked.entry).collect())
     }
 
     /// The steps were made without the server. What happened is kept, also when it changes nothing
@@ -179,10 +200,26 @@ impl<'a> Marking<'a> {
                 (QueueStep::NotDone, Details { reason, ..of(run) })
             }
             NewStep::Packed => (QueueStep::Packed, Details::default()),
-            NewStep::Started => (QueueStep::Started, self.serves()?),
-            NewStep::Finished => (QueueStep::Finished, self.serves()?),
-            NewStep::Released { reason } => (QueueStep::Released, self.released(reason)?),
-            NewStep::Undo { undoes, reason } => (QueueStep::Undo, self.undone(*undoes, reason)?),
+            NewStep::Started(moving) => {
+                let step = QueueStep::Started;
+                (step, self.moved(step, moving)?)
+            }
+            NewStep::Finished(moving) => {
+                let step = QueueStep::Finished;
+                (step, self.moved(step, moving)?)
+            }
+            NewStep::Released { reason, things } => {
+                let details = self.released(reason, things.as_deref())?;
+                (QueueStep::Released, details)
+            }
+            NewStep::Undo {
+                undoes,
+                reason,
+                things,
+            } => {
+                let details = self.undone(*undoes, reason, things.as_deref())?;
+                (QueueStep::Undo, details)
+            }
         };
         self.add(step, details).await
     }
@@ -191,11 +228,15 @@ impl<'a> Marking<'a> {
         if details.run.is_some_and(|run| self.now.run(run).is_none()) {
             return Err(checks::does_not_fit());
         }
+        let of_queue = match details.undoes.and_then(|id| self.order.entry(id)) {
+            Some(undone) => things::is_of_queue(undone.step),
+            None => things::is_of_queue(step),
+        };
         self.position += 1;
         let order = &self.order.order;
-        let entry = queue_entries::store(order, step, details, &self.by, self.position).await?;
-        let id = entry.id;
-        self.added.push(entry);
+        let marked = queue_entries::store(order, step, details, &self.by, self.position).await?;
+        let id = marked.entry.id;
+        self.added.push(marked);
         self.now = self.order.with(&self.added);
         match self.now.outcome(id) {
             Some(Outcome::Stands) => Ok(()),
@@ -206,7 +247,9 @@ impl<'a> Marking<'a> {
                 None,
                 "Say which machine each wash and dry was in, or that it was not done.",
             )),
-            Some(Outcome::NoEffect(NoEffect::Released)) => Err(checks::moved_on(&self.now)),
+            Some(Outcome::NoEffect(NoEffect::Released)) => Err(checks::already_released()),
+            Some(Outcome::NoEffect(NoEffect::NoService)) => Err(checks::does_not_fit()),
+            _ if of_queue => Err(checks::changed()),
             _ => Err(checks::does_not_fit()),
         }
     }

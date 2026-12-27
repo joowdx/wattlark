@@ -8,8 +8,26 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
 import Unpaid from '@/pages/Queue/Unpaid';
-import type { OrderRow, RunRow, ServicePhoto, StepSent } from '@/types';
-import { bought, PHOTO_LIMIT } from './queueRows';
+import type {
+    OrderRow,
+    Queue as OwnQueue,
+    RunRow,
+    ServicePhoto,
+    StepSent,
+} from '@/types';
+import {
+    afterRelease,
+    bought,
+    loadsNow,
+    partOf,
+    pairsOf,
+    PHOTO_LIMIT,
+    queueOf,
+    SERVICES,
+    servicesAt,
+    SHOES,
+    thingNow,
+} from './queueRows';
 
 // Laundry and services beside each other in the owner's queue (021 US4, contracts/owner-web.md).
 
@@ -75,6 +93,7 @@ const photo = (id: string): ServicePhoto => ({
 const shoes = (photos: ServicePhoto[] = []) =>
     bought('service', 'Shoe cleaning', {
         tracked: true,
+        queue_id: SERVICES.id,
         icon: 'stars',
         colour: 12,
         photos,
@@ -89,11 +108,7 @@ const base = {
     owed: null,
     released: null,
 };
-const now = (
-    stage: OrderRow['stage'],
-    undoes_next: string | null = null,
-    since_ms = NOW - 25 * MIN,
-) => ({ stage, since_ms, undoes_next });
+const SINCE = NOW - 25 * MIN;
 const services = (
     number: number,
     stage: OrderRow['stage'],
@@ -104,7 +119,8 @@ const services = (
     number,
     stage,
     laundry: null,
-    services: now(stage),
+    queues: [servicesAt(stage, SINCE)],
+    releases: [],
     items: [shoes()],
     ...more,
 });
@@ -112,48 +128,53 @@ const laundry = (
     number: number,
     stage: OrderRow['stage'],
     more: Partial<OrderRow> = {},
-): OrderRow => ({
-    ...base,
-    id: `o${number}`,
-    number,
-    stage,
-    laundry: now(stage),
-    services: null,
-    items: [bought('washer', 'Wash')],
-    runs: [run('washer', stage === 'to_wash' ? 'waiting' : 'out')],
-    ...more,
-});
+): OrderRow => {
+    const runs = [run('washer', stage === 'to_wash' ? 'waiting' : 'out')];
+
+    return {
+        ...base,
+        id: `o${number}`,
+        number,
+        stage,
+        laundry: {
+            stage,
+            since_ms: SINCE,
+            undoes_next: null,
+            loads: loadsNow(runs),
+        },
+        queues: [],
+        releases: [],
+        items: [bought('washer', 'Wash')],
+        runs,
+        ...more,
+    };
+};
 const both = (
     number: number,
     [ofLaundry, ofServices]: [OrderRow['stage'], OrderRow['stage']],
     more: Partial<OrderRow> = {},
 ) =>
     laundry(number, ofLaundry, {
-        services: now(ofServices),
-        items: [bought('washer', 'Wash'), shoes()],
+        queues: [servicesAt(ofServices, SINCE, {}, 2)],
+        items: [bought('washer', 'Wash'), { ...shoes(), line: 2 }],
         ...more,
     });
-const released = (order: OrderRow, ms: number): OrderRow => ({
-    ...order,
-    stage: 'released',
-    laundry: order.laundry && now('released'),
-    services: order.services && now('released'),
-    released: { ms, by: 'ana', device: null, early: false, reason: null },
-});
+const released = (order: OrderRow, ms: number) =>
+    afterRelease(order, { ms, by: 'ana' });
 
 type Shown = {
     today?: OrderRow[];
     back?: OrderRow[];
-    hasServices?: boolean;
+    queues?: OwnQueue[];
 };
 const queue = (
     orders: OrderRow[],
-    { today = [], back, hasServices = true }: Shown = {},
+    { today = [], back, queues = [SERVICES] }: Shown = {},
 ) => (
     <Queue
         orders={orders}
         released_today={today}
-        has_services={hasServices}
+        queues={queues}
         released={back}
         to_check={[]}
         items={[]}
@@ -206,7 +227,7 @@ describe('laundry and services', () => {
         expect(tab(/Laundry/).textContent).toBe('Laundry 2');
         expect(tab(/Services/).textContent).toBe('Services 2');
         expect(rows()).toEqual([24, 26]);
-        expect(row(26).textContent).toContain('Shoe cleaning · To do');
+        expect(row(26).textContent).toContain('Services · To do');
 
         choose(/Services/);
         expect(rows()).toEqual([26, 27]);
@@ -215,13 +236,13 @@ describe('laundry and services', () => {
             'In progress 1',
             'Released today 0',
         ]);
-        expect(row(26).textContent).toContain('Laundry is not ready yet');
+        expect(row(26).textContent).toContain('Laundry · Drying');
         expect(row(27).textContent).not.toContain('Laundry');
-        expect(page.replaced.at(-1)?.url).toBe('/shops/s1/queue?part=services');
+        expect(page.replaced.at(-1)?.url).toBe('/shops/s1/queue?in=services');
     });
 
     it('f021 AS4-3 opens on the part that the address names', () => {
-        page.url = '/shops/s1/queue?part=services';
+        page.url = '/shops/s1/queue?in=services';
         render(queue([both(26, ['to_wash', 'to_do']), laundry(24, 'to_wash')]));
 
         expect(rows()).toEqual([26]);
@@ -231,15 +252,15 @@ describe('laundry and services', () => {
         render(queue([both(26, ['drying', 'to_do'])]));
         fireEvent.click(row(26));
 
-        expect(sheet().textContent).toContain('Laundry: drying');
-        expect(sheet().textContent).toContain('Services: to do');
+        expect(sheet().textContent).toContain('Laundry: Drying');
+        expect(sheet().textContent).toContain('Services: To do');
         expect(
             within(sheet()).getByRole('button', { name: 'Start' }),
         ).toBeTruthy();
     });
 
     it('f021 AS4-5 a row has the first photo of the service, or its picture when there is none', () => {
-        page.url = '/shops/s1/queue?part=services';
+        page.url = '/shops/s1/queue?in=services';
         render(
             queue([
                 services(26, 'to_do', {
@@ -269,7 +290,7 @@ describe('laundry and services', () => {
                 both(26, ['to_wash', 'to_do'], {
                     items: [
                         bought('washer', 'Wash'),
-                        shoes([photo('p1'), photo('p2')]),
+                        { ...shoes([photo('p1'), photo('p2')]), line: 2 },
                     ],
                 }),
             ]),
@@ -303,7 +324,7 @@ describe('laundry and services', () => {
 
 describe('the steps of a service', () => {
     beforeEach(() => {
-        page.url = '/shops/s1/queue?part=services';
+        page.url = '/shops/s1/queue?in=services';
     });
 
     it('f021 AS4-2 is started, finished and released from its row', () => {
@@ -342,73 +363,86 @@ describe('the steps of a service', () => {
         expect(sheet().textContent).toContain('₱250.00');
     });
 
-    it('f021 AS4-4 a release while the laundry is not ready says so and asks why', () => {
-        render(
-            queue([
-                both(26, ['to_wash', 'ready'], {
-                    runs: [run('washer', 'waiting')],
-                }),
-            ]),
-        );
-        fireEvent.click(button('Release now, order 26'));
+    it('f021 AS4-4 a release while the laundry is not ready lets the owner choose', () => {
+        render(queue([both(26, ['to_wash', 'ready'])]));
+        fireEvent.click(button('Release, order 26'));
 
-        expect(sheet().textContent).toContain('Not done yet: Wash.');
-        expect(within(sheet()).getByRole('textbox')).toBeTruthy();
+        const ticks = within(sheet()).getAllByRole('checkbox');
+        expect(ticks.map((t) => t.getAttribute('aria-checked'))).toEqual([
+            'false',
+            'false',
+            'true',
+            'true',
+        ]);
         expect(page.posted).toEqual([]);
     });
 
     it.each([
-        [
-            services(26, 'to_do'),
-            ['Not finished yet: Shoe cleaning.'],
-            ['Not packed'],
-        ],
+        [services(26, 'to_do'), 'Not ready: Shoe cleaning (To do)'],
         [
             both(26, ['to_wash', 'in_progress']),
-            ['Not done yet: Wash.', 'Not finished yet: Shoe cleaning.'],
-            [],
+            'Not ready: Load (To wash), Shoe cleaning (In progress)',
         ],
-        [
-            both(26, ['drying', 'ready']),
-            ['Not packed yet.'],
-            ['Not finished yet'],
-        ],
-    ])(
-        'f021 AS4-4 an early release names what is not ready',
-        (order, said, unsaid) => {
-            render(queue([order]));
-            fireEvent.click(row(26));
-            fireEvent.click(
-                within(sheet()).getByRole('button', { name: 'Release now' }),
-            );
+        [both(26, ['to_fold', 'ready']), 'Not ready: Load (To fold and pack)'],
+    ])('f021 AS4-4 an early release names what is not ready', (order, said) => {
+        render(queue([order]));
+        fireEvent.click(row(26));
+        fireEvent.click(
+            within(sheet()).getByRole('button', { name: 'Release' }),
+        );
+        const load = within(sheet()).queryByRole('checkbox', {
+            name: /^Load/,
+            checked: false,
+        });
 
-            for (const text of said) {
-                expect(sheet().textContent).toContain(text);
-            }
+        if (load) {
+            fireEvent.click(load);
+        }
 
-            for (const text of unsaid) {
-                expect(sheet().textContent).not.toContain(text);
-            }
-        },
-    );
+        const all = within(sheet()).queryByRole('button', {
+            name: 'Release all',
+        });
+
+        if (all) {
+            fireEvent.click(all);
+        }
+
+        expect(
+            within(sheet()).getByRole('heading', { level: 3 }).textContent,
+        ).toBe(said);
+    });
 
     it('f021 AS4-2 takes back the last step of either part', () => {
         render(
             queue([
                 both(26, ['to_dry', 'in_progress'], {
-                    laundry: now('to_dry', 'e7'),
-                    services: now('in_progress', 'e8'),
+                    laundry: {
+                        stage: 'to_dry',
+                        since_ms: SINCE,
+                        undoes_next: 'e7',
+                        loads: loadsNow([run('washer', 'out')]),
+                    },
+                    queues: [
+                        servicesAt(
+                            'in_progress',
+                            SINCE,
+                            { undoes_next: 'e8', step_name: 'In progress' },
+                            2,
+                        ),
+                    ],
                 }),
             ]),
         );
         fireEvent.click(row(26));
         fireEvent.click(
             within(sheet()).getByRole('button', {
-                name: 'Undo last service step',
+                name: 'Undo In progress',
             }),
         );
 
-        expect(last().body.steps).toEqual([{ step: 'undo', undoes: 'e8' }]);
+        expect(last().body.steps).toEqual([
+            { step: 'undo', undoes: 'e8', things: [{ line: 2, piece: 1 }] },
+        ]);
         expect(
             within(sheet()).getByRole('button', {
                 name: 'Undo last laundry step',
@@ -419,8 +453,8 @@ describe('the steps of a service', () => {
 
 describe('a shop without a tracked service', () => {
     it('f021 AS4-9 has no choice and the stages as before', () => {
-        page.url = '/shops/s1/queue?part=services';
-        render(queue([laundry(24, 'to_wash')], { hasServices: false }));
+        page.url = '/shops/s1/queue?in=services';
+        render(queue([laundry(24, 'to_wash')], { queues: [] }));
 
         expect(screen.queryByRole('tab')).toBeNull();
         expect(headings()).toEqual(['To wash 1', 'Released today 0']);
@@ -450,7 +484,7 @@ describe('released', () => {
         render(queue([]));
 
         expect(screen.getByText('Nothing released today.')).toBeTruthy();
-        expect(screen.getByText('No laundry waiting.')).toBeTruthy();
+        expect(screen.getByText('Nothing is waiting in Laundry.')).toBeTruthy();
     });
 
     it('f021 AS4-11 asks again when a step took the last 30 days away', () => {
@@ -490,11 +524,10 @@ describe('released', () => {
     });
 
     it('f021 AS4-12 a released order can be taken back from there', () => {
-        const order = released(services(21, 'ready'), NOW - 30 * MIN);
-        page.url = '/shops/s1/queue?part=services';
+        page.url = '/shops/s1/queue?in=services';
         render(
             queue([], {
-                today: [{ ...order, services: now('released', 'e9') }],
+                today: [afterRelease(services(21, 'ready'), { id: 'e9' })],
             }),
         );
         fireEvent.click(row(21));
@@ -548,7 +581,7 @@ describe('the search', () => {
 describe('Not paid', () => {
     it.each([
         [services(31, 'in_progress'), 'In progress'],
-        [both(32, ['drying', 'to_do']), 'Drying. Services: to do'],
+        [both(32, ['drying', 'to_do']), 'Drying. Services: To do'],
         [laundry(33, 'to_dry'), 'To dry'],
     ])('f021 AS4-7 says where an order is', (order, where) => {
         const owed = { minor: 100, text: '₱1.00' };
@@ -557,10 +590,127 @@ describe('Not paid', () => {
                 orders={[{ ...order, owed, sold_by: 'jun' }]}
                 total={owed}
                 till={{ open_shift: null, methods: [] }}
+                queues={[SERVICES]}
                 server_now_ms={NOW}
             />,
         );
 
         expect(screen.getAllByText(where).length).toBeGreaterThan(0);
+    });
+});
+
+describe('the queues of the owner', () => {
+    const LONG = 'Repair of bags, belts and wallets with a zip';
+    const REPAIR = queueOf('q2', LONG, ['To do'], { place: 0 });
+    const pairs = (number: number, steps: string[]) =>
+        pairsOf(number, steps, SINCE);
+    const inGroup = (id: string) =>
+        [...document.querySelectorAll(`[data-stage="${id}"] [data-order]`)].map(
+            (r) => r.textContent,
+        );
+    const tabs = () => screen.getAllByRole('tab').map((t) => t.textContent);
+
+    it('f028 AS3-1 have a tab each, after Laundry and in their order', () => {
+        const unused = {
+            ...queueOf('q3', 'Bags', ['To do']),
+            has_services: false,
+        };
+        render(
+            queue([pairs(27, ['q1-0'])], { queues: [SHOES, unused, REPAIR] }),
+        );
+
+        expect(tabs()).toEqual(['Laundry 0', `${LONG} 0`, 'Shoes 1']);
+        choose(/^Shoes/);
+        expect(rows()).toEqual([27]);
+        expect(page.replaced.at(-1)?.url).toBe('/shops/s1/queue?in=q1');
+    });
+
+    it('f028 AS3-1 has a tab for a queue without services as long as an order is in it', () => {
+        const left = { ...SHOES, has_services: false };
+        const { rerender } = render(
+            queue([pairs(27, ['q1-0'])], { queues: [left, REPAIR] }),
+        );
+        choose(/^Shoes/);
+        rerender(queue([laundry(24, 'to_wash')], { queues: [left, REPAIR] }));
+
+        expect(tabs()).toEqual(['Laundry 1', `${LONG} 0`]);
+        expect(rows()).toEqual([24]);
+
+        rerender(queue([laundry(24, 'to_wash')], { queues: [left] }));
+        expect(screen.queryByRole('tab')).toBeNull();
+        expect(rows()).toEqual([24]);
+    });
+
+    it('f028 AS3-8 has an order under each step that something of it is in', () => {
+        page.url = '/shops/s1/queue?in=q1';
+        render(
+            queue([pairs(27, ['q1-0', 'q1-1', 'q1-0'])], { queues: [SHOES] }),
+        );
+
+        expect(headings()).toEqual([
+            'To do 1',
+            'Cleaning 1',
+            'Released today 0',
+        ]);
+        expect(inGroup('q1-0')[0]).toContain('2 of 3: Shoe cleaning 1, 3');
+        expect(inGroup('q1-1')[0]).toContain('1 of 3: Shoe cleaning 2');
+        expect(tab(/^Shoes/).textContent).toBe('Shoes 1');
+    });
+
+    it('f028 AS3-8 a queue without steps of its own goes from To do to Ready', () => {
+        page.url = '/shops/s1/queue?in=q2';
+        const bag = services(27, 'to_do', {
+            queues: [partOf(REPAIR, [thingNow('q2-0')])],
+        });
+        render(queue([bag], { queues: [REPAIR] }));
+        fireEvent.click(button('Done, order 27'));
+
+        expect(headings()[0]).toBe('To do 1');
+        expect(last().body.steps).toEqual([
+            {
+                step: 'finished',
+                queue_id: 'q2',
+                from_step_id: 'q2-0',
+                things: [{ line: 1, piece: 1 }],
+            },
+        ]);
+    });
+
+    it('f028 AS5-2 an order in a step that was removed is in the one before it', () => {
+        page.url = '/shops/s1/queue?in=q1';
+        const without = {
+            ...SHOES,
+            steps: SHOES.steps.map((s) =>
+                s.id === 'q1-2'
+                    ? { ...s, removed_ms: 1, before_id: 'q1-1' }
+                    : s,
+            ),
+        };
+        render(queue([pairs(27, ['q1-2'])], { queues: [without] }));
+
+        expect(headings()[0]).toBe('Cleaning 1');
+        expect(button('Done, order 27')).toBeTruthy();
+    });
+
+    it('f028 AS3-4 an order in three tabs says in each how the others stand', () => {
+        const order = both(26, ['drying', 'to_do'], {
+            items: [
+                bought('washer', 'Wash'),
+                bought('service', 'Shoe cleaning', { line: 2 }),
+                bought('service', 'Zip', { line: 3 }),
+            ],
+            queues: [
+                partOf(REPAIR, [thingNow('ready', { line: 3, piece: 1 })]),
+                partOf(SHOES, [thingNow('q1-1', { line: 2, piece: 1 })]),
+            ],
+        });
+        render(queue([order], { queues: [SHOES, REPAIR] }));
+
+        expect(tabs()).toEqual(['Laundry 1', `${LONG} 1`, 'Shoes 1']);
+        expect(row(26).textContent).toContain(`${LONG} · Ready`);
+        expect(row(26).textContent).toContain('Shoes · Cleaning');
+        choose(/^Shoes/);
+        expect(row(26).textContent).toContain('Laundry · Drying');
+        expect(row(26).textContent).not.toContain('Shoes ·');
     });
 });

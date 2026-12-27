@@ -5,9 +5,9 @@ use crate::f021_common;
 
 use app::actions::catalogue_items::ItemChanges;
 use app::models::{Order, QueueStep, Sale};
-use app::services::order_replay::{OrderPart, PartNow, Sold, Stage, replay};
+use app::services::order_replay::{At, OrderNow, Stage, replay};
 use app::services::order_states::OrderState;
-use f014_examples::{Examples, steps};
+use f014_examples::{Examples, pieces, sold as of_example, steps};
 use f021_common::asking;
 use f021_common::f018::f014::*;
 use f021_common::f018::{change, holds, line};
@@ -79,8 +79,19 @@ fn undo(seq: i64) -> Value {
 }
 
 fn stages(state: &OrderState) -> (Option<Stage>, Option<Stage>) {
-    let stage = |part: &Option<PartNow>| part.as_ref().map(|p| p.stage);
-    (stage(&state.now.laundry), stage(&state.now.services))
+    let laundry = state.now.laundry.as_ref().map(|part| part.stage);
+    (laundry, services(&state.now))
+}
+
+/// How far the services are, in the one queue the shop started with.
+fn services(now: &OrderNow) -> Option<Stage> {
+    let part = now.queues.first()?;
+    Some(match part.at {
+        None => Stage::Released,
+        Some(At::Ready) => Stage::Ready,
+        Some(At::Step(_)) if part.things.iter().any(|t| t.is_first) => Stage::ToDo,
+        Some(At::Step(_)) => Stage::InProgress,
+    })
 }
 
 async fn row(app: &Application, t: &Tracked, at: usize) -> Value {
@@ -99,8 +110,8 @@ async fn f021_as4_1_a_sale_of_services_alone_makes_one_order_with_a_number(app: 
     let row = row(&app, &t, 0).await;
     assert_eq!(row["number"], 1);
     assert_eq!(row["laundry"], Value::Null);
-    assert_eq!(row["services"]["stage"], "to_do");
-    assert_eq!(row["services"]["since_ms"], t.at(2));
+    assert_eq!(row["queues"][0]["things"][0]["step_name"], "To do");
+    assert_eq!(row["queues"][0]["since_ms"], t.at(2));
     assert_eq!(row["runs"], json!([]));
     let tracked: Vec<_> = row["items"].as_array().unwrap().iter().collect();
     assert_eq!(tracked[0]["tracked"], true);
@@ -192,16 +203,16 @@ async fn f021_as4_2_the_owner_marks_and_takes_back_on_the_page(app: Application)
     };
     post(step("started"))
         .await
-        .equals("orders.0.services.stage", "in_progress")
-        .flash("step.text", "1 was started");
+        .equals("orders.0.queues.0.step", json!(t.f.kit.pos.shop.id))
+        .flash("step.text", "Order 1: Shoe cleaning is in In progress");
     post(step("finished"))
         .await
-        .equals("orders.0.services.stage", "ready")
-        .flash("step.text", "The services of 1 are ready");
-    let undoes = order(1).await.now.services.unwrap().undoes_next;
+        .equals("orders.0.queues.0.step", "ready")
+        .flash("step.text", "Order 1: Shoe cleaning is ready");
+    let undoes = order(1).await.now.queues[0].things[0].undoes_next;
     post(json!({ "step": "undo", "undoes": undoes }))
         .await
-        .equals("orders.0.services.stage", "in_progress");
+        .equals("orders.0.queues.0.step", json!(t.f.kit.pos.shop.id));
 }
 
 #[laravel::test]
@@ -213,15 +224,13 @@ async fn f021_as4_2_a_step_that_does_not_fit_is_refused(app: Application) {
         stored(&app, &token, "queue", data).await;
         app.travel(1.minutes());
     };
-    for name in ["finished", "packed"] {
-        t.refused(&app, &[step(name)], "step_not_possible").await;
-    }
+    t.refused(&app, &[step("packed")], "step_not_possible")
+        .await;
+    t.refused(&app, &[step("finished")], "order_changed").await;
     mark("started").await;
-    t.refused(&app, &[step("started")], "step_not_possible")
-        .await;
+    t.refused(&app, &[step("started")], "order_changed").await;
     mark("finished").await;
-    t.refused(&app, &[step("finished")], "step_not_possible")
-        .await;
+    t.refused(&app, &[step("finished")], "order_changed").await;
 }
 
 #[laravel::test]
@@ -249,8 +258,8 @@ async fn f021_as4_3_a_wash_and_shoes_are_one_order_in_both_parts(app: Applicatio
     let row = row(&app, &t, 0).await;
     assert_eq!(row["laundry"]["stage"], "washing");
     assert_eq!(row["laundry"]["since_ms"], t.at(3));
-    assert_eq!(row["services"]["stage"], "in_progress");
-    assert_eq!(row["services"]["since_ms"], t.at(4));
+    assert_eq!(row["queues"][0]["step"], json!(t.f.kit.pos.shop.id));
+    assert_eq!(row["queues"][0]["since_ms"], t.at(4));
 
     // Each part takes back its own last step.
     t.sent(&app, &[t.marks(5, &[undo(3)])]).await;
@@ -403,20 +412,18 @@ fn f021_as4_15_photos_can_change_until_the_work_of_their_part_starts() {
     let examples: Examples = serde_json::from_str(text).unwrap();
     assert!(examples.photos.len() > 20);
     for example in &examples.photos {
-        let sold = Sold {
-            washes: example.washes,
-            dries: example.dries,
-            tracked: example.tracked,
-            ms: example.sold_ms,
-        };
+        let (things, queues) = (&example.things, &example.shop_queues);
+        let (washes, dries) = (example.washes, example.dries);
+        let sold = of_example(washes, dries, things, queues, example.sold_ms);
         for at in &example.at {
             let mut by_then = steps(&example.entries);
             by_then.retain(|step| step.ts_ms <= at.ms);
-            let now = replay(sold, &[], &by_then);
-            let open = [OrderPart::Laundry, OrderPart::Services].map(|part| now.photos_open(part));
+            let now = replay(&sold, &[], &by_then);
+            let all = sold.things.iter().map(|(piece, _)| *piece);
+            let open: Vec<_> = all.filter(|piece| now.photos_open(*piece)).collect();
             assert_eq!(
-                open,
-                [at.laundry, at.services],
+                (now.laundry_photos_open(), open),
+                (at.laundry, pieces(&at.open)),
                 "{}, at {}",
                 example.what,
                 at.ms

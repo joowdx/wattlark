@@ -6,6 +6,7 @@ import Catalogue from '@/pages/Catalogue';
 import Machines from '@/pages/Machines';
 import PaymentMethods from '@/pages/PaymentMethods/Index';
 import Phones from '@/pages/Phones';
+import Queues from '@/pages/Queues';
 import ShopsSettings from '@/pages/Shops/Settings';
 import type {
     Attendant,
@@ -14,6 +15,7 @@ import type {
     MeterRow,
     PaymentMethodRow,
     PhoneRow,
+    QueueInUse,
 } from '@/types';
 import { metersPage } from './metersPage';
 import {
@@ -24,11 +26,12 @@ import {
     many,
     method,
     phone,
+    queue,
     meter,
     wideWindow,
 } from './setupPages';
 
-// The header the seven pages of Setup share (019 contracts/web-ui.md "SetupHeader").
+// The header the pages of Setup share (019 contracts/web-ui.md "SetupHeader").
 
 vi.mock('@inertiajs/react', async () => (await import('./setupPages')).inertia);
 
@@ -48,6 +51,7 @@ const meters = (count: number, more: Partial<MeterRow> = {}) =>
     metersPage({ meters: many(count, (id) => meter({ ...id, ...more })) });
 const prices = (rows: CatalogueItem[]) => (
     <Catalogue
+        queues={[]}
         families={[]}
         items={rows}
         kinds={['washer']}
@@ -55,6 +59,7 @@ const prices = (rows: CatalogueItem[]) => (
         suggested_colour={0}
     />
 );
+const queues = (rows: QueueInUse[]) => <Queues queues={rows} revision={1} />;
 const payments = (rows: PaymentMethodRow[]) => (
     <PaymentMethods methods={rows} />
 );
@@ -116,6 +121,15 @@ const PAGES = [
         fullNow: '6 items · in PHP',
         empty: prices([]),
         emptyNow: '0 items · in PHP',
+    },
+    {
+        key: 'queues',
+        name: 'Queues',
+        about: 'Where the work of an order waits, and its steps.',
+        full: queues(many(2, queue)),
+        fullNow: '3 queues',
+        empty: queues([]),
+        emptyNow: '1 queue',
     },
     {
         key: 'payment-methods',

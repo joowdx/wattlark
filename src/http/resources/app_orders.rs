@@ -6,11 +6,12 @@ use std::collections::HashMap;
 use laravel::str::Uuid;
 use serde::Serialize;
 
-use super::Named;
 use super::app_order_sales::{AppAddition, AppOrderSale};
+use super::order_things::ThingResource;
 use super::orders::FOUND_MS;
 use super::photo_changes::WaitingChanges;
 use super::sold_items::{AppSoldItem, BoughtPhotos};
+use super::{Named, QueueResource};
 use crate::actions::machine_statuses::{MachineStatus, StatusCode, StoredCycles};
 use crate::actions::meter_states;
 use crate::models::{
@@ -68,12 +69,30 @@ pub struct AppEntry {
     pub running: Option<Running>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub undoes: Option<Uuid>,
+    #[serde(flatten)]
+    pub moved: AppMoved,
+    /// What it took; none for one from before 028.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub things: Vec<ThingResource>,
     pub ts_ms: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
     /// Who released it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub by: Option<String>,
+}
+
+/// The steps between which a mark of a queue moved something (028).
+#[derive(Debug, Serialize)]
+pub struct AppMoved {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub queue_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub from_step_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to_step_id: Option<Uuid>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub step_name: Option<String>,
 }
 
 /// A run of the order in a machine, and what that machine does.
@@ -171,7 +190,11 @@ impl AppOrder {
                 sales: AppOrderSale::list(state, reader.phone),
                 additions: AppAddition::list(state),
                 void: AppVoid::of(state.void),
-                entries: state.entries.iter().map(|e| known.entry(e)).collect(),
+                entries: state
+                    .entries
+                    .iter()
+                    .map(|e| known.entry(state, e))
+                    .collect(),
                 machines: status.map(|status| loads(state, view, status)),
             }
         };
@@ -230,7 +253,7 @@ struct Known {
 }
 
 impl Known {
-    fn entry(&self, entry: &QueueEntry) -> AppEntry {
+    fn entry(&self, state: &OrderState, entry: &QueueEntry) -> AppEntry {
         let machine = |id: Uuid| Named {
             id,
             name: self.machines.get(&id).cloned().unwrap_or_default(),
@@ -247,6 +270,13 @@ impl Known {
             machine: entry.machine_id.map(machine),
             running: entry.running,
             undoes: entry.undoes_id,
+            moved: AppMoved {
+                queue_id: entry.queue_id,
+                from_step_id: entry.from_step_id,
+                to_step_id: entry.to_step_id,
+                step_name: entry.step_name.clone(),
+            },
+            things: ThingResource::many(&state.things_of(entry.id), &state.bought),
             ts_ms: entry.ts_ms,
             reason: entry.reason.clone(),
             by: released
@@ -270,6 +300,7 @@ impl AppVoid {
 #[derive(Debug, Serialize)]
 pub struct AppQueue {
     pub revision: i64,
+    pub queues: Vec<QueueResource>,
     pub orders: Vec<AppOrder>,
 }
 

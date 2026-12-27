@@ -133,7 +133,7 @@ class SoldItemsTest {
             ),
         )
 
-        val named = order.byName(order.now.runs.map { it.run })
+        val named = order.byName(order.now(emptyList()).runs.map { it.run })
 
         assertEquals(listOf(NamedRuns("Wash", listOf(wash(1), wash(3))), NamedRuns("Hot wash", listOf(wash(2))), NamedRuns("Dry", listOf(dry(1), dry(2)))), named)
         assertEquals("Wash 3", order.nameApart(wash(3)))
@@ -162,7 +162,7 @@ class SoldItemsTest {
         val order = Order("o1", number = 27, soldMs = 1_000, items = Entry.SaleMade(Which(id = "shift1"), Paid.Cash, listOf(full)).soldItems)
 
         assertEquals(listOf(listOf(SoldAddOn(2, "rush", "Rush Service", ItemKind.Service, 1, tracked = true)), emptyList()), order.items.map { it.addOns })
-        assertEquals(Stage.ToDo, order.now.services?.stage)
+        assertEquals(Stage.ToDo, order.now(emptyList()).queues.single().stage)
     }
 
     /** The first item of each is another one, picked from a choice. */

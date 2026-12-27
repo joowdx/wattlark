@@ -56,6 +56,7 @@ const item = (
     name,
     price: { minor, text: '' },
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

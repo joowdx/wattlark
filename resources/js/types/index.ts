@@ -234,11 +234,10 @@ export type MissingRecords = {
 /** Whether the sale of an item asks for something (021). */
 export type Asks = 'no' | 'optional' | 'required';
 
-/** What an item asks for when it is sold, and whether the queue follows it (021). */
+/** What an item asks for when it is sold (021). */
 export type Asked = {
     asks_photo: Asks;
     asks_name: Asks;
-    tracked: boolean;
 };
 
 /**
@@ -279,6 +278,8 @@ export type CatalogueItem = Asked &
         id: string;
         name: string;
         kind: ItemKind;
+        /** The queue that a service goes to when it is sold (028). */
+        queue_id: string | null;
         /** Services and products only: what its picture shows, and the number of its colour. */
         icon: string | null;
         colour: number | null;
@@ -895,6 +896,8 @@ export type CounterItem = Asked &
         name: string;
         kind: ItemKind;
         price: Money;
+        /** A queue follows it (021). */
+        tracked: boolean;
         /** Services and products only. */
         icon: string | null;
         colour: number | null;

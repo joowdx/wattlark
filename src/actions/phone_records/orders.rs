@@ -7,7 +7,7 @@ use super::{Reference, references};
 use crate::actions::later_payments::{self, NewLaterPayment};
 use crate::actions::photo_changes::{self, NewPhotoChange};
 use crate::actions::places::Place;
-use crate::actions::queue_steps::{self, NewStep, NewSteps};
+use crate::actions::queue_steps::{self, NamedThing, NewStep, NewSteps};
 use crate::actions::{Made, Refusal, order_names, payment_undos};
 use crate::models::{LaterPaymentPolicy, Phone, User};
 
@@ -26,6 +26,8 @@ pub enum Marks {
     Undo {
         undoes: Reference,
         reason: Option<String>,
+        /// Only these of a step of a queue (028).
+        things: Option<Vec<NamedThing>>,
     },
     /// The customer's name, which comes beside the record; None when none came or it was deleted.
     Named(Option<String>),
@@ -42,9 +44,14 @@ pub(super) async fn mark(
     let from = Some(phone.id);
     let steps = match new.marks {
         Marks::Steps(steps) => steps,
-        Marks::Undo { undoes, reason } => vec![NewStep::Undo {
+        Marks::Undo {
+            undoes,
+            reason,
+            things,
+        } => vec![NewStep::Undo {
             undoes: references::step(&order, &undoes).await?,
             reason,
+            things,
         }],
         Marks::Named(None) => return Err(Refusal::invalid("name", "The name is missing.")),
         Marks::Named(name) => {

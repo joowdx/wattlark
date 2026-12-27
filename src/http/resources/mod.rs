@@ -39,6 +39,7 @@ mod money;
 mod no_shift_rows;
 mod offers;
 mod order_pages;
+mod order_things;
 mod orders;
 mod paid_sales;
 mod payment_doubts;

@@ -196,7 +196,7 @@ class SmallPhotosTest {
     private fun order(number: Long, vararg photos: ItemPhoto): ShownOrder {
         val cleaning = SoldItem(ItemKind.Service, "Shoe cleaning", 1, tracked = true, photos = photos.toList())
         val order = Order("o$number", number = number, soldMs = SOLD_MS, items = listOf(cleaning))
-        return ShownOrder(order, order.now, emptyList(), after = null, unsent = emptySet())
+        return ShownOrder(order, order.now(emptyList()), emptyList(), after = null, unsent = emptySet())
     }
 
     private fun test(body: suspend TestScope.(SmallPhotos) -> Unit) = runTest {

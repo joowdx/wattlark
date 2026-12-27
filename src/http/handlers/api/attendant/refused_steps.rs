@@ -7,10 +7,10 @@ use serde_json::{Value, json};
 
 use crate::actions::machine_statuses;
 use crate::actions::phone_records::{Marks, NewMarks, Reference, Work, order_named};
-use crate::actions::queue_steps::{Into, NewStep};
+use crate::actions::queue_steps::{Into, NamedThing, NewStep};
 use crate::http::resources::{AppOrder, AppReader};
 use crate::models::{Machine, Order, Phone, SaleName, User};
-use crate::services::order_replay::RunState;
+use crate::services::order_replay::{Run, RunState};
 use crate::services::order_states::{self, OrderState};
 use crate::services::queue_view::QueueView;
 
@@ -18,6 +18,8 @@ use crate::services::queue_view::QueueView;
 pub(super) struct Marked {
     order: Reference,
     loads: Vec<Into>,
+    /// What it releases, when it does not release everything (028).
+    releases: Option<Vec<NamedThing>>,
 }
 
 impl Marked {
@@ -28,7 +30,15 @@ impl Marked {
                 Marks::Undo { .. } | Marks::Named(_) => (order, [].as_slice()),
             },
             Work::Photos { order, .. } | Work::Addition { order, .. } => (order, [].as_slice()),
+            Work::Payment { order, payment, .. } if payment.release => (order, [].as_slice()),
             _ => return None,
+        };
+        let releases = match work? {
+            Work::Payment { payment, .. } => payment.things.clone(),
+            _ => steps.iter().find_map(|step| match step {
+                NewStep::Released { things, .. } => things.clone(),
+                _ => None,
+            }),
         };
         let load = |step: &NewStep| match step {
             NewStep::PutIn(into) | NewStep::Move(into) => Some(into.clone()),
@@ -37,6 +47,7 @@ impl Marked {
         Some(Self {
             order: order.clone(),
             loads: steps.iter().filter_map(load).collect(),
+            releases,
         })
     }
 
@@ -74,6 +85,7 @@ impl Marked {
             "runs_open" | "reason_needed" => {
                 let state = state(&order).await?;
                 let runs = state.iter().flat_map(|s| &s.now.runs);
+                let runs = runs.filter(|r| r.released.is_none() && self.is_about(r.run));
                 // Packing takes out what is in a machine; only a run nobody marked stops it.
                 let open = runs.filter(|r| match r.state {
                     RunState::Waiting => true,
@@ -84,16 +96,23 @@ impl Marked {
             }
             "already_released" => {
                 let state = state(&order).await?;
-                if let Some(release) = state.as_ref().and_then(OrderState::release) {
+                let last = |s: &OrderState| s.entry(s.now.releases.last()?.entry).cloned();
+                if let Some(release) = state.as_ref().and_then(last) {
                     let by = User::names([release.user_id])
                         .await?
                         .remove(&release.user_id);
                     body["released"] = json!({ "ts_ms": release.ts_ms, "by": by });
                 }
+                body["order"] = json!(AppOrder::one(reader, &order).await?);
             }
             _ => {}
         }
         Ok(())
+    }
+
+    fn is_about(&self, run: Run) -> bool {
+        let named = self.releases.as_ref();
+        named.is_none_or(|things| things.contains(&NamedThing::Run(run)))
     }
 
     /// The first machine that runs and that nothing was said about.

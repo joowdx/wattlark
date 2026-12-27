@@ -127,4 +127,4 @@ internal fun List<DraftPart>.askingAs(before: List<DraftPart>): List<DraftPart> 
 }
 
 internal fun CatalogueItem.askingAs(before: CatalogueItem) =
-    copy(asksPhoto = before.asksPhoto, asksName = before.asksName, tracked = before.tracked)
+    copy(asksPhoto = before.asksPhoto, asksName = before.asksName, tracked = before.tracked, queueId = before.queueId)

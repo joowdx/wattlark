@@ -1,14 +1,17 @@
 import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
+import { LAUNDRY } from '@/lib/orderThings';
 import {
     currentRun,
     isDone,
     loadsOf,
     loadText,
+    momentText,
+    releaseOfRun,
     runInMachine,
     runOf,
-    statusLines,
 } from '@/lib/queue';
+import { isPartOut, statusLines } from '@/lib/queueParts';
 import type { Load } from '@/lib/queue';
 import type {
     OrderRow as Order,
@@ -46,10 +49,24 @@ export default function LoadSteps({
     tz: string;
     onPacked: () => void;
 }) {
-    const lines = statusLines(order, 'laundry', machines, useLabels(), now, tz);
+    const row = { order, part: LAUNDRY, queues: [], here: [] };
+    const lines = statusLines(row, machines, useLabels(), now, tz);
     const loads = loadsOf(order);
+    const undoes = order.laundry?.undoes_next;
     const ready = order.laundry?.stage === 'ready';
     const done = order.laundry !== null && isDone(order.laundry);
+    const outText = ({ wash, dry }: Load) => {
+        const run = wash ?? dry;
+        const release = run && releaseOfRun(order, run);
+
+        return release
+            ? `Released ${momentText(release.ms, now, tz)}, by ${release.by}`
+            : null;
+    };
+
+    if (isPartOut(order, LAUNDRY)) {
+        return <p>{lines[0].shown}</p>;
+    }
 
     return (
         <>
@@ -60,7 +77,7 @@ export default function LoadSteps({
                 ))}
             </ul>
             {order.runs
-                .filter((run) => run.again)
+                .filter((run) => run.again && !releaseOfRun(order, run))
                 .map((run) => (
                     <StartedAgain
                         key={`${run.kind}${run.no}`}
@@ -88,13 +105,41 @@ export default function LoadSteps({
                                     Load {load.no} · {loadText(load)}
                                 </span>
                                 <span className="text-sm wrap-anywhere text-muted-foreground">
-                                    {whereabouts(load)}
+                                    {outText(load) ?? whereabouts(load)}
                                 </span>
-                                <LoadButtons load={load} several {...does} />
+                                {outText(load) === null && (
+                                    <LoadButtons
+                                        load={load}
+                                        several
+                                        {...does}
+                                    />
+                                )}
                             </li>
                         ))}
                     </ul>
                 ))}
+            <div className="flex flex-wrap gap-2 empty:hidden">
+                {!ready && !done && (
+                    <Button
+                        variant="outline"
+                        disabled={does.disabled}
+                        onClick={onPacked}
+                    >
+                        Packed
+                    </Button>
+                )}
+                {undoes && (
+                    <Button
+                        variant="outline"
+                        disabled={does.disabled}
+                        onClick={() => does.onStep({ step: 'undo', undoes })}
+                    >
+                        {order.queues.length > 0
+                            ? 'Undo last laundry step'
+                            : 'Undo last step'}
+                    </Button>
+                )}
+            </div>
         </>
     );
 }

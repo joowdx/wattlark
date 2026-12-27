@@ -11,6 +11,7 @@ import type {
     MeterRow,
     PaymentMethodRow,
     PhoneRow,
+    QueueInUse,
     SharedProps,
 } from '@/types';
 
@@ -254,7 +255,7 @@ export const item = (more: Partial<CatalogueItem> = {}): CatalogueItem => ({
     kind: 'washer',
     asks_photo: 'no',
     asks_name: 'optional',
-    tracked: false,
+    queue_id: null,
     icon: null,
     colour: null,
     active: true,
@@ -266,6 +267,27 @@ export const item = (more: Partial<CatalogueItem> = {}): CatalogueItem => ({
     low: false,
     ...more,
 });
+
+export const queue = (more: Partial<QueueInUse> = {}): QueueInUse => ({
+    id: 'q1',
+    name: 'Services',
+    steps: queueSteps('To do', 'In progress'),
+    services: [],
+    orders: 0,
+    step_orders: {},
+    ...more,
+});
+
+/** Steps with these names in this order; their ids are the names. */
+export const queueSteps = (...names: string[]) =>
+    names.map((name, place) => ({
+        id: name,
+        name,
+        place,
+        created_ms: 0,
+        removed_ms: null,
+        before_id: null,
+    }));
 
 export const method = (
     more: Partial<PaymentMethodRow> = {},

@@ -2,6 +2,7 @@ import { takenNow } from '@/lib/addOns';
 import type { AddOnsOf, TakenAddOn } from '@/lib/addOns';
 import { offersOf } from '@/lib/offers';
 import type { Offers, OnSale } from '@/lib/offers';
+import { isOut } from '@/lib/orderThings';
 import { boughtTogether } from '@/lib/queue';
 import type { Single } from '@/lib/queue';
 import { shortSupplies, unitsLeft } from '@/lib/unitsLeft';
@@ -16,7 +17,11 @@ type BoughtThing = Pick<CounterItem, 'kind' | 'icon' | 'colour' | 'name'> & {
 };
 
 /** Something bought with an order, and what each single one of it can get now. */
-export type Extended = BoughtThing & Offers;
+export type Extended = BoughtThing &
+    Offers & {
+        /** The places, from 0, of those that left the shop (028). */
+        out: number[];
+    };
 
 /** How many new ones each single item gets, by its key. */
 export type Picks = Partial<Record<string, AddOnsOf>>;
@@ -25,11 +30,11 @@ export type NewAddOns = { at: number; single: Single; taken: TakenAddOn[] };
 
 /** What the single item with this key was bought as; for what is in a package, that is the package. */
 export function extendedBy(
-    { items: bought }: Pick<OrderRow, 'items'>,
+    order: OrderRow,
     key: string,
     onSale: OnSale,
 ): Extended | undefined {
-    const things = boughtTogether(bought).flatMap(
+    const things = boughtTogether(order.items).flatMap(
         ({ package: within, items }): BoughtThing[] =>
             within ? [{ ...within, kind: 'package' }] : items,
     );
@@ -37,16 +42,26 @@ export function extendedBy(
         singles.some((single) => single.key === key),
     );
 
-    return thing && { ...thing, ...offersOf(thing.item_id, onSale) };
+    return (
+        thing && {
+            ...thing,
+            ...offersOf(thing.item_id, onSale),
+            out: [...thing.singles.keys()].filter((at) =>
+                isOut(order, thing.singles[at]),
+            ),
+        }
+    );
 }
 
 export const hasAlready = (single: Single, { id }: CounterItem) =>
     single.add_ons.some(({ item_id }) => item_id === id);
 
 /** The places, from 0, that can still get it: one that is One only is not taken twice (AS8-2). */
-export const freeFor = ({ singles }: Extended, addOn: CounterItem) =>
+export const freeFor = ({ singles, out }: Extended, addOn: CounterItem) =>
     [...singles.keys()].filter(
-        (at) => !(addOn.one_only && hasAlready(singles[at], addOn)),
+        (at) =>
+            !out.includes(at) &&
+            !(addOn.one_only && hasAlready(singles[at], addOn)),
     );
 
 /** What is new with each single item as things are now, without those that get nothing. */

@@ -89,6 +89,7 @@ export function showForm(
 ) {
     render(
         <ItemForm
+            queues={[]}
             onOpen={() => {}}
             shopId="shop-1"
             kinds={kinds}
@@ -106,6 +107,7 @@ export function showForm(
 export function showPrices(items = LIST, families: Family[] = []) {
     const page = (now: CatalogueItem[]) => (
         <Catalogue
+            queues={[]}
             items={now}
             families={families}
             kinds={['washer', 'service', 'product']}

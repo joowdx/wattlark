@@ -111,6 +111,7 @@ const items = [
         kind: 'washer' as const,
         price: money(6000),
         ...startingAsks('washer'),
+        tracked: false,
         ...unstocked,
     },
     {
@@ -119,6 +120,7 @@ const items = [
         kind: 'dryer' as const,
         price: money(5000),
         ...startingAsks('dryer'),
+        tracked: false,
         ...unstocked,
     },
     {
@@ -127,6 +129,7 @@ const items = [
         kind: 'service' as const,
         price: money(1500),
         ...startingAsks('service'),
+        tracked: false,
         ...unstocked,
     },
 ];

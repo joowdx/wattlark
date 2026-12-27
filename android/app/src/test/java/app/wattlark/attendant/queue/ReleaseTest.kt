@@ -115,7 +115,7 @@ class ReleaseTest {
     @Test
     fun f014_as3_5_a_released_order_goes_back_where_it_was_for_a_reason() = test {
         shop.server.close()
-        queue.show(QueueSheet.PutBack(gone.which))
+        queue.show(QueueSheet.PutBack(gone.which, "o33-4000"))
 
         queue.putBack("Wrong bag")
         val state = queue.state.first { !it.busy && it.sheet == null }
@@ -148,7 +148,7 @@ class ReleaseTest {
 
     private val Order.which get() = Which(id = id)
 
-    private fun found() = queue.state.value.found.map { it.order.number }
+    private fun found() = queue.state.value.groups.flatMap { it.orders }.map { it.order.number }
 
     private suspend fun kept(): List<Entry> = shop.records.records.first().mapNotNull { it.entry() }
 

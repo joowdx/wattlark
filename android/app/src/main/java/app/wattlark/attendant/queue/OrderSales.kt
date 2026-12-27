@@ -67,12 +67,10 @@ internal fun Order.with(added: Entry.AddedToOrder, key: String, ms: Long, id: St
         },
         sales = now,
         owedMinor = now.owedMinor,
-        additions = additions + Addition(ms, tracked = added.addOns.any { it.addOn.tracked || isTracked(it.line) }),
+        additions = additions + Addition(ms),
     )
 }
 
-private fun Order.isTracked(line: Int) = items.any { it.line == line && it.tracked }
-
 /** The order has its photos by then, so it asks for none (AS8-10). */
 private fun Entry.SaleMade.AddOn.sold(saleId: String) =
-    SoldAddOn(piece, item.id, item.name, kind, quantity, saleId, tracked, asksPhoto = Asks.No)
+    SoldAddOn(piece, item.id, item.name, kind, quantity, saleId, tracked, asksPhoto = Asks.No, queueId = queueId)

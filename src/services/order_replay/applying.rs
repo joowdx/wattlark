@@ -2,28 +2,34 @@ use std::collections::HashMap;
 
 use laravel::str::Uuid;
 
+use super::undoing::Standing;
 use super::{
-    Addition, Entry, NoEffect, Outcome, PartNow, PutIn, Run, RunNow, RunState, Said, Sold, Stage,
-    Stay, Step,
+    Addition, Entry, NoEffect, Outcome, PartNow, Piece, PutIn, QueuePart, ReleaseNow, Run, RunNow,
+    RunState, Said, Sold, Stage, Stay, Step,
 };
 use crate::models::{MachineKind, Others, Running};
 
 /// The parts of an order while its standing steps are applied one after the other.
-pub(super) struct Replay {
+pub(super) struct Replay<'a> {
+    pub(super) sold: &'a Sold,
+    pub(super) added: &'a [Addition],
     pub(super) runs: Vec<RunNow>,
     packed: bool,
-    released: bool,
     pub(super) handled: bool,
     pub(super) since_ms: i64,
     pub(super) laundry: Option<PartNow>,
-    pub(super) services: Option<PartNow>,
+    pub(super) queues: Vec<QueuePart>,
+    pub(super) releases: Vec<ReleaseNow>,
     pub(super) stays: Vec<Stay>,
     pub(super) said: Vec<Said>,
     pub(super) outcomes: HashMap<Uuid, Outcome>,
+    /// What each mark moved.
+    pub(super) moved: HashMap<Uuid, Vec<Piece>>,
 }
 
-impl Replay {
-    pub(super) fn of(sold: Sold, added: &[Addition], standing: &[&Entry]) -> Self {
+impl<'a> Replay<'a> {
+    /// With all of the order at its first step.
+    pub(super) fn new(sold: &'a Sold, added: &'a [Addition]) -> Self {
         let waiting = |kind, count| {
             (1..=count).map(move |no| RunNow {
                 run: Run { kind, no },
@@ -31,43 +37,48 @@ impl Replay {
                 machine: None,
                 put_in: None,
                 reason: None,
+                released: None,
             })
         };
         let mut replay = Self {
+            sold,
+            added,
             runs: waiting(MachineKind::Washer, sold.washes)
                 .chain(waiting(MachineKind::Dryer, sold.dries))
                 .collect(),
             packed: false,
-            released: false,
             handled: false,
             since_ms: sold.ms,
             laundry: (sold.washes + sold.dries > 0).then(|| PartNow::new(Stage::ToFold, sold.ms)),
-            services: sold.tracked.then(|| PartNow::new(Stage::ToDo, sold.ms)),
+            queues: Vec::new(),
+            releases: Vec::new(),
             stays: Vec::new(),
             said: Vec::new(),
             outcomes: HashMap::new(),
+            moved: HashMap::new(),
         };
         let first = replay.laundry_stage();
         if let Some(laundry) = &mut replay.laundry {
             laundry.stage = first;
         }
-        replay.take_all(standing, added);
+        for (piece, queues) in &sold.things {
+            queues
+                .iter()
+                .for_each(|q| replay.enter(*q, *piece, sold.ms));
+        }
         replay
     }
 
-    pub(super) fn take(&mut self, entry: &Entry) {
-        let before = self.stage();
+    pub(super) fn take(&mut self, standing: &Standing) {
+        let entry = standing.entry;
         self.said.extend(self.said_by(entry));
-        let outcome = match self.apply(entry) {
-            Ok(()) => Outcome::Stands,
+        let outcome = self.at(entry.ts_ms, |replay| match replay.apply(standing) {
+            Ok(()) => {
+                replay.follow(entry);
+                Outcome::Stands
+            }
             Err(why) => Outcome::NoEffect(why),
-        };
-        if outcome == Outcome::Stands {
-            self.follow(entry);
-        }
-        if self.stage() != before {
-            self.since_ms = entry.ts_ms;
-        }
+        });
         self.outcomes.insert(entry.id, outcome);
     }
 
@@ -114,11 +125,12 @@ impl Replay {
         })
     }
 
-    fn apply(&mut self, entry: &Entry) -> Result<(), NoEffect> {
+    fn apply(&mut self, standing: &Standing) -> Result<(), NoEffect> {
+        let entry = standing.entry;
         match &entry.step {
             Step::Named => {}
             Step::Undo { .. } => return Err(NoEffect::NotLast),
-            _ if self.released => return Err(NoEffect::Released),
+            _ if self.stage() == Stage::Released => return Err(NoEffect::Released),
             Step::PutIn { .. } => self.put_in(entry)?,
             Step::Move { .. } => self.moved(entry)?,
             Step::TakeOut { run } => {
@@ -139,7 +151,8 @@ impl Replay {
                 now.state = RunState::NotDone;
                 now.reason = Some(reason.clone());
             }
-            Step::Started | Step::Finished => self.serve(&entry.step)?,
+            Step::Started(mark) => self.serve(standing, mark, false)?,
+            Step::Finished(mark) => self.serve(standing, mark, true)?,
             Step::Packed if self.runs.is_empty() => return Err(NoEffect::NoSuchRun),
             Step::Packed if self.packed => return Err(NoEffect::Packed),
             Step::Packed if self.any(RunState::Waiting) => return Err(NoEffect::RunsWaiting),
@@ -148,15 +161,8 @@ impl Replay {
                 self.handled = true;
                 self.all_out(entry.ts_ms);
             }
-            Step::Released { reason } => {
-                self.released = true;
-                for run in self.runs.iter_mut() {
-                    if run.state == RunState::Waiting {
-                        run.state = RunState::NotDone;
-                        run.reason.clone_from(reason);
-                    }
-                }
-                self.all_out(entry.ts_ms);
+            Step::Released { reason, things } => {
+                self.release(entry, reason.as_ref(), things.as_deref())?;
             }
         }
         Ok(())
@@ -180,6 +186,7 @@ impl Replay {
                 ms: entry.ts_ms,
             }),
             reason: None,
+            released: None,
         };
         self.handled = true;
         self.take_out_washes_before(stay.run, entry.ts_ms);
@@ -225,7 +232,7 @@ impl Replay {
         self.out(ms, |_| true);
     }
 
-    fn out(&mut self, ms: i64, which: impl Fn(Run) -> bool) {
+    pub(super) fn out(&mut self, ms: i64, which: impl Fn(Run) -> bool) {
         let held = self.runs.iter_mut().filter(|r| r.state == RunState::In);
         let mut out = Vec::new();
         for now in held.filter(|r| which(r.run)) {
@@ -250,7 +257,11 @@ impl Replay {
 
     fn run(&mut self, run: Run) -> Result<&mut RunNow, NoEffect> {
         let found = self.runs.iter_mut().find(|r| r.run == run);
-        found.ok_or(NoEffect::NoSuchRun)
+        let found = found.ok_or(NoEffect::NoSuchRun)?;
+        match found.released {
+            Some(_) => Err(NoEffect::Released),
+            None => Ok(found),
+        }
     }
 
     fn in_machine(&mut self, run: Run) -> Result<&mut RunNow, NoEffect> {
@@ -266,13 +277,11 @@ impl Replay {
         self.runs.iter().any(|r| r.state == state)
     }
 
-    /// The earliest stage with something to do.
+    /// The earliest stage with something to do, of what is still in the shop.
     pub(super) fn laundry_stage(&self) -> Stage {
-        let has = |kind, state| {
-            let mut runs = self.runs.iter();
-            runs.any(|r| r.run.kind == kind && r.state == state)
-        };
-        if self.released {
+        let left = || self.runs.iter().filter(|r| r.released.is_none());
+        let has = |kind, state| left().any(|r| r.run.kind == kind && r.state == state);
+        if left().next().is_none() {
             Stage::Released
         } else if self.packed {
             Stage::Ready

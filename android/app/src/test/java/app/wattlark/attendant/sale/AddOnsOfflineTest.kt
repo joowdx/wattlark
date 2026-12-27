@@ -88,7 +88,7 @@ class AddOnsOfflineTest {
         val order = shop.container.queue.orders.first { it.queue.isNotEmpty() }.queue.single()
 
         assertEquals("Ana", order.order.name)
-        assertEquals(Stage.ToDo, order.now.services?.stage)
+        assertEquals(Stage.ToDo, order.now.queues.single().stage)
         assertEquals(listOf("Rush Service"), order.order.items.single().addOns.map { it.itemName })
     }
 

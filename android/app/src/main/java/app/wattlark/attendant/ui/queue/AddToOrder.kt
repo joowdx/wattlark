@@ -58,7 +58,7 @@ internal fun AddOnsToOrder(sheet: QueueSheet.AddOns, currency: String, ownUnits:
     AppSheet(onBack) {
         val draft = sheet.draft
         SheetHead(stringResource(R.string.add_ons), draft.of.name) { Picture(draft.item.picture, it) }
-        if (draft.places.size > 1) ForWhich(draft.of.name, draft.places.size, sheet.piece, adding::lookAt)
+        if (draft.places.size > 1) ForWhich(draft.of.name, draft.places.map { it.number }, sheet.piece, adding::lookAt)
         Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = ScreenMargin, vertical = 8.dp)) {
             WhatChanged(draft, currency, problem)
             PickTiles(draft.addOns.offered.map { tileOf(it, draft, sheet.piece, currency, adding) } + draft.addOns.refused.map { refusedTile(it) }, ownUnits)
@@ -162,9 +162,9 @@ private fun NewOnes(draft: ExtraDraft, currency: String) = Column {
         Text(draft.of.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.underBought()) {
-        draft.places.indices.forEach { at ->
+        draft.places.forEachIndexed { at, place ->
             val new = draft.addOns.ofPiece(at + 1)
-            if (new.isNotEmpty()) PlainRow(draft.of.name, (at + 1).takeIf { draft.places.size > 1 }, RowAddOns(onOpen = null) { AddOnsTaken(new, currency) })
+            if (new.isNotEmpty()) PlainRow(draft.of.name, place.number.takeIf { draft.places.size > 1 || it > 1 }, RowAddOns(onOpen = null) { AddOnsTaken(new, currency) })
         }
     }
 }

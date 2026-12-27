@@ -9,6 +9,49 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Run(val kind: MachineKind, val no: Int)
 
+/**
+ * One thing of an order that goes on, and is given back, by itself: a wash or a dry, or one single item by its place in
+ * the sale (028). [saleId] only when a later sale brought it.
+ */
+@Serializable
+data class Thing(
+    val run: MachineKind? = null,
+    val no: Int? = null,
+    val line: Int? = null,
+    val part: Int? = null,
+    val piece: Int? = null,
+    @SerialName("sale_id") val saleId: String? = null,
+) {
+    constructor(run: Run) : this(run.kind, run.no)
+
+    val isRun: Boolean get() = run != null
+}
+
+/** A queue of the shop, also one that was removed (028). [hasServices] while something on the price list goes to it. */
+@Serializable
+data class ShopQueue(
+    val id: String,
+    val name: String,
+    val place: Int = 0,
+    /** The one that the shop started with, which marks of before mean. */
+    val original: Boolean = false,
+    @SerialName("has_services") val hasServices: Boolean = false,
+    @SerialName("removed_ms") val removedMs: Long? = null,
+    /** Without Ready and Released, which every queue has. */
+    val steps: List<StepOfQueue> = emptyList(),
+)
+
+/** One that was removed stands for the step [beforeId]. */
+@Serializable
+data class StepOfQueue(
+    val id: String,
+    val name: String,
+    val place: Int = 0,
+    @SerialName("created_ms") val createdMs: Long = 0,
+    @SerialName("removed_ms") val removedMs: Long? = null,
+    @SerialName("before_id") val beforeId: String? = null,
+)
+
 /** What was sold, under its name of then, or what came in a package of that sale. */
 @Serializable
 data class SoldItem(
@@ -33,18 +76,11 @@ data class SoldItem(
     /** Those of a package are with its first part, and their pieces count its packages. */
     @SerialName("add_ons") val addOns: List<SoldAddOn> = emptyList(),
     val variant: SoldVariant? = null,
+    /** The queue of a [tracked] one; null for the one that the shop started with. */
+    @SerialName("queue_id") val queueId: String? = null,
 ) {
     /** What was taken with it and not with its package. */
     val ownAddOns: List<SoldAddOn> get() = if (inPackage == null) addOns else emptyList()
-
-    /** Whether the queue follows it as a service, for itself or for what was taken with it. */
-    val isFollowed: Boolean get() = tracked || ownAddOns.any { it.tracked }
-
-    /** Whether it gives the order a service to do, also through the package that it was in. */
-    val hasService: Boolean get() = tracked || addOns.any { it.tracked }
-
-    /** The same as it was sold, without what was added later. */
-    val hadService: Boolean get() = tracked || addOns.any { it.tracked && it.saleId == null }
 }
 
 /** What was sold on top of the single item [piece]; [saleId] only when an extra sale added it (024). */
@@ -60,6 +96,7 @@ data class SoldAddOn(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     /** Why there is no photo, when this requires one and the item itself does not. */
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 /** The line of the sale that a package was; [lineNo] tells two lines of one package apart. */
@@ -98,7 +135,10 @@ enum class Running {
     @SerialName("stopped") Stopped,
 }
 
-/** One step of an order. Those recorded together have one [key]; [by] is only on [QueueStep.Released]. */
+/**
+ * One step of an order. Those recorded together have one [key]. Without [things] it is of the whole order, or of all that
+ * was at that step of its queue (028).
+ */
 @Serializable
 data class OrderEntry(
     val id: String,
@@ -111,6 +151,12 @@ data class OrderEntry(
     @SerialName("ts_ms") val tsMs: Long,
     val reason: String? = null,
     val by: String? = null,
+    @SerialName("queue_id") val queueId: String? = null,
+    @SerialName("from_step_id") val fromStepId: String? = null,
+    @SerialName("to_step_id") val toStepId: String? = null,
+    /** Of the step that it goes to, as it was called then. */
+    @SerialName("step_name") val stepName: String? = null,
+    val things: List<Thing>? = null,
 )
 
 @Serializable
@@ -147,9 +193,9 @@ data class OrderSale(
     val voided: Boolean = false,
 )
 
-/** When something was added to an order, and whether that gives its services more to do (024). */
+/** When something was added to an order (024). */
 @Serializable
-data class Addition(@SerialName("ts_ms") val tsMs: Long, val tracked: Boolean)
+data class Addition(@SerialName("ts_ms") val tsMs: Long)
 
 /** [entries] are in the order that a replay uses; [machines] is absent once the order left the queue. */
 @Serializable
@@ -176,7 +222,7 @@ data class Order(
 
 /** Every order in the queue; [revision] rises with every change to them. */
 @Serializable
-data class Queue(val revision: Long, val orders: List<Order>)
+data class Queue(val revision: Long, val orders: List<Order>, val queues: List<ShopQueue> = emptyList())
 
 /** The orders released in the last 30 days. */
 @Serializable

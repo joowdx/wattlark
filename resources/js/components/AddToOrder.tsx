@@ -55,7 +55,9 @@ export default function AddToOrder({
     const title = `Add to order ${order.number}`;
     const gone = whyNot(order);
 
-    if (gone || !of) {
+    const isGone = of?.out.some((i) => of.singles[i].key === single);
+
+    if (gone || !of || isGone) {
         return (
             <FormOverlay
                 title={title}
@@ -64,7 +66,10 @@ export default function AddToOrder({
             >
                 <OverlayBody>
                     <p role="alert">
-                        {gone ?? 'This is not in the order any more.'}
+                        {gone ??
+                            (isGone
+                                ? 'This was already released.'
+                                : 'This is not in the order any more.')}
                     </p>
                 </OverlayBody>
                 <OverlayDone label="Close" />
@@ -135,11 +140,12 @@ export default function AddToOrder({
                 </>
             }
         >
-            {count > 1 && (
+            {count - of.out.length > 1 && (
                 <ForWhich
                     name={of.name}
                     count={count}
                     at={at}
+                    out={of.out}
                     onAt={setPicked}
                 />
             )}

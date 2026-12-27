@@ -14,19 +14,17 @@ import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.QueueStep
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
+import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.SoldItem
+import app.wattlark.attendant.api.Thing
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.entry
-import app.wattlark.attendant.ui.queue.QueuePart
 import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
-import app.wattlark.attendant.ui.queue.ServiceAction
-import app.wattlark.attendant.ui.queue.nextService
-import app.wattlark.attendant.ui.queue.parts
 import app.wattlark.attendant.washAndDry
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.days
@@ -46,7 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** Laundry and Services apart in the queue, and the released orders below each (021 US4). */
+/** Laundry and the services apart in the queue, and the released orders below each (021 US4). */
 class QueuePartsTest {
     @get:Rule
     val main = MainRule()
@@ -87,27 +85,29 @@ class QueuePartsTest {
 
     @Test
     fun f021_as4_9_the_choice_is_there_with_a_tracked_service_on_the_price_list() = test(laundry) {
-        val item = CatalogueItem("shoes", "Shoe cleaning", ItemKind.Service, priceMinor = 15_000, tracked = true)
-        shop.container.cache.keep(Answer.Prices, ApiResult.Ok(Catalogue(listOf(item), emptyList()), through = 0))
+        sellsServices()
 
-        val state = queue.state.first { it.hasChoice }
+        val state = queue.state.value
 
-        assertEquals("it starts on Laundry", QueuePart.Laundry, state.part)
-        assertEquals(1 to 0, state.count(QueuePart.Laundry) to state.count(QueuePart.Services))
+        assertNull("it starts on Laundry", state.tab)
+        assertEquals(1 to 0, state.count(null) to state.count(ORIGINAL_QUEUE))
     }
 
     @Test
-    fun f021_as4_9_the_choice_is_there_while_an_order_with_services_is() = test(laundry) {
-        shop.hasReleased(released(40, now))
+    fun f021_as4_9_the_choice_is_there_while_an_order_with_services_is() = test(laundry, shoes) {
+        assertTrue(queue.state.value.hasChoice)
 
-        assertTrue(queue.state.first { it.released.isNotEmpty() }.hasChoice)
+        shop.hasReleased(released(40, now))
+        shop.hasInQueue(laundry)
+
+        assertFalse("a released one needs no tab", queue.state.first { it.released.isNotEmpty() && it.orders.size == 1 }.hasChoice)
     }
 
     @Test
     fun f021_as4_1_an_order_of_only_services_is_under_services() = test(laundry, shoes) {
         assertEquals(listOf(Stage.ToWash to listOf(27L)), groups())
 
-        queue.choose(QueuePart.Services)
+        queue.choose(ORIGINAL_QUEUE.id)
 
         assertEquals(listOf(Stage.ToDo to listOf(28L)), groups())
     }
@@ -115,25 +115,26 @@ class QueuePartsTest {
     @Test
     fun f021_as4_3_an_order_with_both_is_in_both_by_the_stage_of_each() = test(both) {
         assertEquals(listOf(Stage.ToWash to listOf(29L)), groups())
-        queue.choose(QueuePart.Services)
+        queue.choose(ORIGINAL_QUEUE.id)
         assertEquals(listOf(Stage.InProgress to listOf(29L)), groups())
 
         val state = queue.state.value
-        assertEquals(listOf(1, 1), QueuePart.entries.map(state::count))
+        assertEquals(listOf(1, 1), listOf(null, ORIGINAL_QUEUE).map(state::count))
         assertEquals("the queue has it once", 1, state.orders.size)
     }
 
     @Test
     fun f021_as4_2_a_step_is_done_from_the_row_and_undone_from_its_message() = test(shoes) {
         shop.server.close()
-        queue.choose(QueuePart.Services)
-        assertEquals(ServiceAction.Start, shown(28).nextService)
+        queue.choose(ORIGINAL_QUEUE.id)
+        assertEquals(first, step(28))
 
-        queue.serve(shown(28))
+        serve(28)
         val done = recorded().done!!
         assertEquals(listOf(Mark(QueueStep.Started)), (kept().single() as Entry.OrderMarked).steps)
         assertEquals(QueueStep.Started, done.step)
-        assertEquals(ServiceAction.Done, shown(28).nextService)
+        assertEquals("nothing that an older server does not know", "In progress", done.to)
+        assertEquals(ORIGINAL_QUEUE.id, step(28))
 
         queue.undo(done)
         queue.state.first { it.find(shoes.which)?.now?.stage == Stage.ToDo }
@@ -142,17 +143,16 @@ class QueuePartsTest {
     @Test
     fun f021_as4_2_a_ready_one_is_released_from_the_row() = test(shoes) {
         shop.server.close()
-        queue.serve(shown(28))
+        serve(28)
         queue.state.first { it.find(shoes.which)?.now?.stage == Stage.InProgress && !it.busy }
-        queue.serve(shown(28))
+        serve(28)
         queue.state.first { it.find(shoes.which)?.now?.stage == Stage.Ready && !it.busy }
-        assertEquals(ServiceAction.Release, shown(28).nextService)
+        assertEquals(READY, step(28))
 
-        queue.serve(shown(28))
+        serve(28)
         val state = queue.state.first { it.released.isNotEmpty() && !it.busy }
 
         assertNull("nothing is asked", state.sheet)
-        assertNull(state.find(shoes.which)?.nextService)
         queue.undo(state.done!!)
         queue.state.first { it.find(shoes.which)?.now?.stage == Stage.Ready }
         assertEquals("Tapped by mistake", (kept().last() as Entry.StepUndone).reason)
@@ -168,23 +168,25 @@ class QueuePartsTest {
         recorded()
         queue.show(QueueSheet.Steps(both.which))
 
-        queue.undoLast(QueuePart.Services)
-        val state = queue.state.first { it.find(both.which)?.now?.services?.stage == Stage.ToDo }
+        queue.undoStep(shown(29).now.queues.single().things.single())
+        val state = queue.state.first { it.find(both.which)?.now?.queues?.single()?.stage == Stage.ToDo }
 
         assertEquals(RunState.NotDone, state.find(both.which)?.now?.runs?.single()?.state)
     }
 
+    /** The shoes are ready and the laundry is not: what is ready is picked, and the rest can be too (028 AS4-3). */
     @Test
     fun f021_as4_4_releasing_early_says_what_is_left_and_asks_why() = test(both) {
         shop.server.close()
-        assertEquals(listOf("Shoe cleaning"), shown(29).unfinishedServices.map { it.name })
-        queue.serve(shown(29))
-        queue.state.first { it.find(both.which)?.now?.services?.stage == Stage.Ready && !it.busy }
-        assertEquals(emptyList<SoldItem>(), shown(29).unfinishedServices)
-        assertEquals("the laundry is not ready", ServiceAction.ReleaseNow, shown(29).nextService)
+        serve(29)
+        queue.state.first { it.find(both.which)?.now?.queues?.single()?.stage == Stage.Ready && !it.busy }
 
-        queue.serve(shown(29))
-        assertEquals(QueueSheet.Release(both.which), queue.state.value.sheet)
+        serve(29)
+        val shoe = Thing(line = 2, piece = 1)
+        assertEquals(QueueSheet.ReleaseSome(both.which, setOf(shoe)), queue.state.value.sheet)
+        queue.tick(listOf(Thing(wash)))
+        queue.releaseTicked()
+        assertEquals(QueueSheet.Release(both.which, QueueSheet.ReleaseSome(both.which, setOf(shoe, Thing(wash)))), queue.state.value.sheet)
         queue.releaseEarly("Customer in a hurry")
 
         val gone = queue.state.first { it.released.isNotEmpty() && !it.busy }.released.single()
@@ -195,7 +197,7 @@ class QueuePartsTest {
     @Test
     fun f021_as4_7_an_unpaid_one_asks_for_the_payment_when_it_is_released() =
         test(shoes.copy(owedMinor = 15_000, entries = listOf(step(QueueStep.Started, now - 3), step(QueueStep.Finished, now - 2)))) {
-            queue.serve(shown(28))
+            serve(28)
 
             val sheet = queue.state.first { it.sheet != null }.sheet as QueueSheet.Payment
             assertEquals(15_000L to QueueStep.Released, sheet.owedMinor to sheet.release?.step)
@@ -214,9 +216,10 @@ class QueuePartsTest {
         val yesterday = now - 15.hours.inWholeMilliseconds
         shop.hasReleased(released(40, now - 3.hours.inWholeMilliseconds), released(41, now - 1.hours.inWholeMilliseconds), released(42, yesterday), gone(43, now))
         queue.state.first { it.released.size == 4 }
+        sellsServices()
 
         assertEquals("under Laundry only what had laundry", listOf(today to listOf(43L)), releasedDays())
-        queue.choose(QueuePart.Services)
+        queue.choose(ORIGINAL_QUEUE.id)
         assertEquals(listOf(today to listOf(41L, 40L)), releasedDays())
         assertEquals("Ben", queue.state.value.released.first { it.order.number == 41L }.release?.by)
     }
@@ -225,7 +228,7 @@ class QueuePartsTest {
     fun f021_as4_11_show_earlier_adds_those_of_30_days_by_day() = test(shoes) {
         shop.hasReleased(released(40, now), released(41, now - 1.days.inWholeMilliseconds), released(42, now - 29.days.inWholeMilliseconds), released(43, now - 31.days.inWholeMilliseconds))
         queue.state.first { it.released.size == 4 }
-        queue.choose(QueuePart.Services)
+        queue.choose(ORIGINAL_QUEUE.id)
 
         queue.showEarlier()
 
@@ -246,16 +249,27 @@ class QueuePartsTest {
         shop.hasReleased(released(128, now))
         queue.state.first { it.released.isNotEmpty() }
 
-        for (part in QueuePart.entries) {
-            queue.choose(part)
+        for (tab in listOf(null, ORIGINAL_QUEUE.id)) {
+            queue.choose(tab)
             queue.search("2")
-            assertEquals("each once", listOf(27L, 29L, 28L), queue.state.value.found.map { it.order.number })
+            assertEquals("each once", listOf(27L, 29L, 28L), queue.state.value.groups.flatMap { it.orders }.map { it.order.number })
             queue.search("128")
             assertEquals(listOf(Stage.Released to listOf(128L)), groups())
         }
-        assertEquals(listOf(QueuePart.Laundry, QueuePart.Services), shown(29).parts)
-        assertEquals(listOf(QueuePart.Services), shown(28).parts)
     }
+
+    private val first = ORIGINAL_QUEUE.firstStep
+
+    private suspend fun sellsServices() {
+        val item = CatalogueItem("shoes", "Shoe cleaning", ItemKind.Service, priceMinor = 15_000, tracked = true)
+        shop.container.cache.keep(Answer.Prices, ApiResult.Ok(Catalogue(listOf(item), emptyList()), through = 0))
+        queue.state.first { it.queues.any(ShopQueue::hasServices) }
+    }
+
+    /** Where its services are. */
+    private fun step(number: Long) = shown(number).now.queues.single().step
+
+    private fun serve(number: Long) = queue.serve(shown(number), ORIGINAL_QUEUE.id, step(number)!!)
 
     private fun step(step: QueueStep, ms: Long) = OrderEntry("$step", "$step", step, tsMs = ms, by = "Ben".takeIf { step == QueueStep.Released })
 
@@ -272,7 +286,7 @@ class QueuePartsTest {
 
     private fun shown(number: Long) = queue.state.value.let { it.orders + it.released }.single { it.order.number == number }
 
-    private fun groups() = queue.state.value.groups.map { (stage, orders) -> stage to orders.map { it.order.number } }
+    private fun groups() = queue.state.value.groups.map { group -> group.stage to group.orders.map { it.order.number } }
 
     private fun releasedDays() = queue.state.value.releasedByDay(now, "Asia/Manila").map { (day, orders) -> day to orders.map { it.order.number } }
 

@@ -98,6 +98,7 @@ const full = (line_no = 1, quantity = 1): SoldPackage => ({
     icon: null,
     colour: null,
     quantity,
+    queue_id: null,
     photos: [],
 });
 const MACHINES = [
@@ -115,7 +116,7 @@ const show = (of: OrderRow) =>
     render(
         <Queue
             released_today={[]}
-            has_services={false}
+            queues={[]}
             to_check={[]}
             items={[]}
             families={[]}

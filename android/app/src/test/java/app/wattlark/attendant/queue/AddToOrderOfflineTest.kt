@@ -32,6 +32,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -80,9 +81,9 @@ class AddToOrderOfflineTest {
 
         val order = order()
 
-        assertEquals(Stage.InProgress, order.now.services?.stage)
+        assertEquals(Stage.InProgress, order.now.queues.single().stage)
         assertEquals("nothing was taken back", listOf("e1", "e2"), order.order.entries.map { it.id })
-        assertEquals("e2", order.now.services?.undoesNext?.id)
+        assertEquals("e2", order.now.queues.single().things.first().undoesNext?.id)
     }
 
     @Test
@@ -91,18 +92,18 @@ class AddToOrderOfflineTest {
     ) {
         shop.container.record(Entry.AddedToOrder(SHIFT, Paid.Cash, ready.which(), 33, listOf(ToLine(2, "Spray", sole.copy(piece = 1)))))
 
-        assertEquals(Stage.Ready, order().now.services?.stage)
+        assertEquals(Stage.Ready, order().now.queues.single().stage)
     }
 
     @Test
     fun f024_as8_7_a_followed_add_on_starts_the_services_of_an_order_without_any() = offline(
         ready.copy(items = ready.items.map { it.copy(tracked = false) }, entries = emptyList()),
     ) {
-        assertNull(order().now.services)
+        assertTrue(order().now.queues.isEmpty())
 
         add(ready.which(), rush)
 
-        assertEquals(Stage.ToDo, order().now.services?.stage)
+        assertEquals(Stage.ToDo, order().now.queues.single().stage)
     }
 
     @Test

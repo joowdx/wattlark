@@ -2,18 +2,21 @@
 //! same from the same entries, and both are tested over `tests/fixtures/queue_orders.json`.
 
 mod applying;
+mod parts;
 mod photos;
-mod services;
-
-use std::collections::HashMap;
+mod releases;
+mod steps_then;
+mod things;
+mod undoing;
 
 use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::{MachineKind, Others, Running};
-use applying::Replay;
 
-pub use photos::OrderPart;
+pub use releases::{Load, ReleaseNow};
+pub use steps_then::{At, OwnStep, QueueSteps};
+pub use things::{Addition, Mark, Piece, QueuePart, Sold, Thing, ThingNow};
 
 /// One wash or one dry of an order, by its number among those sold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -48,15 +51,18 @@ pub enum Step {
         reason: String,
     },
     Packed,
-    /// The tracked services of the order, together (021 research R14).
-    Started,
-    Finished,
+    Started(Mark),
+    Finished(Mark),
     Released {
         reason: Option<String>,
+        /// None for the whole order, from before 028.
+        things: Option<Vec<Thing>>,
     },
     Named,
     Undo {
         undoes: Uuid,
+        /// Only these of the mark; None for all of it.
+        things: Option<Vec<Thing>>,
     },
 }
 
@@ -69,23 +75,6 @@ pub struct Entry {
     pub step: Step,
     pub ts_ms: i64,
     pub arrived_ms: i64,
-}
-
-/// What was sold: how many washes and dries, whether a tracked service, and when.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sold {
-    pub washes: i64,
-    pub dries: i64,
-    pub tracked: bool,
-    pub ms: i64,
-}
-
-/// What was added to the order later and still stands (024 research R7).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Addition {
-    pub ms: i64,
-    /// The add-on, or the single item it was taken with, is a tracked service.
-    pub tracked: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -124,7 +113,7 @@ pub enum NoEffect {
     Released,
     NotLast,
     NoSuchRun,
-    /// No tracked service was sold.
+    /// Nothing of it was sold for that queue.
     NoService,
     AlreadyStarted,
     NotStarted,
@@ -180,9 +169,11 @@ pub struct RunNow {
     pub machine: Option<Uuid>,
     pub put_in: Option<PutIn>,
     pub reason: Option<String>,
+    /// The release that took it.
+    pub released: Option<Uuid>,
 }
 
-/// How far the laundry or the services of an order are (021 research R13).
+/// How far the laundry of an order is.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PartNow {
     pub stage: Stage,
@@ -195,14 +186,16 @@ pub struct PartNow {
 pub struct OrderNow {
     /// None when no wash and no dry was sold.
     pub laundry: Option<PartNow>,
-    /// None when no tracked service was sold.
-    pub services: Option<PartNow>,
-    /// That of the laundry while it has something to do, else that of the services.
+    /// One for each queue that it has something for, in the order of the queues (028 research R5).
+    pub queues: Vec<QueuePart>,
+    /// Those that stand, the first one made first.
+    pub releases: Vec<ReleaseNow>,
+    /// The lowest of all its parts.
     pub stage: Stage,
     pub since_ms: i64,
     /// Washes first, by number.
     pub runs: Vec<RunNow>,
-    /// A run was put in, or the order was packed or its services started, and that was not taken back.
+    /// A run was put in, the order was packed or something left its first step, and that was not taken back.
     pub handled: bool,
     /// Without what was taken back. The last one of a run is where it is or was last.
     pub stays: Vec<Stay>,
@@ -213,10 +206,6 @@ pub struct OrderNow {
 }
 
 impl OrderNow {
-    pub fn parts(&self) -> impl Iterator<Item = &PartNow> {
-        self.laundry.iter().chain(&self.services)
-    }
-
     pub fn outcome(&self, entry: Uuid) -> Option<Outcome> {
         let (_, outcome) = self.outcomes.iter().find(|(id, _)| *id == entry)?;
         Some(*outcome)
@@ -234,40 +223,6 @@ pub fn in_order(entries: &[Entry]) -> Vec<&Entry> {
     sorted
 }
 
-pub fn replay(sold: Sold, added: &[Addition], entries: &[Entry]) -> OrderNow {
-    let sorted = in_order(entries);
-    let mut standing: Vec<&Entry> = Vec::new();
-    let mut undos = HashMap::new();
-    for entry in &sorted {
-        let Step::Undo { undoes } = entry.step else {
-            standing.push(entry);
-            continue;
-        };
-        let last = Replay::of(sold, added, &standing).undoes_next();
-        let submission = |id| standing.iter().find(|e| e.id == id).map(|e| &e.submission);
-        let named = submission(undoes);
-        if named.is_some() && last.into_iter().flatten().any(|id| submission(id) == named) {
-            let named = named.cloned();
-            standing.retain(|e| Some(&e.submission) != named.as_ref());
-            undos.insert(entry.id, Outcome::Stands);
-        } else {
-            undos.insert(entry.id, Outcome::NoEffect(NoEffect::NotLast));
-        }
-    }
-    let replayed = Replay::of(sold, added, &standing);
-    let outcome = |id| {
-        let found = undos.get(&id).or_else(|| replayed.outcomes.get(&id));
-        *found.unwrap_or(&Outcome::TakenBack)
-    };
-    OrderNow {
-        outcomes: sorted.iter().map(|e| (e.id, outcome(e.id))).collect(),
-        stage: replayed.stage(),
-        laundry: replayed.laundry,
-        services: replayed.services,
-        since_ms: replayed.since_ms,
-        handled: replayed.handled,
-        stays: replayed.stays,
-        said: replayed.said,
-        runs: replayed.runs,
-    }
+pub fn replay(sold: &Sold, added: &[Addition], entries: &[Entry]) -> OrderNow {
+    undoing::replay(sold, added, &in_order(entries))
 }

@@ -163,6 +163,7 @@ describe('a choice in the form of a package', () => {
     const prices = (parts: PackagePart[] = [], pesos = 140, others = ITEMS) =>
         render(
             <Catalogue
+                queues={[]}
                 families={[]}
                 items={[
                     ...others,
@@ -466,6 +467,7 @@ describe('a choice at the Counter', () => {
         name,
         price: money(pesos),
         ...startingAsks(kind),
+        tracked: false,
         icon: null,
         colour: null,
         unit: null,

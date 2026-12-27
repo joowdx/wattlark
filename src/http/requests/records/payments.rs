@@ -7,6 +7,7 @@ use super::NamedInput;
 use super::sales::{PhotoInput, ReferenceInput, paid_by};
 use crate::actions::later_payments::NewLaterPayment;
 use crate::actions::phone_records::Work;
+use crate::http::requests::order_things::{self, ThingInput};
 use crate::models::Payment;
 
 #[laravel::input]
@@ -31,6 +32,11 @@ pub(super) struct PaymentData {
     reference: Option<ReferenceInput>,
     #[validate(prohibited_unless(payment, "method"))]
     photo: Option<PhotoInput>,
+    /// Given to the customer in the same save, as the web does (014).
+    release: Option<bool>,
+    /// What is given; everything that is left when it names none (028).
+    #[validate(max_items(2000))]
+    things: Option<Vec<ThingInput>>,
 }
 
 impl PaymentData {
@@ -45,7 +51,8 @@ impl PaymentData {
                 payment: paid_by(self.payment, self.version_id, self.reference, self.photo),
                 sales: None,
                 shown_minor: Some(self.amount_minor),
-                release: false,
+                release: self.release.unwrap_or(false),
+                things: order_things::named(self.things)?,
             },
         })
     }

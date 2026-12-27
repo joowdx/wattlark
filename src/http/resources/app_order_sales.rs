@@ -4,8 +4,7 @@ use laravel::str::Uuid;
 use serde::Serialize;
 
 use crate::models::Sale;
-use crate::services::order_replay::Addition;
-use crate::services::order_states::OrderState;
+use crate::services::order_states::{AddedSale, OrderState};
 
 /// One sale of an order: the one that made it, or one that added to it.
 #[derive(Debug, Serialize)]
@@ -23,8 +22,6 @@ pub struct AppOrderSale {
 #[derive(Debug, Serialize)]
 pub struct AppAddition {
     pub ts_ms: i64,
-    /// It gives the order's services more to do.
-    pub tracked: bool,
 }
 
 impl AppOrderSale {
@@ -46,10 +43,9 @@ impl AppOrderSale {
 
 impl AppAddition {
     pub(super) fn list(state: &OrderState) -> Vec<Self> {
-        let told = |added: Addition| Self {
-            ts_ms: added.ms,
-            tracked: added.tracked,
+        let told = |added: &AddedSale| Self {
+            ts_ms: added.sale.ts_ms,
         };
-        state.counted().into_iter().map(told).collect()
+        state.counted().map(told).collect()
     }
 }

@@ -23,7 +23,15 @@ import type {
     SoldAddOn,
     Till,
 } from '@/types';
-import { bought, PHOTO_LIMIT } from './queueRows';
+import {
+    afterRelease,
+    bought,
+    partOf,
+    PHOTO_LIMIT,
+    SERVICES,
+    servicesAt,
+    thingNow,
+} from './queueRows';
 import { inShop, page as shared, server } from './setupPages';
 
 // Add-ons for an order that is in the queue (024 US8).
@@ -47,6 +55,7 @@ const item = (
     name,
     price: peso(minor),
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,
@@ -88,6 +97,7 @@ const has = (piece: number, of: CounterItem, quantity = 1): SoldAddOn => ({
     colour: null,
     quantity,
     tracked: false,
+    queue_id: null,
     asks_photo: 'no',
     no_photo: null,
 });
@@ -110,7 +120,8 @@ const order = (more: Partial<OrderRow> = {}): OrderRow => ({
     owed: null,
     released: null,
     laundry: null,
-    services: { stage: 'in_progress', since_ms: NOW, undoes_next: 'e1' },
+    queues: [servicesAt('in_progress', NOW, { undoes_next: 'e1' })],
+    releases: [],
     items: [two],
     ...more,
 });
@@ -121,7 +132,7 @@ const page = (
 ) => (
     <Queue
         released_today={of?.released ? [of] : []}
-        has_services
+        queues={[SERVICES]}
         orders={of && !of.released ? [of] : []}
         machines={[]}
         to_check={[]}
@@ -412,7 +423,7 @@ describe('add-ons for an open order', () => {
                 screen.queryByRole('dialog', { name: 'Add to order 33' }),
             ).toBeNull(),
         );
-        expect(within(top()).getByText('Laces')).toBeTruthy();
+        expect(within(top()).getAllByText('Laces')[0]).toBeTruthy();
     });
 
     it.each([
@@ -670,4 +681,30 @@ it('f024 AS8-11 says what a tablet added too late or twice', () => {
     ]) {
         expect(screen.getByText(says)).toBeTruthy();
     }
+});
+
+describe('an order of which some is released', () => {
+    it('f028 FR-024 offers add-ons only for what is still in the shop', () => {
+        const three = { ...two, quantity: 3 };
+        const things = [1, 2, 3].map((piece) => ({ line: 1, piece }));
+        const queues = [
+            partOf(
+                SERVICES,
+                things.map((thing) => thingNow('services-1', thing)),
+            ),
+        ];
+        open(
+            afterRelease(order({ items: [three], queues }), {
+                things: [things[0]],
+            }),
+        );
+        const add = within(top()).getAllByRole('button', { name: /^Add/ });
+        expect(add).toHaveLength(2);
+        fireEvent.click(add[0]);
+
+        const which = within(top())
+            .getAllByRole('radio')
+            .map((r) => r.textContent);
+        expect(which).toEqual(['All 2', '2', '3']);
+    });
 });

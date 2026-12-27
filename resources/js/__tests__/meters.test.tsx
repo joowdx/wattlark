@@ -69,7 +69,7 @@ const openRow = (id = 'd1') =>
     fireEvent.click(within(row(id)).getByRole('button'));
 
 describe('Meters', () => {
-    it('f019 AS2-1 there are seven tabs, and Accounts is not one', () => {
+    it('f019 AS2-1 there are eight tabs, and Accounts is not one', () => {
         show();
 
         expect(
@@ -80,6 +80,7 @@ describe('Meters', () => {
             'Machines',
             'Meters',
             'Prices',
+            'Queues',
             'Payments',
             'Attendants',
             'Devices',

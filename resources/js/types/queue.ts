@@ -58,12 +58,13 @@ export type SoldItem = {
     colour: number | null;
     quantity: number;
     package: SoldPackage | null;
-    /** A service that the queue follows. */
     tracked: boolean;
+    /** The queue that a service went to when it was sold. */
+    queue_id: string | null;
     /** As it was when it was sold. */
     asks_photo: Asks;
-    /** Whether its photos can still be changed. */
-    photos_open: boolean;
+    /** The single items whose photos can still be changed. */
+    open_pieces: number[];
     /** In the order taken. */
     photos: ServicePhoto[];
     /** Why it has none although one was required. */
@@ -82,6 +83,7 @@ export type SoldAddOn = {
     colour: number | null;
     quantity: number;
     tracked: boolean;
+    queue_id: string | null;
     asks_photo: Asks;
     /** Why there is no photo although this required one and the item itself did not. */
     no_photo: NoPhoto | null;
@@ -95,11 +97,92 @@ export type SoldPackage = {
     icon: string | null;
     colour: number | null;
     quantity: number;
+    queue_id: string | null;
     /** Of the package itself, which its add-ons asked for; with its first item (024). */
     photos: ServicePhoto[];
 };
 
-/** How far the laundry or the services of an order are (021 research R13). */
+/** A wash, a dry or a single item, as a mark or a release names it (028). */
+export type Thing =
+    | { run: RunKind; no: number }
+    | { line: number; part?: number; piece: number; sale_id?: string };
+
+export type QueueStep = {
+    id: string;
+    name: string;
+    place: number;
+    created_ms: number;
+    removed_ms: number | null;
+    /** Of a removed one: where the orders in it went. */
+    before_id: string | null;
+};
+
+/** A queue that the owner made; one that was removed is still there for its old orders. */
+export type Queue = {
+    id: string;
+    name: string;
+    place: number;
+    /** The one that every shop had. */
+    original: boolean;
+    /** A service on the price list goes to it. */
+    has_services: boolean;
+    removed_ms: number | null;
+    /** The first step first; Ready and Released follow in every queue. */
+    steps: QueueStep[];
+};
+
+/** A queue as a service on the price list names it. */
+export type QueueName = Pick<Queue, 'id' | 'name'>;
+
+/** A queue in use, in Setup: with the services that go to it, and its orders not released. */
+export type QueueInUse = Pick<Queue, 'id' | 'name' | 'steps'> & {
+    services: { id: string; name: string }[];
+    orders: number;
+    step_orders: Record<string, number>;
+};
+
+/** A release that stands. */
+export type ReleaseNow = {
+    id: string;
+    ms: number;
+    by: string;
+    device: string | null;
+    early: boolean;
+    reason: string | null;
+    things: Thing[];
+};
+
+/** A wash and the dry that goes with it, which are released together. */
+export type LoadNow = {
+    no: number;
+    things: Thing[];
+    /** The id of its release. */
+    released: string | null;
+};
+
+export type ThingNow = {
+    thing: Thing;
+    /** The id of its step, or `ready`; it stays when it is out. */
+    step: string;
+    since_ms: number;
+    by: string | null;
+    /** As it was when marked. */
+    step_name: string;
+    undoes_next: string | null;
+    /** The id of its release. */
+    released: string | null;
+};
+
+/** What an order has in one queue. */
+export type QueuePart = {
+    queue_id: string;
+    /** The lowest of its things, or `released`. */
+    step: string;
+    since_ms: number;
+    things: ThingNow[];
+};
+
+/** How far the laundry of an order is (021 research R13). */
 export type PartNow = {
     stage: Stage;
     since_ms: number;
@@ -111,21 +194,22 @@ export type OrderRow = {
     id: string;
     number: number;
     name: string | null;
-    /** That of the laundry while it has something to do, else that of the services. */
+    /** The lowest of all its parts. */
     stage: Stage;
     since_ms: number;
     sold_ms: number;
     last_entry: string | null;
     /** Null when it has no wash and no dry. */
-    laundry: PartNow | null;
-    /** Null when it has no tracked service. */
-    services: PartNow | null;
+    laundry: (PartNow & { loads: LoadNow[] }) | null;
+    queues: QueuePart[];
     /** In the order of the sale. */
     items: SoldItem[];
     runs: RunRow[];
     void: 'requested' | 'voided' | null;
     /** What is still to be paid; null when nothing is. */
     owed: Money | null;
+    releases: ReleaseNow[];
+    /** Nothing of it is left. */
     released: {
         ms: number;
         by: string;
@@ -151,8 +235,8 @@ export type QueuePage = {
     orders: OrderRow[];
     /** The last one first. */
     released_today: OrderRow[];
-    /** Whether there is a choice between laundry and services. */
-    has_services: boolean;
+    /** All of the shop, the removed ones too. */
+    queues: Queue[];
     machines: QueueMachine[];
     server_now_ms: number;
     till: Till;
@@ -226,6 +310,10 @@ export type OrderStep = {
         | 'named'
         | 'undo';
     run: RunSent | null;
+    /** The step it went to, as it was named then. */
+    step_name?: string | null;
+    /** What of the order it was; missing when it was all of it. */
+    things?: Thing[] | null;
     machine: string | null;
     /** What was said about the machine, which ran. */
     running: Running | null;
@@ -273,6 +361,20 @@ export type StepSent =
     | ({ step: 'put_in' | 'move'; run: RunSent; machine_id: string } & Said)
     | { step: 'take_out' | 'still_in'; run: RunSent }
     | { step: 'not_done'; run: RunSent; reason: string }
-    | { step: 'packed' | 'started' | 'finished' }
-    | { step: 'released'; reason?: string }
-    | { step: 'undo'; undoes: string; reason?: string };
+    | { step: 'packed' }
+    | {
+          step: 'started';
+          queue_id: string;
+          from_step_id: string;
+          to_step_id: string;
+          things: Thing[];
+      }
+    | {
+          step: 'finished';
+          queue_id: string;
+          from_step_id: string;
+          things: Thing[];
+      }
+    /** Without things: all that is left. */
+    | { step: 'released'; things?: Thing[]; reason?: string }
+    | { step: 'undo'; undoes: string; things?: Thing[]; reason?: string };

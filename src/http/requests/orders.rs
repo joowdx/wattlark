@@ -4,9 +4,10 @@
 use laravel::str::Uuid;
 
 use super::days::Refused;
+use super::order_things::{self, ThingInput};
 use super::people;
 use crate::actions::Refusal;
-use crate::actions::queue_steps::{Into, NewStep, NewSteps};
+use crate::actions::queue_steps::{Into, Moving, NewStep, NewSteps};
 use crate::models::{MachineKind, OrderPolicy, Others, QueueStep, Running, Shop, User};
 use crate::services::order_replay::Run;
 use crate::support::shop_time;
@@ -33,6 +34,11 @@ pub struct StepInput {
     others: Option<Others>,
     running: Option<Running>,
     undoes: Option<Uuid>,
+    queue_id: Option<Uuid>,
+    from_step_id: Option<Uuid>,
+    to_step_id: Option<Uuid>,
+    #[validate(max_items(2000))]
+    things: Option<Vec<ThingInput>>,
 }
 
 #[laravel::input]
@@ -82,6 +88,13 @@ impl StepInput {
         });
         let run = run.ok_or_else(|| Refusal::invalid("run", "Say which wash or dry."));
         let machine = self.machine_id;
+        let things = order_things::named(self.things)?;
+        let moving = |to: Option<Uuid>, things| Moving {
+            queue: self.queue_id,
+            from: self.from_step_id,
+            to,
+            things,
+        };
         let into = |run| {
             Ok::<_, laravel::Error>(Into {
                 run,
@@ -102,14 +115,15 @@ impl StepInput {
                     .ok_or_else(|| Refusal::invalid("reason", "Say why it was not done."))?,
             },
             QueueStep::Packed => NewStep::Packed,
-            QueueStep::Started => NewStep::Started,
-            QueueStep::Finished => NewStep::Finished,
-            QueueStep::Released => NewStep::Released { reason },
+            QueueStep::Started => NewStep::Started(moving(self.to_step_id, things)),
+            QueueStep::Finished => NewStep::Finished(moving(None, things)),
+            QueueStep::Released => NewStep::Released { reason, things },
             QueueStep::Undo => NewStep::Undo {
                 undoes: self
                     .undoes
                     .ok_or_else(|| Refusal::invalid("undoes", "Say which step to take back."))?,
                 reason,
+                things,
             },
             QueueStep::Named => {
                 return Err(Refusal::invalid("step", "A name is changed on its own."));

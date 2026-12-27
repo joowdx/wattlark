@@ -62,7 +62,8 @@ pub async fn of(shop: Uuid, from_ms: i64) -> laravel::Result<Vec<ToCheck>> {
                         WHERE e.order_id = o.id
                           AND (e.step = 'undo' OR (e.step = 'released' AND e.ts_ms >= {from_ms})))
              OR NOT EXISTS (SELECT 1 FROM queue_entries e
-                            WHERE e.order_id = o.id AND e.step = 'released')))
+                            WHERE e.order_id = o.id AND e.step = 'released'
+                              AND e.leaves_some = 0)))
          ORDER BY s.ts_ms, o.id"
     )
     .select_as()
@@ -162,13 +163,13 @@ fn steps(state: &OrderState) -> Vec<What> {
         let again = (entry.step == QueueStep::PutIn && why == NoEffect::AlreadyPutIn)
             .then(|| put_in_twice(state, entry))
             .flatten();
-        match (again, state.release()) {
+        match (again, released_before(state, entry)) {
             (Some((run, _)), _) if twice.contains(&run) => {}
             (Some((run, what)), _) => {
                 twice.push(run);
                 found.push(what);
             }
-            (None, Some(release)) if entry.step == QueueStep::Released => {
+            (None, Some(release)) => {
                 if !std::mem::replace(&mut released, true) {
                     found.push(What::ReleasedTwice(release.clone()));
                 }
@@ -178,6 +179,17 @@ fn steps(state: &OrderState) -> Vec<What> {
     }
     found.extend(late.then_some(What::LateStep));
     found
+}
+
+/// The release that took what `entry` releases once more.
+fn released_before<'a>(state: &'a OrderState, entry: &QueueEntry) -> Option<&'a QueueEntry> {
+    if entry.step != QueueStep::Released {
+        return None;
+    }
+    let again = state.things_of(entry.id);
+    let mut releases = state.now.releases.iter().rev();
+    let took = releases.find(|r| again.is_empty() || r.things.iter().any(|t| again.contains(t)));
+    state.entry(took?.entry).or_else(|| state.release())
 }
 
 fn put_in_twice(state: &OrderState, entry: &QueueEntry) -> Option<(Run, What)> {

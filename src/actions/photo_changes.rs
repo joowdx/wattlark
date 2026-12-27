@@ -165,7 +165,7 @@ async fn judge(
     let state = order_states::of(vec![order.clone()]).await?.pop();
     let state = state.or_abort(404)?;
     let (item, asks) = item_of(&state, new)?;
-    refuse_if_locked(&state, item, made)?;
+    refuse_if_locked(&state, item, new.piece, made)?;
     let photos = ServicePhoto::standing_of([order.sale_id]).await?;
     let of_piece = |photo: &ServicePhoto| {
         photo.sale_line_id == item.line_id
@@ -215,17 +215,20 @@ fn item_of<'a>(
 
 /// One made without the server is judged by the steps known of its own time. The owner who accepts one
 /// decides now.
-fn refuse_if_locked(state: &OrderState, item: &SoldItem, made: &Made) -> laravel::Result<()> {
+fn refuse_if_locked(
+    state: &OrderState,
+    item: &SoldItem,
+    piece: i64,
+    made: &Made,
+) -> laravel::Result<()> {
     let of_then = made.waited() && made.accepted().is_none();
     let voided = match state.voided_ms {
         Some(ms) => !of_then || ms <= made.ms,
         None => false,
     };
     let open = match of_then {
-        true => state
-            .as_of(made.ms, &[])
-            .takes_photos_of(item, &state.bought),
-        false => state.now.takes_photos_of(item, &state.bought),
+        true => state.as_of(made.ms, &[]).takes_photos_of(item, piece),
+        false => state.now.takes_photos_of(item, piece),
     };
     if voided || !open {
         return Err(Refusal::conflict(

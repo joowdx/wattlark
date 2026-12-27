@@ -13,7 +13,6 @@ use app::models::{
     Asks, AuditEntry, MachineKind, PhotoChange, QueueEntry, QueueStep, Sale, ServicePhoto,
     ServicePhotoChange,
 };
-use app::services::order_replay::OrderPart;
 use app::services::{AuditGate, photo_drafts};
 use f014_examples::{Examples, PhotoExample};
 use f021_common::f018::f014::f010::f003::last_sale;
@@ -36,6 +35,13 @@ use serde_json::{Value, json};
 const ONE: &[u8] = b"one";
 const TWO: &[u8] = b"two";
 const THREE: &[u8] = b"three";
+
+/// What a line of an example is of: its photos lock apart (021 AS4-15).
+#[derive(Clone, Copy)]
+enum OrderPart {
+    Laundry,
+    Services,
+}
 
 /// Ana's shift with order 1 of record 2: Shoe cleaning that is tracked.
 struct Sold {
@@ -372,6 +378,10 @@ async fn marked_as(kit: &Kit, ana: Uuid, order: Uuid, example: &PhotoExample, ba
             phone_id: None,
             submit_key: format!("{order}-{submission}"),
             position: entry["position"].as_i64().unwrap() + 1,
+            queue_id: None,
+            from_step_id: None,
+            to_step_id: None,
+            step_name: None,
         })
         .await
         .unwrap();
@@ -392,7 +402,7 @@ fn lines_of(f: &Shoes, example: &PhotoExample) -> Vec<(Value, OrderPart)> {
         let dry = line(&pos.dry, example.dries, 5_000, &[]);
         lines.push((asks(dry), OrderPart::Laundry));
     }
-    if example.tracked {
+    if example.things != json!([]) {
         lines.push((cleaning(f, 1, "optional"), OrderPart::Services));
     }
     lines
@@ -402,7 +412,10 @@ fn lines_of(f: &Shoes, example: &PhotoExample) -> Vec<(Value, OrderPart)> {
 async fn f021_sc011_every_case_of_the_steps_is_done_or_refused(app: Application) {
     let f = shoes(&app).await;
     let (mut seq, mut wrong) = (2, Vec::new());
-    for (at, example) in examples().photos.iter().enumerate() {
+    let mut photos = examples().photos;
+    // Those over single items are of 028.
+    photos.retain(|example| !example.what.starts_with("queues: "));
+    for (at, example) in photos.iter().enumerate() {
         // A record is never from before the one that the tablet made before it.
         let base = f.from + (at as i64 + 1) * MINUTE / 2;
         let (number, sale) = (at as i64 + 1, seq);
@@ -442,7 +455,7 @@ async fn f021_sc011_every_case_of_the_steps_is_done_or_refused(app: Application)
                 records.push(f.ana.record(seq, "photos", base + shown.ms, data));
                 let open = match part {
                     OrderPart::Laundry => shown.laundry,
-                    OrderPart::Services => shown.services,
+                    OrderPart::Services => shown.open != json!([]),
                 };
                 expected.push(if open { "stored" } else { "cannot_store" });
             }
@@ -696,7 +709,7 @@ async fn f021_as4_13_the_owner_adds_replaces_and_removes_in_the_queue(app: Appli
     let page = page
         .equals("orders.0.items.0.line", 1)
         .equals("orders.0.items.0.asks_photo", "required")
-        .equals("orders.0.items.0.photos_open", true);
+        .equals("orders.0.items.0.open_pieces", json!([1]));
     page.equals(&format!("{photos}.1.sha256"), json!(fingerprint(&two)))
         .equals(&format!("{photos}.1.state"), "here");
     let change = changes().await.remove(0);
@@ -763,7 +776,7 @@ async fn f021_as4_15_the_owner_is_refused_after_the_start(app: Application) {
         .owner(&app, &"a".repeat(32), json!({ "adds": adds }))
         .await;
     page.equals("errors._code", "photos_locked")
-        .equals("orders.0.items.0.photos_open", false)
+        .equals("orders.0.items.0.open_pieces", json!([]))
         .has_count("orders.0.items.0.photos", 1);
     assert!(changes().await.is_empty());
 }

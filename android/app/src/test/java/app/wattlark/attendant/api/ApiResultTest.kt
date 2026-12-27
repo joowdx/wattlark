@@ -29,6 +29,27 @@ class ApiResultTest {
     fun stopServer() = server.close()
 
     @Test
+    fun f028_contact_says_which_setup_the_shop_has() = runTest {
+        server.enqueue(
+            apiResponse(200, """{"through":44,"revoked":false,"sign_in":"live","session":"live","recording":true,"methods_revision":0,"setup_revision":7}"""),
+        )
+
+        val result = apiCall { api.contact("phone-token", ContactRequest(waiting = 0, onScreen = true, signInId = null)) } as ApiResult.Ok
+
+        assertEquals(7L, result.value.setupRevision)
+    }
+
+    @Test
+    fun f028_things_are_a_load_or_a_single_item_by_its_place() {
+        val sent = """[{"run":"washer","no":1},{"line":2,"part":1,"piece":3,"sale_id":"s2"}]"""
+
+        val things = ApiJson.decodeFromString<List<Thing>>(sent)
+
+        assertEquals(listOf(Thing(Run(MachineKind.Washer, 1)), Thing(line = 2, part = 1, piece = 3, saleId = "s2")), things)
+        assertEquals(sent, ApiJson.encodeToString(things))
+    }
+
+    @Test
     fun successWithApiVersionIsOk() = runTest {
         server.enqueue(apiResponse(200, STOCK))
 

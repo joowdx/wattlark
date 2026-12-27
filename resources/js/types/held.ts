@@ -61,7 +61,10 @@ export type HeldAddOn = Pick<
     'piece' | 'item_id' | 'item_name' | 'quantity' | 'unit_price'
 >;
 
-export type HeldStep = Pick<OrderStep, 'step' | 'run' | 'machine' | 'reason'>;
+export type HeldStep = Pick<
+    OrderStep,
+    'step' | 'run' | 'machine' | 'step_name' | 'reason'
+>;
 
 export type HeldContent =
     | { type: 'shift_open'; opening_float: Money }

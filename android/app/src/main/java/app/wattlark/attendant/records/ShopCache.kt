@@ -42,6 +42,9 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
     /** The price list with the machines. */
     data object Prices : Answer<Catalogue>("prices", Catalogue.serializer())
 
+    /** Which setup of the shop [Prices] has at least (028). */
+    data object Setup : Answer<KeptSetup>("setup", KeptSetup.serializer())
+
     data object Units : Answer<Stock>("units", Stock.serializer())
 
     /** The shop's name, currency and time zone. */
@@ -68,6 +71,9 @@ sealed class Answer<T : Any>(val name: String, val shape: KSerializer<T>) {
     /** Whose shift is open in the shop; only one can be. */
     data object ShiftInShop : Answer<Holder>("shift_in_shop", Holder.serializer())
 }
+
+@Serializable
+data class KeptSetup(val revision: Long)
 
 /** [picture] is a WebP in base64. */
 @Serializable

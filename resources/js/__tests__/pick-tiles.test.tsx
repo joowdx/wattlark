@@ -31,6 +31,7 @@ const sold = (
     name,
     price: { minor: 10_000, text: '₱100.00' },
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

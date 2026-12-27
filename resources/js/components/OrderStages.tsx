@@ -1,12 +1,20 @@
 import StageSign from '@/components/StageSign';
-import { PARTS, partsOf, stageText } from '@/lib/queue';
-import type { OrderRow } from '@/types';
+import StepSign from '@/components/StepSign';
+import { stageText } from '@/lib/queue';
+import { partName, partSign, partsOf, partStep } from '@/lib/queueParts';
+import type { OrderRow, Queue } from '@/types';
 
-/** Where an order is; one with laundry and services says it of each (021 AS4-3). */
-export default function OrderStages({ order }: { order: OrderRow }) {
+/** Where an order is; one with several parts says it of each (021 AS4-3). */
+export default function OrderStages({
+    order,
+    queues,
+}: {
+    order: OrderRow;
+    queues: Queue[];
+}) {
     const parts = partsOf(order);
 
-    if (parts.length < 2 || order.released) {
+    if (parts.length === 0 || order.released) {
         return (
             <span className="flex items-center gap-2 text-muted-foreground">
                 <StageSign stage={order.stage} />
@@ -18,10 +26,11 @@ export default function OrderStages({ order }: { order: OrderRow }) {
     return parts.map((part) => (
         <span
             key={part}
-            className="flex items-center gap-2 text-muted-foreground"
+            className="flex items-center gap-2 wrap-anywhere text-muted-foreground"
         >
-            <StageSign stage={order[part]!.stage} />
-            {PARTS[part]}: {stageText(order[part]!.stage).toLowerCase()}
+            <StepSign sign={partSign(order, part, queues)} />
+            {parts.length > 1 && `${partName(part, queues)}: `}
+            {partStep(order, part, queues)}
         </span>
     ));
 }

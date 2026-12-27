@@ -14,9 +14,15 @@ import kotlinx.coroutines.flow.update
 
 /** Takes new add-ons for the order that is open, before they are paid (024 US8). */
 class AddingToOrder(private val state: MutableStateFlow<QueueScreenState>) {
-    fun open(order: ShownOrder, of: Extended, piece: Int?) = state.update {
+    /** For the single item with this [number], or for all with null. */
+    fun open(order: ShownOrder, of: Extended, number: Int?) = state.update {
         val draft = it.draftOf(order, of)
-        if (it.busy || draft == null) it else it.copy(sheet = QueueSheet.AddOns(order.which, draft, piece), problem = null)
+        val at = draft?.places?.indexOfFirst { place -> place.number == number } ?: -1
+        if (it.busy || draft == null || number != null && at < 0) {
+            it
+        } else {
+            it.copy(sheet = QueueSheet.AddOns(order.which, draft, (at + 1).takeIf { number != null }), problem = null)
+        }
     }
 
     /** Another single item, or all with null. */
@@ -47,7 +53,7 @@ class AddingToOrder(private val state: MutableStateFlow<QueueScreenState>) {
 
 /** What [of] of [order] can get now, without any taken yet; null when nothing (AS8-1). */
 internal fun QueueScreenState.draftOf(order: ShownOrder, of: Extended): ExtraDraft? =
-    if (shift == null || order.isClosed) null else catalogue?.let { order.order.draftOf(of, it) }
+    if (shift == null || order.isClosed) null else catalogue?.let { order.order.draftOf(of, it, order.now) }
 
 /** What the add-ons to be paid use more of than there is, which only warns (027 FR-013). */
 internal val QueueScreenState.shortSupplies: List<ShortSupply>
@@ -74,7 +80,7 @@ internal fun QueueScreenState.withAddOnsOfNow(refused: Boolean = false): QueueSc
     if (shift == null || order.isClosed) return copy(sheet = QueueSheet.Steps(order.which), problem = order.whyNotAdded)
     if (paying?.payment?.method != null && !refused) return this
     val prices = catalogue ?: return this
-    val draft = taking.draft.now(order.order, prices) ?: return copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.OrderChanged)
+    val draft = taking.draft.now(order.order, prices, order.now) ?: return copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.OrderChanged)
     val now = taking.copy(draft = draft)
     return copy(sheet = if (paying == null || draft.isEmpty) now else paying.copy(from = now))
 }

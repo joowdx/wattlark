@@ -9,8 +9,21 @@ import {
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Queue from '@/pages/Queue/Index';
-import type { OrderRow, RunRow, StepSent } from '@/types';
-import { bought, laundryOnly, PHOTO_LIMIT } from './queueRows';
+import type {
+    OrderRow,
+    Queue as OwnQueue,
+    RunRow,
+    StepSent,
+    Thing,
+} from '@/types';
+import {
+    afterRelease,
+    bought,
+    laundryOnly,
+    pairsOf,
+    PHOTO_LIMIT,
+    SHOES,
+} from './queueRows';
 import type { LaundryRow } from './queueRows';
 
 // Releasing an order and finding it again (014 US3, contracts/owner-web.md and app-ui.md
@@ -41,6 +54,7 @@ vi.mock('@inertiajs/react', () => ({
             visit.onStart();
         },
         reload: (options: { only: string[] }) => page.asked.push(options),
+        replace: vi.fn(),
     },
     Link: ({ href, children }: { href: string; children: ReactNode }) => (
         <a href={href}>{children}</a>
@@ -94,10 +108,14 @@ const released = (number: number, more: Partial<OrderRow> = {}) =>
         ...more,
     });
 
-const queue = (orders: OrderRow[], back?: OrderRow[]) => (
+const queue = (
+    orders: OrderRow[],
+    back?: OrderRow[],
+    queues: OwnQueue[] = [],
+) => (
     <Queue
         released_today={[]}
-        has_services={false}
+        queues={queues}
         to_check={[]}
         items={[]}
         families={[]}
@@ -144,7 +162,7 @@ describe('a release', () => {
     it('f014 AS3-1 of a ready order takes one press', () => {
         render(queue([order(27, { stage: 'ready' })]));
         fireEvent.click(row(27));
-        press('Released');
+        press('Release');
 
         expect(last().body).toMatchObject({
             after: 'e9',
@@ -161,9 +179,13 @@ describe('a release', () => {
         ];
         render(queue([order(27, { runs })]));
         fireEvent.click(row(27));
-        press('Release now');
+        press('Release');
+        expect(within(sheet()).getAllByRole('checkbox')).toHaveLength(3);
+        press('Release all');
 
-        expect(sheet().textContent).toContain('Not done yet: Wash, 2 × Dry.');
+        expect(sheet().textContent).toContain(
+            'Not ready: Load 1 (To dry), Load 2 (To wash)',
+        );
         press('Release anyway');
         expect(sheet().textContent).toContain('A reason is needed.');
         expect(page.posted).toHaveLength(0);
@@ -178,9 +200,11 @@ describe('a release', () => {
         const runs = [run('washer', 1, 'out')];
         render(queue([order(27, { stage: 'to_fold', runs })]));
         fireEvent.click(row(27));
-        press('Release now');
+        press('Release');
 
-        expect(sheet().textContent).toContain('Not packed yet.');
+        expect(sheet().textContent).toContain(
+            'Not ready: Load (To fold and pack)',
+        );
     });
 
     it('f014 AS3-6 made on another device shows when and by whom', () => {
@@ -193,9 +217,8 @@ describe('a release', () => {
         expect(sheet().textContent).toContain(
             'Released today, 2:05 PM, by ana.',
         );
-        expect(within(sheet()).queryByText('Released')).not.toBeNull();
         expect(
-            within(sheet()).queryByRole('button', { name: 'Released' }),
+            within(sheet()).queryByRole('button', { name: /^Release/ }),
         ).toBeNull();
     });
 
@@ -212,7 +235,7 @@ describe('a release', () => {
     it('f014 AS3-3 a reason that is not sent yet is not thrown away unasked', () => {
         render(queue([order(27)]));
         fireEvent.click(row(27));
-        press('Release now');
+        press('Release');
         write('Taken home wet');
         fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
 
@@ -222,7 +245,7 @@ describe('a release', () => {
     it('f014 AS3-1 closes the order here', () => {
         const { rerender } = render(queue([order(27, { stage: 'ready' })]));
         fireEvent.click(row(27));
-        press('Released');
+        press('Release');
         rerender(queue([]));
         act(() => {
             last().visit.onSuccess();
@@ -334,5 +357,207 @@ describe('the search', () => {
         expect(document.body.textContent).toContain(
             'Looking in the released orders…',
         );
+    });
+});
+
+describe('a release of some', () => {
+    const shoe = (piece: number): Thing => ({ line: 1, piece });
+    const pairs = (steps: string[], more: Partial<OrderRow> = {}) =>
+        pairsOf(17, steps, NOW, more);
+    /** Two loads that are packed, and pairs of shoes. */
+    const withLaundry = (steps: string[], more: Partial<LaundryRow> = {}) => {
+        const { laundry, runs, items } = order(17, {
+            stage: 'ready',
+            runs: [run('washer', 1, 'out'), run('washer', 2, 'out')],
+            items: [bought('washer', 'Wash', { line: 2, quantity: 2 })],
+            ...more,
+        });
+        const shoes = pairs(steps);
+
+        return { ...shoes, laundry, runs, items: [...items, ...shoes.items] };
+    };
+    const show = (of: OrderRow) => {
+        page.url = '/shops/s1/queue?order=o17';
+
+        return render(queue([of], undefined, [SHOES]));
+    };
+    const ticks = () =>
+        within(sheet())
+            .getAllByRole('checkbox')
+            .map((box) => [
+                box.getAttribute('aria-label') ??
+                    box.closest('label')!.textContent,
+                box.getAttribute('aria-checked'),
+            ]);
+    const tick = (name: RegExp) =>
+        fireEvent.click(within(sheet()).getByRole('checkbox', { name }));
+
+    it('f028 AS4-1 of an order that is all ready takes one tap, for every queue', () => {
+        show(withLaundry(['ready', 'ready']));
+        press('Release');
+
+        expect(last().body.steps).toEqual([{ step: 'released' }]);
+    });
+
+    it('f028 AS4-2 shows each thing left by queue with its step, to tick one or a whole queue', () => {
+        show(withLaundry(['q1-0', 'ready']));
+        press('Release some');
+
+        expect(ticks()).toEqual([
+            ['All of Laundry', 'false'],
+            ['Load 1WashReady', 'false'],
+            ['Load 2WashReady', 'false'],
+            ['All of Shoes', 'false'],
+            ['Shoe cleaning 1To do', 'false'],
+            ['Shoe cleaning 2Ready', 'false'],
+        ]);
+        tick(/^All of Laundry/);
+        tick(/^Shoe cleaning 2/);
+        press('Release 3 of 4');
+        expect(last().body.steps).toEqual([
+            {
+                step: 'released',
+                things: [
+                    { run: 'washer', no: 1 },
+                    { run: 'washer', no: 2 },
+                    shoe(2),
+                ],
+            },
+        ]);
+    });
+
+    it('f028 AS4-3 AS4-10 what is ready is ticked, and goes without a reason', () => {
+        show(pairs(['ready', 'q1-1', 'q1-1']));
+        press('Release');
+
+        expect(ticks().map(([, on]) => on)).toEqual([
+            'mixed',
+            'true',
+            'false',
+            'false',
+        ]);
+        press('Release 1 of 3');
+        expect(last().body.steps).toEqual([
+            { step: 'released', things: [shoe(1)] },
+        ]);
+    });
+
+    it('f028 AS4-4 what is out says when and by whom, and the rest goes on', () => {
+        const of = afterRelease(pairs(['ready', 'q1-1', 'q1-0']), {
+            ms: NOW,
+            by: 'ana',
+            things: [shoe(1)],
+        });
+        page.url = '/shops/s1/queue?in=q1';
+        render(queue([of], undefined, [SHOES]));
+        expect(row(17).textContent).toContain('1 of 3 released');
+        fireEvent.click(row(17));
+
+        const [first, second] = within(
+            within(sheet()).getByRole('list', { name: 'In Shoes' }),
+        ).getAllByRole('listitem');
+        expect(first.textContent).toContain('Released today, 2:05 PM, by ana');
+        expect(within(first).queryByRole('button')).toBeNull();
+        expect(within(second).getByText('Drying')).toBeTruthy();
+    });
+
+    it('f028 AS4-6 is under Released in the one part and in its stage in the other', () => {
+        const of = afterRelease(withLaundry(['ready'], { stage: 'to_fold' }), {
+            ms: NOW,
+            by: 'ana',
+            things: [shoe(1)],
+        });
+        page.url = '/shops/s1/queue';
+        render(queue([of], undefined, [SHOES]));
+        expect(row(17).textContent).toContain('Shoes released');
+
+        const tab = screen.getByRole('tab', { name: /^Shoes/ });
+        expect(tab.textContent).toBe('Shoes 0');
+        fireEvent.mouseDown(tab, { button: 0 });
+        expect(
+            within(
+                screen.getByRole('region', { name: /^Released today/ }),
+            ).getByText('Released today, 2:05 PM, by ana'),
+        ).toBeTruthy();
+        expect(row(17).textContent).toContain('Laundry · To fold and pack');
+    });
+
+    it('f028 AS4-7 asks why for what is ticked and not ready, and only about that', () => {
+        show(pairs(['ready', 'q1-1', 'q1-2']));
+        press('Release some');
+        tick(/^Shoe cleaning 1/);
+        tick(/^Shoe cleaning 2/);
+        press('Release 2 of 3');
+
+        expect(sheet().textContent).toContain(
+            'Not ready: Shoe cleaning 2 (Cleaning)',
+        );
+        expect(sheet().textContent).not.toContain('Shoe cleaning 3');
+        write('In a hurry');
+        press('Release anyway');
+        expect(last().body.steps).toEqual([
+            {
+                step: 'released',
+                things: [shoe(1), shoe(2)],
+                reason: 'In a hurry',
+            },
+        ]);
+    });
+
+    it('f028 AS4-8 asks for the payment of the whole order before the list', () => {
+        const owed = { minor: 60_000, text: '₱600.00' };
+        show(pairs(['ready', 'q1-1'], { owed }));
+        press('Release some');
+        expect(sheet().textContent).toContain('Not paid ₱600.00.');
+        press('Release without payment');
+        write('Pays on Friday');
+        press('Release without payment');
+        expect(page.posted).toHaveLength(0);
+        tick(/^Shoe cleaning 1/);
+        press('Release 1 of 2');
+
+        expect(last().body.steps).toEqual([
+            { step: 'released', things: [shoe(1)], reason: 'Pays on Friday' },
+        ]);
+    });
+
+    it('f028 AS4-9 a release is taken back by itself', () => {
+        const first = afterRelease(pairs(['ready', 'ready', 'q1-0']), {
+            id: 'r1',
+            things: [shoe(1)],
+        });
+        show(afterRelease(first, { id: 'r2', things: [shoe(2)] }));
+        press('Not released, Shoe cleaning 1');
+        write('Wrong pair');
+        press('Put back in the queue');
+
+        expect(last().body.steps).toEqual([
+            { step: 'undo', undoes: 'r1', reason: 'Wrong pair' },
+        ]);
+    });
+
+    it('f028 AS4-11 an order with one thing has no list', () => {
+        show(pairs(['q1-1']));
+        expect(
+            within(sheet()).queryByRole('button', { name: 'Release some' }),
+        ).toBeNull();
+        press('Release');
+
+        expect(within(sheet()).queryByRole('checkbox')).toBeNull();
+        expect(sheet().textContent).toContain(
+            'Not ready: Shoe cleaning (Cleaning)',
+        );
+    });
+
+    it('f028 FR-018 what the queue does not follow is not in the list', () => {
+        const of = pairs(['ready', 'ready']);
+        show({
+            ...of,
+            items: [...of.items, bought('product', 'Laces', { line: 3 })],
+        });
+        press('Release some');
+
+        expect(ticks()).toHaveLength(3);
+        expect(sheet().textContent).not.toContain('Laces');
     });
 });

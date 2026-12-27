@@ -65,6 +65,7 @@ const item = (
     name,
     price: { minor: 25_000, text: '₱250.00' },
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

@@ -192,6 +192,23 @@ export const itemVariants = {
     update: route('put', '/items/{catalogue_item}/variants'),
 };
 
+/** The queues that the owner makes (028). */
+export const shopQueues = {
+    index: route('get', '/shops/{shop}/queues'),
+    store: route('post', '/shops/{shop}/queues'),
+    update: route('patch', '/queues/{queue}'),
+    destroy: route('delete', '/queues/{queue}'),
+};
+
+export const queueOrders = {
+    update: route('put', '/shops/{shop}/queue-order'),
+};
+
+/** In which order the kinds of items are sold (028). */
+export const kindOrders = {
+    update: route('put', '/shops/{shop}/kind-order'),
+};
+
 export const paymentMethods = {
     index: route('get', '/shops/{shop}/payments'),
     store: route('post', '/shops/{shop}/payments'),

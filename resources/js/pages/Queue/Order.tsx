@@ -9,16 +9,19 @@ import OrderSteps from '@/components/OrderSteps';
 import PageHeader from '@/components/PageHeader';
 import PhotoChanges from '@/components/PhotoChanges';
 import QueueTabs from '@/components/QueueTabs';
+import Releases from '@/components/Releases';
 import SaleList from '@/components/SaleList';
 import SectionHeading from '@/components/SectionHeading';
 import { TakePaymentButton } from '@/components/TakePayment';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { PANEL } from '@/lib/look';
 import { orderInQueue, momentText } from '@/lib/queue';
+import { isSomeOut } from '@/lib/queueParts';
 import { noShiftSales, shifts } from '@/lib/routes';
 import { localDate } from '@/lib/time';
-import type { OrderRow, OrderStep, RunRow, Sale, Till } from '@/types';
+import type { OrderRow, OrderStep, Queue, RunRow, Sale, Till } from '@/types';
 
 const LINK =
     'inline-flex min-h-11 items-center font-semibold underline underline-offset-4';
@@ -32,6 +35,7 @@ export default function OrderPage({
     shop_id,
     time_zone: tz,
     can_mark,
+    queues = [],
     server_now_ms,
 }: {
     order: OrderRow;
@@ -43,6 +47,8 @@ export default function OrderPage({
     time_zone: string;
     /** The queue still opens it. */
     can_mark: boolean;
+    /** All of the shop, the removed ones too. */
+    queues?: Queue[];
     server_now_ms: number;
 }) {
     const [naming, setNaming] = useState(false);
@@ -52,6 +58,7 @@ export default function OrderPage({
         'steps',
         'till',
         'can_mark',
+        'queues',
         'server_now_ms',
         'unpaidOrders',
     ]);
@@ -73,7 +80,10 @@ export default function OrderPage({
                     </Button>
                 </div>
                 <p className="mt-2 flex flex-wrap items-center gap-2">
-                    <OrderStages order={order} />
+                    <OrderStages order={order} queues={queues} />
+                    {isSomeOut(order) && (
+                        <Badge variant="outline">Some released</Badge>
+                    )}
                     {order.owed && <OwedBadge owed={order.owed} />}
                     {order.void && <VoidBadge state={order.void} />}
                 </p>
@@ -111,6 +121,11 @@ export default function OrderPage({
                         ))}
                     </ul>
                 </section>
+            )}
+            {order.releases.length > 0 && (
+                <div className={PANEL}>
+                    <Releases order={order} now={server_now_ms} tz={tz} />
+                </div>
             )}
             {can_mark && (
                 <Link href={orderInQueue(shop_id, order.id)} className={LINK}>

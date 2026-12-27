@@ -23,8 +23,8 @@ import app.wattlark.attendant.sale.shortFor
 
 // Taking add-ons for an order that was sold already (024 US8). What it has stays; only the new ones are sold.
 
-/** One single item or package of an order, by its line in the first sale, with the add-ons that it [had] before. */
-data class OrderPlace(val line: Int, val piece: Int, val had: List<SoldAddOn>) {
+/** One single item or package of an order, by its line in the first sale, with the add-ons that it [had] before. [number] counts all that were sold, also those that went home. */
+data class OrderPlace(val line: Int, val piece: Int, val number: Int, val had: List<SoldAddOn>) {
     fun has(itemId: String): Boolean = had.any { it.itemId == itemId }
 }
 
@@ -90,8 +90,8 @@ data class ExtraDraft(val of: Extended, val item: CatalogueItem, val places: Lis
     private fun isBlocked(addOn: CatalogueItem, piece: Int) = addOn.oneOnly && places[piece - 1].has(addOn.id)
 
     /** After [order] or the price list changed; null when nothing can be added any more. */
-    fun now(order: Order, catalogue: Catalogue): ExtraDraft? {
-        val fresh = order.draftOf(of, catalogue)?.takeIf { it.places.size == places.size } ?: return null
+    fun now(order: Order, catalogue: Catalogue, now: OrderNow? = null): ExtraDraft? {
+        val fresh = order.draftOf(of, catalogue, now)?.takeIf { it.places.size == places.size } ?: return null
         val kept = fresh.copy(addOns = addOns.offering(fresh.addOns))
         return kept.addOns.taken.fold(kept) { draft, taken ->
             val counts = taken.each.counts.mapIndexed { at, count -> if (draft.isBlocked(taken.item, at + 1)) 0 else count }
@@ -106,25 +106,27 @@ data class ExtraDraft(val of: Extended, val item: CatalogueItem, val places: Lis
 }
 
 private fun CatalogueItem.addOn(piece: Int, quantity: Long) =
-    Entry.SaleMade.AddOn(piece, Ref(id, name), kind, quantity, priceMinor, tracked, asksPhoto, asksName)
+    Entry.SaleMade.AddOn(piece, Ref(id, name), kind, quantity, priceMinor, tracked, asksPhoto, asksName, queueId = queueId)
 
-/** Without any taken; null when the price list of now offers nothing for it, or the tablet does not know its line. */
-fun Order.draftOf(of: Extended, catalogue: Catalogue): ExtraDraft? {
+/** Without any taken, for what is in the shop as [now] says; null when the price list of now offers nothing for it, or the tablet does not know its line. */
+fun Order.draftOf(of: Extended, catalogue: Catalogue, now: OrderNow? = null): ExtraDraft? {
     val item = itemId(of)?.let { id -> catalogue.items.firstOrNull { it.id == id } } ?: return null
     val offered = catalogue.addOnsOf(item)
-    val places = placesOf(of)
+    val places = placesOf(of, now)
     return if (offered.offered.isEmpty() || places.isEmpty()) null else ExtraDraft(of, item, places, offered)
 }
 
 private fun Order.itemId(of: Extended): String? = sold(of).firstOrNull()?.let { if (of.kind == ItemKind.Package) it.packageLine?.itemId else it.itemId }
 
 /** In the order in which its single items are numbered everywhere; none when an older record does not name a line. */
-private fun Order.placesOf(of: Extended): List<OrderPlace> {
+private fun Order.placesOf(of: Extended, now: OrderNow?): List<OrderPlace> {
     val sold = sold(of)
     if (sold.any { it.line == null }) return emptyList()
     return sold.flatMap { item ->
         val count = if (of.kind == ItemKind.Package) item.packageLine?.quantity ?: 0 else item.quantity
-        (1..count.toInt()).map { piece -> OrderPlace(item.line ?: 0, piece, item.addOns.filter { it.piece == piece }) }
+        (1..count.toInt()).map { item to it }
+    }.mapIndexedNotNull { at, (item, piece) ->
+        OrderPlace(item.line ?: 0, piece, at + 1, item.addOns.filter { it.piece == piece }).takeUnless { now != null && isOut(now, of, item, piece) }
     }
 }
 

@@ -15,6 +15,8 @@ const hasPhotos = ({ asks, photos }: Single) =>
 /** Adds to an order that is in the queue (024 AS8-1). */
 export type Adding = {
     busy: boolean;
+    /** It left the shop, so nothing can be added to it (028). */
+    isOut?: (single: Single) => boolean;
     onAdd: (single: Single) => void;
 };
 
@@ -63,7 +65,7 @@ export default function SoldRows({
                         singles.length,
                         within?.name,
                     );
-                    const add = adding && (
+                    const add = adding && !adding.isOut?.(singles[at]) && (
                         <Button
                             type="button"
                             variant="outline"

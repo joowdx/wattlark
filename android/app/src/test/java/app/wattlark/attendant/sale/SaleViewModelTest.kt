@@ -17,6 +17,7 @@ import app.wattlark.attendant.records.RecordState
 import app.wattlark.attendant.records.entry
 import app.wattlark.attendant.records.request
 import app.wattlark.attendant.ui.components.Status
+import app.wattlark.attendant.ui.sale.KindFilter
 import app.wattlark.attendant.ui.sale.NewOrder
 import app.wattlark.attendant.ui.sale.RecordedSale
 import app.wattlark.attendant.ui.sale.SalePayment
@@ -61,6 +62,27 @@ class SaleViewModelTest {
     @After
     fun tearDown() {
         shop.close()
+    }
+
+    @Test
+    fun f028_as6_2_the_kinds_are_in_the_owners_order_and_the_bag_and_the_chosen_button_stay() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling()
+        sale.tap("wash")
+        sale.filter(KindFilter.Wash)
+        val bag = sale.state.value.lines
+
+        shop.pricesAre(PackageShop.CATALOGUE.replace("\"machines\"", "\"kinds\":[\"package\",\"product\",\"service\",\"dryer\",\"washer\"],\"machines\""))
+        val state = sale.state.first { it.filters[1] == KindFilter.Packages }
+
+        assertEquals(listOf(KindFilter.All, KindFilter.Packages, KindFilter.Products, KindFilter.Services, KindFilter.Dry, KindFilter.Wash), state.filters)
+        assertEquals(KindFilter.Wash to bag, state.filter to state.lines)
+    }
+
+    @Test
+    fun f028_as6_4_a_shop_that_set_no_order_has_that_of_before() = runTest(timeout = 20.seconds) {
+        val all = shop.selling().state.value.filters
+
+        assertEquals(listOf(KindFilter.All, KindFilter.Wash, KindFilter.Dry, KindFilter.Packages, KindFilter.Services, KindFilter.Products), all)
     }
 
     @Test

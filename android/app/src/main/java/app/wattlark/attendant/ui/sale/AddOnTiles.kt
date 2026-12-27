@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
@@ -50,7 +51,7 @@ class AddOnActions(
 fun AddOnTiles(line: DraftLine, piece: Int?, currency: String, ownUnits: Boolean, roomFor: (CatalogueItem) -> AddOnRoom, actions: AddOnActions) = AppSheet(actions.onDone) {
     val items = line.quantity.toInt()
     SheetHead(stringResource(R.string.add_ons), line.item.name) { Picture(line.item.picture, it) }
-    if (items > 1) ForWhich(line.item.name, items, piece, actions.onWho)
+    if (items > 1) ForWhich(line.item.name, (1..items).toList(), piece, actions.onWho)
     PickTiles(
         line.addOns.offered.map { tileOf(it, line.addOns.of(it.id) ?: noneOf(items), piece, currency, roomFor(it), actions) } +
             line.addOns.refused.map { refusedTile(it) },
@@ -98,9 +99,9 @@ internal fun reasonText(noRoom: NoRoom, item: CatalogueItem): String = when (noR
     NoRoom.Limit -> stringResource(R.string.add_ons_limit, MOST_ADD_ONS)
 }
 
-/** Opened at [piece], with the one before it in sight. */
+/** The single items by their [numbers]; [piece] is the place of the chosen one in them. Opened there, with the one before it in sight. */
 @Composable
-internal fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Unit) {
+internal fun ForWhich(name: String, numbers: List<Int>, piece: Int?, onWho: (Int?) -> Unit) {
     val spoken = stringResource(R.string.add_ons_for_which)
     LazyRow(
         state = rememberLazyListState(initialFirstVisibleItemIndex = ((piece ?: 0) - 1).coerceAtLeast(0)),
@@ -108,10 +109,9 @@ internal fun ForWhich(name: String, items: Int, piece: Int?, onWho: (Int?) -> Un
         contentPadding = PaddingValues(horizontal = ScreenMargin),
         modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp).selectableGroup().semantics { contentDescription = spoken },
     ) {
-        item { ChoiceChip(stringResource(R.string.add_ons_all, items), piece == null, onSelect = { onWho(null) }) }
-        items(items) { at ->
-            val number = at + 1
-            ChoiceChip("$number", piece == number, onSelect = { onWho(number) }, Modifier.semantics { contentDescription = "$name $number" })
+        item { ChoiceChip(stringResource(R.string.add_ons_all, numbers.size), piece == null, onSelect = { onWho(null) }) }
+        itemsIndexed(numbers) { at, number ->
+            ChoiceChip("$number", piece == at + 1, onSelect = { onWho(at + 1) }, Modifier.semantics { contentDescription = "$name $number" })
         }
     }
 }

@@ -48,6 +48,7 @@ import app.wattlark.attendant.queue.ShownQueue
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.FollowedAnswer
+import app.wattlark.attendant.records.FollowedSetup
 import app.wattlark.attendant.records.KeptRecord
 import app.wattlark.attendant.records.MadeClock
 import app.wattlark.attendant.records.RecordStore
@@ -145,6 +146,7 @@ class AppContainer(
         val token = deviceStore.deviceToken().orEmpty()
         call { orderNumbers(token) }
     }
+    private val keptSetup = FollowedSetup(cache) { call { catalogue() } }
     private val keptQueue = FollowedAnswer(cache, Answer.InQueue, Queue::revision) { call { queue() } }
     private val keptReleased = FollowedAnswer(cache, Answer.Released, ReleasedOrders::releasedRevision) { call { releasedOrders() } }
 
@@ -349,6 +351,7 @@ class AppContainer(
     private suspend fun refresh(standing: Standing) {
         paymentMethods.follow(standing.methodsRevision)
         orderNumbers.fill()
+        keptSetup.follow(standing.setupRevision)
         keptQueue.follow(standing.queueRevision)
         keptReleased.follow(standing.releasedRevision)
     }

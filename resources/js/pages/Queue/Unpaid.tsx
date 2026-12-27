@@ -7,27 +7,38 @@ import PageHeader from '@/components/PageHeader';
 import QueueTabs from '@/components/QueueTabs';
 import StatTile from '@/components/StatTile';
 import { TakePaymentButton } from '@/components/TakePayment';
+import { Badge } from '@/components/ui/badge';
 import { useQueueNews } from '@/hooks/useLiveShop';
 import { useNow } from '@/hooks/useNow';
-import { whereText } from '@/lib/queue';
+import { isSomeOut, whereText } from '@/lib/queueParts';
 import { shortSpanText } from '@/lib/time';
-import type { Money, Till, UnpaidRow } from '@/types';
+import type { Money, Queue, Till, UnpaidRow } from '@/types';
 
 /** The orders nobody paid yet, and how much is owed in all (014 AS8-9). */
 export default function Unpaid({
     orders,
     total,
     till,
+    queues = [],
     server_now_ms,
 }: {
     /** The oldest first. */
     orders: UnpaidRow[];
     total: Money;
     till: Till;
+    /** All of the shop, the removed ones too. */
+    queues?: Queue[];
     server_now_ms: number;
 }) {
     const now = useNow(server_now_ms);
-    useQueueNews(['orders', 'total', 'till', 'server_now_ms', 'unpaidOrders']);
+    useQueueNews([
+        'orders',
+        'total',
+        'till',
+        'queues',
+        'server_now_ms',
+        'unpaidOrders',
+    ]);
 
     const columns: Column<UnpaidRow>[] = [
         {
@@ -63,7 +74,10 @@ export default function Unpaid({
                 <span className="flex flex-wrap items-center gap-2">
                     {order.released
                         ? 'Released without payment'
-                        : whereText(order)}
+                        : whereText(order, queues)}
+                    {isSomeOut(order) && (
+                        <Badge variant="outline">Some released</Badge>
+                    )}
                     {order.void && <VoidBadge state={order.void} />}
                 </span>
             ),

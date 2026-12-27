@@ -87,6 +87,7 @@ const item = (
     name,
     price: { minor: pesos * 100, text: `₱${pesos}.00` },
     ...startingAsks(kind),
+    tracked: false,
     icon: null,
     colour: null,
     unit: null,

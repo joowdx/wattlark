@@ -181,7 +181,7 @@ const openOrder = (of: OrderRow) => {
     render(
         <Queue
             released_today={[]}
-            has_services={false}
+            queues={[]}
             orders={[of]}
             machines={[]}
             to_check={[]}
@@ -216,6 +216,7 @@ describe('a sale to be paid later', () => {
         kind,
         price: money(7_000),
         ...startingAsks(kind),
+        tracked: false,
         icon: null,
         colour: null,
         unit: null,
@@ -301,7 +302,7 @@ describe('an order that is not paid', () => {
         render(
             <Queue
                 released_today={[]}
-                has_services={false}
+                queues={[]}
                 to_check={[]}
                 items={[]}
                 families={[]}
@@ -322,9 +323,7 @@ describe('an order that is not paid', () => {
 
     it('f014 AS8-5 is paid first when it is ready, and released in one go', () => {
         openOrder(order('ready'));
-        expect(
-            within(sheet()).queryByRole('button', { name: 'Released' }),
-        ).toBeNull();
+        press('Release');
         press('Take payment');
         expect(sheet().textContent).toContain("Goes into ana's open shift.");
         press('Take ₱140.00 and release');
@@ -410,6 +409,7 @@ describe('an order that is not paid', () => {
 
     it('f014 AS8-6 is released without payment only with a reason', () => {
         openOrder(order('ready'));
+        press('Release');
         press('Release without payment');
         expect(sheet().textContent).toContain('Not paid ₱140.00.');
         fireEvent.change(within(sheet()).getByRole('textbox'), {
@@ -467,6 +467,26 @@ describe('Queue/Unpaid', () => {
             url: '/orders/o27/payments',
             body: { amount_minor: 14_000, payment: 'cash', release: false },
         });
+    });
+
+    it('f028 AS4-4 says in the list and in the payment that some of it is released', () => {
+        const release = {
+            id: 'r1',
+            ms: NOW,
+            by: 'jun',
+            device: null,
+            early: false,
+            reason: null,
+            things: [{ line: 1, piece: 1 }],
+        };
+        show([row(27, { releases: [release] })]);
+        expect(screen.getAllByText('Some released')).toHaveLength(1);
+        fireEvent.click(
+            screen.getByRole('button', { name: 'Take payment, order 27' }),
+        );
+        expect(screen.getByRole('dialog').textContent).toContain(
+            'Some released',
+        );
     });
 
     it('says when nothing is owed', () => {

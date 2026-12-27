@@ -19,7 +19,7 @@ import app.wattlark.attendant.sale.SoldPlace
 internal fun Queue.with(order: Order) = copy(orders = if (order.machines == null) orders.without(order) else orders.with(order))
 
 internal fun ReleasedOrders.with(order: Order): ReleasedOrders {
-    val released = order.machines == null && order.now.stage == Stage.Released
+    val released = order.machines == null && order.now(emptyList()).stage == Stage.Released
     return copy(orders = if (released) orders.with(order) else orders.without(order))
 }
 

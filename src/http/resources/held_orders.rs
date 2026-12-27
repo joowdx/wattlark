@@ -210,9 +210,9 @@ impl HeldStep {
                 (QueueStep::NotDone, Some(*run), None, Some(reason.clone()))
             }
             NewStep::Packed => (QueueStep::Packed, None, None, None),
-            NewStep::Started => (QueueStep::Started, None, None, None),
-            NewStep::Finished => (QueueStep::Finished, None, None, None),
-            NewStep::Released { reason } => (QueueStep::Released, None, None, reason.clone()),
+            NewStep::Started(_) => (QueueStep::Started, None, None, None),
+            NewStep::Finished(_) => (QueueStep::Finished, None, None, None),
+            NewStep::Released { reason, .. } => (QueueStep::Released, None, None, reason.clone()),
             NewStep::Undo { reason, .. } => (QueueStep::Undo, None, None, reason.clone()),
         };
         Self {

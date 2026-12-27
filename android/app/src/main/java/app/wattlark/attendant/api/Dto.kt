@@ -174,6 +174,8 @@ data class CatalogueItem(
     val uses: List<ItemUse> = emptyList(),
     /** Of a package only. */
     @SerialName("left_out") val leftOut: List<LeftOut> = emptyList(),
+    /** Of a [tracked] one; null for the queue that the shop started with. */
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 /** [notFor] are the values of this variant that it is not offered for; with none it can be taken. */
@@ -227,7 +229,13 @@ data class Catalogue(
     /** Null without an icon, and from a server that knows of none. */
     @SerialName("shop_icon") val shopIcon: ShopIcon? = null,
     val families: List<Family> = emptyList(),
+    val queues: List<ShopQueue> = emptyList(),
+    /** In the owner's order. */
+    val kinds: List<ItemKind> = USUAL_KINDS,
 )
+
+/** Of a shop that set no other order. */
+val USUAL_KINDS = listOf(ItemKind.Washer, ItemKind.Dryer, ItemKind.Package, ItemKind.Service, ItemKind.Product)
 
 @Serializable
 data class MachineRunning(val id: String, val running: Boolean)
@@ -290,6 +298,7 @@ data class SaleLineRequest(
     val photos: List<SoldPhoto> = emptyList(),
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
     @SerialName("add_ons") val addOns: List<SaleAddOnRequest> = emptyList(),
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 /** So many of an add-on with the single item [piece] of its line, from 1 (024). */
@@ -303,6 +312,7 @@ data class SaleAddOnRequest(
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     val tracked: Boolean = false,
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 /** One that is added to the single item [piece] of [line] of an order's first sale. */
@@ -316,6 +326,7 @@ data class ExtraAddOnRequest(
     @SerialName("asks_photo") val asksPhoto: Asks = Asks.No,
     @SerialName("asks_name") val asksName: Asks = Asks.No,
     val tracked: Boolean = false,
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 /** What is in one package, in the order of its parts. */
@@ -328,6 +339,7 @@ data class SalePartRequest(
     val tracked: Boolean = false,
     val photos: List<SoldPhoto> = emptyList(),
     @SerialName("no_photo") val noPhoto: NoPhoto? = null,
+    @SerialName("queue_id") val queueId: String? = null,
 )
 
 @Serializable
