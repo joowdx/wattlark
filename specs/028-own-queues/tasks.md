@@ -42,12 +42,12 @@ web lane.
 
 ## Phase 1: Setup
 
-- [ ] T001 Make the worktree `.claude/worktrees/028-own-queues` with branch `028-own-queues` from `master`. Write in
+- [X] T001 Make the worktree `.claude/worktrees/028-own-queues` with branch `028-own-queues` from `master`. Write in
   `specs/028-own-queues/quickstart.md` what is red before this feature. If the branch `029-delete-unused-items` was merged
   meanwhile, compare the paths of these tasks with the code and correct them here
-- [ ] T002 [P] Add `("028", "028")` to `SPECS` in `src/support/parity/lists.rs`; SC-001, SC-002, SC-005 and SC-008 to its
+- [X] T002 [P] Add `("028", "028")` to `SPECS` in `src/support/parity/lists.rs`; SC-001, SC-002, SC-005 and SC-008 to its
   `OWNER_GATES` (quickstart "The owner's checks"); and the 028 checks in `tests/parity.rs`
-- [ ] T003 [P] Make `tests/fixtures/shop_027.sql`: a made-up shop written by the code of `master` before this feature, with
+- [X] T003 [P] Make `tests/fixtures/shop_027.sql`: a made-up shop written by the code of `master` before this feature, with
   orders at each stage of Laundry and of Services, an undone release, a package, an add-on after Ready, photos, and a sale
   without a queue
 
@@ -60,24 +60,24 @@ all looks as before.
 
 ### Tests first
 
-- [ ] T004 [P] Change `tests/fixtures/queue_orders.json`, `tests/fixtures/queue_generated.json` and
+- [X] T004 [P] Change `tests/fixtures/queue_orders.json`, `tests/fixtures/queue_generated.json` and
   `tests/f014_examples/mod.rs` to the parts of data-model "An order now", with the queues and their steps in each example.
   New examples, one for each row of its tables: marks from step to step, by thing and without things; a release of one, of
   the rest, undone and twice; a removed step, two removed in a row, a moved one, one added before Ready with an item at
   Ready, a mark made before and after that; an add-on added to a Ready item; an add-on of another queue; washes and dries
   that pair unevenly. The old examples keep their results
-- [ ] T005 [P] `tests/f028_schema.rs`: each rule and trigger of data-model "New tables" and "Changed tables", also for a row
+- [X] T005 [P] `tests/f028_schema.rs`: each rule and trigger of data-model "New tables" and "Changed tables", also for a row
   of another shop
-- [ ] T006 [P] `tests/f028_shapes.rs`: the JSON of `contracts/attendant-api.md` (queues, catalogue, orders, contact) and of
+- [X] T006 [P] `tests/f028_shapes.rs`: the JSON of `contracts/attendant-api.md` (queues, catalogue, orders, contact) and of
   `contracts/owner-web.md`, "What the pages are given". Write the same as types in `resources/js/types/queue.ts` and
   `resources/js/types/index.ts`, and as rows in `$T/queueRows.ts`
-- [ ] T007 [P] `tests/f028_upgrade.rs`: `f028_sc003_…` updates `tests/fixtures/shop_0_1_0.sql` and that of T003. Every order
+- [X] T007 [P] `tests/f028_upgrade.rs`: `f028_sc003_…` updates `tests/fixtures/shop_0_1_0.sql` and that of T003. Every order
   has the same step and stage, the history is sound, and Queue, Sale, Counter and Prices give the same; a shop made after
   the update has the same queue. Needs T003
 
 ### Server
 
-- [ ] T008 `database/migrations/…_create_own_queue_tables.rs`, with the next free number, registered where the others are,
+- [X] T008 `database/migrations/…_create_own_queue_tables.rs`, with the next free number, registered where the others are,
   by data-model.md, "New tables": `queues.id`, `queues.shop_id`, `queues.name`, `queues.place`, `queues.created_ms`,
   `queues.removed_ms`; `queue_steps.id`, `queue_steps.queue_id`, `queue_steps.shop_id`, `queue_steps.name`,
   `queue_steps.place`, `queue_steps.created_ms`, `queue_steps.removed_ms`, `queue_steps.before_id`; `entry_things.entry_id`,
@@ -86,40 +86,40 @@ all looks as before.
   `sale_lines.queue_id`, `sale_line_parts.queue_id`, `sale_add_ons.queue_id`, `queue_entries.queue_id`,
   `queue_entries.from_step_id`, `queue_entries.to_step_id`, `queue_entries.step_name`, `queue_entries.leaves_some`,
   `shops.kind_order`. Each shop gets its first queue. Needs T005, T007
-- [ ] T009 `src/models/queue.rs`, new: a queue with its steps, factory and policy, the queue a new shop gets in
+- [X] T009 `src/models/queue.rs`, new: a queue with its steps, factory and policy, the queue a new shop gets in
   `src/actions/shops.rs`, and the one place that reads an empty column (data-model "How empty columns are read").
   `src/models/entry_thing.rs`, new. The new columns in `src/models/catalogue_item.rs`, `sale.rs`, `sale/sold_items.rs`,
   `sale_add_on.rs`, `queue_entry.rs` and `shop.rs`. Needs T008
-- [ ] T010 `src/services/order_replay.rs` and `src/services/order_replay/`: a list of parts (`parts.rs`), releases by thing
+- [X] T010 `src/services/order_replay.rs` and `src/services/order_replay/`: a list of parts (`parts.rs`), releases by thing
   (`releases.rs`) and the steps at the time of a mark (`steps_then.rs`), by data-model "An order now" and research R3, R5 to
   R7; photos by item in `photos.rs`. Needs T004
-- [ ] T011 Its callers: `src/services/order_states.rs` with `order_states/loading.rs` and `additions.rs`,
+- [X] T011 Its callers: `src/services/order_states.rs` with `order_states/loading.rs` and `additions.rs`,
   `src/services/queue_view.rs` with `queue_view/watching.rs`, `src/services/queue_checks.rs`, `src/services/settled.rs`,
   `src/services/unpaid_orders.rs`, `src/models/reconciliation/queue.rs`, `src/actions/photo_changes.rs` and
   `src/actions/order_additions.rs`, which takes nothing for an item that is out (data-model "Rules on save"). `in_queue`
   leaves out only what research R8 says. Needs T009, T010
-- [ ] T012 `src/services/queue_ledger.rs`, `src/services/sales_ledger/sales.rs` and `additions.rs`, and the entry of an
+- [X] T012 `src/services/queue_ledger.rs`, `src/services/sales_ledger/sales.rs` and `additions.rs`, and the entry of an
   item: the new fields only when they have a value, and their check, which `src/services/audit_gate.rs` runs (data-model "In
   the change history"). Needs T009
-- [ ] T013 Shapes of T006 for what is there: `src/http/resources/app_orders.rs`, `app_catalogue.rs`, `orders.rs`,
+- [X] T013 Shapes of T006 for what is there: `src/http/resources/app_orders.rs`, `app_catalogue.rs`, `orders.rs`,
   `order_pages.rs`, `sold_items.rs`, and `queues` in the answers of `src/http/handlers/api/attendant/queue.rs` and
   `catalogue.rs`, from `src/http/resources/queues.rs`, new. `MIN_APP_VERSION` in `src/http/middleware/app_version.rs` is the
   next one. Needs T006, T011
-- [ ] T014 `src/actions/rebuild/carried.rs` and `survey.rs` carry queues, steps and the order of kinds over, with a test in
+- [X] T014 `src/actions/rebuild/carried.rs` and `survey.rs` carry queues, steps and the order of kinds over, with a test in
   `tests/f028_upgrade.rs`. Needs T009
 
 ### Web
 
-- [ ] T015 `resources/js/lib/queue.ts` and `lib/queueSteps.ts` read parts, things and steps, with the pages of
+- [X] T015 `resources/js/lib/queue.ts` and `lib/queueSteps.ts` read parts, things and steps, with the pages of
   `resources/js/pages/Queue/` looking as before; `$T/queue-parts.test.tsx`, `queue-order.test.tsx` and
   `queue-release.test.tsx` on the rows of T006. Needs T006
 
 ### Tablet
 
-- [ ] T016 `$APP/api/Orders.kt` and `$APP/api/Dto.kt`: the new fields, optional, with `$UNIT/api/ApiResultTest.kt`; what the
+- [X] T016 `$APP/api/Orders.kt` and `$APP/api/Dto.kt`: the new fields, optional, with `$UNIT/api/ApiResultTest.kt`; what the
   app kept before its update is still read, in `$UNIT/records/ShopCacheTest.kt` and `EntryTest.kt`. The `versionCode` in
   `android/app/build.gradle.kts` is that of T013. Needs T006
-- [ ] T017 `$APP/queue/Queues.kt` and `$APP/queue/Things.kt`, new, and `$APP/queue/OrderReplay.kt`, `SoldItems.kt`,
+- [X] T017 `$APP/queue/Queues.kt` and `$APP/queue/Things.kt`, new, and `$APP/queue/OrderReplay.kt`, `SoldItems.kt`,
   `OrderSales.kt` and `ShownQueue.kt`: the same replay, by the examples of T004 in `$UNIT/queue/OrderReplayTest.kt`.
   Needs T004, T016
 
@@ -133,33 +133,33 @@ all looks as before.
 
 ### Server
 
-- [ ] T018 [P] [US1] `tests/f028_queues.rs`: `f028_as1_1_…` to `f028_as1_6_…`; each rule of data-model "Rules on save" for
+- [X] T018 [P] [US1] `tests/f028_queues.rs`: `f028_as1_1_…` to `f028_as1_6_…`; each rule of data-model "Rules on save" for
   queues and steps; 403 for an attendant; 409 for an old `revision`; the words in the history and its check, also after a
   change behind its back
-- [ ] T019 [US1] `src/actions/queues.rs`: add, change as a whole, order and remove, each in one transaction with an entry of
+- [X] T019 [US1] `src/actions/queues.rs`: add, change as a whole, order and remove, each in one transaction with an entry of
   the shop, for `queues.name`, `queues.place`, `queues.removed_ms`, `queue_steps.name`, `queue_steps.place`,
   `queue_steps.removed_ms` and `queue_steps.before_id` by data-model.md, "New tables" and "Rules on save". The number for
   `revision` is counted in `src/models/shop.rs` (research R11). Each tells `src/services/queue_news.rs`. Needs T018
-- [ ] T020 [US1] `src/http/requests/queues.rs`, `src/http/handlers/shop_queues.rs` and the routes in `src/routes/web.rs`, by
+- [X] T020 [US1] `src/http/requests/queues.rs`, `src/http/handlers/shop_queues.rs` and the routes in `src/routes/web.rs`, by
   `contracts/owner-web.md` "Routes"; the page's data in `src/http/resources/queues.rs`. Needs T019
-- [ ] T021 [US1] The words of a change in `src/http/resources/history.rs` with `history/queues.rs`, new, and the check of
+- [X] T021 [US1] The words of a change in `src/http/resources/history.rs` with `history/queues.rs`, new, and the check of
   the shop's entries against the rows in `src/services/queue_ledger.rs` (research R13). Needs T019
-- [ ] T022 [US1] `setup_revision` in `src/http/handlers/api/attendant/contacts.rs`: the number of T019. Needs T019
+- [X] T022 [US1] `setup_revision` in `src/http/handlers/api/attendant/contacts.rs`: the number of T019. Needs T019
 
 ### Web
 
-- [ ] T023 [P] [US1] `$T/setup-queues.test.tsx`: `f028 AS1-1`, `f028 AS1-3` to `f028 AS1-6`; the form asks before it is
+- [X] T023 [P] [US1] `$T/setup-queues.test.tsx`: `f028 AS1-1`, `f028 AS1-3` to `f028 AS1-6`; the form asks before it is
   left; moving keeps the focus and is said aloud
-- [ ] T024 [US1] `resources/js/pages/Queues.tsx`, `$C/queues/QueueList.tsx` and `$C/queues/QueueForm.tsx`, by
+- [X] T024 [US1] `resources/js/pages/Queues.tsx`, `$C/queues/QueueList.tsx` and `$C/queues/QueueForm.tsx`, by
   `contracts/owner-web.md` "Setup: Queues"; the tab in `resources/js/lib/setup.ts` and the address in
   `resources/js/lib/routes.ts`. Needs T023
-- [ ] T025 [US1] `tests/browser_queues.rs`: rename the queue, add a step, move it, save; axe; 360 px. Needs T020, T024
+- [X] T025 [US1] `tests/browser_queues.rs`: rename the queue, add a step, move it, save; axe; 360 px. Needs T020, T024
 
 ### Tablet
 
-- [ ] T026 [P] [US1] `$UNIT/records/ShopCacheTest.kt`: `f028_sc007_…` another `setup_revision` reads the catalogue again,
+- [X] T026 [P] [US1] `$UNIT/records/ShopCacheTest.kt`: `f028_sc007_…` another `setup_revision` reads the catalogue again,
   and the bag and the chosen button stay; `f028_as1_2_…` the new name is there, also without a connection
-- [ ] T027 [US1] `$APP/contact/ServerContact.kt`, `$APP/records/ShopCache.kt` and `$APP/AppContainer.kt` for it. Needs T026
+- [X] T027 [US1] `$APP/contact/ServerContact.kt`, `$APP/records/ShopCache.kt` and `$APP/AppContainer.kt` for it. Needs T026
 
 **Checkpoint**: quickstart steps 1 to 3.
 
@@ -171,32 +171,32 @@ all looks as before.
 
 ### Server
 
-- [ ] T028 [P] [US2] `tests/f028_services.rs`: `f028_as2_1_…` to `f028_as2_4_…`; a package with services of two queues; an
+- [X] T028 [P] [US2] `tests/f028_services.rs`: `f028_as2_1_…` to `f028_as2_4_…`; a package with services of two queues; an
   add-on with a queue, at once and added later; variants; a sale of an old app without a queue; a sale made offline for a
   queue that was removed meanwhile; a queue of another shop is refused; a retired service whose queue was removed comes back
   with none; `has_services` and `queue_revision` after an item changed
-- [ ] T029 [US2] `catalogue_items.queue_id` by data-model.md, "Changed tables" and "Rules on save", in
+- [X] T029 [US2] `catalogue_items.queue_id` by data-model.md, "Changed tables" and "Rules on save", in
   `src/http/requests/catalogue.rs`, `item_variants.rs`, `src/actions/catalogue_items/adding.rs`, `changing.rs`,
   `src/actions/item_variants/` and `src/actions/item_asks.rs`; a change of which services go to a queue tells
   `src/services/queue_news.rs`. Needs T028
-- [ ] T030 [US2] `sale_lines.queue_id`, `sale_line_parts.queue_id` and `sale_add_ons.queue_id` by data-model.md, "Changed
+- [X] T030 [US2] `sale_lines.queue_id`, `sale_line_parts.queue_id` and `sale_add_ons.queue_id` by data-model.md, "Changed
   tables" and "Rules on save", in `src/actions/sales.rs`, `sale_packages.rs`, `sale_add_ons.rs` and `order_additions.rs`,
   from the Counter and from a record in `src/http/requests/records/sales.rs`. Needs T029
-- [ ] T031 [US2] The queue of a service in `src/http/resources/catalogue.rs`, `held_orders.rs` and `held_contents.rs`.
+- [X] T031 [US2] The queue of a service in `src/http/resources/catalogue.rs`, `held_orders.rs` and `held_contents.rs`.
   Needs T029
 
 ### Web
 
-- [ ] T032 [P] [US2] `$T/asks.test.tsx` and `$T/setup.test.tsx`: `f028 AS2-1` the select with None and the queues, for an
+- [X] T032 [P] [US2] `$T/asks.test.tsx` and `$T/setup.test.tsx`: `f028 AS2-1` the select with None and the queues, for an
   add-on and for variants too; `f028 AS2-3` the queue's name in the list
-- [ ] T033 [US2] `$C/AsksFields.tsx`, `$C/ItemForm.tsx`, `$C/variants/VariantFields.tsx`, `$C/ItemTable.tsx` and
+- [X] T033 [US2] `$C/AsksFields.tsx`, `$C/ItemForm.tsx`, `$C/variants/VariantFields.tsx`, `$C/ItemTable.tsx` and
   `$C/ItemRows.tsx`, with `resources/js/lib/asks.ts`, by `contracts/owner-web.md` "Prices". Needs T032
 
 ### Tablet
 
-- [ ] T034 [P] [US2] `$UNIT/records/EntryTest.kt`: the exact JSON of a sale and of an addition with `queue_id`;
+- [X] T034 [P] [US2] `$UNIT/records/EntryTest.kt`: the exact JSON of a sale and of an addition with `queue_id`;
   `f028_as2_4_…` in `$UNIT/queue/ShownQueueTest.kt`: a sale that waits is in the queue it was sold for
-- [ ] T035 [US2] `$APP/records/Entry.kt`, `$APP/queue/ExtraAddOns.kt` and `$APP/sale/Packages.kt`. Needs T034
+- [X] T035 [US2] `$APP/records/Entry.kt`, `$APP/queue/ExtraAddOns.kt` and `$APP/sale/Packages.kt`. Needs T034
 
 **Checkpoint**: one order with two services has two parts, in both APIs.
 
@@ -209,41 +209,41 @@ sell three of it in one order and take only the second one to Ready.
 
 ### Server
 
-- [ ] T036 [P] [US3] `tests/f028_steps.rs`: `f028_as3_1_…` to `f028_as3_9_…` over HTTP, from the web and as records; each
+- [X] T036 [P] [US3] `tests/f028_steps.rs`: `f028_as3_1_…` to `f028_as3_9_…` over HTTP, from the web and as records; each
   refusal of `contracts/attendant-api.md` "Marks"; the same mark from two tablets; marks of different items from two
   tablets; the old forms without a queue or things
-- [ ] T037 [US3] `src/actions/queue_steps/mod.rs`, `checks.rs`, `loading.rs` and `src/actions/queue_entries.rs`: `started`,
+- [X] T037 [US3] `src/actions/queue_steps/mod.rs`, `checks.rs`, `loading.rs` and `src/actions/queue_entries.rs`: `started`,
   `finished` and `undo` with a queue, steps and things, for `queue_entries.queue_id`, `queue_entries.from_step_id`,
   `queue_entries.to_step_id`, `queue_entries.step_name`, `entry_things.sale_line_id`, `entry_things.sale_part_id` and
   `entry_things.piece` by data-model.md, "New tables", "Changed tables" and "Rules on save". Needs T036
-- [ ] T038 [US3] What is sent: `src/http/requests/orders.rs`, `src/http/requests/records/queue.rs`,
+- [X] T038 [US3] What is sent: `src/http/requests/orders.rs`, `src/http/requests/records/queue.rs`,
   `src/actions/phone_records/orders.rs` and `src/http/handlers/api/attendant/refused_steps.rs`. Needs T037
-- [ ] T039 [US3] `?in=` and the tabs in use in `src/http/handlers/queues.rs` and `src/http/resources/orders.rs`; the step
+- [X] T039 [US3] `?in=` and the tabs in use in `src/http/handlers/queues.rs` and `src/http/resources/orders.rs`; the step
   with its name then in `src/http/resources/order_pages.rs` and `marked_steps.rs`. Needs T037
 
 ### Web
 
-- [ ] T040 [P] [US3] `$T/queue-parts.test.tsx`: `f028 AS3-1` and `f028 AS3-8`, long names, a tab that is gone, a
+- [X] T040 [P] [US3] `$T/queue-parts.test.tsx`: `f028 AS3-1` and `f028 AS3-8`, long names, a tab that is gone, a
   queue without steps of its own;
   `$T/queue-order.test.tsx`: `f028 AS3-2` to `f028 AS3-6` and `f028 AS3-9`; `$T/which-item.test.tsx`: one, All, many items
   with All in view, and an item that moved meanwhile
-- [ ] T041 [US3] The tabs and groups: `$C/QueueParts.tsx`, `$C/QueueGroups.tsx`, `$C/OrderRow.tsx` and
+- [X] T041 [US3] The tabs and groups: `$C/QueueParts.tsx`, `$C/QueueGroups.tsx`, `$C/OrderRow.tsx` and
   `resources/js/pages/Queue/Index.tsx`, by `contracts/app-ui.md` "Queue". No word `Services` for a queue is left in
   `lib/queue.ts` and `lib/queueSteps.ts` (FR-014). Needs T040
-- [ ] T042 [US3] `$C/queues/WhichItem.tsx`, new, and the opened order in `$C/OrderSheet.tsx`, `$C/ServiceSteps.tsx`,
+- [X] T042 [US3] `$C/queues/WhichItem.tsx`, new, and the opened order in `$C/OrderSheet.tsx`, `$C/ServiceSteps.tsx`,
   `$C/OrderSteps.tsx` and `resources/js/pages/Queue/Order.tsx`. Needs T041
-- [ ] T043 [US3] `tests/browser_queues.rs`: three pairs one by one, then All, then Undo; tabs moved sideways; axe; 360 px.
+- [X] T043 [US3] `tests/browser_queues.rs`: three pairs one by one, then All, then Undo; tabs moved sideways; axe; 360 px.
   Needs T025, T039, T042
 
 ### Tablet
 
-- [ ] T044 [P] [US3] `$UNIT/queue/QueuePartsTest.kt`: `f028_as3_1_…` by `has_services`, `f028_as3_8_…`, a queue without
+- [X] T044 [P] [US3] `$UNIT/queue/QueuePartsTest.kt`: `f028_as3_1_…` by `has_services`, `f028_as3_8_…`, a queue without
   steps of its own; `$UNIT/queue/QueueViewModelTest.kt`: `f028_as3_2_…`, `f028_as3_3_…`, `f028_as3_5_…`, `f028_as3_7_…`,
   `f028_as3_9_…`, an item that moved while the list is open; `$UNIT/queue/OrderPhotosTest.kt`: `f028_as3_6_…`;
   `$UNIT/records/EntryTest.kt`: the exact JSON of the marks; `$DEVICE/ServiceQueueTest.kt` for the screens, with long names
   and many items
-- [ ] T045 [US3] The tabs and groups: `$APP/ui/queue/QueueParts.kt`, `QueueScreen.kt` and `QueueScreenState.kt`. Needs T044
-- [ ] T046 [US3] `$APP/ui/queue/WhichItem.kt`, new, and `OrderSheet.kt`, `QueueViewModel.kt` and `OrderEntries.kt`, with the
+- [X] T045 [US3] The tabs and groups: `$APP/ui/queue/QueueParts.kt`, `QueueScreen.kt` and `QueueScreenState.kt`. Needs T044
+- [X] T046 [US3] `$APP/ui/queue/WhichItem.kt`, new, and `OrderSheet.kt`, `QueueViewModel.kt` and `OrderEntries.kt`, with the
   marks in `$APP/records/Entry.kt`; the words in `android/app/src/main/res/values/orders.xml`, without `part_services`
   (FR-014). Needs T045
 
@@ -258,34 +258,34 @@ Queue says what is still in the shop.
 
 ### Server
 
-- [ ] T047 [P] [US4] `tests/f028_release.rs`: `f028_as4_1_…` to `f028_as4_11_…`; released and undone in every order; the old
+- [X] T047 [P] [US4] `tests/f028_release.rs`: `f028_as4_1_…` to `f028_as4_11_…`; released and undone in every order; the old
   form; a load in a machine; the owner without payment; an add-on added to an order of which some is out, also without a
   connection; stock, totals and the check of sold against counted as before (FR-017); a partly released order that is
   voided; photos, name and search count from the last release (FR-022), with the clock moved 31 days
-- [ ] T048 [US4] `released` with things in `src/actions/queue_steps/`, for `queue_entries.leaves_some`,
+- [X] T048 [US4] `released` with things in `src/actions/queue_steps/`, for `queue_entries.leaves_some`,
   `entry_things.run_kind` and `entry_things.run_no` by data-model.md, "New tables", "Changed tables" and "Rules on save".
   Needs T037, T047
-- [ ] T049 [US4] A payment that releases things: `src/http/requests/later_payments.rs`,
+- [X] T049 [US4] A payment that releases things: `src/http/requests/later_payments.rs`,
   `src/http/requests/records/payments.rs`, `src/actions/later_payments.rs` and `order_payments.rs`. Needs T048
-- [ ] T050 [US4] What is out: `src/http/resources/order_pages.rs`, `orders.rs`, `app_orders.rs`, `unpaid_orders.rs`,
+- [X] T050 [US4] What is out: `src/http/resources/order_pages.rs`, `orders.rs`, `app_orders.rs`, `unpaid_orders.rs`,
   `payments.rs` and `machine_orders.rs`; `src/http/handlers/released_orders.rs`. Needs T048
 
 ### Web
 
-- [ ] T051 [P] [US4] `$T/queue-release.test.tsx`: `f028 AS4-1` to `f028 AS4-4`, `f028 AS4-6` to `f028 AS4-11`; what is out
+- [X] T051 [P] [US4] `$T/queue-release.test.tsx`: `f028 AS4-1` to `f028 AS4-4`, `f028 AS4-6` to `f028 AS4-11`; what is out
   is not offered in Add, and what the Queue does not follow is not in the list
-- [ ] T052 [US4] `$C/queues/ReleaseSome.tsx`, new, and `$C/ReleaseForm.tsx`, `$C/OrderEnd.tsx`, `$C/TakePayment.tsx`,
+- [X] T052 [US4] `$C/queues/ReleaseSome.tsx`, new, and `$C/ReleaseForm.tsx`, `$C/OrderEnd.tsx`, `$C/TakePayment.tsx`,
   `$C/LoadSteps.tsx`, `$C/ReleasedGroup.tsx`, `$C/ReleasedOrder.tsx` and `$C/AddToOrder.tsx`, by `contracts/app-ui.md`
   "Release". Needs T042, T051
-- [ ] T053 [US4] `tests/browser_queues.rs`: shoe 1, then a load, then the rest; a reason; axe; 360 px. Needs T043, T050,
+- [X] T053 [US4] `tests/browser_queues.rs`: shoe 1, then a load, then the rest; a reason; axe; 360 px. Needs T043, T050,
   T052
 
 ### Tablet
 
-- [ ] T054 [P] [US4] `$UNIT/queue/ReleaseTest.kt`: `f028_as4_1_…` to `f028_as4_7_…`, `f028_as4_9_…` to `f028_as4_11_…`, also
+- [X] T054 [P] [US4] `$UNIT/queue/ReleaseTest.kt`: `f028_as4_1_…` to `f028_as4_7_…`, `f028_as4_9_…` to `f028_as4_11_…`, also
   without a connection; `$UNIT/queue/TakePaymentTest.kt`: `f028_as4_8_…`; `$UNIT/queue/AddToOrderTest.kt`: what is out is
   not offered; what the Queue does not follow is not in the list; `$DEVICE/QueueTest.kt` for the screen
-- [ ] T055 [US4] `$APP/ui/queue/ReleaseSome.kt`, new, and `ReleaseSheet.kt`, `TakePaymentScreen.kt`, `OrderSheet.kt`,
+- [X] T055 [US4] `$APP/ui/queue/ReleaseSome.kt`, new, and `ReleaseSheet.kt`, `TakePaymentScreen.kt`, `OrderSheet.kt`,
   `AddToOrder.kt`, `QueueViewModel.kt` and `$APP/records/Entry.kt`. Needs T046, T054
 
 **Checkpoint**: quickstart steps 7 to 11.
@@ -299,21 +299,21 @@ gone.
 
 ### Server
 
-- [ ] T056 [P] [US5] `tests/f028_changes.rs`: `f028_as5_1_…` to `f028_as5_4_…`; 409 when the number of orders is another by
+- [X] T056 [P] [US5] `tests/f028_changes.rs`: `f028_as5_1_…` to `f028_as5_4_…`; 409 when the number of orders is another by
   now; a late mark on a removed step. `tests/f028_generated.rs`: `f028_sc004_…` and `f028_sc006_…` by quickstart "Generated
   tests"; it writes `tests/fixtures/queue_generated.json`, which the app's replay reads in `$UNIT/queue/OrderReplayTest.kt`
-- [ ] T057 [US5] The number of orders in each step, the refusal with services and orders, and the 409 in
+- [X] T057 [US5] The number of orders in each step, the refusal with services and orders, and the 409 in
   `src/actions/queues.rs` and `src/http/resources/queues.rs`; a removed queue in the search of
   `src/http/handlers/released_orders.rs`. Needs T021, T050, T056
 
 ### Web
 
-- [ ] T058 [US5] `$T/setup-queues.test.tsx`: `f028 AS5-1` and `f028 AS5-3`; then the notes in `$C/queues/QueueForm.tsx` and
+- [X] T058 [US5] `$T/setup-queues.test.tsx`: `f028 AS5-1` and `f028 AS5-3`; then the notes in `$C/queues/QueueForm.tsx` and
   the reason with its links in `$C/queues/QueueList.tsx`. Needs T024
 
 ### Tablet
 
-- [ ] T059 [US5] `$UNIT/queue/ShownQueueTest.kt`: `f028_as5_1_…`, `f028_as5_2_…`, `f028_as5_4_…` and a kept mark on a step
+- [X] T059 [US5] `$UNIT/queue/ShownQueueTest.kt`: `f028_as5_1_…`, `f028_as5_2_…`, `f028_as5_4_…` and a kept mark on a step
   that is removed at the next contact; then what is missing in `$APP/queue/ShownQueue.kt`; the generated orders of T056 in
   `$UNIT/queue/OrderReplayTest.kt`. Needs T046, T056
 
@@ -329,23 +329,23 @@ It needs only Phase 2, so a lane that waits can do it earlier.
 
 ### Server
 
-- [ ] T060 [P] [US6] `tests/f028_kind_order.rs`: `f028_as6_2_…` and `f028_as6_4_…` for the Counter, Prices and
+- [X] T060 [P] [US6] `tests/f028_kind_order.rs`: `f028_as6_2_…` and `f028_as6_4_…` for the Counter, Prices and
   `GET /catalogue`; a list that is not all five; a shop without packages; 403 for an attendant; the
   history
-- [ ] T061 [US6] `src/actions/kind_order.rs` for `shops.kind_order` by data-model.md, "Changed tables" and "Rules on save",
+- [X] T061 [US6] `src/actions/kind_order.rs` for `shops.kind_order` by data-model.md, "Changed tables" and "Rules on save",
   with its request in `src/http/requests/queues.rs`, `src/http/handlers/kind_orders.rs` and the route;
   `src/models/item_listing.rs` sorts by it; `kinds` in `src/http/resources/app_catalogue.rs`, `counters.rs` and
   `catalogue.rs`. Needs T060
 
 ### Web
 
-- [ ] T062 [US6] `$T/kind-order.test.tsx`: `f028 AS6-1` to `f028 AS6-3`; then `$C/queues/KindOrder.tsx`, new, in
+- [X] T062 [US6] `$T/kind-order.test.tsx`: `f028 AS6-1` to `f028 AS6-3`; then `$C/queues/KindOrder.tsx`, new, in
   `resources/js/pages/Catalogue.tsx`, and the order in `resources/js/pages/Counter.tsx` and `$C/SaleList.tsx`; the walk in
   `tests/browser_queues.rs`, which needs T025 and T061
 
 ### Tablet
 
-- [ ] T063 [US6] `$UNIT/sale/SaleViewModelTest.kt`: `f028_as6_2_…` and `f028_as6_4_…`; then
+- [X] T063 [US6] `$UNIT/sale/SaleViewModelTest.kt`: `f028_as6_2_…` and `f028_as6_4_…`; then
   `$APP/ui/sale/SaleScreenState.kt`, `SaleScreen.kt` and `$APP/ui/components/KindChips.kt`, by `contracts/app-ui.md` "Sale".
   Needs T027
 
@@ -355,12 +355,12 @@ It needs only Phase 2, so a lane that waits can do it earlier.
 
 - [ ] T064 [P] `tests/f028_load.rs`: the Queue with 200 orders not released beside 20,000 old ones stays under the second of
   the plan, on the web and in `GET /queue`
-- [ ] T065 [P] One line in `specs/014-laundry-queue/spec.md`, `specs/018-packages/spec.md`,
+- [X] T065 [P] One line in `specs/014-laundry-queue/spec.md`, `specs/018-packages/spec.md`,
   `specs/021-service-photos/spec.md` and `specs/024-add-ons/spec.md` that points to the rules this feature changes
 - [ ] T066 Every automated check once: `cargo test`, `cargo clippy --all-targets`, `cargo fmt --check`, `npm test`,
   `npm run types`, `npm run lint`, `npm run format:check`, `npm run build`, `./gradlew lint testDebugUnitTest`. The parity
   check has nothing missing for 028. Write the result in `specs/028-own-queues/quickstart.md`. Needs all before
-- [ ] T067 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and
+- [X] T067 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and
   `specs/028-own-queues/contracts/`; fix what is confirmed. Then stop. Needs T066
 - [ ] T068 All steps of `specs/028-own-queues/quickstart.md` by hand: the website on a check server at 1280 and 360 px, and
   the app on the owner's tablet, beside the mock-ups. Needs T067

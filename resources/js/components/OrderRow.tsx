@@ -58,7 +58,7 @@ export default function OrderRow({
             <Button
                 variant="secondary"
                 data-order={order.number}
-                className="h-auto w-full justify-start gap-4 rounded-[10px] bg-transparent px-4 py-3 text-left font-normal whitespace-normal hover:bg-[#262626]"
+                className="h-auto w-full justify-start gap-3 rounded-[10px] bg-transparent px-4 py-3 text-left font-normal whitespace-normal hover:bg-[#262626]"
                 onClick={onOpen}
             >
                 <span className="sr-only">
@@ -137,7 +137,10 @@ function Names({ order }: { order: Order }) {
 
 export function OwedBadge({ owed }: { owed: Money }) {
     return (
-        <Badge variant="outline" className="text-warning">
+        <Badge
+            variant="outline"
+            className="max-w-full whitespace-normal text-warning"
+        >
             Not paid {owed.text}
         </Badge>
     );

@@ -12,6 +12,7 @@ export default function QueueGroups({
     orders,
     queues,
     part,
+    saysParts,
     machines,
     now,
     tz,
@@ -19,8 +20,9 @@ export default function QueueGroups({
 }: {
     orders: Order[];
     queues: Queue[];
-    /** The part whose steps these are; without it an order is under its own stage and says its parts. */
+    /** The part whose steps these are; without it an order is under its own stage. */
     part?: Part;
+    saysParts?: boolean;
     machines: QueueMachine[];
     now: number;
     tz: string;
@@ -68,7 +70,7 @@ export default function QueueGroups({
                                             queues,
                                             queue && id,
                                         )}
-                                        saysParts={!part && queues.length > 0}
+                                        saysParts={saysParts}
                                         action={
                                             queue && (
                                                 <StepButton

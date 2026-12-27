@@ -14,6 +14,7 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Entry.OrderMarked.Mark
 import app.wattlark.attendant.records.Which
 import app.wattlark.attendant.records.entry
+import app.wattlark.attendant.ui.queue.QueueProblem
 import app.wattlark.attendant.ui.queue.QueueScreenState
 import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
@@ -145,6 +146,22 @@ class ReleaseSomeTest {
 
         assertEquals(Mark(QueueStep.Released, reason = "Customer in a hurry", things = listOf(shoe(1), shoe(2))), lastMark())
         assertTrue(shown(cleaned).now.releases.single().early)
+    }
+
+    @Test
+    fun f028_as4_7_no_reason_is_asked_for_what_another_tablet_released() = test(cleaned) {
+        release(shoe(2))
+        assertTrue(queue.state.value.sheet is QueueSheet.Release)
+
+        val gone = OrderEntry("gone", "gone", QueueStep.Released, tsMs = 3_000, things = listOf(shoe(2)))
+        shop.hasInQueue(cleaned.copy(entries = cleaned.entries + gone), queues = ownQueues)
+        val state = queue.state.first { it.problem != null }
+
+        assertEquals(QueueProblem.OrderChanged, state.problem)
+        assertEquals(QueueSheet.Steps(cleaned.which), state.sheet)
+        assertEquals(listOf(shoe(1), shoe(3)), shown(cleaned).now.left)
+        queue.releaseEarly("Customer in a hurry")
+        assertEquals(emptyList<Entry>(), kept())
     }
 
     @Test

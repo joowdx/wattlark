@@ -460,6 +460,15 @@ describe('a shop without a tracked service', () => {
         expect(headings()).toEqual(['To wash 1', 'Released today 0']);
         expect(rows()).toEqual([24]);
     });
+
+    it('f028 AS3-1 finds an order without saying that it is in Laundry', () => {
+        const unused = { ...SERVICES, has_services: false };
+        render(queue([laundry(24, 'to_wash')], { queues: [unused] }));
+        search('24');
+
+        expect(rows()).toEqual([24]);
+        expect(row(24).textContent).not.toContain('Laundry');
+    });
 });
 
 describe('released', () => {
