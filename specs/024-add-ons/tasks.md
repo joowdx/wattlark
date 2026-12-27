@@ -150,7 +150,7 @@ with a screen reader.
 - [X] T024 [P] [US7] Vitest `f024 AS7-1`, `f024 AS7-3` to `f024 AS7-6`, `f024 AS7-9` to `f024 AS7-12` in
   `resources/js/__tests__/pick-tiles.test.tsx`; then `resources/js/components/pick/PickTile.tsx`, `PickTiles.tsx`,
   `PickDialog.tsx`, `ChoicePick.tsx`, and `PackageContents.tsx`; `Choice.tsx` goes
-- [ ] T025 [US7] `tests/browser_add_ons.rs`: choices at 360, 768 and 1280 px with axe, keyboard and a font of 200 %.
+- [X] T025 [US7] `tests/browser_add_ons.rs`: choices at 360, 768 and 1280 px with axe, keyboard and a font of 200 %.
   Needs T024
 
 **Checkpoint**: a package is sold as before, on tiles.
@@ -206,10 +206,10 @@ with a screen reader.
   `items[].add_ons` as in attendant-api. Needs T039
 - [X] T041 [US5] `src/models/sale/totals.rs`, `shares.rs` (a package's shares are without its add-ons) and
   `src/http/resources/item_totals.rs` with the number taken as an add-on. Needs T039
-- [ ] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
+- [X] T042 [P] [US5] Vitest `f024 AS5-1` to `f024 AS5-6` in `resources/js/__tests__/add-ons-sold.test.tsx`; then
   `SoldParts.tsx`, `SaleList.tsx`, `Bought.tsx`, `OrderRow.tsx`, `HeldRecordCard.tsx`, `pages/ItemSales.tsx`. Needs
   T001, T040, T041
-- [ ] T043 [P] [US5] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt`; tests `f024_as5_1_…` to
+- [X] T043 [P] [US5] `$APP/ui/queue/OrderRow.kt`, `OrderSheet.kt`, `$APP/ui/shift/SoldSale.kt`; tests `f024_as5_1_…` to
   `f024_as5_3_…`. Needs T001, T040
 
 **Checkpoint**: quickstart, the scenarios of US5.
@@ -276,24 +276,25 @@ with a screen reader.
   `records/`: an extra sale while offline, `f024_as8_7_…`, `f024_as8_11_…`. Needs T052
 - [X] T057 [US8] `$APP/ui/queue/AddToOrder.kt`, `OrderSheet.kt`, `TakePaymentScreen.kt`, `ui/shift/SoldSale.kt`;
   `$DEVICE` `f024_as8_1_…` to `f024_as8_6_…`. Needs T034, T051, T056
-- [ ] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
+- [X] T058 [P] [US8] Vitest `f024 AS8-1` to `f024 AS8-6`, `f024 AS8-9`, `f024 AS8-10`, `f024 AS8-12` in
   `resources/js/__tests__/add-to-order.test.tsx`; then `resources/js/components/AddToOrder.tsx`, `OrderSheet.tsx`,
-  `TakePayment.tsx`, `LaterPayments.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `lib/queue.ts`; with 026 also
-  `PaymentSheet.tsx` and `PaymentLine.tsx`. Needs T001, T037, T051, T053, T054
+  `TakePayment.tsx`, `QueueChecks.tsx`, `SaleVoid.tsx`, `SaleList.tsx`, `lib/addLater.ts`. With 026, `PaymentSheet.tsx`
+  and `PaymentLine.tsx` stay as they are: the server lists the whole payment with each sale. Needs T001, T037, T051, T053, T054
 
 **Checkpoint**: quickstart, the scenarios of US8.
 
 ## Phase 11: Polish
 
-- [ ] T059 [P] `f024_sc007_…` in `tests/f024_update.rs` over the whole feature: after the update and with nothing set,
+- [X] T059 [P] `f024_sc007_…` in `tests/f024_update.rs` over the whole feature: after the update and with nothing set,
   every page and answer has the figures of before
-- [ ] T060 [P] `tests/browser_add_ons.rs`: Prices, Counter, Queue and a sale at 360, 768 and 1280 px with axe. Bundle
+- [X] T060 [P] `tests/browser_add_ons.rs`: Prices, Counter, Queue and a sale at 360, 768 and 1280 px with axe. Bundle
   size by `build/check-bundle.mjs`
-- [ ] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
+- [X] T061 [P] The app's version and the lowest one in `src/http/middleware/app_version.rs`; `README.md` and
   `PRODUCT.md` where they name the price list, selling and the queue
 - [ ] T062 Every check of `specs/024-add-ons/quickstart.md` once, and its scenarios on a check server and the real
-  tablet; the parity check is green
-- [ ] T063 One review of the whole diff by a reader who did not write it; fix what it finds
+  tablet; the parity check is green. Done on 2026-12-27: the web scenarios 5, 10, 11, 14 and 15 on a check server; the
+  others by their tests. Open: the scenarios on the real tablet (2, 3, 9, 12, 13), which refuses installs
+- [X] T063 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T064 The owner's checks SC-001, SC-002, SC-008 and SC-009 with [quickstart.md](quickstart.md)
 
 ## Dependencies

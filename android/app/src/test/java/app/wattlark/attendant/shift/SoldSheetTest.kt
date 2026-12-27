@@ -17,6 +17,7 @@ import app.wattlark.attendant.api.Payment
 import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Sale
+import app.wattlark.attendant.api.SaleAddOn
 import app.wattlark.attendant.api.SaleLine
 import app.wattlark.attendant.api.SalePart
 import app.wattlark.attendant.api.SaleState
@@ -29,6 +30,8 @@ import app.wattlark.attendant.records.Entry
 import app.wattlark.attendant.records.Paid
 import app.wattlark.attendant.records.ShownShift
 import app.wattlark.attendant.records.Which
+import app.wattlark.attendant.sale.AddOnShop
+import app.wattlark.attendant.sale.SoldOne
 import app.wattlark.attendant.sale.SoldPlace
 import app.wattlark.attendant.sale.ones
 import app.wattlark.attendant.ui.shift.HowPaid
@@ -212,6 +215,39 @@ class SoldSheetTest {
 
         assertEquals(emptyList<UnpaidOrder>(), shown.shift.notPaid)
         assertEquals(owners.lines, shift.sold { showSold(shown.shift.earlier.single()) }.lines)
+    }
+
+    @Test
+    fun f024_as5_3_each_add_on_is_under_its_single_item_or_package() = runTest(timeout = 20.seconds) {
+        val sole = SaleAddOn(2, "sole", "Sole Unyellowing", ItemKind.Service, 1, 15_000)
+        val laces = SaleAddOn(3, "laces", "New laces", ItemKind.Product, 2, 8_000)
+        val photo = ItemPhoto("p1", "first", PhotoState.Here, piece = 1)
+        val deep = SaleLine("deep", "Deep Cleaning", ItemKind.Service, 4, 29_900, 119_600, photos = listOf(photo), addOns = listOf(sole, laces))
+        val care = SaleLine(
+            "care", "Shoe care", ItemKind.Package, 1, 40_000, 40_000,
+            parts = listOf(SalePart("shine", "Shine", ItemKind.Service, 2)), addOns = listOf(sole.copy(piece = 1)),
+        )
+
+        val (line, packages) = soldOf(WASHED.copy(lines = listOf(deep, care))).lines!!
+
+        assertEquals(
+            "none for the fourth",
+            listOf("Deep Cleaning 1" to emptyList(), "Deep Cleaning 2" to listOf(sole), "Deep Cleaning 3" to listOf(laces)),
+            line.ones.map { it.label to it.addOns },
+        )
+        assertEquals(listOf("Shoe care" to listOf(sole.copy(piece = 1))), packages.ones.map { it.label to it.addOns })
+        assertEquals("not of its items", emptyList<SoldOne>(), packages.parts.single().ones(packages.quantity))
+    }
+
+    @Test
+    fun f024_as5_4_an_add_on_keeps_the_name_and_price_of_its_sale() = runTest(timeout = 20.seconds) {
+        container.cache.keep(Answer.Prices, ApiResult.Ok(ApiJson.decodeFromString<Catalogue>(AddOnShop.CHANGED), through = 0))
+        val was = SaleAddOn(1, "sole", "Sole Whitening", ItemKind.Service, 2, 12_000)
+        val deep = SaleLine("deep", "Deep Cleaning", ItemKind.Service, 1, 29_900, 29_900, addOns = listOf(was))
+
+        val sold = soldOf(WASHED.copy(lines = listOf(deep), totalMinor = 53_900)).lines!!.single().ones.single().addOns.single()
+
+        assertEquals(Triple("Sole Whitening", 12_000L, 24_000L), Triple(sold.itemName, sold.unitPriceMinor, sold.totalMinor))
     }
 
     @Test

@@ -107,7 +107,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   T013
 - [X] T019 [US2] `$APP/ui/sale/ShortSupplies.kt` in `SaleSheet.kt` and in `ui/queue/AddToOrder.kt`; tests
   `f027_as2_6_…`, `f027_as2_7_…`, `f027_as2_9_…`. Needs T001, T018
-- [ ] T020 [P] [US2] `resources/js/lib/uses.ts` over `uses.json`, `lib/unitsLeft.ts` with the same two figures,
+- [X] T020 [P] [US2] `resources/js/lib/uses.ts` over `uses.json`, `lib/unitsLeft.ts` with the same two figures,
   `components/ShortSupplies.tsx` in `SaleForm.tsx` and `AddToOrder.tsx`; vitest `f027 AS2-6`, `f027 AS2-7`,
   `f027 AS2-9`. Needs T001, T013
 

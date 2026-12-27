@@ -1,6 +1,6 @@
 //! What a sale sold, line by line, with what was in each package (018), for the web and the app.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use laravel::str::Uuid;
 use serde::Serialize;
@@ -141,7 +141,10 @@ impl SaleLineResource {
         let parts = SaleLinePart::of(&lines).await?;
         let sold = lines.iter().map(|l| l.item_id);
         let sold = sold.chain(parts.iter().map(|p| p.item_id));
-        let add_ons = SaleAddOn::of(sales.iter().map(|s| s.id)).await?;
+        let mut add_ons = SaleAddOn::of(sales.iter().map(|s| s.id)).await?;
+        // What another of `sales` added to an order later is in that sale's own list.
+        let own: HashSet<_> = lines.iter().map(|l| (l.id, l.sale_id)).collect();
+        add_ons.retain(|a| own.contains(&(a.sale_line_id, a.sale_id)));
         let sold = sold.chain(add_ons.iter().map(|a| a.item_id));
         let pictures = CatalogueItem::pictures(sold).await?;
         let picture = |item: Uuid| pictures.get(&item).cloned().unzip();

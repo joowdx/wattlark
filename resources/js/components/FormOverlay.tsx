@@ -40,11 +40,14 @@ const titleClass = 'text-xl leading-tight font-bold wrap-anywhere';
 export default function FormOverlay({
     title,
     onClose,
+    onFocusBack,
     dismissable = true,
     children,
 }: {
     title: string;
     onClose: () => void;
+    /** Puts the focus somewhere else than on what had it when this opened. */
+    onFocusBack?: () => void;
     /** Whether Escape and a press beside it close it too. */
     dismissable?: boolean;
     children: ReactNode;
@@ -102,7 +105,7 @@ export default function FormOverlay({
         onInteractOutside: stayUnlessDismissable,
         onCloseAutoFocus: (e: Event) => {
             e.preventDefault();
-            focusOpener();
+            (onFocusBack ?? focusOpener)();
         },
     };
 

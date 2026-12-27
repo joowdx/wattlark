@@ -24,6 +24,11 @@ impl Save<'_> {
         name: &str,
         names: &[String],
     ) -> laravel::Result<()> {
+        let twice = |(at, name): (usize, &String)| names[..at].contains(name);
+        if let Some(at) = names.iter().enumerate().position(twice) {
+            let message = format!("Two variants would have the name {}.", names[at]);
+            return Err(refused("variants.variants", message));
+        }
         let wanted = || std::iter::once(name).chain(names.iter().map(String::as_str));
         let items = CatalogueItem::query()
             .filter(CatalogueItem::listed(self.shop))

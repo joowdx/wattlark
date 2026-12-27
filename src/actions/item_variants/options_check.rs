@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 
+use super::CHANGED;
 use super::wanted::{Wanted, WantedOption};
 use crate::models::Family;
 
@@ -12,7 +13,6 @@ const MOST_OPTIONS: usize = 3;
 const MOST_VALUES: usize = 20;
 const MOST_VARIANTS: usize = 100;
 const NAME_LENGTH: usize = 20;
-pub(super) const CHANGED: &str = "This item was changed meanwhile. Open it again.";
 
 pub(super) fn check_options(family: Option<&Family>, wanted: &Wanted) -> InvalidInput {
     let mut errors = InvalidInput::new();

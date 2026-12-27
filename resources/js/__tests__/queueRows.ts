@@ -14,6 +14,7 @@ export const bought = (
 ): SoldItem => ({
     line: 1,
     part: null,
+    item_id: name,
     kind,
     name,
     quantity: 1,

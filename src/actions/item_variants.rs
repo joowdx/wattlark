@@ -19,7 +19,7 @@ use self::saving::Save;
 use self::steps::Present;
 use self::wanted::Wanted;
 use super::add_on_sets::refused;
-use super::catalogue_items::{ItemChanges, NewItem, changing};
+use super::catalogue_items::{ItemChanges, NewItem, changing, still_listed};
 use super::item_asks::AskedChanges;
 use super::item_packs::WantedPack;
 use super::item_uses::WantedUse;
@@ -27,6 +27,9 @@ use super::item_ways::WayChanges;
 use crate::models::{CatalogueItem, Families, Family, ItemKind, ItemPrice, ItemWays, SoldAs};
 use crate::services::item_usage::ItemUsage;
 use crate::support::{Money, on_heap, transaction};
+
+/// Another save came before the page that this one is from.
+pub(super) const CHANGED: &str = "This item was changed meanwhile. Open it again.";
 
 /// What every variant of an item has alike (research R3); `None` keeps the stored value.
 #[derive(Clone, Debug, Default)]
@@ -90,6 +93,7 @@ pub async fn update(
     now_ms: i64,
 ) -> laravel::Result<()> {
     transaction::write(async || {
+        let item = &still_listed(item).await?;
         let families = Families::of(item.shop_id).await?;
         let family = families.family(item);
         if family.is_none() && !matches!(changes.variants, Some(Some(_))) {

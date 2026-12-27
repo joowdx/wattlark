@@ -146,7 +146,7 @@ private fun BoughtItems(order: ShownOrder, pictures: PriceListPictures, photos: 
             BoughtRow(it.name, it.quantity, pictures.of(it.itemId.orEmpty(), it.kind), small = inPackage != null)
             SingleItems(it, order, photos, problem, pictures, if (inPackage == null) addOnsOf(Extended(it.kind, it.name)) else null)
         }
-        inPackage?.let { PackageAddOns(bought, pictures, addOnsOf(Extended(ItemKind.Package, it.name))) }
+        inPackage?.let { SinglePackages(it, pictures, photos.shown, addOnsOf(Extended(ItemKind.Package, it.name))) }
     }
 }
 

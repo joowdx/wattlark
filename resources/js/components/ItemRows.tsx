@@ -19,6 +19,7 @@ import { ITEM_KINDS } from '@/lib/labels';
 import { underName, usingRows } from '@/lib/priceList';
 import type { PriceListProps, PriceRow } from '@/lib/priceList';
 import { usersText } from '@/lib/usesText';
+import type { CatalogueItem } from '@/types';
 
 /** The price list in a narrow window: one line for each item, its buttons in a menu. */
 export default function ItemRows({ label, rows, ...list }: PriceListProps) {
@@ -60,15 +61,10 @@ function ItemLine({
             </ItemMedia>
             <ItemContent className="min-w-0 gap-0.5">
                 <ItemTitle className="wrap-anywhere">{of.name}</ItemTitle>
-                {of.price && (
+                {/* The range of prices is too wide for beside the name. */}
+                {family && of.price && (
                     <p className="font-semibold">
-                        {of.price}
-                        {item.unit && (
-                            <span className="text-sm font-normal text-muted-foreground">
-                                {' '}
-                                per {item.unit}
-                            </span>
-                        )}
+                        {of.price} <Unit of={item} />
                     </p>
                 )}
                 <ItemDescription>
@@ -95,6 +91,12 @@ function ItemLine({
                 <UsesLines rows={usingRows(of)} items={items} />
                 <OfferedAddOns of={item} items={items} family={family} />
             </ItemContent>
+            {!family && of.price && (
+                <ItemContent className="flex-none gap-0.5 text-right">
+                    <span className="text-base font-semibold">{of.price}</span>
+                    <Unit of={item} />
+                </ItemContent>
+            )}
             <ItemActions className="-mr-2.5 gap-0">
                 {family && (
                     <Opener of={of} open={open.includes(id)} onOpen={onOpen} />
@@ -104,3 +106,10 @@ function ItemLine({
         </Item>
     );
 }
+
+const Unit = ({ of: { unit } }: { of: CatalogueItem }) =>
+    unit && (
+        <span className="text-sm font-normal text-muted-foreground">
+            per {unit}
+        </span>
+    );

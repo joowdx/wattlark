@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAddOns } from '@/hooks/useAddOns';
 import { usePieces } from '@/hooks/usePieces';
+import { onSaleNow } from '@/lib/offers';
 import type { Limits } from '@/lib/addOns';
 import { strictest } from '@/lib/asks';
 import { NOTHING } from '@/lib/linePhotos';
@@ -8,7 +9,6 @@ import { choiceNames, isChoice, lineLike } from '@/lib/packages';
 import {
     eachHas,
     goneName,
-    isForSale,
     isWaiting,
     itemsIn,
     lineNow,
@@ -50,12 +50,8 @@ export function useSaleLines(items: CounterRow[], families: Family[] = []) {
     const [next, setNext] = useState(0);
     const [removed, setRemoved] = useState<Removed>();
     const { piecesOf, change: take, refuse } = usePieces();
-    const forSale = items.filter(isForSale);
-    const byId = new Map(forSale.map((item) => [item.id, item]));
-    const onSale = {
-        items: byId,
-        families: new Map(families.map((family) => [family.id, family])),
-    };
+    const onSale = onSaleNow(items, families);
+    const { items: byId } = onSale;
     const addOns = useAddOns();
     const lines = drafts.map((d) => lineNow(d, onSale, piecesOf, addOns.of));
     /** All that is in the sale: items, what is in the packages, and add-ons. */
@@ -256,7 +252,7 @@ export function useSaleLines(items: CounterRow[], families: Family[] = []) {
     return {
         lines,
         /** What the shop sells: without the products that are only used. */
-        forSale,
+        forSale: [...byId.values()],
         /** A wash, a dry or a tracked service makes an order. */
         makesOrder: sold.some(
             ({ kind, tracked }) =>

@@ -33,14 +33,14 @@ type Open =
 
 /** Retires an item or one of its variants, or puts it back. */
 function turn({ item, family }: Priced, on: boolean, visit: VisitOptions) {
-    const [send, { update }] = family
-        ? [router.put, itemVariants]
-        : [router.patch, catalogueItems];
-    send(
-        update.url(item!.id),
-        { active: on ? '1' : '0' },
-        { preserveScroll: true, ...visit },
-    );
+    const data = { active: on ? '1' : '0' };
+    const options = { preserveScroll: true, ...visit };
+
+    if (family) {
+        router.put(itemVariants.update.url(item!.id), data, options);
+    } else {
+        router.patch(catalogueItems.update.url(item!.id), data, options);
+    }
 }
 
 /** What the counter sells and at what price (003 US2). A new price applies to new sales only. */

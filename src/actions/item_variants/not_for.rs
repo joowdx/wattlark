@@ -8,7 +8,7 @@ use laravel::validation::InvalidInput;
 use super::saving::Save;
 use super::steps::{Step, Steps};
 use super::wanted::{Wanted, WantedNotFor};
-use super::{Row, Stored};
+use super::{CHANGED, Row, Stored};
 use crate::actions::add_on_sets::refused;
 use crate::models::{AddOns, CatalogueItem, NotFor};
 
@@ -23,8 +23,11 @@ impl Save<'_> {
     ) -> laravel::Result<Option<NotFor>> {
         let sent = wanted.not_for.as_deref();
         let sent = sent.map(|sent| sent_not_for(sent, stored)).transpose()?;
-        self.refuse_never_offered(rows, steps, stored, sent.as_ref())
-            .await?;
+        // One that was left without a variant by itself does not stop what has nothing to do with it.
+        if !wanted.as_stored || self.shared.add_ons.is_some() {
+            self.refuse_never_offered(rows, steps, stored, sent.as_ref())
+                .await?;
+        }
         Ok(sent)
     }
 
@@ -86,10 +89,7 @@ fn sent_not_for(sent: &[WantedNotFor], stored: &Stored) -> laravel::Result<NotFo
     for one in sent {
         let value = place(one).and_then(|(option, value)| stored.get(option)?.1.get(value));
         let Some(value) = value else {
-            return Err(refused(
-                "add_ons",
-                "This item was changed meanwhile. Open it again.",
-            ));
+            return Err(refused("add_ons", CHANGED));
         };
         let values = not_for.entry(one.add_on).or_default();
         if !values.contains(value) {

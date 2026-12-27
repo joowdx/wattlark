@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.ExtraAddOn
 import app.wattlark.attendant.api.ExtraSale
+import app.wattlark.attendant.api.SaleAddOn
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.ui.components.Picture
 import app.wattlark.attendant.ui.components.ScreenMargin
@@ -39,18 +40,19 @@ internal fun AddedOnTop(addOns: List<ExtraAddOn>, currency: String, pictures: Pr
             color = AppColors.SecondaryText,
             modifier = Modifier.padding(horizontal = ScreenMargin).padding(top = 8.dp),
         )
-        same.forEach { AddedRow(it, currency, pictures) }
+        same.forEach { AddedRow(it.sold, currency, pictures, Modifier.padding(horizontal = ScreenMargin)) }
     }
 
+/** One add-on with how many, the price of one and the amount, as it was sold. */
 @Composable
-private fun AddedRow(addOn: ExtraAddOn, currency: String, pictures: PriceListPictures) = Row(
+internal fun AddedRow(addOn: SaleAddOn, currency: String, pictures: PriceListPictures, modifier: Modifier = Modifier) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
-    modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = ScreenMargin, vertical = 6.dp),
+    modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(vertical = 6.dp),
 ) {
     if (!largeFont()) Picture(pictures.of(addOn.itemId, addOn.itemKind), Modifier.size(36.dp))
     Column(modifier = Modifier.weight(1f)) {
-        TextAndAmount(addOn.itemName, formatMoney(addOn.quantity * addOn.unitPriceMinor, currency), Modifier.fillMaxWidth())
+        TextAndAmount(addOn.itemName, formatMoney(addOn.totalMinor, currency), Modifier.fillMaxWidth())
         Text(
             stringResource(R.string.sold_quantity, addOn.quantity, formatMoney(addOn.unitPriceMinor, currency)),
             style = MaterialTheme.typography.bodySmall,

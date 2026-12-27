@@ -2,13 +2,20 @@ import { TriangleAlertIcon } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { amountText } from '@/lib/packs';
 import type { ShortSupply } from '@/lib/unitsLeft';
+import { cn } from '@/lib/utils';
 
 /** Too little of what the sale uses, once for each product: it only warns (027 AS2-7). */
-export default function ShortSupplies({ short }: { short: ShortSupply[] }) {
+export default function ShortSupplies({
+    short,
+    className,
+}: {
+    short: ShortSupply[];
+    className?: string;
+}) {
     return (
         <div
             aria-live="polite"
-            className="w-full empty:sr-only min-[821px]:order-first min-[821px]:mb-3"
+            className={cn('w-full empty:sr-only', className)}
         >
             {short.length > 0 && (
                 // The words are read out by what is around them, and not a second time as an alert.

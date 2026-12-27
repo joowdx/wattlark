@@ -71,11 +71,36 @@ val ShownOrder.nextByName: List<NamedRuns>
 /** Things that were bought in packages of one name, or without one; the same thing is one of them, with how many. */
 data class Bought(val inPackage: BoughtPackage?, val items: List<SoldItem>)
 
-/** Without an item and a quantity when the order was kept before it had them. */
-data class BoughtPackage(val name: String, val itemId: String?, val quantity: Long?)
+/**
+ * Without an item and a quantity when the order was kept before it had them. [addOns] and [photos] are of the
+ * packages themselves, numbered through all of them.
+ */
+data class BoughtPackage(
+    val name: String,
+    val itemId: String?,
+    val quantity: Long?,
+    val addOns: List<SoldAddOn> = emptyList(),
+    val photos: List<ItemPhoto> = emptyList(),
+) {
+    /** Each single package. */
+    val ones: List<SoldOne>
+        get() = (1..(quantity ?: 0).toInt()).map { piece ->
+            val own = photos.filter { it.piece == piece }
+            val asked = askedOf(Asked(Asks.No), addOns.askedOf(piece), own.size)
+            SoldOne(name, piece.takeIf { quantity != 1L }, own, asked.noPhoto.takeIf { own.isEmpty() })
+        }
+}
 
 val List<SoldItem>.boughtTogether: List<Bought>
     get() = groupBy { it.inPackage }.map { (inPackage, items) -> Bought(inPackage?.let { items.packageOf(it) }, items.sameTogether()) }
+
+/** What was taken on top in an order, each name once: the first two are [shown], and how many [more] there are. */
+data class AddOnNames(val all: List<String>) {
+    val shown: List<String> get() = all.take(2)
+    val more: Int get() = all.size - shown.size
+}
+
+val Order.addOnNames: AddOnNames get() = AddOnNames(items.flatMap { it.addOns }.map { it.itemName }.distinct())
 
 /** What is followed in the queue as a service, each name once. */
 val Order.services: List<SoldItem> get() = items.filter { it.hasService }.sameTogether()
@@ -99,7 +124,9 @@ fun Order.onesOf(item: SoldItem): List<SoldOne> {
 }
 
 private fun SoldItem.asked(piece: Int, photos: Int): AskedOne =
-    askedOf(Asked(asksPhoto, noPhoto = noPhoto), ownAddOns.filter { it.piece == piece }.map { Asked(it.asksPhoto, noPhoto = it.noPhoto) }, photos)
+    askedOf(Asked(asksPhoto, noPhoto = noPhoto), ownAddOns.askedOf(piece), photos)
+
+private fun List<SoldAddOn>.askedOf(piece: Int): List<Asked> = filter { it.piece == piece }.map { Asked(it.asksPhoto, noPhoto = it.noPhoto) }
 
 /** Whether any single one of it takes photos. */
 private val SoldItem.takesPhotos: Boolean get() = asksPhoto != Asks.No || ownAddOns.any { it.asksPhoto != Asks.No }
@@ -125,17 +152,30 @@ private fun List<SoldItem>.sameTogether(): List<SoldItem> =
             photos = same.flatMap(SoldItem::photos),
             noPhoto = same.firstNotNullOfOrNull(SoldItem::noPhoto),
             changeWaiting = same.any(SoldItem::changeWaiting),
-            addOns = same.addOnsTogether(),
+            addOns = same.withCountBefore(SoldItem::quantity).flatMap { (sold, before) -> sold.ownAddOns.after(before) },
         )
     }
 
-/** Numbered as the single items are: through all of them, or through all their packages. */
-private fun List<SoldItem>.addOnsTogether(): List<SoldAddOn> {
-    val before = runningFold(0) { sum, sold -> sum + (sold.packageLine?.quantity ?: sold.quantity).toInt() }
-    return zip(before).flatMap { (sold, count) -> sold.addOns.map { it.copy(piece = count + it.piece) } }
+private fun List<SoldItem>.packageOf(name: String): BoughtPackage {
+    val firsts = firstsOf(name)
+    val numbered = firsts.withCountBefore { it.packages }
+    return BoughtPackage(
+        name,
+        firsts.firstOrNull()?.packageLine?.itemId,
+        firsts.sumOf { it.packages }.takeIf { firsts.isNotEmpty() },
+        numbered.flatMap { (first, before) -> first.addOns.after(before) },
+        numbered.flatMap { (first, before) -> first.packageLine?.photos.orEmpty().map { it.copy(piece = before + it.piece) } },
+    )
 }
 
-private fun List<SoldItem>.packageOf(name: String): BoughtPackage {
-    val lines = mapNotNull { it.packageLine }.distinctBy { it.lineNo }
-    return BoughtPackage(name, lines.firstOrNull()?.itemId, lines.sumOf { it.quantity }.takeIf { lines.isNotEmpty() })
-}
+private val SoldItem.packages: Long get() = packageLine?.quantity ?: 0
+
+/** The first item of each line with the package [name]: it has the add-ons and photos of the package. */
+internal fun List<SoldItem>.firstsOf(name: String): List<SoldItem> =
+    filter { it.inPackage == name && it.packageLine != null && (it.part ?: 1) == 1 }.distinctBy { it.packageLine?.lineNo }
+
+/** Each with how many single ones there are in those before it. */
+private fun List<SoldItem>.withCountBefore(count: (SoldItem) -> Long): List<Pair<SoldItem, Int>> =
+    zip(runningFold(0) { sum, sold -> sum + count(sold).toInt() })
+
+private fun List<SoldAddOn>.after(before: Int): List<SoldAddOn> = map { it.copy(piece = before + it.piece) }

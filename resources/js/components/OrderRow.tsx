@@ -4,10 +4,12 @@ import { Button } from '@/components/ui/button';
 import { useLabels } from '@/lib/labels';
 import ServicePicture from '@/components/ServicePicture';
 import {
+    addOnNames,
     otherPartText,
     PARTS,
     partsOf,
     servicesText,
+    shortNames,
     spokenOrder,
     statusLines,
     VOID_TEXT,
@@ -42,6 +44,7 @@ export default function OrderRow({
 }) {
     const lines = statusLines(order, part, machines, useLabels(), now, tz);
     const other = otherPartText(order, part);
+    const addOns = addOnNames(order);
     const places = saysParts
         ? partsOf(order)
               .map((p) => PARTS[p])
@@ -75,6 +78,11 @@ export default function OrderRow({
                             </span>
                         ) : (
                             !order.released && <Names order={order} />
+                        )}
+                        {addOns.length > 0 && (
+                            <span className="text-sm font-semibold wrap-anywhere">
+                                {shortNames(addOns)}
+                            </span>
                         )}
                         {lines.map(({ shown }, i) => (
                             <span

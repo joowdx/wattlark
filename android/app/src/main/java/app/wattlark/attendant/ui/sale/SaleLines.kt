@@ -64,8 +64,8 @@ internal fun SaleScreenState.withRemoved(): SaleScreenState {
     return withLines(back).copy(removed = null).withPricesOfNow()
 }
 
-/** The line itself, or for a new one the first with the same thing. */
-private fun List<DraftLine>.sameAs(line: DraftLine) = firstOrNull { it.id == line.id } ?: firstOrNull { it.key == line.key }
+/** The line itself, or for a new one the first with the same thing. One that is stopped may become another. */
+private fun List<DraftLine>.sameAs(line: DraftLine) = firstOrNull { it.id == line.id } ?: firstOrNull { it.key == line.key && it.stop == line.stop }
 
 /** [line] in the place of what it was. */
 private fun List<DraftLine>.with(line: DraftLine) = map { if (it.id == line.id) line else it }

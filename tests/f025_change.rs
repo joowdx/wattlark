@@ -514,6 +514,41 @@ async fn f025_variants_of_an_item_never_used_go_and_come_again(app: Application)
     assert!(!names.iter().any(|name| name == "Glue"));
 }
 
+/// A page that was opened before still has the row that went.
+#[laravel::test]
+async fn f025_a_row_that_went_is_not_changed_from_an_old_page(app: Application) {
+    let (kit, _, token) = Box::pin(self::plain(&app)).await;
+    let glue = product(&app, &kit, "Glue", 5_000, 0).await;
+    assert_saved(&put(&app, &kit, &glue, small_and_large(None)).await);
+    let message = "This item was changed meanwhile. Open it again.";
+    for body in [json!({ "active": true }), json!({ "price": "70" })] {
+        let page = patch(&app, &kit, &glue, body).await;
+        assert_eq!(says(&page, "name").as_deref(), Some(message));
+    }
+    let again = small_and_large(None);
+    refuses(&app, &kit, &glue, again, "name", message).await;
+
+    let received = json!({ "item_id": glue.id, "quantity": 12 });
+    let received = json!({ "type": "stock_in", "lines": [received] });
+    let answer = f025_common::f018::f014::f010::record(&app, &token, "stock", received).await;
+    let answer = answer.json();
+    assert_eq!(answer["results"][0]["result"], "refused", "{answer}");
+}
+
+#[laravel::test]
+async fn f025_two_variants_never_have_one_name(app: Application) {
+    let (kit, _, _) = Box::pin(self::plain(&app)).await;
+    let glue = product(&app, &kit, "Glue", 5_000, 0).await;
+    let options = [
+        option("Kind", &["A", "A, B"]),
+        option("Size", &["C", "B, C"]),
+    ];
+    let rows = [on(&[1, 2], 6_000), on(&[2, 1], 6_000)];
+    let body = variants(&options, &rows, &[None, None]);
+    let message = "Two variants would have the name Glue, A, B, C.";
+    refuses(&app, &kit, &glue, body, "variants.variants", message).await;
+}
+
 /// The add-ons that were offered stay with every variant.
 #[laravel::test]
 async fn f025_as4_1_a_service_keeps_its_add_ons_for_every_variant(app: Application) {

@@ -149,6 +149,23 @@ class SaleVariantsTest {
     }
 
     @Test
+    fun f025_as2_6_a_second_tap_lets_go_of_a_value() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(VariantShop.CATALOGUE)
+        sale.add("shoes", "deep", "colored")
+        sale.variants.change(sale.line("deepcolored"))
+        sale.pickValues("premium")
+        assertEquals("not with Colored", listOf("deep", "colored"), sale.state.value.variantSheet!!.picked)
+
+        sale.pickValues("colored")
+        sale.variants.done()
+        assertEquals("no variant yet", listOf("deep", null), sale.state.value.variantSheet!!.picked)
+        sale.pickValues("premium", "white")
+        sale.variants.done()
+
+        assertEquals(listOf("Shoe Cleaning, Premium, White" to 1L), sale.sold)
+    }
+
+    @Test
     fun f025_as2_6_changed_to_one_that_has_a_line_they_become_one() = runTest(timeout = 20.seconds) {
         val sale = shop.selling(VariantShop.CATALOGUE)
         sale.add("spray", "s100")
@@ -287,6 +304,22 @@ class SaleVariantsTest {
             assertTrue(sale.state.value.canConfirm)
             shop.close()
         }
+    }
+
+    @Test
+    fun f025_as2_11_a_tap_never_goes_to_a_line_that_waits_for_its_variant() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(VariantShop.PLAIN)
+        sale.tap(sale.state.value.items.first { it.name == "Linen Spray" })
+        shop.pricesAre(VariantShop.CATALOGUE)
+        sale.state.first { state -> state.lines.single().changes == listOf(PackageChange.NowInVariants("spray")) }
+
+        sale.add("spray", "s100")
+        assertEquals(listOf("" to 1L, "100 ml" to 1L), sale.state.value.lines.map { it.values to it.quantity })
+        sale.add("spray", "s200")
+        sale.variants.change(sale.line("spray200"))
+        sale.pickValues("s100")
+
+        assertEquals(listOf("" to 1L, "100 ml" to 2L), sale.state.value.lines.map { it.values to it.quantity })
     }
 
     @Test

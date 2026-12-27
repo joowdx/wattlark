@@ -28,6 +28,7 @@ const photo = (id: string, piece = 1): ServicePhoto => ({
 });
 const addOn = (piece: number, more: Partial<SoldAddOn> = {}): SoldAddOn => ({
     piece,
+    item_id: 'sole',
     item_name: 'Sole Unyellowing',
     item_kind: 'service',
     icon: null,
@@ -42,6 +43,7 @@ const cleaning = (more: Partial<SoldItem> = {}) =>
     bought('service', 'Deep Cleaning', { quantity: 2, ...more });
 const care = (more: Partial<SoldPackage> = {}): SoldPackage => ({
     line_no: 1,
+    item_id: 'care',
     name: 'Shoe Care',
     icon: null,
     colour: null,

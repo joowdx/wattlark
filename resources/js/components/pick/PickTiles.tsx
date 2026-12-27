@@ -32,12 +32,14 @@ export default function PickTiles({
     tiles: CountedTile[];
     onTap: (id: string) => void;
 }) {
-    const picked = tiles.filter((t) => t.picked).map(({ item }) => item.id);
+    const picked = tiles
+        .filter((t) => t.picked || t.had)
+        .map(({ item }) => item.id);
     const drawn = tiles.map(({ counter, ...tile }) => (
         <div key={tile.item.id} data-tile className="relative">
             <ToggleGroupItem
                 value={tile.item.id}
-                disabled={tile.off !== undefined}
+                disabled={tile.off !== undefined || tile.had === 'once'}
                 className={TILE}
                 onKeyDown={(e) => counted(e, counter)}
             >

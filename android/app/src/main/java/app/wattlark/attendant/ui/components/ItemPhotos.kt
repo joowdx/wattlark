@@ -79,7 +79,7 @@ fun ItemPhotos(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        row.number?.let { Number(it, if (addOns == null) Modifier else Modifier.padding(top = 8.dp)) }
+        row.number?.let { Number(it, spoken = row.label.takeIf { addOns != null && addOns.onOpen == null }, if (addOns == null) Modifier else Modifier.padding(top = 8.dp)) }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
             addOns?.taken?.invoke()
             if (row.photos > 0) OneLine(row, onOpen, onTake, photo)
@@ -93,10 +93,13 @@ fun ItemPhotos(
     }
 }
 
-/** Not read: each photo and button of the row says it. */
+/** Not read without [spoken]: each photo and button of the row says it, but add-ons alone do not. */
 @Composable
-private fun Number(number: Int, modifier: Modifier) {
-    Box(contentAlignment = Alignment.Center, modifier = modifier.defaultMinSize(32.dp, 32.dp).clip(CircleShape).background(AppColors.Control).clearAndSetSemantics {}) {
+private fun Number(number: Int, spoken: String?, modifier: Modifier) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.defaultMinSize(32.dp, 32.dp).clip(CircleShape).background(AppColors.Control).clearAndSetSemantics { spoken?.let { contentDescription = it } },
+    ) {
         Text("$number", style = MaterialTheme.typography.titleSmall)
     }
 }

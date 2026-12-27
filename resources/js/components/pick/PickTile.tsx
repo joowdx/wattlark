@@ -11,6 +11,8 @@ export type Tile = {
     count?: number;
     /** How many of several single items have it, while not all do: "1 of 3". */
     some?: string;
+    /** It was sold with it before; `once` when it cannot be taken again. */
+    had?: 'once' | 'more';
     /** Under the name: the price, the units on hand. */
     about: string[];
     /** Why it cannot be picked. */
@@ -23,6 +25,7 @@ export default function PickTile({
     picked,
     count,
     some,
+    had,
     about,
     off,
 }: Tile) {
@@ -31,8 +34,8 @@ export default function PickTile({
             <span
                 className={cn(
                     'relative block rounded-md',
-                    picked &&
-                        'ring-3 ring-primary ring-offset-3 ring-offset-muted',
+                    (picked || had) && 'ring-3 ring-offset-3 ring-offset-muted',
+                    picked ? 'ring-primary' : had && 'ring-[#b3b3b3]',
                 )}
             >
                 <Picture
@@ -41,13 +44,15 @@ export default function PickTile({
                     colour={item.colour}
                     className={cn(off && 'opacity-40')}
                 />
-                {(picked || some) && (
+                {(picked || some || had) && (
                     <span
                         className={cn(
                             'absolute top-2 right-2 grid h-7.5 min-w-7.5 place-items-center rounded-full px-1.5 text-sm font-bold shadow-lg',
                             picked
                                 ? 'bg-primary text-primary-foreground'
-                                : 'bg-background text-primary',
+                                : had
+                                  ? 'bg-[#e2e2e2] text-background'
+                                  : 'bg-background text-primary',
                         )}
                     >
                         {some ?? count ?? (

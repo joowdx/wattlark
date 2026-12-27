@@ -52,7 +52,10 @@ class VariantSheet(
 
     internal fun canTap(at: Int, valueId: String) = options.getOrNull(at)?.any { it.of.value.id == valueId && it.canTap } == true
 
-    internal fun with(at: Int, valueId: String): Picked = family.options.indices.map { if (it == at) valueId else picked[it] }
+    /** With this value; without it when it was picked, for a value that does not go with it. */
+    internal fun tapping(at: Int, valueId: String): Picked = with(at, valueId.takeUnless { family.options.size > 1 && it == picked[at] })
+
+    private fun with(at: Int, valueId: String?): Picked = family.options.indices.map { if (it == at) valueId else picked[it] }
 
     private fun variantWith(at: Int, valueId: String) = variants.pickedVariant(with(at, valueId))
 }
@@ -84,7 +87,7 @@ class SaleVariants(private val sale: MutableStateFlow<SaleScreenState>) {
     fun pick(at: Int, valueId: String) = sale.update { state ->
         val sheet = state.variantSheet
         if (state.busy || sheet?.canTap(at, valueId) != true) return@update state
-        val now = state.copy(variantsOpen = state.variantsOpen?.copy(picked = sheet.with(at, valueId)))
+        val now = state.copy(variantsOpen = state.variantsOpen?.copy(picked = sheet.tapping(at, valueId)))
         if (sheet.waitsForDone) now else now.decided()
     }
 

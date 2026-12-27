@@ -152,6 +152,27 @@ describe('the form of an item that gets or has variants', () => {
         expect(send().variants.present).toEqual([1]);
     });
 
+    it('f025 AS4-3 what was typed before a new option stays with the present one', () => {
+        show('small');
+        fireEvent.change(cell('Price', '100 ml'), { target: { value: '125' } });
+        press('Add another option');
+        fill(2, 'Scent', 'Rose', 'Lemon');
+        choose('Until now it was', 'Rose');
+        expect(prices()).toEqual(['125', '125', '200.00', '']);
+        expect(cell('Low at', '100 ml, Rose').value).toBe('2');
+    });
+
+    it('f025 AS4-5 without one of its options each keeps the first that it was', () => {
+        show('deep-c');
+        press('Remove option 2');
+        expect(rows()).toEqual(['Deep', 'Premium']);
+        expect(prices()).toEqual(['299.00', '499.00']);
+        expect(send().variants.variants).toEqual([
+            { values: [1], on: true, price_minor: 29_900 },
+            { values: [2], on: true, price_minor: 49_900 },
+        ]);
+    });
+
     it('f025 AS4-4 an option and a value are renamed in place', () => {
         show('small');
         type('Size 2', '250 ml');
@@ -174,8 +195,10 @@ describe('the form of an item that gets or has variants', () => {
         expect(says(screen.getByLabelText('Size 1'))).toBe(
             '100 ml was sold already. Retire it instead.',
         );
+        type('Size 1', '120 ml');
+        expect(screen.queryByText(/was sold already/)).toBeNull();
         press('Remove 200 ml');
-        expect(rows()).toEqual(['100 ml']);
+        expect(rows()).toEqual(['120 ml']);
         expect(theSwitch()!).toHaveProperty('disabled', true);
         expect(says(theSwitch()!)).toMatch(/^Stays on, /);
     });

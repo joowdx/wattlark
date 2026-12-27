@@ -111,6 +111,7 @@ const sale = {
             quantity: 1,
             line_total: money(6_000, '₱60.00'),
             parts: [],
+            add_ons: [],
         },
     ],
     state: 'recorded',

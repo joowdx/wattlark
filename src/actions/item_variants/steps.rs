@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 use laravel::str::Uuid;
 use laravel::validation::InvalidInput;
 
-use super::options_check::{CHANGED, check_options, combinations, wrong};
+use super::CHANGED;
+use super::options_check::{check_options, combinations, wrong};
 use super::wanted::{Wanted, WantedOption, WantedVariant};
 use crate::models::Family;
 

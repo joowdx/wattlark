@@ -71,14 +71,18 @@ to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major
 7. Under Setup → Attendants, add each attendant's login. Under Setup → Devices, enrol a device and scan
    the QR code (or type the code) in the Wattlark app on it within 10 minutes; the attendants then
    sign in on that device. Attendants cannot use the web screens.
-8. Under Setup → Prices, add services and products; a product gets an opening stock count. A service
-   can use products, such as a sachet for each wash: every sale of it takes them out of the stock. A
-   product that only services use can be Not sold. Sales, what they use, approved voids, deliveries,
-   write-offs and counts move stock; Sales → Stock shows what is on hand, which service used how much,
-   and what went missing over a range.
+8. Under Setup → Prices, add services and products; a product gets an opening stock count. An item can
+   offer others as add-ons, such as Sole Unyellowing with Deep Cleaning, and an item can be sold only as
+   an add-on or only as a choice of a package. An item can have variants, such as sizes, colors or types,
+   each with its own price and, for a product, its own stock. A service can use products, such as a
+   sachet for each wash: every sale of it takes them out of the stock. A product that only services use
+   can be Not sold. Sales, what they use, approved voids, deliveries, write-offs and counts move stock;
+   Sales → Stock shows what is on hand, which service used how much, and what went missing over a range.
 9. Sales → Counter records a sale you make yourself. You need no shift: while an attendant's shift is
    open the sale and its cash join that shift, otherwise Shifts and Machines show it under "No shift".
    Only you can void it.
+   Add-ons are picked for each single item, or for all at once. Something can also be added later to an
+   order that is still in the queue; that is a sale of its own, and one payment pays all of the order.
 10. The round button at the top right signs you out and sets the highlight: green, amber or sky. Each
     browser keeps its own choice.
 
