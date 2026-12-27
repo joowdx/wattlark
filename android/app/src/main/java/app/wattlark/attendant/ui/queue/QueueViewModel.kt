@@ -19,6 +19,7 @@ import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.ShownOrders
 import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.canChangeAnyPhotos
+import app.wattlark.attendant.queue.owes
 import app.wattlark.attendant.queue.salesToPay
 import app.wattlark.attendant.queue.unmarked
 import app.wattlark.attendant.records.Answer
@@ -303,6 +304,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     ) {
         // Its answer has only the order that was put in, not those that were taken out for it.
         if (result is Recorded.Stored && entry is Entry.OrderMarked && entry.steps.any { it.others == Others.TakenOut }) container.refreshInQueue()
+        if (result is Recorded.Refused && result.why.isNotWhatIsOwed(entry)) container.refreshInQueue()
         if (entry is Entry.AddedToOrder && result.isAboutPrices) (container.call { catalogue() } as? ApiResult.Ok)?.let { container.cache.keep(Answer.Prices, it) }
         val orders = container.queue.orders.first()
         val prices = container.figures.prices.first()
@@ -324,12 +326,13 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
             copy(sheet = null, done = done?.copy(undo = now?.undo(now.partOf(done.step)), closedPhotos = closed))
         }
 
-    /** Another tablet may have taken the money while the payment is on screen here, or the owner voided the order. */
+    /** Another tablet may have taken the money or sold more while the payment is on screen here, or the owner voided the order. */
     private fun QueueScreenState.showing(orders: ShownOrders): QueueScreenState {
         val now = copy(orders = orders.queue, released = orders.released).withAddOnsOfNow()
-        val paying = now.open.takeIf { sheet is QueueSheet.Payment && !busy } ?: return now
-        if (paying.order.owedMinor != null) return now
-        val problem = if (paying.order.void == OrderVoid.Voided) QueueProblem.OrderChanged else QueueProblem.AlreadyPaid
+        val payment = (sheet as? QueueSheet.Payment)?.takeUnless { busy } ?: return now
+        val paying = now.open?.takeUnless { it.order.owes(payment.owedMinor, payment.sales) } ?: return now
+        val isPaid = paying.order.owedMinor == null && paying.order.void != OrderVoid.Voided
+        val problem = if (isPaid) QueueProblem.AlreadyPaid else QueueProblem.OrderChanged
         return now.copy(sheet = QueueSheet.Steps(paying.which), problem = problem)
     }
 
@@ -357,7 +360,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         val others = (why.body?.get("others") as? JsonArray).orEmpty().map { it.jsonObject.label() }
         val released = why.body?.get("released") as? JsonObject
         return when {
-            why.code == ErrorCode.OrderChanged -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.OrderChanged)
+            why.code == ErrorCode.OrderChanged || why.isNotWhatIsOwed(entry) -> copy(sheet = QueueSheet.Steps(of), problem = QueueProblem.OrderChanged)
             why.code == ErrorCode.MachineTaken && picking != null && picked != null && others.isNotEmpty() ->
                 copy(sheet = picking.copy(taken = Taken(picked, others, runs = picking.taken?.runs == true)))
             // It started after the list was read.
@@ -374,6 +377,9 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
 }
 
 private val Recorded.isAboutPrices get() = (this as? Recorded.Refused)?.why?.code.let { it == ErrorCode.PriceChanged || it == ErrorCode.OutOfStock }
+
+/** Something was sold for the order, or paid, that this tablet had not heard of. */
+private fun ApiResult.Refused.isNotWhatIsOwed(entry: Entry) = entry is Entry.OrderPaid && "amount_minor" in errors
 
 private val ApiResult.Refused.said get() = QueueProblem.Refused(errors.values.flatten().firstOrNull() ?: message)
 

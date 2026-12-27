@@ -13,7 +13,8 @@ import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.SoldAddOn
 import app.wattlark.attendant.api.SoldItem
-import app.wattlark.attendant.queue.Bought
+import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.queue.BoughtPackage
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.canChangePhotos
 import app.wattlark.attendant.queue.onesOf
@@ -55,18 +56,14 @@ internal fun SingleItems(item: SoldItem, order: ShownOrder, photos: OrderPhotos,
     }
 }
 
-/** The add-ons of the packages themselves, which are with the first item of each. */
+/** A row for each single package that has photos or add-ons of its own, or can get add-ons. */
 @Composable
-internal fun PackageAddOns(bought: Bought, pictures: PriceListPictures, onAddOns: OpenAddOns) {
-    val name = bought.inPackage?.name ?: return
-    val addOns = bought.items.flatMap { it.addOns }.groupBy { it.piece }
-    val count = bought.inPackage.quantity?.toInt() ?: addOns.keys.maxOrNull() ?: 0
-    val pieces = (1..count).filter { onAddOns != null || it in addOns }
-    if (pieces.isEmpty()) return
+internal fun SinglePackages(bought: BoughtPackage, pictures: PriceListPictures, photos: ShownPhotos, onAddOns: OpenAddOns) {
+    val addOns = bought.addOns.groupBy { it.piece }
+    val ones = bought.ones.mapIndexed { at, one -> at + 1 to one }.filter { (piece, one) -> onAddOns != null || piece in addOns || one.saysAnything }
+    if (ones.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.underBought().padding(vertical = 4.dp)) {
-        pieces.forEach { piece ->
-            rowAddOns(piece, addOns[piece].orEmpty(), pictures, onAddOns)?.let { PlainRow(name, piece.takeIf { count > 1 }, it) }
-        }
+        ones.forEach { (piece, one) -> SoldPhotos(one, photos, addOns = rowAddOns(piece, addOns[piece].orEmpty(), pictures, onAddOns)) }
     }
 }
 

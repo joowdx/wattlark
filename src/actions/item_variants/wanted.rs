@@ -14,6 +14,8 @@ pub struct Wanted {
     pub present: Vec<Option<i64>>,
     /// What add-on is not for which value; `None` keeps what is stored.
     pub not_for: Option<Vec<WantedNotFor>>,
+    /// The owner changes only what the variants share.
+    pub as_stored: bool,
 }
 
 /// Places from 1.
@@ -81,6 +83,7 @@ impl Wanted {
             variants: variants.collect(),
             present: Vec::new(),
             not_for: None,
+            as_stored: true,
         }
     }
 }

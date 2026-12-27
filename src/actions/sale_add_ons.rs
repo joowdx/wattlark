@@ -12,7 +12,7 @@ use super::single_items::AskingAddOn;
 use super::{Made, Refusal, item_asks, item_ways};
 use crate::models::{
     AddOns, AskedFor, Asks, CatalogueItem, Families, HeldReason, ItemKind, ItemWays, NoPhoto,
-    SaleAddOn, SaleLine, Shop, SoldVariant,
+    SaleAddOn, SaleLine, Shop, SoldAs, SoldVariant,
 };
 use crate::support::Money;
 
@@ -194,7 +194,9 @@ async fn changed(
         return Ok(Vec::new());
     }
     let mut changed = Vec::new();
-    if !item.active || !ways.now(item).is_sold() || !offers.first().is_some_and(has) {
+    let sold = ways.now(item).sold;
+    let one_now = item.active && !matches!(sold, SoldAs::Choice | SoldAs::NotSold);
+    if !one_now || !offers.first().is_some_and(has) {
         changed.push(format!("{name} is no longer offered with {taken_with}."));
         return Ok(changed);
     }

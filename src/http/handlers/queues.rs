@@ -3,7 +3,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
-use crate::http::resources::{CheckRow, OrderRow, QueuePage, Till};
+use crate::http::resources::{CheckRow, CounterItem, OrderRow, QueuePage, Till};
 use crate::models::Shop;
 use crate::services::Clock;
 use crate::services::recorder::Recorder;
@@ -23,6 +23,7 @@ pub async fn show(
         machines,
         server_now_ms,
     } = QueuePage::load(&shop, &live, now_ms).await?;
+    let (items, families) = CounterItem::for_shop(&shop).await?;
     let page = props! {
         orders,
         released_today,
@@ -31,6 +32,9 @@ pub async fn show(
         server_now_ms,
         to_check => CheckRow::many(&shop, now_ms).await?,
         till => Till::of(&shop).await?,
+        // What can be added to an order now (024 AS8-2).
+        items,
+        families,
         photo_limit => pictures::Limit::default(),
         // Read at the first search, or for the days before today.
         released => inertia::optional(async move || OrderRow::found(&shop, now_ms).await),

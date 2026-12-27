@@ -27,6 +27,8 @@ type Row = {
     icon: string | null;
     colour: number | null;
     quantity: number;
+    /** How many of them were taken with another item (024). */
+    as_add_on: number;
     amount: Money;
     /** How much of it nobody paid yet (014 FR-034). */
     unpaid: Money;
@@ -274,7 +276,15 @@ function ItemCell({
                         size={row.inside ? 32 : 42}
                     />
                 }
-                notes={!row.inside && ITEM_KINDS[row.kind]}
+                notes={
+                    !row.inside &&
+                    [
+                        ITEM_KINDS[row.kind],
+                        row.as_add_on > 0 && `${row.as_add_on} as an add-on`,
+                    ]
+                        .filter(Boolean)
+                        .join(' · ')
+                }
             >
                 {row.name}
             </Named>

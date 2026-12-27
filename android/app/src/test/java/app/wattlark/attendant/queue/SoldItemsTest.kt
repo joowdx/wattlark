@@ -3,10 +3,12 @@ package app.wattlark.attendant.queue
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemPhoto
 import app.wattlark.attendant.api.MachineKind
 import app.wattlark.attendant.api.NoPhoto
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PackageLine
+import app.wattlark.attendant.api.PhotoState
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.Run
 import app.wattlark.attendant.api.SoldAddOn
@@ -163,6 +165,61 @@ class SoldItemsTest {
         assertEquals(Stage.ToDo, order.now.services?.stage)
     }
 
+    /** The first item of each is another one, picked from a choice. */
+    @Test
+    fun f024_as5_1_what_was_taken_with_the_second_package_is_not_with_the_first_when_another_item_was_picked() {
+        val bought = sale(listOf(care("Warm"), care("Cold", addOns = listOf(addOn)))).soldItems.boughtTogether.single()
+
+        assertEquals(listOf(2 to "Rush"), bought.packageAddOns)
+    }
+
+    /** One item picked in two choices is no second package. */
+    @Test
+    fun f024_as5_1_what_was_taken_with_the_second_package_is_with_it_when_one_item_was_picked_twice() {
+        val bought = sale(listOf(care("Deep", "Deep"), care("Deep", "Basic", addOns = listOf(addOn)))).soldItems.boughtTogether.single()
+
+        assertEquals(listOf(2 to "Rush"), bought.packageAddOns)
+    }
+
+    @Test
+    fun f024_as5_1_what_was_taken_with_an_item_is_with_its_number_through_all_lines() {
+        val deep = { addOns: List<AddOn> -> Line("Deep", ItemKind.Service, 2, addOns = addOns) }
+
+        val bought = sale(listOf(deep(listOf(addOn)), deep(listOf(addOn.copy(piece = 2))))).soldItems.boughtTogether.single()
+
+        assertEquals(listOf(1 to "Rush", 4 to "Rush"), bought.items.single().ownAddOns.map { it.piece to it.itemName })
+    }
+
+    @Test
+    fun f024_as5_2_an_order_names_two_of_its_add_ons_each_once_and_how_many_more_there_are() {
+        val taken = { names: List<String> -> names.map { AddOn(piece = 1, it, ItemKind.Service, quantity = 1) } }
+        val named = { lines: List<Line> -> Order("o1", number = 27, soldMs = 1_000, items = sale(lines).soldItems).addOnNames }
+        val deep = Line("Deep", ItemKind.Service, 1, addOns = taken(listOf("Rush", "Sole")))
+
+        val four = named(listOf(deep, care("Warm", addOns = taken(listOf("Rush", "Laces", "Water")))))
+
+        assertEquals(listOf("Rush", "Sole") to 2, four.shown to four.more)
+        assertEquals("all are read", listOf("Rush", "Sole", "Laces", "Water"), four.all)
+        assertEquals(listOf("Rush", "Sole") to 0, named(listOf(deep)).run { shown to more })
+        assertEquals(emptyList<String>(), named(listOf(care("Warm"))).shown)
+    }
+
+    @Test
+    fun f024_as5_1_each_single_package_has_its_own_photos_and_reason() {
+        val inCare = { line: Int, photo: ItemPhoto?, addOns: List<SoldAddOn> ->
+            SoldItem(ItemKind.Service, "Deep", 2, "Care", packageLine = PackageLine(line, "care", 2, listOfNotNull(photo)), line = line, part = 1, addOns = addOns)
+        }
+        val rush = SoldAddOn(1, "rush", "Rush", ItemKind.Service, 1, asksPhoto = Asks.Required, noPhoto = NoPhoto.Camera)
+        val photo = ItemPhoto(sha256 = "bag", state = PhotoState.Here, piece = 2)
+
+        val ones = listOf(inCare(1, photo, emptyList()), inCare(2, photo, listOf(rush))).boughtTogether.single().inPackage!!.ones
+
+        assertEquals(listOf("Care 1", "Care 2", "Care 3", "Care 4"), ones.map { it.label })
+        assertEquals(listOf(0, 1, 0, 1), ones.map { it.photos.size })
+        assertEquals(listOf(null, null, NoPhoto.Camera, null), ones.map { it.noPhoto })
+        assertTrue("they do not change here", ones.all { it.place == null })
+    }
+
     @Test
     fun f018_as7_2_a_package_says_how_many_of_it_were_bought() {
         val full = { quantity: Long, picked: String ->
@@ -234,6 +291,13 @@ class SoldItemsTest {
             assertEquals(reason, sold.noPhoto)
         }
     }
+
+    private val addOn = AddOn(piece = 1, "Rush", ItemKind.Service, quantity = 1)
+
+    private fun care(vararg picked: String, addOns: List<AddOn> = emptyList()) =
+        Line("Care", ItemKind.Package, 1, picked.map { Part(it, ItemKind.Service, 1, "Choice") }, addOns = addOns)
+
+    private val Bought.packageAddOns get() = inPackage!!.addOns.map { it.piece to it.itemName }
 
     private fun sale(lines: List<Line>) = Entry.SaleMade(
         Which(id = "shift1"),

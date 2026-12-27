@@ -73,6 +73,7 @@ fn sizes(option: &str, values: &[(&str, i64)], not_for: Option<Vec<WantedNotFor>
         variants: variants.collect(),
         present: vec![Some(1)],
         not_for,
+        as_stored: false,
     }
 }
 

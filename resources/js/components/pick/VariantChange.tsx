@@ -64,7 +64,7 @@ export default function VariantChange({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="-ml-2 h-auto min-h-8 max-w-full gap-1 px-2 py-1 text-left font-normal whitespace-normal"
+                        className="-my-1.5 -ml-2 h-auto min-h-11 max-w-full gap-1 px-2 py-1 text-left font-normal whitespace-normal"
                         aria-label={`${family.name}, ${values}, change`}
                     >
                         <span className="wrap-anywhere">{values}</span>

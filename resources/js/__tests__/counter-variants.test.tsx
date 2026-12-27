@@ -358,6 +358,24 @@ describe('another variant for a line', () => {
         expect(quantity()).toBe('2');
     });
 
+    it('f025 AS2-6 a second tap lets go of a value, for one that does not go with it', () => {
+        counter();
+        add('Wire', { Colour: 'Red', Length: '5 m' });
+        press('Wire, Red, 5 m, change');
+        expect(tile('Length', '10 m').disabled).toBe(true);
+        tap('Colour', 'Red');
+        expect(
+            dialog().getByRole<HTMLButtonElement>('button', { name: 'Done' })
+                .disabled,
+        ).toBe(true);
+        tap('Length', '10 m');
+        tap('Colour', 'Black');
+        press('Done');
+        expect(record()).toMatchObject([
+            { item_id: 'wire Black 10 m', quantity: 1 },
+        ]);
+    });
+
     const withAddOns = (...names: string[]) => {
         counter();
         add('Shoe Cleaning', { Type: 'Deep', Colour: 'White' });

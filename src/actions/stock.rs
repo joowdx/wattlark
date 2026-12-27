@@ -203,6 +203,13 @@ async fn product(shop: &Shop, id: Uuid) -> laravel::Result<CatalogueItem> {
         .await?
         .filter(|item| item.shop_id == shop.id && item.kind.stocked())
         .ok_or_else(|| Refusal::invalid("entries", "Pick a product of this shop."))
+        .and_then(|item| match item.dropped_ms {
+            None => Ok(item),
+            Some(_) => {
+                let message = format!("{} was changed meanwhile. Open the list again.", item.name);
+                Err(Refusal::invalid("entries", message))
+            }
+        })
 }
 
 fn units(quantity: Option<i64>) -> laravel::Result<i64> {

@@ -120,7 +120,7 @@ function SaleRow({
     below?: ReactNode;
     children: ReactNode;
 }) {
-    const sold = sale.lines
+    const sold = [...sale.lines, ...(sale.add_ons ?? [])]
         .map((l) =>
             l.quantity === 1 ? l.item_name : `${l.quantity} × ${l.item_name}`,
         )
@@ -129,7 +129,7 @@ function SaleRow({
 
     return (
         <Row
-            picture={<SalePicture lines={sale.lines} />}
+            picture={<SalePicture sale={sale} />}
             title={[sale.order && orderTitle(sale.order), sold, sale.total.text]
                 .filter(Boolean)
                 .join(' · ')}

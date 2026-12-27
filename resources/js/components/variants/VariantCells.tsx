@@ -50,7 +50,7 @@ export default function VariantCells({
     const field = (which: FieldName) => (
         <FieldRow
             data-invalid={errorOf(which) ? true : undefined}
-            className="min-w-0 gap-1"
+            className="relative min-w-0 gap-1"
         >
             <FieldLabel htmlFor={idOf(which)} className={label}>
                 {FIELDS[which].words}
@@ -117,16 +117,21 @@ export default function VariantCells({
                     {priced ? 'Not sold' : 'Off'}
                 </p>
             )}
-            <Switch
-                checked={cell.on}
-                aria-label={priced ? `${name} on sale` : `${name} on`}
-                onCheckedChange={(on) => onChange({ on })}
+            {/* The place around the switch turns it too: it is small for a finger. */}
+            <span
                 className={cn(
-                    'relative justify-self-end after:absolute after:-inset-2.5',
+                    'relative flex min-h-11 items-center justify-self-end pl-3',
                     isProduct &&
                         'max-[767px]:col-start-3 max-[767px]:row-start-1',
                 )}
-            />
+            >
+                <Switch
+                    checked={cell.on}
+                    aria-label={priced ? `${name} on sale` : `${name} on`}
+                    onCheckedChange={(on) => onChange({ on })}
+                    className="after:absolute after:inset-0"
+                />
+            </span>
             {(Object.keys(FIELDS) as FieldName[]).map((which) => (
                 <FieldError
                     key={which}

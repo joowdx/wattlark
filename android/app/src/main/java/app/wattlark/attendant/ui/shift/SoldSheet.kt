@@ -40,6 +40,7 @@ import app.wattlark.attendant.sale.partPrices
 import app.wattlark.attendant.ui.components.AppSheet
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Picture
+import app.wattlark.attendant.ui.components.RowAddOns
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.SoldPhotos
 import app.wattlark.attendant.ui.components.formatMoney
@@ -51,7 +52,7 @@ import app.wattlark.attendant.ui.theme.PartFact
 import app.wattlark.attendant.ui.theme.PartName
 import app.wattlark.attendant.ui.theme.PriceListPictures
 
-/** Puts the names of a package's items under its own name. */
+/** Of all that is under a line: the items of a package, photos and add-ons. */
 private val PartIndent = 36.dp
 
 /** What was sold, only to read: the lines at the prices of the sale, the total and how it was paid. */
@@ -62,12 +63,12 @@ fun SoldSheet(sheet: ShiftSheet.Sold, shop: Shop, pictures: PriceListPictures, p
         SoldHead(sold, sheet.nowMs, shop)
         sold.lines?.forEach { line ->
             SoldLine(line, shop.currency, pictures)
-            PhotosUnder(line.ones, photos, start = 64.dp)
             val prices = line.partPrices
             line.parts.forEachIndexed { i, part ->
                 SoldPart(part, line.quantity * part.quantity, prices?.get(i), shop.currency, pictures)
-                PhotosUnder(part.ones(packages = line.quantity), photos, start = PartIndent)
+                OnesUnder(part.ones(packages = line.quantity), photos, shop.currency, pictures, start = PartIndent + ScreenMargin)
             }
+            OnesUnder(line.ones, photos, shop.currency, pictures, start = PartIndent)
         }
             ?: Text(stringResource(R.string.sold_needs_connection), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(ScreenMargin))
         AddedOnTop(sold.addOns, shop.currency, pictures)
@@ -121,14 +122,19 @@ private fun SoldLine(line: SaleLine, currency: String, pictures: PriceListPictur
     }
 }
 
-/** A row for each of [ones], under the text of the line or the part. */
+/** A row for each of [ones] with its add-ons and photos, under the line or the part. */
 @Composable
-private fun PhotosUnder(ones: List<SoldOne>, from: ShownPhotos, start: Dp) {
+private fun OnesUnder(ones: List<SoldOne>, from: ShownPhotos, currency: String, pictures: PriceListPictures, start: Dp) {
     if (ones.isEmpty()) return
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(start = ScreenMargin + if (largeFont()) 0.dp else start, end = ScreenMargin, bottom = 8.dp),
-    ) { ones.forEach { SoldPhotos(it, from) } }
+        modifier = Modifier.padding(start = if (largeFont()) ScreenMargin else start, end = ScreenMargin, bottom = 8.dp),
+    ) {
+        ones.forEach { one ->
+            val addOns = RowAddOns(onOpen = null) { Column { one.addOns.forEach { AddedRow(it, currency, pictures) } } }
+            SoldPhotos(one, from, addOns = addOns.takeIf { one.addOns.isNotEmpty() })
+        }
+    }
 }
 
 /** An item of the package above it; its amount is a share of the package's, so it is grey and not one more to add up. */

@@ -72,7 +72,8 @@ pub(super) async fn wrong_parts(
 ) -> laravel::Result<Option<WrongParts>> {
     let sold = sale.lines.iter().flat_map(|line| {
         let add_ons = line.add_ons.iter().map(|a| a.item_id);
-        add_ons.chain([line.item_id])
+        let parts = line.parts.iter().map(|p| p.item_id);
+        add_ons.chain(parts).chain([line.item_id])
     });
     if let Some(wrong) = dropped(items, sold) {
         return Ok(Some(wrong));

@@ -74,7 +74,7 @@ data class SingleItem(
     val addOns: List<TakenAddOn> = emptyList(),
 ) {
     /** "Helmet cleaning 2, Rider set". */
-    val label: String get() = listOfNotNull(listOfNotNull(item.name, number).joinToString(" "), inPackage).joinToString()
+    val label: String get() = labelOf(item.name, number, inPackage)
 
     /** The line has one reason for all of it. */
     val asked: AskedOne get() = askedOf(item.asked, addOns.map { it.item.asked }, photos.taken.size)
@@ -84,6 +84,9 @@ data class SingleItem(
 
     private val CatalogueItem.asked get() = Asked(asksPhoto, asksName, noPhoto)
 }
+
+internal fun labelOf(name: String, number: Int?, inPackage: String?): String =
+    listOfNotNull(listOfNotNull(name, number).joinToString(" "), inPackage).joinToString()
 
 /** An item of the sale on screen that asks for itself, [count] times. */
 data class AskingItem(

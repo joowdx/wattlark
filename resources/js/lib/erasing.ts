@@ -3,7 +3,8 @@ import { strictest } from '@/lib/asks';
 import { isChoice, times } from '@/lib/packages';
 import { namedPieces } from '@/lib/saleLines';
 import { valueNames } from '@/lib/families';
-import type { CounterLine, RefusedAddOn } from '@/lib/saleLines';
+import type { RefusedAddOn } from '@/lib/offers';
+import type { CounterLine } from '@/lib/saleLines';
 import type { CounterItem } from '@/types';
 
 // Photos go when nothing asks for them any more, and add-ons when another variant is not offered them;

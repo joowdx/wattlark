@@ -655,6 +655,12 @@ export type Sale = {
     photo_changes: SalePhotoChange[];
     /** What it used beside what it sold; for the owner only (027). */
     used?: SaleUse[];
+    /** The order it added to, and the sale that made that order (024 US8). */
+    adds_to?: OrderMade & { sale_id: string };
+    /** Those that added to its order later, the oldest first. */
+    order_additions?: ExtraSale[];
+    /** In place of lines when it added to an order. */
+    add_ons?: ExtraAddOn[];
 };
 
 export type SaleUse = {
@@ -667,6 +673,20 @@ export type SaleUse = {
     /** Its own picture; without these it has the plain one of a product. */
     icon?: string | null;
     colour?: number | null;
+};
+
+export type ExtraSale = {
+    id: string;
+    ts_ms: number;
+    total: Money;
+    voided: boolean;
+};
+
+/** What an extra sale added to a single item of the order. */
+export type ExtraAddOn = SaleAddOn & {
+    line: number;
+    /** The name of the item that it was taken with. */
+    with: string;
 };
 
 /** A photo added, replaced or removed after the sale (021 AS5-5). */

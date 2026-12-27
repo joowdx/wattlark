@@ -57,6 +57,13 @@ pub async fn texts(file: &mut SqliteConnection, sql: &str) -> Vec<String> {
     rows.unwrap_or_else(|e| panic!("{sql}: {e}"))
 }
 
+/// The number that `sql` gives for the row with `id`.
+pub async fn figure(path: &Path, sql: &str, id: &str) -> i64 {
+    let mut file = opened(path).await;
+    let number = query_scalar(AssertSqlSafe(sql)).bind(id);
+    number.fetch_one(&mut file).await.unwrap()
+}
+
 /// Every row of every table. Of a database after the update, ask [`same_rows`].
 pub async fn rows(path: &Path) -> Rows {
     let mut file = opened(path).await;

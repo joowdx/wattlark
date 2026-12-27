@@ -20,12 +20,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.api.Shop
 import app.wattlark.attendant.photos.ShownPhotos
+import app.wattlark.attendant.queue.AddOnNames
 import app.wattlark.attendant.queue.ShownOrder
 import app.wattlark.attendant.queue.Stage
 import app.wattlark.attendant.queue.services
@@ -77,6 +79,7 @@ fun OrderRow(
                 order.order.name?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
                 where?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.SecondaryOnColor) }
                 if (said.names.isNotEmpty()) TwoLines(said.names)
+                if (said.addOns.all.isNotEmpty()) Text(addOnsText(said.addOns), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 said.lines.forEach { Text(it.shown, style = MaterialTheme.typography.bodySmall, color = AppColors.SecondaryText) }
                 warnings.forEach { Text(it, style = MaterialTheme.typography.labelLarge, color = AppColors.Warning) }
             }
@@ -106,6 +109,11 @@ private fun WithService(order: ShownOrder?, onServe: () -> Unit, row: @Composabl
 
 /** An order is once in the queue; a released one may have a number that is in use again. */
 internal val ShownOrder.rowKey: Any get() = if (now.stage == Stage.Released) "released ${order.id}" else order.number
+
+/** "Sole Unyellowing, New laces and 2 more". */
+@Composable
+private fun addOnsText(names: AddOnNames): String =
+    names.shown.joinToString().let { if (names.more == 0) it else stringResource(R.string.queue_add_ons_more, it, names.more) }
 
 /** As many of [names] as have room in two lines, but the first one whole, and then how many more there are. */
 @Composable

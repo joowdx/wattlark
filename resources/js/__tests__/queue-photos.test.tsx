@@ -9,6 +9,7 @@ import {
 } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import OrderSheet from '@/components/OrderSheet';
+import { onSaleNow } from '@/lib/offers';
 import type { OrderRow, ServicePhoto, SoldItem } from '@/types';
 import { bought, PHOTO_LIMIT } from './queueRows';
 
@@ -104,6 +105,7 @@ const sheet = (items: SoldItem[], more: Partial<OrderRow> = {}) => (
         orders={[]}
         machines={[]}
         till={{} as never}
+        onSale={onSaleNow([], [])}
         photoLimit={PHOTO_LIMIT}
         now={NOW}
         tz="Asia/Manila"

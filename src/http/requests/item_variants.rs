@@ -82,6 +82,7 @@ impl From<VariantsInput> for Wanted {
             not_for: sent
                 .not_for
                 .map(|sent| sent.into_iter().map(not_for).collect()),
+            as_stored: false,
         }
     }
 }

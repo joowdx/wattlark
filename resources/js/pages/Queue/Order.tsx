@@ -82,7 +82,13 @@ export default function OrderPage({
             <section className={PANEL}>
                 <SectionHeading id="bought">Bought</SectionHeading>
                 <div className="mt-3">
-                    <Bought items={order.items} labelledBy="bought" tz={tz} />
+                    <div className="max-w-96">
+                        <Bought
+                            items={order.items}
+                            labelledBy="bought"
+                            tz={tz}
+                        />
+                    </div>
                     <PhotoChanges sale={sale} tz={tz} />
                 </div>
             </section>

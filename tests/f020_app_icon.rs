@@ -108,5 +108,5 @@ async fn f020_the_icon_does_not_raise_the_lowest_app_version(app: Application) {
             .header("authorization", format!("Bearer {ana}"))
     };
     sent(APP).await.assert_ok();
-    sent("10").await.assert_status(426);
+    sent("12").await.assert_status(426);
 }

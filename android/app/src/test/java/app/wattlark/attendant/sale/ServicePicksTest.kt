@@ -6,6 +6,7 @@ import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.ui.sale.SaleProblem
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -119,6 +120,24 @@ class ServicePicksTest {
         assertNull(sale.state.value.erasing)
         assertEquals("Press", sale.finish.item?.name)
         assertEquals(1, sale.finish.photos[1].taken.size)
+    }
+
+    @Test
+    fun f024_as4_4_photos_of_a_picked_service_that_is_gone_are_erased_only_after_a_yes_too() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling(AddOnShop.CATALOGUE)
+        sale.tap("care")
+        sale.photograph(part = FINISH)
+        shop.pricesAre(AddOnShop.CATALOGUE.replace("""["fold","press"],"usual":"fold"""", """["press"],"usual":"press""""))
+        sale.state.first { it.lines.single().missingPick == "Finish" }
+
+        sale.finishWith("press")
+        assertEquals(listOf("Finish, Shoe care"), sale.state.value.erasing?.items)
+        sale.keepPhotos()
+        assertEquals(1, sale.finish.photos[1].taken.size)
+
+        sale.finishWith("press")
+        sale.erasePhotos()
+        assertEquals("Press" to 0, sale.finish.run { item?.name to photos[1].taken.size })
     }
 
     @Test
