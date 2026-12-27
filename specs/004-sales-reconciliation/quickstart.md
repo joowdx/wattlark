@@ -22,7 +22,7 @@ cargo test && npm run types && npm run build
 | Machine timeline | `cargo test f004_as4` | AS4-1..AS4-4 |
 | Attendants refused | `cargo test f004_as1_8 f004_sc004` | AS1-8, SC-004 (owner-route sweep) |
 | 200 sales, 10 machines | `cargo test f004_sc005` | SC-005, under 2 s |
-| Browser: 360 px, axe, no foreign hosts | `cargo test --test browser_reconciliation` | AS4-5, SC-006 (needs `npm run build`) |
+| Browser: 360 px, axe, no foreign hosts | `cargo test --test browser browser_reconciliation` | AS4-5, SC-006 (needs `npm run build`) |
 | Every 004 ID has a test or a gate | `cargo test parity` | 004 is scanned; SC-003 is the only owner gate |
 | Lint and types | `cargo clippy --all-targets && cargo fmt --check && npm run types && npm run lint && npm run format:check && npm test` | clean |
 

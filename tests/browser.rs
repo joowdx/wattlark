@@ -15,6 +15,7 @@ pub mod f018_common;
 pub mod f021_common;
 pub mod f024_common;
 pub mod f026_common;
+pub mod f028_orders;
 
 mod browser_a11y;
 mod browser_actions;
@@ -38,6 +39,7 @@ mod browser_payments_taken;
 mod browser_price_list;
 mod browser_queue_running;
 mod browser_queue_services;
+mod browser_queues;
 mod browser_readings;
 mod browser_reconciliation;
 mod browser_sales_header;

@@ -20,7 +20,7 @@ cargo test f017
 ```
 
 ```bash
-cargo test --test parity
+cargo test parity
 ```
 
 ```bash

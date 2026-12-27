@@ -257,6 +257,7 @@ async fn f014_as8_5_sold_to_be_paid_later_then_paid_and_released(app: Applicatio
     in_stage("washing").await;
     tab.click(&button(sheet, "Packed")).await;
     in_stage("ready").await;
+    tab.click(&button(sheet, "Release")).await;
     tab.click(&button(sheet, "Take payment")).await;
     tab.click(&button(sheet, "Take ₱60.00 and release")).await;
 

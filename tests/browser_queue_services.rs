@@ -4,10 +4,11 @@
 use crate::browser_common;
 use crate::f021_common;
 
+use app::actions::catalogue_items::ItemChanges;
 use browser_common::*;
 use f021_common::f018::f014::f010::PHONE_TOKEN;
 use f021_common::f018::f014::*;
-use f021_common::f018::line;
+use f021_common::f018::{change, line};
 use f021_common::photos::light_photo;
 use f021_common::shoes::{Shoes, deliver, shoes};
 use f021_common::{asking, with_photos};
@@ -34,10 +35,11 @@ fn row(number: i64) -> String {
     q(&format!("[data-order=\"{number}\"]"))
 }
 
-/// The group `stage` has the order `number`.
-fn under(stage: &str, number: i64) -> String {
-    let order = format!("[data-stage={stage}] [data-order=\"{number}\"]");
-    format!("{} !== null", q(&order))
+/// The step called `name` has the order `number`.
+fn under(name: &str, number: i64) -> String {
+    format!(
+        "[...document.querySelectorAll('[data-stage]')].some((s) => s.querySelector('h2').textContent.trim().startsWith({name:?}) && s.querySelector('[data-order=\"{number}\"]'))"
+    )
 }
 
 #[laravel::test(app = browser_common::create)]
@@ -46,23 +48,28 @@ async fn f021_as4_2_a_service_goes_through_its_steps_on_the_page(app: Applicatio
         return;
     };
     let f = shoes(&app).await;
+    let mut in_a_queue = ItemChanges::default();
+    in_a_queue.asked.tracked = Some(true);
+    change(&f.kit, &f.sells.shoes, in_a_queue).await;
     let sold = sale(&f, 2, &[cleaning(&f)]);
     assert_eq!(outcomes(&app, &[sold]).await, ["stored"]);
     let server = serve(&app).await;
     let tab = chrome.tab(&server, PHONE).await;
-    let queue = format!("{}?part=services", f.kit.pos.path("/queue"));
+    let queue = format!("{}?in={}", f.kit.pos.path("/queue"), f.kit.pos.shop.id);
     tab.sign_in_as_factory_owner(&queue).await;
-    tab.must(under("to_do", 1), "it is not to do").await;
+    tab.must(under("To do", 1), "it is not to do").await;
 
     tab.click(&button("main", "Start, order 1")).await;
-    tab.must(under("in_progress", 1), "it is not started").await;
-    tab.click(&button("body", "Undo")).await;
-    tab.must(under("to_do", 1), "Start is not undone").await;
+    tab.must(under("In progress", 1), "it is not started").await;
+    let undo = button("[data-step-done]", "Undo");
+    tab.must(format!("!!{undo}"), "Start has no way back").await;
+    tab.click(&undo).await;
+    tab.must(under("To do", 1), "Start is not undone").await;
 
     for (step, stage) in [
-        ("Start", "in_progress"),
-        ("Done", "ready"),
-        ("Release", "released"),
+        ("Start", "In progress"),
+        ("Done", "Ready"),
+        ("Release", "Released"),
     ] {
         let press = button("main", &format!("{step}, order 1"));
         tab.must(format!("{press} && !{press}.disabled"), step)
@@ -113,7 +120,7 @@ async fn f021_as4_3_the_two_parts_at_two_widths(app: Application) {
             assert_eq!(tab.small_targets().await, json!([]), "{what} at {width}");
         };
         tab.must(
-            format!("{}.textContent.includes('Shoe cleaning · To do')", row(1)),
+            format!("{}.textContent.includes('Services · To do')", row(1)),
             "the laundry does not say what its services do",
         )
         .await;
@@ -125,7 +132,7 @@ async fn f021_as4_3_the_two_parts_at_two_widths(app: Application) {
             "no photo in the row",
         )
         .await;
-        tab.must(under("released", 4), "no released order").await;
+        tab.must(under("Released", 4), "no released order").await;
         clean("the services").await;
         tab.click(&button("main", "Show earlier")).await;
         tab.must(
@@ -157,7 +164,7 @@ async fn f021_as4_9_a_shop_without_a_tracked_service_has_no_choice(app: Applicat
     let tab = chrome.tab(&server, PHONE).await;
     tab.sign_in_as_factory_owner(&f.kit.pos.path("/queue"))
         .await;
-    tab.must(under("to_wash", 1), "no order").await;
+    tab.must(under("To wash", 1), "no order").await;
     tab.must("!document.querySelector('[role=tab]')", "there is a choice")
         .await;
     assert_eq!(tab.csp_violations(), Vec::<String>::new());

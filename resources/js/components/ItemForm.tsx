@@ -74,7 +74,9 @@ export default function ItemForm({
     const [family] = useState(() =>
         families.find(({ id }) => id === item?.family),
     );
-    const [kind, setKind] = useState<ItemKind>(start?.kind ?? kinds[0]);
+    const [kind, setKind] = useState<ItemKind>(
+        start?.kind ?? (kinds.includes('package') ? 'package' : kinds[0]),
+    );
     const starting = (of: ItemKind): Chosen => {
         if (start?.icon && start.colour !== null) {
             return { icon: start.icon, colour: start.colour };

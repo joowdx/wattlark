@@ -540,7 +540,7 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
         clean("a load nobody marked").await;
         tab.open(&queue).await;
         tab.open_form(&row(3), "Order 3").await;
-        tab.click(&button(sheet, "Release now")).await;
+        tab.click(&button(sheet, "Release")).await;
         clean("why an order leaves before it is ready").await;
         tab.open(&queue).await;
         tab.fill("#search", &gone.number.to_string()).await;
@@ -556,6 +556,8 @@ async fn f014_fr029_the_queue_at_three_widths(app: Application) {
             tab.open(&queue).await;
             tab.open_form(&row(owed.number), &format!("Order {}", owed.number))
                 .await;
+            tab.click(&button(sheet, "Release")).await;
+            clean("an order that leaves unpaid").await;
             tab.click(&button(sheet, choice)).await;
             clean(what).await;
         }

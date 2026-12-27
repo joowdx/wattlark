@@ -6,6 +6,8 @@
 
 **Status**: Approved 2026-12-24
 
+> Changed by [028](../028-own-queues/spec.md): the owner makes queues beside Laundry; an order is released whole or in parts, and a reason is asked only for what is released (AS3-1, AS3-3); the owner orders the kinds on Sale (FR-026).
+>
 > Changed by 026: each payment of a sale is one line on its card that opens the payment. All of a shop's payments are on the page Payments.
 
 **Input**: User description: "earlier i said that we need labels for selling in dry and wash. but
