@@ -365,7 +365,7 @@ async fn f024_fr018_the_photos_that_an_add_on_asked_for_can_change(app: Applicat
     sell(&app, &token, &[with_photos_of(deep, 2, &[(&photo, 1_000)])]).await;
     assert_eq!(stage(1).await, Stage::ToDo);
     let items = on_queue(&app, &kit).await["items"].clone();
-    assert_eq!(items[0]["photos_open"], true);
+    assert_eq!(items[0]["open_pieces"], json!([2]));
     assert_eq!(items[0]["asks_photo"], "no");
     assert_eq!(items[0]["add_ons"][0]["asks_photo"], "required");
 

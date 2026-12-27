@@ -106,6 +106,7 @@ impl Examples {
             amount_minor: 0,
             package: None,
             taken_with: None,
+            queue_id: None,
             line_id: uuid7(),
             line_no: 1,
             part_id: None,

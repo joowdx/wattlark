@@ -330,6 +330,11 @@ impl Example {
     }
 }
 
+/// The single items that `values` names.
+pub fn pieces(values: &Value) -> Vec<Piece> {
+    list(values, piece)
+}
+
 /// The steps of an example, as the file has them.
 pub fn steps(entries: &Value) -> Vec<Entry> {
     let entries: Vec<ExampleEntry> = serde_json::from_value(entries.clone()).unwrap();

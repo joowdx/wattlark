@@ -135,7 +135,7 @@ async fn f021_as4_10_released_today_begins_at_the_shops_midnight(app: Applicatio
             f.kit.pos.ben.username.as_str(),
         )
         .equals("released_today.1.laundry", Value::Null)
-        .equals("released_today.1.services.stage", "released");
+        .equals("released_today.1.queues.0.step", "released");
 }
 
 #[laravel::test]
