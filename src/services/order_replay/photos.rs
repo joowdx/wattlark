@@ -1,40 +1,18 @@
-use super::{OrderNow, Stage};
-use crate::models::SoldItem;
-
-/// A part of an order whose work starts on its own.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum OrderPart {
-    Laundry,
-    /// The tracked services.
-    Services,
-}
-
-impl OrderPart {
-    /// None for an item of `bought` that the queue does not follow.
-    fn of(item: &SoldItem, bought: &[SoldItem]) -> Option<Self> {
-        if item.kind.machine().is_some() {
-            Some(Self::Laundry)
-        } else {
-            item.is_followed(bought).then_some(Self::Services)
-        }
-    }
-}
+use super::{OrderNow, Piece, Stage, Thing};
 
 impl OrderNow {
-    /// Whether the photos of `item`, one of what was `bought`, can still be changed.
-    pub fn takes_photos_of(&self, item: &SoldItem, bought: &[SoldItem]) -> bool {
-        OrderPart::of(item, bought).is_some_and(|part| self.photos_open(part))
+    /// Whether the photos of the laundry can still be changed: until its work starts (021 AS4-15).
+    pub fn laundry_photos_open(&self) -> bool {
+        let laundry = self.laundry.as_ref();
+        laundry.is_some_and(|part| part.stage != Stage::Released)
+            && self.runs.iter().all(|run| run.put_in.is_none())
     }
 
-    /// Whether the photos of what is in `part` can still be changed: until its work starts (021 AS4-15).
-    pub fn photos_open(&self, part: OrderPart) -> bool {
-        let stage = |part: &Option<super::PartNow>| part.as_ref().map(|part| part.stage);
-        match part {
-            OrderPart::Laundry => {
-                let not_released = stage(&self.laundry).is_some_and(|s| s != Stage::Released);
-                not_released && self.runs.iter().all(|run| run.put_in.is_none())
-            }
-            OrderPart::Services => stage(&self.services) == Some(Stage::ToDo),
-        }
+    /// Whether the photos of one single item can still be changed: while it is at the first step of each
+    /// queue it is in (028 research R5).
+    pub fn photos_open(&self, piece: Piece) -> bool {
+        let queues = self.queues.iter();
+        let mut of = queues.flat_map(|part| part.things.iter().filter(move |t| t.piece == piece));
+        self.is_here(Thing::Piece(piece)) && of.all(|t| t.is_first)
     }
 }
