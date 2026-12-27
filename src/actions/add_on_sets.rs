@@ -49,7 +49,7 @@ pub(super) async fn save_not_for(
     let hidden = |id: &Uuid| {
         !items
             .get(id)
-            .is_some_and(|i| i.active && ways.now(i).sold != SoldAs::Choice)
+            .is_some_and(|i| i.active && ways.now(i).can_be_add_on())
     };
     let shown = || stored.iter().filter(|id| !hidden(id));
     let changed = add_ons.filter(|sent| stored != *sent && !shown().eq(*sent));

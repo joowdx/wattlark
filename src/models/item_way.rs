@@ -63,6 +63,10 @@ impl Way {
         self.sold != SoldAs::NotSold
     }
 
+    pub fn can_be_add_on(self) -> bool {
+        matches!(self.sold, SoldAs::Alone | SoldAs::AddOn)
+    }
+
     /// Whether an item of `kind` can be sold in another way than at the start.
     pub fn settable(kind: ItemKind) -> bool {
         matches!(kind, ItemKind::Product | ItemKind::Service)

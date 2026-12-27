@@ -5,9 +5,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use laravel::str::Uuid;
 
-use crate::models::{
-    AddOns, CatalogueItem, Families, Family, ItemKind, ItemWays, PartSet, SoldAs, Way,
-};
+use crate::models::{AddOns, CatalogueItem, Families, Family, ItemKind, ItemWays, PartSet, Way};
 
 pub struct Offers {
     /// Every item of the shop, retired ones too, by name.
@@ -46,7 +44,7 @@ impl Offers {
         let offered = offered.flat_map(|set| &set.item_ids);
         offered
             .filter_map(|id| self.on_sale().find(|i| i.id == *id))
-            .filter(|item| !matches!(self.way(item).sold, SoldAs::Choice | SoldAs::NotSold))
+            .filter(|item| self.way(item).can_be_add_on())
             .collect()
     }
 

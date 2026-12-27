@@ -2,7 +2,7 @@
 
 mod f027_common;
 
-use app::models::PhoneRecord;
+use app::models::{CatalogueItem, PhoneRecord};
 use f027_common::f025::{as_now, on, option, put, variants};
 use f027_common::*;
 use laravel::testing::prelude::*;
@@ -29,15 +29,26 @@ async fn f027_as3_1_a_product_that_is_not_sold_needs_no_price(app: Application) 
 async fn f027_as3_2_it_cannot_be_picked_as_something_sold(app: Application) {
     let s = store(&app).await;
     s.not_sold(&app).await;
-    let page = s
-        .save(&app, &s.shoes, json!({ "add_ons": [s.cleaner.id] }))
-        .await;
-    assert!(!page.prop("errors").unwrap().as_object().unwrap().is_empty());
-    let part =
+    let no = "Shoe Cleaner is Not sold. Change that first, or pick another.";
+    let offers = json!({ "add_ons": [s.surf.id, s.cleaner.id] });
+    let said = s.said(&app, &s.shoes, offers, "add_ons.1").await;
+    assert_eq!(said, no);
+
+    let alone =
         json!({ "name": null, "quantity": 1, "items": [s.cleaner.id], "usual": s.cleaner.id });
-    let body = json!({ "name": "Shine", "kind": "package", "price": "10", "parts": [part] });
-    let page = add(&app, &s.kit, &body).await;
-    assert!(!page.prop("errors").unwrap().as_object().unwrap().is_empty());
+    let picks = json!({
+        "name": "Care", "quantity": 1, "items": [s.surf.id, s.cleaner.id, s.ariel.id],
+        "usual": s.surf.id,
+    });
+    let wash = json!({ "name": null, "quantity": 1, "items": [s.wash().id], "usual": s.wash().id });
+    for part in [alone, picks] {
+        let body =
+            json!({ "name": "Shine", "kind": "package", "price": "10", "parts": [wash, part] });
+        let page = add(&app, &s.kit, &body).await;
+        assert_eq!(line_error(&page, "parts.1").as_deref(), Some(no), "{body}");
+    }
+    let shine = CatalogueItem::query().filter(CatalogueItem::name.eq("Shine"));
+    assert_eq!(shine.count().await.unwrap(), 0);
 }
 
 #[laravel::test]
@@ -68,22 +79,12 @@ async fn f027_sc005_a_sale_that_has_it_is_refused_or_held(app: Application) {
 
 #[laravel::test]
 async fn f027_sc005_a_waited_sale_from_when_it_was_sold_is_stored(app: Application) {
-    let (kit, ana, from) = hour(&app).await;
-    let open = ana.record(1, "shift_open", from, opening());
-    assert_eq!(outcomes(&app, &[open]).await, ["stored"]);
+    let s = store(&app).await;
     // The kit's sachets had their price before the hour began.
-    let off = json!({ "sold": "not_sold" });
-    let path = format!("/items/{}", kit.product.id);
-    app.patch(&path)
-        .acting_as(&kit.pos.owner)
-        .from(&kit.pos.path("/prices"))
-        .json(&off)
-        .header("accept", "text/html")
-        .follow_redirects()
-        .await;
-    let mut sale = in_cash(&[line(&kit.product, 1, 1_500, &[])]);
-    sale["shift"] = json!({ "key": key(1) });
-    let sale = ana.record(2, "sale", from + MINUTE, sale);
+    let sachet = &s.kit.product;
+    s.saved(&app, sachet, json!({ "sold": "not_sold" })).await;
+    assert_eq!(s.on_prices(&app, sachet).await["sold"], json!("not_sold"));
+    let sale = s.waited(2, 10, &[line(sachet, 1, 1_500, &[])]);
     assert_eq!(outcomes(&app, &[sale]).await, ["stored"]);
 }
 
@@ -138,6 +139,18 @@ async fn f027_as3_3_an_item_put_back_no_longer_offers_it(app: Application) {
     s.saved(&app, &s.shoes, json!({ "active": true })).await;
     assert_eq!(s.on_prices(&app, &s.shoes).await["add_ons"], json!([]));
     assert_eq!(s.in_catalogue(&app, &s.shoes).await["add_ons"], json!([]));
+
+    // Once it is sold again it is offered again, also after the list was changed without it.
+    let surf = json!({ "add_ons": [s.surf.id] });
+    s.saved(&app, &s.shoes, surf.clone()).await;
+    assert_eq!(
+        s.on_prices(&app, &s.shoes).await["add_ons"],
+        surf["add_ons"]
+    );
+    let sold = json!({ "sold": "alone", "price": "150" });
+    s.saved(&app, &s.cleaner, sold).await;
+    let both = json!([s.cleaner.id, s.surf.id]);
+    assert_eq!(s.on_prices(&app, &s.shoes).await["add_ons"], both);
 }
 
 #[laravel::test]

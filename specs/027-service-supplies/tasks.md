@@ -56,7 +56,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   `data-model.md` `catalogue_items.pack_name`, `catalogue_items.pack_units`. Needs T005
 - [X] T007 [P] `src/models/use_set.rs` and `left_out_set.rs` with their factories: what an item uses at a time, who uses
   a product, what a package leaves out. Needs T006
-- [ ] T008 [P] `tests/fixtures/uses.json` and `packs.json`: sales with lines, parts, picks, add-ons and variants, what
+- [X] T008 [P] `tests/fixtures/uses.json` and `packs.json`: sales with lines, parts, picks, add-ons and variants, what
   they use, what is left to sell, left after uses and short; units as packs and back (research R5, R8); read by T009,
   T018, T020 and T033 to T035
 - [X] T009 `src/services/uses.rs`, pure, over `uses.json`, with tests in `tests/f027_uses.rs`. Needs T007, T008

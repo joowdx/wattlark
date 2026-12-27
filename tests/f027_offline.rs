@@ -2,6 +2,7 @@
 
 mod f027_common;
 
+use f027_common::f018::f014::f010::APP;
 use f027_common::*;
 use laravel::testing::prelude::*;
 
@@ -50,8 +51,8 @@ async fn f027_an_app_from_before_not_sold_must_update(app: Application) {
             .header("x-wattlark-app", version)
             .token(&s.ana.token)
     };
-    let old = asked("10").await;
+    let old = asked("12").await;
     old.assert_status(426);
     old.assert_json_path("code", json!("app_outdated"));
-    asked("11").await.assert_ok();
+    asked(APP).await.assert_ok();
 }
