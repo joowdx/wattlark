@@ -16,6 +16,8 @@ Added the same day: "Along with that (same spec) the discounts for pwd senior. I
 amount. And can be overridable each sale (ask PIN if modified)", "Flag changegs." and "We should design the discount as not
 hard coded as pwd senior. But something flexible for later we can add new discount or what."
 
+And after asking whether one discount for a sale is how it should work: "yes, add picking which lines get the discount."
+
 ## Overview
 
 Wattlark can be sold to other laundry shops for a flat price for a time, such as a month or a year, or once for good. Each
@@ -36,7 +38,8 @@ The owner also makes the shop's **discounts**: each has a name, and a percentage
 PWD are two that every shop starts with, turned off. They are ordinary discounts: the owner can change, rename or retire
 them, and add others, such as Student or Opening week, without a new version of Wattlark.
 
-An attendant puts one discount on a sale. They can change how much it is for that sale, which asks for their PIN and is
+An attendant puts one discount on a sale, and can pick which lines it is for, such as only the senior's own load when a
+neighbour's is in the same sale. They can change how much it is for that sale, which asks for their PIN and is
 flagged for the owner.
 
 Out of scope for discounts: working out VAT or the VAT exemption; discounts that apply by themselves by day, quantity or
@@ -208,6 +211,16 @@ the item totals.
    and reaches the server with the sale.
 6. **AS7-6** **Given** a discounted sale, **When** machines are checked against sales, **Then** it counts as many units as
    without the discount.
+7. **AS7-7** **Given** a discount just picked, **When** the attendant looks at the lines, **Then** every line it can be for is
+   ticked, and they can go straight to the payment.
+8. **AS7-8** **Given** a senior's load and a neighbour's in one sale, **When** the attendant unticks the neighbour's,
+   **Then** only the senior's is discounted, the new total shows at once, and no PIN is asked.
+9. **AS7-9** **Given** a line of 3 washes, **When** the attendant sets the discount to 1 of them, **Then** only one is
+   discounted, and the line says "1 of 3".
+10. **AS7-10** **Given** a line of a kind the owner did not choose for this discount, **When** the attendant looks at it,
+    **Then** it cannot be ticked, and says why.
+11. **AS7-11** **Given** a recorded sale with a discount, **When** the owner opens it, **Then** it shows which lines were
+    discounted and how many of each.
 
 ---
 
@@ -243,6 +256,11 @@ Sales that the discount was changed, from what to what, and by whom.
 - An item is added to an order later (024): that is a sale of its own, so it needs its own discount.
 - A customer shows an ID after the sale was recorded: the sale is voided and made again, as with any mistake.
 - A customer is a senior and has a disability: one discount, as only one can be on a sale.
+- A senior and a person with a disability pay together, each with their own load: two sales, as each has their own discount.
+- The attendant unticks every line: the discount comes off the sale.
+- An item is added after the lines were picked by hand: it is not ticked, so nothing is discounted unseen. If the lines were
+  left as they were, it is ticked like the others.
+- Another discount is picked after the lines were picked by hand: it starts with every line it can be for.
 - The attendant forgot the PIN: they use their password, as for the lock.
 - The licence lapsed: discounts, PINs and flags work as before. The flags are read on the sale, which is not a report.
 - The shop's clock is set back: the licence goes by the latest time the server has recorded, so no days are gained.
@@ -305,7 +323,7 @@ Sales that the discount was changed, from what to what, and by whom.
 - **FR-024**: A sale MUST have at most one discount, put on before it is recorded. It MUST keep the discount's name, how it
   was set, what was given, what it took off and the ID number, whatever changes later.
 - **FR-025**: A discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
-- **FR-026**: Item totals MUST share what was taken off over the lines it was for, in proportion to their prices, and MUST add
+- **FR-026**: Item totals MUST share what was taken off over the units it was for, in proportion to their prices, and MUST add
   up to what was charged.
 - **FR-027**: Shifts and the owner's totals MUST show how much was given in discounts, for each discount.
 - **FR-028**: A discount MUST NOT change the units sold, the stock used or the check of sold against counted.
@@ -321,13 +339,25 @@ Sales that the discount was changed, from what to what, and by whom.
 - **FR-033**: When the owner sells and changes a discount, no PIN is asked, and the sale MUST be marked the same way.
 - **FR-034**: Every change of the shop's discounts MUST be in the permanent change history, with the old and the new value.
 
+**Which lines**
+
+- **FR-035**: A discount MUST start on every line of the kinds it is for. The attendant MUST be able to take lines off and
+  put them back, and to choose how many of a line's units it is for, until the sale is recorded.
+- **FR-036**: Picking lines MUST NOT ask for a PIN or flag the sale, and MUST NOT put the discount on a kind the owner did not
+  choose. A package is one line and is discounted whole.
+- **FR-037**: Before payment the sale MUST show which lines are discounted and how many of each. The sale MUST keep this, and
+  the owner MUST see it.
+- **FR-038**: A percentage MUST be taken from the picked units only. An amount in pesos MUST be taken once for the sale, and
+  MUST NOT be more than the picked units cost.
+
 ### Key Entities
 
 - **Licence**: belongs to one shop; an end date or for good; a number of machines; when it was put in and by whom.
 - **Shop at the seller**: a shop the seller knows, with its licences. No sales.
 - **Discount**: belongs to one shop; name, percentage or pesos, the kinds it is for, asks for an ID number or not, on, off or
   retired. What it was before stays on record.
-- **Discount of a sale**: which discount, as it was set, as it was given, what it took off, the ID number, and who changed it.
+- **Discount of a sale**: which discount, as it was set, as it was given, the lines and units it was for, what it took
+  off, the ID number, and who changed it.
 - **Seen mark**: who looked at a flagged sale, and when.
 
 ## Success Criteria *(mandatory)*
@@ -346,6 +376,7 @@ Sales that the discount was changed, from what to what, and by whom.
 - **SC-008**: An attendant puts a discount on a sale with two taps, and changes one within 10 seconds, the PIN included.
 - **SC-009**: In 100% of tested cases, sales with a changed discount are flagged, and those with a set one are not.
 - **SC-010**: In 100% of tested cases, payments, shifts and item totals of discounted sales add up to the same amount.
+- **SC-011**: From a discounted sale of five lines, an attendant leaves the discount on only one of them within 10 seconds.
 
 ## Assumptions
 
@@ -358,6 +389,9 @@ Sales that the discount was changed, from what to what, and by whom.
   used now is rated for 1/6 HP of motor load, and washers and dryers can be above it.
 - The PIN is the attendant's own, because the owner has none on the tablet and may be away. It shows who changed the
   discount; the flag is what lets the owner act. An approval by the owner before the sale is not part of this.
+- Picking lines asks no PIN because it can never make a discount larger than the owner allows.
+- One discount for a sale follows RA 9994 and RA 10754, under which these discounts are not combined with each other or with
+  a promotion. The laws give them for the person's own use, which is why lines can be picked.
 - A reason for a changed discount is not asked, as it was not requested.
 - 20% is where Senior citizen and PWD start because it is the figure in RA 9994 and RA 10754. Neither lists laundry among
   the services that must give it, so they start turned off and the owner decides. An accountant has to confirm this, and
