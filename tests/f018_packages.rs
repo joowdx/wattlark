@@ -46,7 +46,7 @@ async fn f018_as1_1_the_owner_adds_a_package_and_prices_shows_it(app: Applicatio
     let page = add(&app, &kit, "package", parts.clone()).await;
     page.equals(
         "kinds",
-        ["package", "washer", "dryer", "service", "product"],
+        ["washer", "dryer", "package", "service", "product"],
     );
     let page = app.get(kit.pos.path("/prices")).acting_as(&kit.pos.owner);
     let page = page.await.assert_inertia();

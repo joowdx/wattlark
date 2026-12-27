@@ -370,7 +370,11 @@ fn only_copy(shop: &Computer) -> PathBuf {
 #[tokio::test]
 async fn f017_as3_2_a_new_column_that_must_be_filled_stops_it_by_name() {
     let shop = busy_shop().await;
-    run(&shop.database(), "ALTER TABLE shops DROP COLUMN created_ms").await;
+    run(
+        &shop.database(),
+        "DROP TRIGGER shops_first_queue; ALTER TABLE shops DROP COLUMN created_ms",
+    )
+    .await;
     let why = match rebuild(shop).await {
         Ok(_) => panic!("the rebuild went on"),
         Err(why) => why.to_string(),

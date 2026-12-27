@@ -24,6 +24,8 @@ struct Rows {
 async fn rows() -> Rows {
     let pos = pos().await;
     let shoes = CatalogueItem::factory().recycle(&pos.shop).service();
+    let queue = pos.shop.id;
+    let shoes = shoes.state(move |item, _| item.tracked(true).queue_id(Some(queue)));
     let shoes = shoes.priced(25_000, pos.owner.id).create().await.unwrap();
     let washed = past_sale(&pos, &pos.wash, 6_000).await;
     let shift = Shift::find_or_fail(washed.shift_id.unwrap()).await.unwrap();

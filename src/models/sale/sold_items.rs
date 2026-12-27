@@ -150,11 +150,6 @@ impl SoldItem {
             .any(|i| i.kind.machine().is_some() || i.tracked)
     }
 
-    /// Whether one of `items` is a tracked service.
-    pub fn any_tracked(items: &[Self]) -> bool {
-        items.iter().any(|i| i.tracked)
-    }
-
     /// Each item of `bought` with what was taken with it, by single item. What was taken with a package
     /// itself comes with the first item in it.
     pub fn with_add_ons(bought: &[Self]) -> Vec<(&Self, Vec<&Self>)> {
