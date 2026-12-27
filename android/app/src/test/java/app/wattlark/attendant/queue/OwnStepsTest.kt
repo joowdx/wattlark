@@ -93,6 +93,31 @@ class OwnStepsTest {
     }
 
     @Test
+    fun f028_as3_3_a_double_tap_in_the_opened_order_counts_once() = test(three) {
+        suspend fun tap(does: QueueViewModel.() -> Unit) {
+            queue.does()
+            queue.state.first { !it.busy }
+        }
+        fun steps() = (1..3).map { step(three, it) }
+        queue.show(QueueSheet.Steps(three.which))
+
+        repeat(2) { tap { moveOn(shoes.id, thing(three, 1)) } }
+        assertEquals(listOf("cleaning", "todo", "todo"), steps())
+
+        tap { moveOn(shoes.id, thing(three, 2)) }
+        assertEquals("another one goes on at once", listOf("cleaning", "cleaning", "todo"), steps())
+
+        shop.tablet.elapsed += 500
+        tap { moveOn(shoes.id, thing(three, 2)) }
+        assertEquals("a later tap counts", listOf("cleaning", "drying", "todo"), steps())
+
+        shop.tablet.elapsed += 500
+        repeat(2) { tap { undoStep(thing(three, 2)) } }
+        assertEquals(listOf("cleaning", "cleaning", "todo"), steps())
+        assertEquals(4, kept().size)
+    }
+
+    @Test
     fun f028_as3_5_with_several_items_one_or_all_are_picked() = test(three) {
         queue.serve(shown(three), shoes.id, "todo")
         assertEquals(QueueSheet.WhichItem(three.which, shoes.id, "todo"), queue.state.value.sheet)
