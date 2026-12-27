@@ -100,13 +100,14 @@ export default function OptionFields({
                                     ? `${value.name} was sold already. Retire it instead.`
                                     : errors[`value-${value.key}`]
                             }
-                            onRename={(name) =>
+                            onRename={(name) => {
+                                setRefused(undefined);
                                 onChange({
                                     values: values.map((v) =>
                                         v === value ? { ...v, name } : v,
                                     ),
-                                })
-                            }
+                                });
+                            }}
                             onMove={(by) => {
                                 // The button is off at the end of the list: the other one has the focus.
                                 focusOn(

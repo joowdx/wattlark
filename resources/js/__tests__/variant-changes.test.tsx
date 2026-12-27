@@ -194,8 +194,10 @@ describe('the form of an item that gets or has variants', () => {
         expect(says(screen.getByLabelText('Size 1'))).toBe(
             '100 ml was sold already. Retire it instead.',
         );
+        type('Size 1', '120 ml');
+        expect(screen.queryByText(/was sold already/)).toBeNull();
         press('Remove 200 ml');
-        expect(rows()).toEqual(['100 ml']);
+        expect(rows()).toEqual(['120 ml']);
         expect(theSwitch()!).toHaveProperty('disabled', true);
         expect(says(theSwitch()!)).toMatch(/^Stays on, /);
     });
