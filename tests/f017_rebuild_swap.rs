@@ -110,7 +110,11 @@ async fn f017_as3_6_it_stops_when_the_tables_are_not_made() {
 #[tokio::test]
 async fn f017_as3_6_it_stops_when_the_set_up_cannot_be_copied() {
     let shop = busy_shop().await;
-    run(&shop.database(), "ALTER TABLE shops DROP COLUMN created_ms").await;
+    run(
+        &shop.database(),
+        "DROP TRIGGER shops_first_queue; ALTER TABLE shops DROP COLUMN created_ms",
+    )
+    .await;
     stops(&shop, shop.places(), "shops.created_ms").await;
     assert_eq!(copies(&shop).len(), 1);
 }

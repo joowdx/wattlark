@@ -27,7 +27,7 @@ async fn f010_as2_1_an_item_needs_one_of_five_kinds(app: Application) {
         .assert_inertia()
         .equals(
             "kinds",
-            ["package", "washer", "dryer", "service", "product"],
+            ["washer", "dryer", "package", "service", "product"],
         );
 
     for kind in ["", "other", "machine"] {
