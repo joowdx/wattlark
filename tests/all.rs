@@ -357,6 +357,7 @@ mod f028_rebuild;
 mod f028_release;
 mod f028_schema;
 mod f028_services;
+mod f028_shapes;
 mod f028_steps;
 mod f028_upgrade;
 mod f030_delete_items;
