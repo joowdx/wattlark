@@ -203,6 +203,7 @@ has 8 and the old price, the other has 0, and old sales look as before.
    and sales and orders made before keep the old one.
 5. **AS4-5** **Given** a variant that was sold or has a stock entry, **When** the owner wants it gone, **Then** it can
    be retired and put back, never deleted. An option with such variants cannot be removed, and the form says why.
+   *029 lets the whole item be deleted while no sale has any of its variants.*
 6. **AS4-6** **Given** a variant in a package that is on sale, **When** the owner retires it, **Then** it is refused,
    and the message names the packages. For one that is offered as an add-on, the form first names the items that offer
    it, and after that none does.

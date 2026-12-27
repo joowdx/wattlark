@@ -130,7 +130,7 @@ async fn f011_as4_7_every_page_keeps_its_actions(app: Application) {
         let there = tab.js(format!("({}) != null", button(OVERLAY, label)));
         assert_eq!(there.await, true, "no {label:?} in the meter's details");
     }
-    has(&tab, &shop("/prices"), &["Add item", "Edit", "Retire"], &[]).await;
+    has(&tab, &shop("/prices"), &["Add item", "Edit", "Delete"], &[]).await;
     has(
         &tab,
         &shop("/attendants"),
@@ -270,12 +270,10 @@ async fn f011_sc008_the_setup_pages_work(app: Application) {
     tab.click(&button(OVERLAY, "Add the item")).await;
     tab.form_closed().await;
     says(&tab, "Fold").await;
-    press_in(&tab, "Fold", "Retire").await;
-    confirm(&tab, "Retire").await;
-    let retired = "SELECT count(*) FROM catalogue_items WHERE name = 'Fold' AND NOT active";
-    assert_eq!(eventually(retired, 1).await, 1, "not retired");
-    press_in(&tab, "Fold", "Put back").await;
-    assert_eq!(eventually(retired, 0).await, 0, "not put back");
+    press_in(&tab, "Fold", "Delete").await;
+    confirm(&tab, "Delete").await;
+    let deleted = "SELECT count(*) FROM catalogue_items WHERE name = 'Fold' AND dropped_ms > 0";
+    assert_eq!(eventually(deleted, 1).await, 1, "not deleted");
 
     tab.open(&shop("/attendants")).await;
     tab.click(&button("main", "Add attendant")).await;

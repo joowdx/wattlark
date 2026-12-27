@@ -473,6 +473,7 @@ describe('Prices', () => {
         const why =
             'Folding is retired. Put it back or change what is in Standard first.';
         prices({ ...packaged(140, STANDARD), active: false });
+        fireEvent.click(screen.getByRole('radio', { name: /Retired/ }));
         press('Put back Standard');
         answer((visit) =>
             visit.onError?.({ active: why, _code: 'parts_retired' }),

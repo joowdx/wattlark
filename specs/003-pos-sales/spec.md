@@ -266,7 +266,8 @@ refused, both through the screens and when requested directly.
   when the shop has no open shift; the opening time MUST be the server's time. *Changed by 011: the
   owner opens no shift.*
 - **FR-005**: The owner MUST maintain a per-shop catalogue of items with a name, a price, a kind
-  (washer service, dryer service, other) and an active flag; items are retired, never deleted.
+  (washer service, dryer service, other) and an active flag; items are retired, never deleted. *Changed by 029: an item that no
+  sale has can be deleted.*
 - **FR-006**: A price change MUST apply only to sales recorded after it; every sale line MUST keep
   the unit price it was sold at.
 - **FR-007**: A sale MUST belong to the recording attendant's open shift and hold one or more

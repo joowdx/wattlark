@@ -9,7 +9,7 @@ use super::steps::{Step, Steps};
 use super::wanted::Wanted;
 use super::{Row, Shared, Stored, name_of, names_of, options, told};
 use crate::actions::catalogue_items::adding::{self, VariantOf};
-use crate::actions::catalogue_items::{ItemChanges, changing};
+use crate::actions::catalogue_items::{ItemChanges, changing, deleting};
 use crate::actions::{add_on_sets, package_parts};
 use crate::models::{
     AuditAction, AuditEntity, AuditEntry, CatalogueItem, Family, ItemFamily, ItemKind,
@@ -137,12 +137,7 @@ impl Save<'_> {
     async fn drop_rows(&self, rows: &[Row], dropped: &[Uuid]) -> laravel::Result<()> {
         for (item, _) in rows.iter().filter(|(item, _)| dropped.contains(&item.id)) {
             package_parts::check_active(item, false).await?;
-            update!(CatalogueItem::query().filter(CatalogueItem::id.eq(item.id)) {
-                active: false,
-                retired_with_item: false,
-                dropped_ms: Some(self.now_ms),
-            })
-            .await?;
+            deleting::drop_row(item.id, self.now_ms).await?;
             self.tell(item.id, json!({ "dropped": true })).await?;
         }
         Ok(())

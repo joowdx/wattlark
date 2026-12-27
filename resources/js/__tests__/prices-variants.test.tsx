@@ -163,6 +163,7 @@ describe('an item with variants on Prices', () => {
                 i.family === 'spray' ? { ...i, active: false } : i,
             ),
         );
+        fireEvent.click(screen.getByRole('radio', { name: /Retired/ }));
         expect(row('spray').textContent).toContain('Retired');
         press('Put back Linen Spray');
         expect(server.to).toBe('/items/small/variants');

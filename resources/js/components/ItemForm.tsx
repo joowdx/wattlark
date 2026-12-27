@@ -40,6 +40,7 @@ export default function ItemForm({
     currency,
     item,
     onOpen,
+    onAdded,
     onClose,
 }: {
     shopId: string;
@@ -54,6 +55,8 @@ export default function ItemForm({
     item?: CatalogueItem;
     /** Opens the form of another item in place of this one. */
     onOpen: (item: CatalogueItem) => void;
+    /** Called when a new item was saved, before the form closes. */
+    onAdded?: () => void;
     onClose: () => void;
 }) {
     // The page behind may bring the item again while the form is open: the form keeps its own.
@@ -144,9 +147,17 @@ export default function ItemForm({
                     variants.onRefused();
                     supplies.onRefused();
                 }}
-                onSaved={() =>
-                    next.current ? onOpen(next.current) : onClose()
-                }
+                onSaved={() => {
+                    if (!start) {
+                        onAdded?.();
+                    }
+
+                    if (next.current) {
+                        onOpen(next.current);
+                    } else {
+                        onClose();
+                    }
+                }}
                 onFinished={() => {
                     next.current = undefined;
                 }}

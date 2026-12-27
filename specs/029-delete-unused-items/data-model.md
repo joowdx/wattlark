@@ -27,5 +27,5 @@ States: active ⇄ retired (003); active or retired → deleted (final).
 
 ## History
 
-One entry for the item, or for the item with variants, with its name and `deleted: true`; one for each item whose add-ons or uses
+One entry for the item, or for the item with variants, with the action `delete` and its name; one for each item whose add-ons or uses
 changed, as today.

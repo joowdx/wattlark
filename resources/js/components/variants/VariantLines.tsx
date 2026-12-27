@@ -9,7 +9,7 @@ export default function VariantLines({
     ...actions
 }: { of: PriceRow } & Pick<
     PriceListProps,
-    'tz' | 'busy' | 'onEdit' | 'onRetire' | 'onPutBack'
+    'tz' | 'busy' | 'onEdit' | 'onRetire' | 'onPutBack' | 'onDelete'
 >) {
     return (
         <ul aria-label={`Variants of ${of.name}`} className="mb-2 pl-15">

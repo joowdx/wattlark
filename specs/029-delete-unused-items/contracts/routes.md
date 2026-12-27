@@ -30,4 +30,4 @@ Each item has `never_sold` and `goes_from` ([data-model.md](../data-model.md)).
 |-------|-------|
 | A sale with a deleted item | "NAME is no longer sold." |
 | A held sale with a deleted item | "NAME was deleted." |
-| History | "deleted NAME" |
+| History | "Item … deleted — name: NAME" |

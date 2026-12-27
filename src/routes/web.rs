@@ -141,6 +141,7 @@ pub fn routes(route: &mut Router) {
                     );
                     route.post("/shops/{shop}/prices", catalogue_items::store);
                     route.patch("/items/{catalogue_item}", catalogue_items::update);
+                    route.delete("/items/{catalogue_item}", catalogue_items::destroy);
                     route.put("/items/{catalogue_item}/variants", item_variants::update);
                     route.post("/shops/{shop}/payments", payment_methods::store);
                     route.patch("/methods/{payment_method}", payment_methods::update);

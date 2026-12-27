@@ -20,12 +20,17 @@ export default function PriceActions({
     onEdit,
     onRetire,
     onPutBack,
+    onDelete,
 }: {
     of: Priced;
     /** The row it is in: one that never had a price gets it in the form of its item. */
     row: PriceRow;
-} & Pick<PriceListProps, 'tz' | 'busy' | 'onEdit' | 'onRetire' | 'onPutBack'>) {
+} & Pick<
+    PriceListProps,
+    'tz' | 'busy' | 'onEdit' | 'onRetire' | 'onPutBack' | 'onDelete'
+>) {
     const { item } = of;
+    const deletable = of === row && row.deletable;
 
     return (
         <DropdownMenu>
@@ -56,18 +61,28 @@ export default function PriceActions({
                             Edit
                         </DropdownMenuItem>
                     )}
-                    <DropdownMenuItem
-                        className="min-h-11 text-base"
-                        onSelect={() =>
-                            item?.active
-                                ? onRetire(of)
-                                : item
-                                  ? onPutBack(of)
-                                  : onEdit(row.item)
-                        }
-                    >
-                        {item?.active ? 'Retire' : 'Put back'}
-                    </DropdownMenuItem>
+                    {!(deletable && item?.active) && (
+                        <DropdownMenuItem
+                            className="min-h-11 text-base"
+                            onSelect={() =>
+                                item?.active
+                                    ? onRetire(of)
+                                    : item
+                                      ? onPutBack(of)
+                                      : onEdit(row.item)
+                            }
+                        >
+                            {item?.active ? 'Retire' : 'Put back'}
+                        </DropdownMenuItem>
+                    )}
+                    {deletable && (
+                        <DropdownMenuItem
+                            className="min-h-11 text-base"
+                            onSelect={() => onDelete(row)}
+                        >
+                            Delete
+                        </DropdownMenuItem>
+                    )}
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

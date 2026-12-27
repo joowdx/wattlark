@@ -9,7 +9,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::{CatalogueItem, ItemKind, Shop};
 
-/// An item with variants. Never deleted; `ended_ms` is when its variants were turned off again.
+/// An item with variants. Its row is kept; `ended_ms` is when its variants were turned off again, or
+/// when it was deleted (029).
 #[model]
 pub struct ItemFamily {
     pub id: Uuid,
@@ -198,6 +199,13 @@ impl Families {
     /// The item that `item` is a variant of.
     pub fn family(&self, item: &CatalogueItem) -> Option<&Family> {
         self.get(item.family_id?)
+    }
+
+    /// Whether `item`, which had no variants and went, made way for an item that has them.
+    pub fn took_over(&self, item: &CatalogueItem) -> bool {
+        item.dropped_ms.is_some()
+            && item.family_id.is_none()
+            && self.families.values().any(|f| f.item.name == item.name)
     }
 
     /// The value of each option that the variant `item` has, in their order.
