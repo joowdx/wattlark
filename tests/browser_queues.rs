@@ -126,7 +126,9 @@ async fn f028_as3_5_three_pairs_go_one_by_one_and_then_all_on_the_page(app: Appl
     tab.form_closed().await;
     tab.must(format!("!{}", under("To do", 1)), "some are to do")
         .await;
-    tab.click(&button("[data-step-done]", "Undo")).await;
+    let undo = button("[data-step-done]", "Undo");
+    tab.must(format!("!!{undo}"), "All has no way back").await;
+    tab.click(&undo).await;
     tab.must(under("To do", 1), "All is not undone").await;
     tab.must(under("Cleaning", 1), "pair 1 went back too").await;
 
@@ -230,9 +232,15 @@ async fn f028_as6_1_the_owner_orders_what_is_on_sale_on_the_page(app: Applicatio
     tab.form_closed().await;
 
     tab.open(&o.kit().pos.path("/counter")).await;
-    let first = "document.querySelector('[data-tile]').textContent";
+    let place = |name: &str| {
+        format!("document.querySelector('[aria-label=\"New sale\"]').innerText.indexOf({name:?})")
+    };
+    let (shoes, wash) = (place("Shoe cleaning"), place("Wash"));
     tab.must(
-        format!("/Shoe cleaning|Ironing/.test({first})"),
+        format!(
+            "{shoes} >= 0 && {shoes} < {wash} && {wash} < {}",
+            place("Fresh pair")
+        ),
         "the counter does not start with the services",
     )
     .await;

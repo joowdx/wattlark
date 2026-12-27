@@ -1,6 +1,6 @@
 //! 028 US4: an order is given back in parts, by single item and by load.
 
-mod f028_orders;
+use crate::f028_orders;
 
 use app::models::SaleState;
 use app::services::order_replay::Stage;

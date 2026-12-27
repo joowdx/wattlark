@@ -1,6 +1,6 @@
 //! 028 US3: single items go through the steps of the owner's queues, from the tablet and the web.
 
-mod f028_orders;
+use crate::f028_orders;
 
 use app::models::{QueueEntry, QueueStep};
 use app::services::order_replay::Stage;

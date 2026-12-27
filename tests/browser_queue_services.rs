@@ -57,7 +57,9 @@ async fn f021_as4_2_a_service_goes_through_its_steps_on_the_page(app: Applicatio
 
     tab.click(&button("main", "Start, order 1")).await;
     tab.must(under("In progress", 1), "it is not started").await;
-    tab.click(&button("body", "Undo")).await;
+    let undo = button("[data-step-done]", "Undo");
+    tab.must(format!("!!{undo}"), "Start has no way back").await;
+    tab.click(&undo).await;
     tab.must(under("To do", 1), "Start is not undone").await;
 
     for (step, stage) in [
@@ -114,7 +116,7 @@ async fn f021_as4_3_the_two_parts_at_two_widths(app: Application) {
             assert_eq!(tab.small_targets().await, json!([]), "{what} at {width}");
         };
         tab.must(
-            format!("{}.textContent.includes('Shoe cleaning · To do')", row(1)),
+            format!("{}.textContent.includes('Services · To do')", row(1)),
             "the laundry does not say what its services do",
         )
         .await;

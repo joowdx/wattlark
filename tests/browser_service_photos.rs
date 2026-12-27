@@ -132,9 +132,13 @@ async fn f021_as4_13_a_photo_is_replaced_in_the_queue_until_the_start(app: Appli
     assert_eq!(changes.len(), 1);
     assert_eq!(changes[0].change, PhotoChange::Replaced);
 
-    tab.click(&button(OVERLAY, "Start")).await;
-    tab.form_closed().await;
-    tab.click(&q("[data-order=\"1\"]")).await;
+    // Each of the two has its own Start (028).
+    for _ in 0..2 {
+        tab.click(&button(OVERLAY, "Start")).await;
+        tab.form_closed().await;
+        tab.click(&q("[data-order=\"1\"]")).await;
+        tab.still().await;
+    }
     let locked = "Started. The photos can no longer be changed.";
     tab.must(shows(locked), "the photos can still change").await;
     assert_eq!(tab.js(format!("!!{add}")).await, false);

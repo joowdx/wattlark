@@ -1,8 +1,8 @@
 //! 028 over generated orders: marks, releases and undoing in the owner's queues, and changes of their
 //! steps. The app's tests read what the server makes of them.
 
-mod f014_examples;
-mod f028_orders;
+use crate::f014_examples;
+use crate::f028_orders;
 
 use std::collections::{BTreeMap, BTreeSet};
 

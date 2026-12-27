@@ -1,6 +1,6 @@
 //! 028 US5: the owner changes a queue that has orders, and nothing of them is lost.
 
-mod f028_orders;
+use crate::f028_orders;
 
 use app::actions::queues;
 use f028_orders::f014::*;
