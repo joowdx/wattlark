@@ -1,4 +1,4 @@
-# Specification Quality Checklist: A paid licence for each shop
+# Specification Quality Checklist: For other shops: a paid licence, and discounts of the owner's own
 
 **Purpose**: Validate specification completeness and quality before proceeding to planning
 **Created**: 2026-12-27
@@ -32,4 +32,5 @@
 ## Notes
 
 - Parked. `.specify/feature.json` stays on the feature being built; set it to `specs/029-shop-licence` when this one is taken up.
+- Checked again on 2026-12-27 after the discounts were added (US6 to US8, FR-021 to FR-034).
 - The owner has not reviewed the choices in it. Go through the Assumptions first with `/speckit-clarify`.

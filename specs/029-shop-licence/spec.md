@@ -1,4 +1,4 @@
-# Feature Specification: A paid licence for each shop
+# Feature Specification: For other shops: a paid licence, and discounts of the owner's own
 
 **Feature Branch**: `029-shop-licence`
 
@@ -11,6 +11,10 @@
 It follows this talk of the same day: "if we sell it how much should it cost? If we do subscription? What should be the
 cost model? [...] Because if we go subscription model, we might have to change the infrastructure." and "Can you research
 for that BIR."
+
+Added the same day: "Along with that (same spec) the discounts for pwd senior. It should not be FIXED amount but configurable
+amount. And can be overridable each sale (ask PIN if modified)", "Flag changegs." and "We should design the discount as not
+hard coded as pwd senior. But something flexible for later we can add new discount or what."
 
 ## Overview
 
@@ -28,13 +32,32 @@ A shop that stops paying never loses a sale or a record. Only the owner's report
 | Grace | The 14 days after that date | Everything, with a notice to the owner |
 | Lapsed | After the grace | Everything but the owner's reports |
 
-Out of scope: the prices; taking the payment for a licence inside Wattlark; a price for each sale; reading a shop's sales
+The owner also makes the shop's **discounts**: each has a name, and a percentage or an amount in pesos. Senior citizen and
+PWD are two that every shop starts with, turned off. They are ordinary discounts: the owner can change, rename or retire
+them, and add others, such as Student or Opening week, without a new version of Wattlark.
+
+An attendant puts one discount on a sale. They can change how much it is for that sale, which asks for their PIN and is
+flagged for the owner.
+
+Out of scope for discounts: working out VAT or the VAT exemption; discounts that apply by themselves by day, quantity or
+customer; codes, points and loyalty cards; more than one discount on a sale; a discount on a sale already recorded; checking
+that an ID is real.
+
+Out of scope for the licence: the prices; taking the payment for a licence inside Wattlark; a price for each sale; reading a shop's sales
 from outside; the owner's screens from outside the shop; issuing BIR invoices, with the accreditation it needs.
 
 ### Why not a price for each sale
 
 It would reward an owner for sales that are not recorded, and Wattlark exists to find those. It would also have to send
 the shop's sales to the seller.
+
+### Rules this feature changes
+
+| Rule today | With this feature |
+|------------|-------------------|
+| 003, Assumptions: discounts at the counter are not allowed | One discount of the owner's can be on a sale. The prices themselves still cannot be changed |
+| 018, out of scope: discounts | A package can be discounted as a whole, at its price |
+| 013 FR-024: the PIN only opens the attendant's locked session | It also confirms a changed discount |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -137,8 +160,91 @@ registered one.
 2. **AS5-2** **Given** a new shop, **When** the owner sets it up, **Then** it says once that the shop must keep issuing its own
    registered invoices.
 
+---
+
+### User Story 6 - The owner makes the discounts (Priority: P2)
+
+Liza opens Setup, then Discounts. She turns on Senior citizen and PWD and sets both to 10%. Then she adds Student, ₱15 off.
+
+**Why this priority**: The other discount stories need it. The shop can be sold to and paid for without it.
+
+**Independent Test**: Make a discount with a name that Wattlark has never had, and find it on the tablet.
+
+**Acceptance Scenarios**:
+
+1. **AS6-1** **Given** a shop, **When** the owner opens Discounts for the first time, **Then** Senior citizen and PWD are
+   there at 20%, turned off, and nothing about them is fixed.
+2. **AS6-2** **Given** Discounts, **When** the owner adds one with a name and a percentage or an amount in pesos, **Then** it
+   can be used on Sale like any other.
+3. **AS6-3** **Given** a discount, **When** the owner sets what it is for, **Then** they can pick any of Wash, Dry, Packages,
+   Services and Products, and only those lines are discounted.
+4. **AS6-4** **Given** a discount, **When** the owner turns on Ask for ID number, **Then** a sale with it needs one.
+5. **AS6-5** **Given** a discount that was used, **When** the owner changes, renames or retires it, **Then** the sales already
+   made keep the name and the amount they had.
+6. **AS6-6** **Given** a name that another discount has, more than 100%, or nothing off, **When** the owner saves, **Then**
+   it is refused with the reason.
+
+---
+
+### User Story 7 - Put a discount on a sale (Priority: P2)
+
+A senior brings one load. Ramon taps Discount, then Senior citizen. The total goes from ₱140 to ₱126, and he takes the
+payment.
+
+**Why this priority**: It is what the customer gets, and needs only US6.
+
+**Independent Test**: Sell one wash and one product with a discount for services only, and check the total, the shift and
+the item totals.
+
+**Acceptance Scenarios**:
+
+1. **AS7-1** **Given** discounts that are turned on, **When** the attendant picks one, **Then** the sale shows its name, what
+   it takes off, and the new total, before anything is paid.
+2. **AS7-2** **Given** a shop with no discount turned on, **When** an attendant sells, **Then** Sale looks as it does today.
+3. **AS7-3** **Given** a sale with a discount, **When** another is picked, **Then** it takes the place of the first.
+4. **AS7-4** **Given** a discounted sale, **When** it is recorded, **Then** the payment, the cash expected in the shift and
+   what is owed go by the lower total.
+5. **AS7-5** **Given** a tablet without a connection, **When** a discount is picked or changed, **Then** it works the same,
+   and reaches the server with the sale.
+6. **AS7-6** **Given** a discounted sale, **When** machines are checked against sales, **Then** it counts as many units as
+   without the discount.
+
+---
+
+### User Story 8 - Change it for one sale, and flag it (Priority: P2)
+
+A regular customer is a senior with a small load. Ramon changes 10% to 20% for this sale and types his PIN. Liza sees in
+Sales that the discount was changed, from what to what, and by whom.
+
+**Why this priority**: A discount that can be changed unseen is a way to take money.
+
+**Independent Test**: Record one sale with the set discount and one with a changed one. Only the second is flagged.
+
+**Acceptance Scenarios**:
+
+1. **AS8-1** **Given** a discount on a sale, **When** the attendant changes how much it is, **Then** it asks for their PIN
+   before the new amount counts, for this sale only.
+2. **AS8-2** **Given** a wrong PIN or none, **When** they go back, **Then** the discount is as the owner set it.
+3. **AS8-3** **Given** a sale with a changed discount, **When** the owner opens Sales, the sale or its shift, **Then** it is
+   flagged in words, with the amount set, the amount given, who and when.
+4. **AS8-4** **Given** flagged sales, **When** the owner narrows Sales to changed discounts, **Then** only those are listed.
+5. **AS8-5** **Given** a flagged sale, **When** the owner marks it as seen, **Then** it no longer waits for them, and both
+   the flag and who saw it stay on record.
+6. **AS8-6** **Given** a changed discount set back to what the owner set, **When** the sale is recorded, **Then** it is not
+   flagged.
+
 ### Edge Cases
 
+- A discount in pesos is more than what it is for: it takes off that much and no more, so a total is never below zero.
+- A sale is ₱0 after the discount: it is recorded without a payment, and flagged if the discount was changed.
+- Nothing in the sale is what the discount is for: it cannot be picked, and says why.
+- The owner changes a discount while a tablet is offline: a sale keeps what the tablet had when it was made. It is not
+  flagged for that, as nobody at the counter changed it.
+- An item is added to an order later (024): that is a sale of its own, so it needs its own discount.
+- A customer shows an ID after the sale was recorded: the sale is voided and made again, as with any mistake.
+- A customer is a senior and has a disability: one discount, as only one can be on a sale.
+- The attendant forgot the PIN: they use their password, as for the lock.
+- The licence lapsed: discounts, PINs and flags work as before. The flags are read on the sale, which is not a report.
 - The shop's clock is set back: the licence goes by the latest time the server has recorded, so no days are gained.
 - The clock was set far ahead by mistake, then corrected: the owner can renew or ask the seller for a new code; no record
   is touched.
@@ -188,10 +294,41 @@ registered one.
 - **FR-019**: What is made to be shown or given to a customer about a sale MUST say that it is not an invoice.
 - **FR-020**: Setting up a shop MUST say that it needs its own registered invoices.
 
+**Discounts**
+
+- **FR-021**: The owner MUST be able to add, change, order, turn on and off, and retire discounts of a shop. No name, kind of
+  customer or amount may be built in: a new discount MUST need no new version of the server or the app.
+- **FR-022**: A discount MUST have a name that no other of the shop has, a percentage above 0 and up to 100 or an amount in
+  pesos, the kinds of items it is for, and whether it asks for an ID number.
+- **FR-023**: Every shop MUST start with Senior citizen and PWD, both turned off, at 20%, for all kinds but Products. After
+  that they MUST behave as any other discount.
+- **FR-024**: A sale MUST have at most one discount, put on before it is recorded. It MUST keep the discount's name, how it
+  was set, what was given, what it took off and the ID number, whatever changes later.
+- **FR-025**: A discount MUST be rounded to the centavo once for the sale, and MUST NOT make a total less than zero.
+- **FR-026**: Item totals MUST share what was taken off over the lines it was for, in proportion to their prices, and MUST add
+  up to what was charged.
+- **FR-027**: Shifts and the owner's totals MUST show how much was given in discounts, for each discount.
+- **FR-028**: A discount MUST NOT change the units sold, the stock used or the check of sold against counted.
+- **FR-029**: An ID number MUST be shown only to the owner once the sale is recorded, and MUST NOT leave the shop.
+
+**Changed discounts**
+
+- **FR-030**: Changing how much a discount is on a sale MUST ask for the PIN of the attendant who is signed in, each time,
+  online or offline. Picking a discount as it is set MUST NOT.
+- **FR-031**: A sale whose discount is not as it was set MUST be flagged for the owner with both amounts, who and when. The
+  server MUST decide this from the sale, not from what the app says.
+- **FR-032**: The owner MUST be able to list the flagged sales and mark each as seen. The flag MUST NOT be removable.
+- **FR-033**: When the owner sells and changes a discount, no PIN is asked, and the sale MUST be marked the same way.
+- **FR-034**: Every change of the shop's discounts MUST be in the permanent change history, with the old and the new value.
+
 ### Key Entities
 
 - **Licence**: belongs to one shop; an end date or for good; a number of machines; when it was put in and by whom.
 - **Shop at the seller**: a shop the seller knows, with its licences. No sales.
+- **Discount**: belongs to one shop; name, percentage or pesos, the kinds it is for, asks for an ID number or not, on, off or
+  retired. What it was before stays on record.
+- **Discount of a sale**: which discount, as it was set, as it was given, what it took off, the ID number, and who changed it.
+- **Seen mark**: who looked at a flagged sale, and when.
 
 ## Success Criteria *(mandatory)*
 
@@ -204,6 +341,11 @@ registered one.
 - **SC-004**: After the update, a shop that was in use before sees no change.
 - **SC-005**: In 100% of tested cases, a code of another shop, a changed code and a clock set back give no extra day.
 - **SC-006**: What is sent to the seller has no sale, reading, name or password in any tested case.
+- **SC-007**: The owner adds a discount of a new name within 60 seconds, and tablets with a connection offer it within a
+  minute, with no update.
+- **SC-008**: An attendant puts a discount on a sale with two taps, and changes one within 10 seconds, the PIN included.
+- **SC-009**: In 100% of tested cases, sales with a changed discount are flagged, and those with a set one are not.
+- **SC-010**: In 100% of tested cases, payments, shifts and item totals of discounted sales add up to the same amount.
 
 ## Assumptions
 
@@ -214,5 +356,12 @@ registered one.
   shop, comes from the digest of RMO 24-2023. An RDO or an accountant has to confirm it before the first sale.
 - Before the first sale it also has to be settled how machines are metered in a shop that is not the author's: the plug
   used now is rated for 1/6 HP of motor load, and washers and dryers can be above it.
+- The PIN is the attendant's own, because the owner has none on the tablet and may be away. It shows who changed the
+  discount; the flag is what lets the owner act. An approval by the owner before the sale is not part of this.
+- A reason for a changed discount is not asked, as it was not requested.
+- 20% is where Senior citizen and PWD start because it is the figure in RA 9994 and RA 10754. Neither lists laundry among
+  the services that must give it, so they start turned off and the owner decides. An accountant has to confirm this, and
+  whether the separate discount on basic necessities, which name detergent, touches a laundry shop.
+- Discounts do not depend on the licence and can be built before it, or without it.
 - The rules above follow constitution principles II, III and VI: records are never lost, machines are always counted, and
   the shop needs no internet. A service of the seller outside the shop may need an amendment; the plan decides.
