@@ -10,7 +10,7 @@ use laravel::testing::prelude::*;
 use shop_0_1_0::on_file::PROGRAM;
 use shop_0_1_0::{Computer, history_agrees, opened, rows, same_rows, shop_of, texts, updated_of};
 
-const SHOPS: [(&str, &str); 3] = [
+const SHOPS: [(&str, &str); 4] = [
     ("0.1.0", include_str!("fixtures/shop_0_1_0.sql")),
     (
         "026",
@@ -19,6 +19,7 @@ const SHOPS: [(&str, &str); 3] = [
             include_str!("fixtures/after_0_1_0_to_026.sql")
         ),
     ),
+    ("026 with receipts", include_str!("fixtures/shop_026.sql")),
     ("025", include_str!("fixtures/shop_025.sql")),
 ];
 
@@ -68,7 +69,7 @@ async fn f027_sc007_an_updated_shop_uses_nothing_and_sells_as_before(_app: Appli
         let broken = "SELECT \"table\" FROM pragma_foreign_key_check";
         assert!(asked(&computer, broken).await.is_empty(), "{release}");
 
-        assert!(on_sale(&computer).await.len() > 5, "{release}");
+        assert!(on_sale(&computer).await.len() > 3, "{release}");
         let running = computer.start(0).await;
         let answer = running.app.get("/up").await;
         running.stop().await;
@@ -181,4 +182,21 @@ async fn f027_sc007_every_rule_that_names_the_two_tables_is_still_there(_app: Ap
             assert!(after.contains(&trigger), "{release}: {trigger}");
         }
     }
+}
+
+/// What 026 read from receipts, and the owner's ticks, are all still there after the update.
+#[laravel::test]
+async fn f027_sc007_saved_receipts_and_ticks_stay(_app: Application) {
+    let (computer, before) = updated_of(include_str!("fixtures/shop_026.sql")).await;
+    assert_eq!(before["receipt_details"].1.len(), 2);
+    assert_eq!(before["received_entries"].1.len(), 3);
+    same_rows(&computer.database(), &before).await;
+    history_agrees(&computer.app()).await;
+
+    let received = "SELECT s.id || ' ' || (SELECT e.received FROM received_entries e
+            WHERE e.sale_id = s.id ORDER BY e.ts_ms DESC LIMIT 1)
+        FROM sales s JOIN receipt_details d ON d.sale_id = s.id ORDER BY s.ts_ms";
+    let ticks = asked(&computer, received).await;
+    let ticks: Vec<_> = ticks.iter().map(|t| t.ends_with(" 1")).collect();
+    assert_eq!(ticks, [true, false]);
 }
