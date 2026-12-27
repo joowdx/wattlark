@@ -5,6 +5,7 @@ import {
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
+import NoMore from '@/components/uses/NoMore';
 import { nameOf } from '@/lib/variantDraft';
 import type { Cell, Combination, Errors } from '@/lib/variantDraft';
 import { cn } from '@/lib/utils';
@@ -40,6 +41,8 @@ export default function VariantCells({
     onChange: (to: Partial<Cell>) => void;
 }) {
     const name = nameOf(of);
+    const stopping = cell.on ? [] : (cell.used_by ?? []);
+    const stoppingId = `${id}-no-more-${of.key}`;
     const label = cn(
         'text-sm text-muted-foreground',
         isProduct ? 'min-[768px]:sr-only' : 'sr-only',
@@ -128,10 +131,18 @@ export default function VariantCells({
                 <Switch
                     checked={cell.on}
                     aria-label={priced ? `${name} on sale` : `${name} on`}
+                    aria-describedby={
+                        stopping.length > 0 ? stoppingId : undefined
+                    }
                     onCheckedChange={(on) => onChange({ on })}
                     className="after:absolute after:inset-0"
                 />
             </span>
+            <NoMore
+                id={stoppingId}
+                of={stopping}
+                className="col-span-full text-sm"
+            />
             {(Object.keys(FIELDS) as FieldName[]).map((which) => (
                 <FieldError
                     key={which}

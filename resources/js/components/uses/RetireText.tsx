@@ -1,5 +1,5 @@
+import NoMore from '@/components/uses/NoMore';
 import { namesText } from '@/lib/meters';
-import { noMoreText } from '@/lib/usesText';
 import type { CatalogueItem } from '@/types';
 
 /** What retiring an item does; one that is used first names the items that use it (027 AS1-6). */
@@ -10,11 +10,7 @@ export default function RetireText({
 }) {
     return (
         <>
-            {used_by.length > 0 && (
-                <strong className="mb-2 block font-semibold text-warning">
-                    {noMoreText(used_by)}
-                </strong>
-            )}
+            <NoMore of={used_by} className="mb-2" />
             {offered_by.length > 0 &&
                 `${namesText(offered_by)} will no longer offer it. `}
             {sold === 'not_sold'

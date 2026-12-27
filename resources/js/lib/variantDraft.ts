@@ -1,7 +1,7 @@
 import type { VariantRow } from '@/lib/usesForm';
 import { combinations } from '@/lib/variants';
 import type { Family } from '@/lib/variants';
-import type { CatalogueItem } from '@/types';
+import type { CatalogueItem, UsedBy } from '@/types';
 
 // What the form of an item holds of its variants while it is typed in, and what is sent of it
 // (025 contracts/owner-web.md). The server says what is wrong; here it is put beside its field.
@@ -35,6 +35,8 @@ export type Cell = {
     on_hand?: number | null;
     /** The item was this one until now. */
     before?: boolean;
+    /** What stops using it when it is turned off; none of one that is off already (027 AS1-6). */
+    used_by?: UsedBy[];
 };
 
 export type Combination = { key: string; values: DraftValue[] };
@@ -125,17 +127,24 @@ export const rowsOf = (
 /** What is stored of each variant, by its values; of an item without variants, by none. */
 export const storedCells = (variants: CatalogueItem[]): Record<string, Cell> =>
     Object.fromEntries(
-        variants.map((item) => [
-            storedKey(item),
-            {
-                on: item.active || !!item.retired_with_item,
-                price: item.price ? (item.price.minor / 100).toFixed(2) : '',
-                opening: '0',
-                low_stock: item.low_stock?.toString() ?? '',
-                on_hand: item.on_hand,
-                before: true,
-            },
-        ]),
+        variants.map((item) => {
+            const on = item.active || !!item.retired_with_item;
+
+            return [
+                storedKey(item),
+                {
+                    on,
+                    price: item.price
+                        ? (item.price.minor / 100).toFixed(2)
+                        : '',
+                    opening: '0',
+                    low_stock: item.low_stock?.toString() ?? '',
+                    on_hand: item.on_hand,
+                    before: true,
+                    used_by: on ? item.used_by : [],
+                },
+            ];
+        }),
     );
 
 /** Whether it has of each new option the value that the present variants have. */
