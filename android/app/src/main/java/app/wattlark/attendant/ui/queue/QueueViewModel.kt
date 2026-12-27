@@ -69,6 +69,7 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     val photos = OrderPhotos(container, viewModelScope)
     val adding = AddingToOrder(_state)
     val machineStates: Flow<MachineStates> = container.machineStates()
+    private var lastStep: LastStep? = null
 
     /** How long things take is said in minutes, so a look at the clock every few seconds is enough. */
     val nowMs: Flow<Long> = flow {
@@ -181,10 +182,10 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     /** From the opened order, which stays open. */
-    fun moveOn(queueId: String, thing: ThingNow) = ofOpen { move(it, queueId, thing.step, listOf(thing.thing), stays = true) }
+    fun moveOn(queueId: String, thing: ThingNow) = ofOpen { move(it, queueId, thing.step, listOf(thing.thing), opened = thing.thing) }
 
     /** Only those that are still at [step]: another tablet may have moved some. */
-    private fun move(order: ShownOrder, queueId: String, step: String, things: List<Thing>, stays: Boolean = false) {
+    private fun move(order: ShownOrder, queueId: String, step: String, things: List<Thing>, opened: Thing? = null) {
         val queue = order.now.partOf(queueId)?.queue ?: return
         val going = order.now.thingsAt(queueId, step).map { it.thing }.filter { it in things || queueId == ORIGINAL_QUEUE.id }.ifEmpty { return }
         val next = queue.stepAfter(step)
@@ -192,12 +193,12 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
             if (next == null) QueueStep.Finished else QueueStep.Started,
             queueId = queueId, fromStepId = step, toStepId = next?.id, stepName = next?.name ?: queue.nameOf(READY), things = going,
         )
-        send(order, listOf(mark), stays)
+        send(order, listOf(mark), opened)
     }
 
     /** The last step of one single item (028 AS3-3). */
     fun undoStep(thing: ThingNow) = ofOpen { order ->
-        thing.undoesNext?.let { record(order, order.undo(it, listOf(thing.thing)), stays = true) }
+        thing.undoesNext?.let { record(order, order.undo(it, listOf(thing.thing)), opened = thing.thing) }
     }
 
     fun release() = ofOpen(::release)
@@ -234,8 +235,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
     }
 
     fun releaseEarly(reason: String) = ofOpen { order ->
-        val sheet = _state.value.sheet as? QueueSheet.Release
-        release(order, order.releaseOf(sheet?.from).copy(reason = reason))
+        val sheet = _state.value.sheet as? QueueSheet.Release ?: return@ofOpen
+        release(order, order.releaseOf(sheet.from).copy(reason = reason))
     }
 
     /** Without things when it is all that is left. */
@@ -353,13 +354,25 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         send(order, listOf(Mark(step, picking.run, machine, others = others, running = running)))
     }
 
-    private fun send(order: ShownOrder, marks: List<Mark>, stays: Boolean = false) = record(order, order.marked(marks), marks, stays)
+    private fun send(order: ShownOrder, marks: List<Mark>, opened: Thing? = null) = record(order, order.marked(marks), marks, opened)
 
     private fun ofOpen(does: (ShownOrder) -> Unit) = _state.value.open?.let(does) ?: Unit
 
-    /** The opened order [stays] open, which then shows what was done. */
-    private fun record(order: ShownOrder, entry: Entry, marks: List<Mark> = emptyList(), stays: Boolean = false) = recording {
-        settle(order, entry, container.record(entry)) { if (stays) copy(sheet = QueueSheet.Steps(order.which)) else stepped(order, marks) }
+    /** A step of the [opened] order's one thing leaves the order open, which then shows what was done. */
+    private fun record(order: ShownOrder, entry: Entry, marks: List<Mark> = emptyList(), opened: Thing? = null) = recording {
+        if (opened != null && isSecondTap(order.which, opened)) {
+            _state.update { it.copy(busy = false) }
+            return@recording
+        }
+        val result = container.record(entry)
+        if (opened != null && result.isOnRecord) lastStep = LastStep(order.which, opened, container.clock.now().ms)
+        settle(order, entry, result) { if (opened != null) copy(sheet = QueueSheet.Steps(order.which)) else stepped(order, marks) }
+    }
+
+    /** The same button is the next step as soon as one is recorded, so a double tap would mark two. */
+    private suspend fun isSecondTap(of: Which, thing: Thing): Boolean {
+        val last = lastStep?.takeIf { it.of == of && it.thing == thing } ?: return false
+        return container.clock.now().ms - last.atMs in 0 until DOUBLE_TAP_MS
     }
 
     private fun recording(does: suspend () -> Unit) {
@@ -420,7 +433,8 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         val order = open?.takeUnless { busy } ?: return this
         val isGone = when (val sheet = sheet) {
             is QueueSheet.WhichItem -> order.now.thingsAt(sheet.queueId, sheet.step).isEmpty()
-            is QueueSheet.ReleaseSome, is QueueSheet.Release -> order.now.stage == Stage.Released
+            is QueueSheet.ReleaseSome -> order.now.stage == Stage.Released
+            is QueueSheet.Release -> order.now.stage == Stage.Released || sheet.from?.ticked?.none { it in order.now.left } == true
             else -> false
         }
         return if (isGone) copy(sheet = QueueSheet.Steps(order.which), problem = QueueProblem.OrderChanged) else this
@@ -464,6 +478,11 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 }
+
+private const val DOUBLE_TAP_MS = 500L
+
+/** Of one thing in the opened order. */
+private class LastStep(val of: Which, val thing: Thing, val atMs: Long)
 
 private val Recorded.isAboutPrices get() = (this as? Recorded.Refused)?.why?.code.let { it == ErrorCode.PriceChanged || it == ErrorCode.OutOfStock }
 
