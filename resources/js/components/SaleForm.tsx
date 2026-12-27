@@ -268,7 +268,10 @@ export default function SaleForm({
                                 <span className="text-warning">{lack}</span>
                             )}
                         </p>
-                        <ShortSupplies short={sale.short} />
+                        <ShortSupplies
+                            short={sale.short}
+                            className="min-[821px]:order-first min-[821px]:mb-3"
+                        />
                         <p
                             ref={total}
                             tabIndex={-1}

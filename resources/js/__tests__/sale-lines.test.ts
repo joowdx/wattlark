@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { startingAsks } from '@/lib/asks';
 import { NOTHING } from '@/lib/linePhotos';
+import { onSaleNow } from '@/lib/offers';
 import { lineNow } from '@/lib/saleLines';
 import type { CounterItem, PackagePart } from '@/types';
 
@@ -45,7 +46,7 @@ it('024 keeps the photos of two choices of one name apart', () => {
             choices: ['Shoes', 'Shoes'],
             units: [1],
         },
-        { items: new Map(items.map((i) => [i.id, i])), families: new Map() },
+        onSaleNow(items, []),
         (of, units) =>
             units.map((unit) => ({ key: `${of}:${unit}`, taken: NOTHING })),
         () => ({}),

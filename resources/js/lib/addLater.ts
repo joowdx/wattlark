@@ -4,6 +4,8 @@ import { offersOf } from '@/lib/offers';
 import type { Offers, OnSale } from '@/lib/offers';
 import { boughtTogether } from '@/lib/queue';
 import type { Single } from '@/lib/queue';
+import { shortSupplies, unitsLeft } from '@/lib/unitsLeft';
+import type { ShortSupply } from '@/lib/unitsLeft';
 import type { CounterItem, OrderRow } from '@/types';
 
 // Add-ons that an order in the queue gets later (024 US8). The app does the same in `ExtraDraft`.
@@ -88,3 +90,12 @@ export const giveEach = (
         }),
     ),
 });
+
+/** What the new ones use too much of; what the order had before is off the stock already (027 AS2-7). */
+export function shortFor(added: NewAddOns[], { rows }: OnSale): ShortSupply[] {
+    const lines = added.flatMap(({ taken }) =>
+        taken.map(({ item, quantity }) => ({ item_id: item.id, quantity })),
+    );
+
+    return shortSupplies(rows, unitsLeft(rows, lines), lines);
+}

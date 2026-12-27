@@ -8,6 +8,8 @@ const isForSale = (item: CounterRow): item is CounterItem =>
 
 /** What the shop sells now, by its id. */
 export type OnSale = {
+    /** All that came, also what is only used. */
+    rows: CounterRow[];
     items: Map<string, CounterItem>;
     families: Map<string, Family>;
 };
@@ -21,8 +23,9 @@ export type Offers = { offered: CounterItem[]; refused: RefusedAddOn[] };
 const byId = <Thing extends { id: string }>(things: Thing[]) =>
     new Map(things.map((thing) => [thing.id, thing]));
 
-export const onSaleNow = (items: CounterRow[], families: Family[]): OnSale => ({
-    items: byId(items.filter(isForSale)),
+export const onSaleNow = (rows: CounterRow[], families: Family[]): OnSale => ({
+    rows,
+    items: byId(rows.filter(isForSale)),
     families: byId(families),
 });
 
