@@ -352,6 +352,7 @@ mod f027_uses;
 mod f028_changes;
 mod f028_generated;
 mod f028_kind_order;
+mod f028_load;
 mod f028_queues;
 mod f028_rebuild;
 mod f028_release;

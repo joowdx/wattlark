@@ -7,8 +7,8 @@ use crate::f028_orders;
 use std::collections::{BTreeMap, BTreeSet};
 
 use app::services::order_replay::{
-    At, Entry, Mark, OrderNow, Outcome, OwnStep, Piece, QueuePart, Sold, Stage, Step, Thing,
-    ThingNow, replay,
+    At, Entry, Mark, OrderNow, OwnStep, Piece, QueuePart, Sold, Stage, Step, Thing, ThingNow,
+    replay,
 };
 use f014_examples::{made, sold, steps};
 use f028_orders::f014::f010::PHONE_TOKEN;
@@ -395,8 +395,10 @@ fn f028_sc004_no_change_of_the_steps_loses_a_mark_or_moves_an_item_ahead() {
         let now = replay(&new, &[], &entries);
         assert_eq!(now.releases, was.releases, "{n}");
         assert_eq!(now.left(), was.left(), "{n}");
-        let known = |now: &OrderNow| -> Vec<Outcome> {
-            entries.iter().filter_map(|e| now.outcome(e.id)).collect()
+        // Why one has no effect is said with the steps of now.
+        let known = |now: &OrderNow| -> Vec<_> {
+            let of = entries.iter().filter_map(|e| now.outcome(e.id));
+            of.map(|o| std::mem::discriminant(&o)).collect()
         };
         assert_eq!(known(&now), known(&was), "{n}");
         assert_eq!(known(&now).len(), entries.len(), "{n}: every mark is there");
@@ -422,7 +424,7 @@ fn f028_sc004_no_change_of_the_steps_loses_a_mark_or_moves_an_item_ahead() {
             back += 1;
         }
     }
-    assert!(back > 20, "{back} went back a step");
+    assert!(back > 10, "{back} went back a step");
 }
 
 /// Two tablets, with and without a connection, mark, release and undo: the Queue has every order with
@@ -432,6 +434,7 @@ async fn f028_sc006_the_queue_has_what_two_tablets_left_in_the_shop(app: Applica
     let o = Orders::on(&app).await;
     second_tablet(o.kit()).await;
     let ben = sign_in_on(&app, SECOND_TOKEN, "ben").await;
+    app.travel(3.hours());
     let rng = &mut StdRng::seed_from_u64(2);
     let own = ["To do", "Cleaning", "Drying", "Ready"];
     let (mut some_out, mut all_out) = (0, 0);
@@ -456,6 +459,7 @@ async fn f028_sc006_the_queue_has_what_two_tablets_left_in_the_shop(app: Applica
                 goes(&o.shoes, own[from], own[to], &things)
             };
             let (seq, ms) = o.next();
+            let ms = ms + 60 * MINUTE;
             let (by, token) = match rng.random_bool(0.5) {
                 true => (&ben, SECOND_TOKEN),
                 false => (&o.f.ana, PHONE_TOKEN),

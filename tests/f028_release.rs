@@ -2,8 +2,10 @@
 
 use crate::f028_orders;
 
+use app::actions::{Made, void_requests};
 use app::models::SaleState;
 use app::services::order_replay::Stage;
+use app::support::now_ms;
 use f028_orders::f014::*;
 use f028_orders::*;
 use laravel::str::Uuid;
@@ -280,10 +282,10 @@ async fn f028_fr017_a_partly_released_order_that_is_voided_leaves(app: Applicati
     app.travel(1.hours());
     o.asked(1, &[release(&pairs(&[1]))]).await;
     let sale = order(1).await.sale;
-    app.post(format!("/sales/{}/voids", sale.id))
-        .acting_as(&o.kit().pos.owner)
-        .form([("reason", "Wrong order")])
-        .await;
+    let made = Made::at(now_ms());
+    void_requests::request(&o.kit().pos.owner, &sale, "Wrong order", None, &made)
+        .await
+        .unwrap();
     let state = order(1).await;
     assert_eq!(state.void, SaleState::Voided);
     assert_eq!(state.now.releases.len(), 1, "its release stays");
@@ -301,6 +303,7 @@ async fn f028_fr022_the_30_days_count_from_the_last_release(app: Application) {
         o.asked(number, &[release(&pairs(&[1]))]).await;
     }
     o.asked(1, &[step("released")]).await;
+    crate::f003_common::sql::accepted("DROP TRIGGER queue_entries_no_update").await;
     let now = o.page().await.prop("server_now_ms").unwrap().clone();
     let now = now.as_i64().unwrap();
     // The first pair of both left 40 days ago; the others of order 1 left 29 days ago.

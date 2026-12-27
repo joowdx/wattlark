@@ -168,6 +168,7 @@ async fn f028_as3_7_two_tablets_at_once_only_mind_the_same_item(app: Application
         &ask_from(&app, SECOND_TOKEN, &ben.token, &bens).await,
         "stored",
     );
+    app.travel(1.seconds());
     stored(&app, o.token(), "queue", marks(2)).await;
     let answer = refused(&app, o.token(), "queue", marks(1), "order_changed").await;
     assert_eq!(answer["order"]["number"], 1, "with the order as it is");
