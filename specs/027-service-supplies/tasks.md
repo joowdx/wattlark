@@ -208,7 +208,7 @@ data and ports for check servers, no setting of a device changed, one commit for
   month with 5,000 sales, the list and one product, in under 2 seconds. Needs T016, T028
 - [ ] T041 Every check of `specs/027-service-supplies/quickstart.md` once, and its scenarios on a check server and the
   real tablet; the parity check is green
-- [ ] T042 One review of the whole diff by a reader who did not write it; fix what it finds
+- [X] T042 One review of the whole diff by a reader who did not write it; fix what it finds
 - [ ] T043 The owner's checks SC-001, SC-003 and SC-004 with [quickstart.md](quickstart.md)
 
 ## Dependencies
