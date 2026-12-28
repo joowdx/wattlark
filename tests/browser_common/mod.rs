@@ -187,8 +187,15 @@ pub async fn eventually(sql: &str, want: i64) -> i64 {
     }
 }
 
-/// Routes that give a picture, not a page.
-const PICTURES: [&str; 5] = ["/photo", "/code", "/trial", "/{service_photo}", "/small"];
+/// Routes that give a picture or data, not a page.
+const NO_PAGES: [&str; 6] = [
+    "/photo",
+    "/code",
+    "/trial",
+    "/{service_photo}",
+    "/small",
+    "/scan",
+];
 
 /// Every signed-in page of the web routes, `{shop}`, `{machine}`, `{shift}`, `{catalogue_item}`,
 /// `{payment_method}`, `{order}` and `{date}` filled in, so a new page cannot skip the checks. The
@@ -207,7 +214,7 @@ pub async fn owner_pages(app: &Application, f: &Fixture) -> Vec<String> {
         .filter(|r| r.methods.iter().any(|m| m == "GET"))
         .filter(|r| r.middleware.iter().any(|m| m.ends_with("Authenticate")))
         .filter(|r| !r.uri.starts_with("/api") && r.uri != "/" && !r.uri.ends_with("/live"))
-        .filter(|r| !PICTURES.iter().any(|picture| r.uri.ends_with(picture)))
+        .filter(|r| !NO_PAGES.iter().any(|picture| r.uri.ends_with(picture)))
         .map(|r| {
             r.uri
                 .replace("{shop}", &f.shop.to_string())

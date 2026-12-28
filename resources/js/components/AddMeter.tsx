@@ -6,11 +6,13 @@ import MeterAddress from '@/components/MeterAddress';
 import MeterChannels from '@/components/MeterChannels';
 import MeterSignIn from '@/components/MeterSignIn';
 import { OverlayBody, OverlayDone } from '@/components/OverlayForm';
+import OtherNetworks from '@/components/OtherNetworks';
 import SupportedMeters from '@/components/SupportedMeters';
 import { Alert, AlertTitle } from '@/components/ui/alert';
 import { useMeterScan } from '@/hooks/useMeterScan';
 import type { MeterScan } from '@/hooks/useMeterScan';
 import type { PowerNow } from '@/hooks/usePowerNow';
+import { useStay } from '@/hooks/useStay';
 import { modelText } from '@/lib/meters';
 import type {
     Account,
@@ -30,6 +32,7 @@ export default function AddMeter({
     accounts,
     machines,
     supported,
+    networks,
     power,
     onClose,
 }: {
@@ -38,6 +41,7 @@ export default function AddMeter({
     accounts: Account[];
     machines: Machine[];
     supported: SupportedMeter[];
+    networks: string[];
     power: PowerNow;
     onClose: () => void;
 }) {
@@ -94,6 +98,7 @@ export default function AddMeter({
                 />
             ) : (
                 <Looking
+                    shopId={shopId}
                     scan={scan}
                     address={address}
                     onAddress={setAddress}
@@ -101,6 +106,7 @@ export default function AddMeter({
                     meters={meters}
                     machines={machines}
                     supported={supported}
+                    networks={networks}
                     onAdd={(meter) => {
                         scan.forget();
                         setChosen(meter);
@@ -128,6 +134,7 @@ function focusFirst() {
 
 /** The first part: what is on the network, and the ways to a meter that is not in the list. */
 function Looking({
+    shopId,
     scan: { found, looking, errors, trouble, unreadable, at, look },
     address,
     onAddress,
@@ -135,9 +142,11 @@ function Looking({
     meters,
     machines,
     supported,
+    networks,
     onAdd,
     onLook,
 }: {
+    shopId: string;
     scan: MeterScan;
     /** The address typed, which stays when the owner comes back. */
     address: string;
@@ -146,11 +155,13 @@ function Looking({
     meters: MeterRow[];
     machines: Machine[];
     supported: SupportedMeter[];
+    networks: string[];
     onAdd: (meter: FoundMeter) => void;
     onLook: () => void;
 }) {
     const [listed, setListed] = useState(false);
     const [opened, setOpened] = useState(unreadable);
+    useStay(looking !== null);
     const lookFor = (ip?: string) => {
         onLook();
         look(ip);
@@ -166,6 +177,7 @@ function Looking({
         <>
             <OverlayBody>
                 <FoundMeters
+                    shopId={shopId}
                     found={found}
                     looking={looking === 'network'}
                     busy={looking !== null}
@@ -188,6 +200,12 @@ function Looking({
                     looking={looking === 'address'}
                     disabled={looking !== null}
                     onFind={lookFor}
+                />
+                <OtherNetworks
+                    shopId={shopId}
+                    networks={networks}
+                    disabled={looking !== null}
+                    onAdded={() => lookFor()}
                 />
                 <SupportedMeters
                     meters={supported}

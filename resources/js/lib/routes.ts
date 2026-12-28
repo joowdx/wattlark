@@ -204,6 +204,11 @@ export const queueOrders = {
     update: route('put', '/shops/{shop}/queues/order'),
 };
 
+/** The other networks that a scan searches (022). */
+export const meterNetworks = {
+    update: route('put', '/shops/{shop}/networks'),
+};
+
 /** In which order the kinds of items are sold (028). */
 export const kindOrders = {
     update: route('put', '/shops/{shop}/kinds/order'),
@@ -323,6 +328,7 @@ export const meterEnablements = {
 };
 
 export const meterScans = {
+    show: route('get', '/shops/{shop}/scan'),
     store: route('post', '/shops/{shop}/scan'),
 };
 

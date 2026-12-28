@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import MeterPicture from '@/components/MeterPicture';
 import Row from '@/components/Row';
+import ScanProgress from '@/components/ScanProgress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { counted } from '@/lib/labels';
@@ -15,6 +16,7 @@ type Registered = {
 
 /** What the scan found and what can be added of it; it has the focus while the network is looked at. */
 export default function FoundMeters({
+    shopId,
     found,
     looking,
     busy,
@@ -23,6 +25,7 @@ export default function FoundMeters({
     onAgain,
     ...registered
 }: Registered & {
+    shopId: string;
     found?: FoundMeter[];
     /** The network is being looked at. */
     looking: boolean;
@@ -68,6 +71,7 @@ export default function FoundMeters({
                     </Button>
                 )}
             </div>
+            {looking && <ScanProgress shopId={shopId} />}
             {found && found.length > 0 && (
                 <ul ref={list} className="flex flex-col gap-3">
                     {found.map((f) => (

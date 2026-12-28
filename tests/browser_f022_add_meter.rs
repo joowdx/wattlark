@@ -176,15 +176,23 @@ async fn f022_as2_10_it_looks_for_meters_by_itself(app: Application) {
     t.lan.hold_scans(true);
     tab.look_for_meters(LOOKING).await;
     tab.focused(&summary, "the line that says it looks").await;
-    tab.escape().await;
-    tab.form_closed().await;
+    tab.holds(&q(OVERLAY), &["Finding your networks…"]).await;
 
-    tab.look_for_meters(LOOKING).await;
+    // AS2-19: nothing closes it, and the browser asks before the page goes.
+    tab.escape().await;
+    let stays = "!dispatchEvent(new Event('beforeunload', { cancelable: true }))";
+    assert_eq!(
+        tab.js(stays).await,
+        true,
+        "the page goes without a question"
+    );
+    assert!(tab.form_is_open().await, "Escape closed it");
     tab.js(format!("{}.dataset.same = 1", q(OVERLAY))).await;
     let field = tab.js("document.querySelector('#meter-address') !== null");
     assert_eq!(field.await, true, "no field for the address");
     t.lan.hold_scans(false);
     tab.summary("2 meters found, 2 to add.").await;
+    assert_eq!(tab.js(stays).await, false, "it still asks to stay");
     let same = tab.js(format!("{}.dataset.same", q(OVERLAY))).await;
     assert_eq!(same, "1", "not the same pop-up");
     for (mac, ip) in [(METER_MAC, METER_IP), (SECOND_MAC, SECOND_IP)] {

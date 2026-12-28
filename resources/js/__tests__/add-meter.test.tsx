@@ -1,4 +1,10 @@
-import { act, cleanup, screen, within } from '@testing-library/react';
+import {
+    act,
+    cleanup,
+    fireEvent,
+    screen,
+    within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FoundMeter } from '@/types';
 import {
@@ -182,6 +188,118 @@ describe('looking for meters', () => {
             'A scan is running.',
         );
         expect(button('Scan again')).toBeTruthy();
+    });
+});
+
+describe('while it looks', () => {
+    /** What the server tells of the scan when it is asked. */
+    function tells(progress: object | null) {
+        vi.useFakeTimers();
+        const ask = vi.fn(async (url: string) => ({
+            ok: url !== '',
+            json: async () => progress,
+        }));
+        vi.stubGlobal('fetch', ask);
+
+        return ask;
+    }
+    const later = () => act(() => vi.advanceTimersByTimeAsync(600));
+    const bar = () => screen.queryByRole('progressbar');
+    /** False when the page asks to stay. */
+    const leavesPage = () =>
+        fireEvent(window, new Event('beforeunload', { cancelable: true }));
+    const tryToClose = () => {
+        press('Close');
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    };
+    afterEach(() => vi.useRealTimers());
+
+    it('f022 AS2-18 a bar says which network it searches, until it is done', async () => {
+        const ask = tells({ network: '172.27.50.x', done: 1, of: 3 });
+        show();
+        press('Add meter');
+        expect(bar()?.getAttribute('aria-valuenow')).toBeNull();
+        expect(said()).toContain('Finding your networks…');
+
+        await later();
+        expect(ask.mock.calls[0][0]).toBe('/shops/shop-1/scan');
+        expect(said()).toContain('Searching 172.27.50.x (2 of 3 networks)');
+        expect(bar()?.getAttribute('aria-valuenow')).toBe('25');
+
+        answer([at(1)]);
+        expect(bar()).toBeNull();
+        const asked = ask.mock.calls.length;
+        await later();
+        expect(ask).toHaveBeenCalledTimes(asked);
+    });
+
+    it('f022 AS2-18 a server that does not say how far it is leaves the bar', async () => {
+        tells(null);
+        show();
+        press('Add meter');
+        await later();
+        expect(bar()).toBeTruthy();
+        expect(said()).toContain('Finding your networks…');
+    });
+
+    it('f022 AS2-19 the form cannot be closed, and the browser asks first', () => {
+        show();
+        press('Add meter');
+        expect(button('Done')?.disabled).toBe(true);
+        tryToClose();
+        dialog('Add meter');
+        expect(leavesPage()).toBe(false);
+
+        answer([at(1)]);
+        expect(leavesPage()).toBe(true);
+        expect(button('Done')?.disabled).toBe(false);
+    });
+
+    it('f022 AS2-19 a scan that failed lets the owner go', () => {
+        show();
+        press('Add meter');
+        refuse({ _code: 'scan_running', _form: 'A scan is running.' });
+        expect(leavesPage()).toBe(true);
+        expect(button('Done')?.disabled).toBe(false);
+    });
+});
+
+describe('a network that the scan does not find by itself', () => {
+    const NETWORK = 'First three numbers of the network';
+
+    it('f022 AS2-17 is typed once, saved, and searched at once', () => {
+        scan([]);
+        press('Search another network');
+        type(NETWORK, ' 10.20.5 ');
+        press('Add and scan');
+        expect(server.to).toBe('/shops/shop-1/networks');
+        expect(server.sent).toEqual({ networks: ['10.20.5'] });
+
+        act(() => server.save({}));
+        expect(server.to).toBe('/shops/shop-1/scan');
+        expect(server.sent).toEqual({});
+        expect(screen.getByLabelText<HTMLInputElement>(NETWORK).value).toBe('');
+    });
+
+    it('f022 AS2-17 a mistake is said at the field and nothing is searched', () => {
+        scan([]);
+        press('Search another network');
+        type(NETWORK, '8.8.8');
+        press('Add and scan');
+        refuse({ networks: 'Type the first three numbers.' });
+        const field = screen.getByLabelText<HTMLInputElement>(NETWORK);
+        expect(field.value).toBe('8.8.8');
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(server.to).toBe('/shops/shop-1/networks');
+    });
+
+    it('f022 AS2-17 those added are listed, and can be removed', () => {
+        scan([], { networks: ['10.20.5.x', '10.20.6.x'] });
+        press('Search another network (2 added)');
+        const added = screen.getByRole('list', { name: 'Networks you added' });
+        expect(within(added).getAllByRole('listitem')).toHaveLength(2);
+        press('Remove 10.20.5.x');
+        expect(server.sent).toEqual({ networks: ['10.20.6.x'] });
     });
 });
 

@@ -37,6 +37,7 @@ export default function Meters({
     accounts,
     machines,
     supported,
+    networks,
     server_now_ms,
     threshold_ms,
 }: {
@@ -44,6 +45,7 @@ export default function Meters({
     accounts: Account[];
     machines: Machine[];
     supported: SupportedMeter[];
+    networks: string[];
     server_now_ms: number;
     threshold_ms: number;
 }) {
@@ -114,6 +116,7 @@ export default function Meters({
                     accounts={accounts}
                     machines={machines}
                     supported={supported}
+                    networks={networks}
                     power={power}
                     onClose={close}
                 />

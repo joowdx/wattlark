@@ -19,6 +19,7 @@ export const metersPage = (props: Partial<MetersProps> = {}) => (
             { maker: 'Shelly', model: 'Pro EM', tried: false },
             { maker: 'Tapo', model: 'P110M', tried: true },
         ]}
+        networks={[]}
         server_now_ms={NOW}
         threshold_ms={10_000}
         {...props}
