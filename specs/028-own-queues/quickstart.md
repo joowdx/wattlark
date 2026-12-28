@@ -80,8 +80,17 @@ Red before that: 11 tests of older specs did not know the new fields, three rule
 300 lines in a file, a test for 021 AS1-5) were broken, and a test ran out of stack. A test thread has 8 MB now
 (`.cargo/config.toml`).
 
-By hand on the website, at 1280 and 360 px: scenarios 2, 3, 4, 6, 10, 11, 12, 13 and the website's part of 15. Not done:
-1, 5, 7, 8, 9 and 14, and the tablet's part of 15. They need the new app on the tablet.
+By hand on the website, at 1280 and 360 px: scenarios 2, 3, 4, 6, 10, 11, 12, 13 and the website's part of 15.
+
+By hand on the owner's tablet, 2026-12-28, with two test orders that were voided after: 4, 5, 6, 7 and 9 as expected; 8 in
+two orders (a shoe and then all the rest, with a reason because the rest was not ready; one load of two). 4 and 5 ran in the
+queue Services with its own steps, because the shop's Setup was left alone. An undo on the website showed on the tablet, and
+the other way round.
+
+Not done: 1, 14 (it needs the tablet without a connection) and the tablet's part of 15 (it changes the shop's Setup).
+
+Changed after that look: `Undo` is a small round button beside the next step, so each item takes one line, on the tablet and
+on the website. 1,217 web tests, types, lint, format and build pass, and Android lint and unit tests.
 
 Known: the summary before a rebuild (017) counts an order as out when a release of a part of it is undone after the rest was
 released. The Queue itself is right.

@@ -43,8 +43,8 @@ Look: `mockups/app.html`, accepted by the owner on 2026-12-27.
 
 - A part for Laundry, as today, and one for each queue, by name. The steps of a queue have the number of items that are in
   them, when there is more than one item.
-- Each item has its step, since when and by whom, its next step as a button, and `Undo`. A step has the name it had when it
-  was marked.
+- Each item has its step, since when and by whom, its next step as a button, and before it `Undo` as a small round button
+  with an arrow, on the same line. A step has the name it had when it was marked.
 - A released single item or load says when and by whom, and has no button.
 - `Undo` for the last step of Laundry and of each item, `Not released` for each release that stands.
 - Photos can be changed while their item is at the first step.
