@@ -43,9 +43,22 @@ const fn clamp(name: &'static str, codes: &'static [&'static str], channels: u8)
     model(name, codes, MeterKind::Clamp, false, channels)
 }
 
+/// Somebody read a real one with this server (022 FR-019).
+const fn tried(model: MeterModel) -> MeterModel {
+    MeterModel {
+        tried: true,
+        ..model
+    }
+}
+
 /// Several codes are one model in several makes: another revision, country or size of clamp.
 pub(super) static MODELS: [MeterModel; 22] = [
-    wired("Plus 1PM", &["SNSW-001P16EU", "SNSW-001P15UL"], true, 1),
+    tried(wired(
+        "Plus 1PM",
+        &["SNSW-001P16EU", "SNSW-001P15UL"],
+        true,
+        1,
+    )),
     wired("Plus 1PM Mini", &["SNSW-001P8EU"], true, 1),
     wired(
         "Pro 1PM",
@@ -155,6 +168,12 @@ mod tests {
     fn no_code_belongs_to_two_models() {
         let codes: Vec<_> = MODELS.iter().flat_map(|m| m.codes).collect();
         assert_eq!(codes.iter().collect::<BTreeSet<_>>().len(), codes.len());
+    }
+
+    #[test]
+    fn fr_019_only_a_model_somebody_read_a_real_one_of_is_tried() {
+        let tried: Vec<_> = MODELS.iter().filter(|m| m.tried).map(|m| m.name).collect();
+        assert_eq!(tried, ["Plus 1PM"]);
     }
 
     #[test]

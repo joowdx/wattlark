@@ -69,6 +69,15 @@ and see that the form stays.
 sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds, sum(r.power_w)/3600000 AS kwh FROM readings r WHERE r.ts_ms >= (unixepoch()-86400)*1000 GROUP BY 1"
 ```
 
+**Result, 2026-12-28, the owner's Plus 1PM with an air conditioner on it** (firmware 1.7.6):
+
+- Added by the owner, with its own password. No reading was missed in the first 10 minutes: 627 in 625 seconds, and
+  never more than 1.1 s between two.
+- Power is that of its own page, to the decimal: 418.2, 447.7, 486.6, 515.7 and 545.5 W while the load rose from 2 W
+  to about 1,200 W. Energy from 10:10 to 10:13: 38 Wh here, 39 Wh there, where it counts whole Wh once a minute.
+- So it is "tried". Still open: the 24 hours of step 3, which began at 10:13 with 40.274 kWh on its own counter, and
+  step 4.
+
 A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
 the air conditioner is left alone.
 

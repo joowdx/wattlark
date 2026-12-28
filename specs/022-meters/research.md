@@ -212,7 +212,7 @@ and a Tapo gives none while its switch is off, so the rule for a restart stays o
 |---|---|---|---|---|---|
 | Tapo P110M | plug | account | yes | 1 | yes |
 | Tapo P110, P115 | plug | account | yes | 1 | not yet |
-| Shelly Plus 1PM | wired in | own password | yes | 1 | with the owner's, in this feature |
+| Shelly Plus 1PM | wired in | own password | yes | 1 | yes |
 | Shelly Plus 1PM Mini, Pro 1PM, 1PM Gen3, 1PM Mini Gen3, 1PM Gen4, 1PM Mini Gen4 | wired in | own password | yes | 1 | not yet |
 | Shelly Plus PM Mini | wired in | own password | no | 1 | not yet |
 | Shelly Plus Plug S, Plus Plug IT, UK and US, Plug S Gen3, Plug US Gen4 | plug | own password | yes | 1 | not yet |
@@ -224,7 +224,8 @@ All of them answer the same request in the same form, and differ only in the nam
 `em`. A 3EM that adds its three wires up still tells each of them, and they are its three channels. A 2PM that is set up
 to move a shutter has no channels and is refused with that reason.
 
-"Tried" is set by a person who read a real one with this server. P110M was. The owner has P110 at home, and one line
+"Tried" is set by a person who read a real one with this server. P110M was, and Plus 1PM on 2026-12-28
+(quickstart, US3). The owner has P110 at home, and one line
 changes when somebody reads it.
 
 PM Mini Gen3 and EM Mini Gen4 are not in the list, because their documentation could not be read. They are "Not
