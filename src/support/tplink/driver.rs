@@ -36,7 +36,7 @@ const fn plug(name: &'static str, codes: &'static [&'static str], tried: bool) -
 
 pub(super) static MODELS: [MeterModel; 3] = [
     plug("P110M", &["P110M"], true),
-    plug("P110", &["P110"], false),
+    plug("P110", &["P110"], true),
     plug("P115", &["P115"], false),
 ];
 
@@ -201,5 +201,16 @@ fn field<'a, T>(
         Some(v) => read(v).ok_or_else(|| {
             DriverError::Protocol(format!("invalid type for field `{name}`, expected {kind}"))
         }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fr_019_only_a_model_somebody_read_a_real_one_of_is_tried() {
+        let tried: Vec<_> = MODELS.iter().filter(|m| m.tried).map(|m| m.name).collect();
+        assert_eq!(tried, ["P110M", "P110"]);
     }
 }

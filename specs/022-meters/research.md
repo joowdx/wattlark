@@ -210,8 +210,8 @@ and a Tapo gives none while its switch is off, so the rule for a restart stays o
 
 | Name on the page | Kind | Sign-in | Switch | Channels | Tried |
 |---|---|---|---|---|---|
-| Tapo P110M | plug | account | yes | 1 | yes |
-| Tapo P110, P115 | plug | account | yes | 1 | not yet |
+| Tapo P110M, P110 | plug | account | yes | 1 | yes |
+| Tapo P115 | plug | account | yes | 1 | not yet |
 | Shelly Plus 1PM | wired in | own password | yes | 1 | yes |
 | Shelly Plus 1PM Mini, Pro 1PM, 1PM Gen3, 1PM Mini Gen3, 1PM Gen4, 1PM Mini Gen4 | wired in | own password | yes | 1 | not yet |
 | Shelly Plus PM Mini | wired in | own password | no | 1 | not yet |
@@ -225,8 +225,8 @@ All of them answer the same request in the same form, and differ only in the nam
 to move a shutter has no channels and is refused with that reason.
 
 "Tried" is set by a person who read a real one with this server. P110M was, and Plus 1PM on 2026-12-28
-(quickstart, US3). The owner has P110 at home, and one line
-changes when somebody reads it.
+(quickstart, US3). P110 is what the store has: on 2026-12-28 the owner said that its server shows their watts. One line
+changes when somebody reads another model.
 
 PM Mini Gen3 and EM Mini Gen4 are not in the list, because their documentation could not be read. They are "Not
 supported yet", as is the first generation, which speaks another language.
