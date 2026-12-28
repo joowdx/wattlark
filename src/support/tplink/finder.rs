@@ -16,6 +16,7 @@ use super::discovery::{self, AuthProtocol};
 use super::driver::{DRIVER, MAKER, MODELS};
 use crate::services::meter_driver::SignIn;
 use crate::services::meter_finder::{Found, Identified, MeterFinder, What};
+use crate::support::Network;
 
 const ASK_AGAIN: Duration = Duration::from_secs(3);
 
@@ -43,22 +44,23 @@ impl MeterFinder for TplinkFinder {
     }
 
     async fn scan(&self, time: Duration) -> Vec<Found> {
-        let answers = ask(self.network, time, None).await;
-        answers
-            .unwrap_or_else(|e| {
-                tracing::warn!(error = %e, "cannot ask the network for Tapo meters");
-                Vec::new()
-            })
-            .iter()
-            .filter_map(|(from, answer)| found(*from, answer.as_ref()?))
-            .collect()
+        all_found(ask(&destinations(self.network), time, ASK_AGAIN, None).await)
+    }
+
+    /// One socket asks all addresses, and those that did not answer in `time` once more.
+    async fn sweep(&self, network: Network, time: Duration) -> Vec<Found> {
+        let port = self.network.port();
+        let to: Vec<_> = network.addresses().map(|ip| (ip, port).into()).collect();
+        all_found(ask(&to, time * 2, time, None).await)
     }
 
     async fn identify(&self, ip: &str, time: Duration) -> Identified {
         let Some(at) = destination(ip) else {
             return Identified::Nothing;
         };
-        let answers = ask(at, time, Some(at.ip())).await.unwrap_or_default();
+        let answers = ask(&[at], time, ASK_AGAIN, Some(at.ip()))
+            .await
+            .unwrap_or_default();
         match answers.first() {
             None => Identified::Nothing,
             Some((from, answer)) => answer
@@ -71,10 +73,25 @@ impl MeterFinder for TplinkFinder {
 
 type Answer = (SocketAddr, Option<Value>);
 
-/// Asks at `to` until `time` is over and gives one answer from each device; with `only`, the first
-/// from that address.
-async fn ask(to: SocketAddr, time: Duration, only: Option<IpAddr>) -> io::Result<Vec<Answer>> {
-    let any = if to.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
+fn all_found(answers: io::Result<Vec<Answer>>) -> Vec<Found> {
+    let answers = answers.unwrap_or_else(|e| {
+        tracing::warn!(error = %e, "cannot ask the network for Tapo meters");
+        Vec::new()
+    });
+    let found = |(from, answer): &Answer| found(*from, answer.as_ref()?);
+    answers.iter().filter_map(found).collect()
+}
+
+/// Asks at `to` every `again` until `time` is over and gives one answer from each device; with
+/// `only`, the first from that address.
+async fn ask(
+    to: &[SocketAddr],
+    time: Duration,
+    again: Duration,
+    only: Option<IpAddr>,
+) -> io::Result<Vec<Answer>> {
+    let ipv4 = to.iter().all(SocketAddr::is_ipv4);
+    let any = if ipv4 { "0.0.0.0:0" } else { "[::]:0" };
     let socket = UdpSocket::bind(any).await?;
     socket.set_broadcast(true)?;
     let mut serial = [0u8; 4];
@@ -91,10 +108,10 @@ async fn ask(to: SocketAddr, time: Duration, only: Option<IpAddr>) -> io::Result
             _ = sleep_until(deadline) => return Ok(answers),
             _ = sleep_until(next) => {
                 // A send that fails is no answer; the next one may get through.
-                for to in destinations(to) {
+                for to in to {
                     let _ = socket.send_to(&probe, to).await;
                 }
-                next += ASK_AGAIN;
+                next += again;
             }
             received = socket.recv_from(&mut buf) => {
                 let Ok((n, from)) = received else { continue };

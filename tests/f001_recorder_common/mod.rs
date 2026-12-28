@@ -193,7 +193,8 @@ impl Rig {
             scans: &self.scans,
             recorder: &self.recorder,
         };
-        meter_scans::scan(shop, None, with, self.now()).await
+        let shop = Shop::find_or_fail(shop).await?;
+        meter_scans::scan(&shop, None, with, self.now()).await
     }
 
     /// Adds the meter with `mac` where a scan of the shop's LAN finds it.

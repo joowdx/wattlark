@@ -20,6 +20,6 @@ pub async fn store(
         scans: &scans,
         recorder: &recorder,
     };
-    let found = meter_scans::scan(shop.id, input.ip.as_deref(), with, clock.wall_ms()).await?;
+    let found = meter_scans::scan(&shop, input.ip.as_deref(), with, clock.wall_ms()).await?;
     Ok(Json(found))
 }

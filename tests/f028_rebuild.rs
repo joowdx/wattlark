@@ -6,6 +6,7 @@ use crate::f017_common::rebuild as common;
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::actions::item_asks::AskedChanges;
 use app::actions::kind_order;
+use app::actions::meter_networks;
 use app::actions::queue_names::NewStepName;
 use app::actions::queues::{self, GoneStep, QueueForm};
 use app::actions::rebuild::survey;
@@ -17,12 +18,13 @@ use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, run, texts};
 use laravel::str::Uuid;
 
-const KEPT: [&str; 4] = [
+const KEPT: [&str; 5] = [
     "SELECT id || shop_id || name || place || (removed_ms IS NULL) FROM queues ORDER BY id",
     "SELECT id || queue_id || name || place || (removed_ms IS NULL) || ifnull(before_id, '')
         FROM queue_steps ORDER BY id",
     "SELECT id || queue_id FROM catalogue_items WHERE queue_id IS NOT NULL ORDER BY id",
     "SELECT id || kind_order FROM shops WHERE kind_order IS NOT NULL",
+    "SELECT id || meter_networks FROM shops WHERE meter_networks IS NOT NULL",
 ];
 
 fn form(name: &str, steps: &[(Option<Uuid>, &str)]) -> QueueForm {
@@ -81,6 +83,8 @@ async fn set_up() {
     let mut kinds = ItemKind::AT_FIRST;
     kinds.reverse();
     kind_order::save(owner, &shop, &kinds).await.unwrap();
+    let networks = ["10.20.5".to_owned(), "10.20.6".to_owned()];
+    meter_networks::save(owner, &shop, &networks).await.unwrap();
 }
 
 async fn kept(shop: &Computer) -> Vec<Vec<String>> {

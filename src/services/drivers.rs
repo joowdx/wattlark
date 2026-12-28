@@ -11,11 +11,14 @@ use futures::stream::FuturesUnordered;
 
 use crate::services::meter_driver::{MeterDriver, MeterModel};
 use crate::services::meter_finder::{Found, Identified, MeterFinder};
+use crate::services::network_probe::NetworkProbe;
+use crate::support::Network;
 
 #[derive(Clone, Default)]
 pub struct Drivers {
     meters: BTreeMap<&'static str, Arc<dyn MeterDriver>>,
     finders: BTreeMap<&'static str, Arc<dyn MeterFinder>>,
+    probe: Option<Arc<dyn NetworkProbe>>,
 }
 
 /// A meter one of the finders found, with the driver that reads it.
@@ -45,6 +48,16 @@ impl Drivers {
     pub fn with_finder(mut self, finder: Arc<dyn MeterFinder>) -> Self {
         self.finders.insert(finder.driver(), finder);
         self
+    }
+
+    /// Lets a search see which other networks there are.
+    pub fn with_networks(mut self, probe: Arc<dyn NetworkProbe>) -> Self {
+        self.probe = Some(probe);
+        self
+    }
+
+    pub(super) fn probe(&self) -> Option<&Arc<dyn NetworkProbe>> {
+        self.probe.as_ref()
     }
 
     /// The driver called `name`: its maker, its app, whose accounts it uses and how it locks.
@@ -101,8 +114,21 @@ impl Drivers {
             let found = finder.scan(time).await;
             (finder.driver(), found)
         });
+        self.once_each(join_all(asked).await)
+    }
+
+    /// Every meter on `network`, whoever made it, once each.
+    pub(super) async fn sweep(&self, network: Network, time: Duration) -> Vec<FoundMeter> {
+        let asked = self.finders().map(|finder| async move {
+            let found = finder.sweep(network, time).await;
+            (finder.driver(), found)
+        });
+        self.once_each(join_all(asked).await)
+    }
+
+    fn once_each(&self, answers: Vec<(&'static str, Vec<Found>)>) -> Vec<FoundMeter> {
         let mut all: Vec<FoundMeter> = Vec::new();
-        for (driver, found) in join_all(asked).await {
+        for (driver, found) in answers {
             let Some(driver) = self.meters(driver) else {
                 continue;
             };

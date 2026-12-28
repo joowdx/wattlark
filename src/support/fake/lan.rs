@@ -230,6 +230,12 @@ impl FakeLan {
         self.lan().scans_held -= 1;
     }
 
+    /// Waits, as a scan does, without being counted as one.
+    pub(super) async fn let_go(&self) {
+        let mut hold = self.lan().scan_hold.subscribe();
+        let _ = hold.wait_for(|held| !*held).await;
+    }
+
     pub fn scans(&self) -> usize {
         self.lan().scans
     }

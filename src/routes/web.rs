@@ -1,13 +1,13 @@
 use laravel::auth::Authenticate;
-use laravel::http::middleware::PreventRequestForgery;
+use laravel::http::middleware::{PreventRequestForgery, Timeout};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
     account_passwords, attendant_passwords, attendants, audit_verifications, catalogue_items,
     code_trials, counters, held_decisions, held_records, home, item_sales, item_variants,
     kind_orders, later_payments, machine_channels, machine_readings, machine_reconciliations,
-    machines, meter_channels, meter_enablements, meter_passwords, meter_scans, meters,
-    no_shift_sales, order_additions, order_names, order_photos, order_steps, orders,
+    machines, meter_channels, meter_enablements, meter_networks, meter_passwords, meter_scans,
+    meters, no_shift_sales, order_additions, order_names, order_photos, order_steps, orders,
     payment_code_readings, payment_method_codes, payment_methods, payment_photos,
     payment_undo_decisions, payment_undo_requests, payments_taken, phone_enrolments, phones,
     queue_orders, queues, receipt_photos, received_payments, reconciliations, released_orders,
@@ -93,7 +93,11 @@ pub fn routes(route: &mut Router) {
                 route.get("/shops/{shop}/stock", stock::index);
                 route.get("/items/{catalogue_item}/stock", stock::show);
                 route.get("/shops/{shop}/meters", meters::index);
-                route.post("/shops/{shop}/scan", meter_scans::store);
+                route.get("/shops/{shop}/scan", meter_scans::show);
+                // The networks are searched one after another, about 3 seconds each.
+                route
+                    .post("/shops/{shop}/scan", meter_scans::store)
+                    .middleware(Timeout::after(5.minutes()));
                 route.post("/shops/{shop}/photos", smaller_photos::store);
                 route.get("/system", system::show);
                 route.post("/system/verify", audit_verifications::store);
@@ -127,6 +131,7 @@ pub fn routes(route: &mut Router) {
                     route.put("/machines/{machine}/channel", machine_channels::update);
                     route.put("/accounts/{account}/password", account_passwords::update);
                     route.post("/shops/{shop}/meters", meters::store);
+                    route.put("/shops/{shop}/networks", meter_networks::update);
                     route.post("/meters/{meter}/enable", meter_enablements::store);
                     route.post("/meters/{meter}/disable", meter_enablements::destroy);
                     route.put("/meters/{meter}/password", meter_passwords::update);

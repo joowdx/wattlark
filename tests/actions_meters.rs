@@ -33,7 +33,7 @@ async fn scan(k: &Kit) -> laravel::Result<Vec<ScannedMeter>> {
         scans: &k.scans,
         recorder: &k.recorder,
     };
-    meter_scans::scan(k.shop.id, None, with, k.now()).await
+    meter_scans::scan(&k.shop, None, with, k.now()).await
 }
 
 fn new_meter(account: Uuid, machine_id: Option<Uuid>) -> NewMeter {

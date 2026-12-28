@@ -25,6 +25,15 @@ In the API the query `device_id` of `/events` becomes `meter_id`, and that of `/
 Body: `{ "ip": "192.168.1.50" }`, or empty for the whole network. One scan at a time for a shop (409 `scan_running`).
 An address must be IPv4 of a private network (422).
 
+The whole network is: what answers a broadcast, the server's own networks, those with a router that answers, and those
+the owner added (FR-030).
+
+`GET /shops/{shop}/scan` (web) tells how far it is: `{ "network": "172.27.50.x", "done": 1, "of": 3 }`, or `null` when no
+scan runs. `network` is `null` before the first and after the last.
+
+`PUT /shops/{shop}/networks` (web) saves the whole list of the owner's: `{ "networks": ["10.20.5"] }`. At most 20, each a
+private network; a mistake is on `networks`.
+
 A found meter:
 
 ```json

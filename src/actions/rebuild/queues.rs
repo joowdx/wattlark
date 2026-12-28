@@ -14,7 +14,9 @@ pub(super) async fn entries(owner: Uuid, shop: &Shop) -> laravel::Result<()> {
     let queues = queues.map(|queue| json!({ "queue": queue_data(queue) }));
     let kinds = shop.kind_order.as_ref();
     let kinds = kinds.map(|_| json!({ "kinds": shop.kinds() }));
-    for data in queues.chain(kinds) {
+    let networks = shop.meter_networks.as_ref();
+    let networks = networks.map(|_| json!({ "networks": shop.networks() }));
+    for data in queues.chain(kinds).chain(networks) {
         carried(owner, Some(shop.id), AuditEntity::Shop, shop.id, data).await?;
     }
     Ok(())

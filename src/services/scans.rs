@@ -1,27 +1,48 @@
-//! Which shops are scanning their network now (001 FR-011): one scan of a shop at a time.
+//! Which shops are scanning their network now (001 FR-011), and how far they are (022 FR-031): one
+//! scan of a shop at a time.
 
 use laravel::str::Uuid;
-use std::collections::HashSet;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
+
+use super::network_search::Progress;
+
+type Running = Arc<Mutex<HashMap<Uuid, Progress>>>;
 
 #[derive(Clone, Default)]
 pub struct Scans {
-    running: Arc<Mutex<HashSet<Uuid>>>,
+    running: Running,
 }
 
 impl Scans {
     /// Marks the shop as scanning until the guard drops; None while another scan runs.
     pub fn begin(&self, shop: Uuid) -> Option<RunningScan> {
-        lock(&self.running).insert(shop).then(|| RunningScan {
+        let mut running = lock(&self.running);
+        if running.contains_key(&shop) {
+            return None;
+        }
+        running.insert(shop, Progress::default());
+        Some(RunningScan {
             running: self.running.clone(),
             shop,
         })
     }
+
+    /// How far the scan of `shop` is; None when none runs.
+    pub fn progress(&self, shop: Uuid) -> Option<Progress> {
+        lock(&self.running).get(&shop).cloned()
+    }
 }
 
 pub struct RunningScan {
-    running: Arc<Mutex<HashSet<Uuid>>>,
+    running: Running,
     shop: Uuid,
+}
+
+impl RunningScan {
+    pub fn is_at(&self, progress: Progress) {
+        lock(&self.running).insert(self.shop, progress);
+    }
 }
 
 impl Drop for RunningScan {

@@ -6,8 +6,10 @@ pub mod instance_lock;
 pub mod lan_http;
 pub mod mac;
 pub mod money;
+pub mod network;
 pub mod numbers;
 pub mod os_net_diag;
+pub mod os_networks;
 pub mod parity;
 pub mod payment_qr;
 pub mod pictures;
@@ -29,6 +31,7 @@ use sha2::{Digest, Sha256};
 pub use account_number::account_number;
 pub use mac::Mac;
 pub use money::Money;
+pub use network::Network;
 
 /// The SHA-256 of `bytes`, in lower-case hexadecimal digits.
 pub fn sha256_hex(bytes: &[u8]) -> String {

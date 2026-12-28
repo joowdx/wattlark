@@ -1,5 +1,6 @@
 //! Looking for meters on the shop's network, all of it or one address, without a sign-in (022
-//! US2). One scan per shop at a time. A meter of the shop found at a new address moves there.
+//! US2): on its own network, on the others that can be reached, and on those that the owner added
+//! (FR-030). One scan per shop at a time. A meter of the shop found at a new address moves there.
 
 use std::net::Ipv4Addr;
 use std::time::Duration;
@@ -10,7 +11,7 @@ use serde::Serialize;
 
 use super::Refusal;
 use super::meters::{self, MeterRef};
-use crate::models::{Fitting, Machine, Meter, MeterChannel};
+use crate::models::{Fitting, Machine, Meter, MeterChannel, Shop};
 use crate::services::drivers::{AtAddress, FoundMeter};
 use crate::services::meter_driver::{MeterKind, MeterModel, SignIn};
 use crate::services::meter_finder::What;
@@ -66,15 +67,15 @@ pub struct Scanning<'a> {
     pub recorder: &'a Recorder,
 }
 
-/// The meters on the shop's network, or the one at `ip`.
+/// The meters on the shop's networks, or the one at `ip`.
 pub async fn scan(
-    shop: Uuid,
+    shop: &Shop,
     ip: Option<&str>,
     with: Scanning<'_>,
     now_ms: i64,
 ) -> laravel::Result<Vec<ScannedMeter>> {
     let ip = ip.map(private_address).transpose()?;
-    let Some(_running) = with.scans.begin(shop) else {
+    let Some(running) = with.scans.begin(shop.id) else {
         return Err(Refusal::error(
             StatusCode::CONFLICT,
             "scan_running",
@@ -84,12 +85,15 @@ pub async fn scan(
     };
     let mut found = match ip {
         Some(ip) => vec![at_address(with.drivers, &ip).await?],
-        None => with.drivers.find_all(TIMEOUT).await,
+        None => {
+            let tell = |progress| running.is_at(progress);
+            with.drivers.search(&shop.networks(), TIMEOUT, tell).await
+        }
     };
     found.sort_by_key(|one| (one.found.ip.parse::<Ipv4Addr>().ok(), one.found.mac));
     let mut scanned = Vec::with_capacity(found.len());
     for one in found {
-        let registered = registered(shop, &one, with.recorder, now_ms).await?;
+        let registered = registered(shop.id, &one, with.recorder, now_ms).await?;
         scanned.push(ScannedMeter::new(one, registered));
     }
     Ok(scanned)

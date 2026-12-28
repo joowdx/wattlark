@@ -32,7 +32,8 @@ async fn f028_sc003_an_updated_shop_has_its_queue_and_keeps_every_row(_app: Appl
             UNION ALL SELECT id FROM queue_entries
                 WHERE queue_id IS NOT NULL OR step_name IS NOT NULL OR leaves_some = 1
             UNION ALL SELECT entry_id FROM entry_things
-            UNION ALL SELECT id FROM shops WHERE kind_order IS NOT NULL";
+            UNION ALL SELECT id FROM shops
+                WHERE kind_order IS NOT NULL OR meter_networks IS NOT NULL";
         assert!(asked(&computer, new).await.is_empty(), "{release}");
         let broken = "SELECT \"table\" FROM pragma_foreign_key_check";
         assert!(asked(&computer, broken).await.is_empty(), "{release}");

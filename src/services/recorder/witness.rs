@@ -121,7 +121,13 @@ impl Poller {
         let found = self
             .deps
             .rediscovery
-            .find(&self.deps.clock, shop, finder.as_ref())
+            .find(
+                &self.deps.clock,
+                shop,
+                &self.deps.drivers,
+                finder.as_ref(),
+                self.conf.ip.as_deref(),
+            )
             .await;
         let Some(new) = found
             .iter()

@@ -8,6 +8,7 @@ use crate::actions::meter_scans::{self, Scanning};
 use crate::http::handlers::meters;
 use crate::http::requests::meters::StoreMeterScan;
 use crate::models::{Shop, User};
+use crate::services::network_search::Progress;
 use crate::services::recorder::Recorder;
 use crate::services::{Clock, Drivers, Scans};
 
@@ -25,7 +26,16 @@ pub async fn store(
         scans: &scans,
         recorder: &recorder,
     };
-    let found = meter_scans::scan(shop.id, input.ip.as_deref(), with, clock.wall_ms()).await?;
+    let found = meter_scans::scan(&shop, input.ip.as_deref(), with, clock.wall_ms()).await?;
     inertia::flash("scan", json!({ "found": found }))?;
     Ok(redirect!(meters::index, &shop))
+}
+
+/// How far the scan is that runs now; null when none does.
+pub async fn show(
+    _: Authenticated<User>,
+    shop: Shop,
+    scans: Inject<Scans>,
+) -> Json<Option<Progress>> {
+    Json(scans.progress(shop.id))
 }

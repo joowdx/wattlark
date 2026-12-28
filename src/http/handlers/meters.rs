@@ -40,6 +40,7 @@ pub async fn index(
             accounts,
             machines,
             supported,
+            networks => shop.networks(),
             server_now_ms => now_ms,
             threshold_ms => shop.gap_threshold_s * 1000,
         },

@@ -14,6 +14,8 @@ pub mod method_use;
 pub mod money_taken;
 pub mod name_retention;
 pub mod net_diag;
+pub mod network_probe;
+pub mod network_search;
 pub mod offers;
 pub mod old_details;
 pub mod order_replay;

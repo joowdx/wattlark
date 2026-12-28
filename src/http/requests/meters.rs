@@ -14,6 +14,14 @@ pub struct StoreMeterScan {
     pub ip: Option<String>,
 }
 
+/// All the other networks that a scan searches, as typed.
+#[laravel::input]
+#[validate(authenticated)]
+pub struct UpdateMeterNetworks {
+    #[validate(present, max_items(100))]
+    pub networks: Vec<String>,
+}
+
 /// `account_id`, or `username` and `password`, or `password` alone, as the meter signs in.
 #[laravel::input]
 #[validate(authenticated)]

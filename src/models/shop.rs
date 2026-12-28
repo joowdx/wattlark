@@ -2,6 +2,7 @@ use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::str::Uuid;
 
 use super::{AuditEntry, ItemKind};
+use crate::support::Network;
 
 #[model]
 pub struct Shop {
@@ -15,6 +16,8 @@ pub struct Shop {
     pub created_ms: i64,
     /// The kinds of items in the owner's order, with commas; None while it was never changed (028).
     pub kind_order: Option<String>,
+    /// Where the owner said that meters are too, with commas; None while there is none (022).
+    pub meter_networks: Option<String>,
 }
 
 impl Shop {
@@ -26,6 +29,12 @@ impl Shop {
             kinds.sort_by_key(place);
         }
         kinds
+    }
+
+    /// The networks that a scan searches because the owner added them (022 FR-030).
+    pub fn networks(&self) -> Vec<Network> {
+        let saved = self.meter_networks.iter().flat_map(|all| all.split(','));
+        saved.filter_map(|network| network.parse().ok()).collect()
     }
 
     /// How often its own settings were changed (028 research R11). It only grows, and is right after

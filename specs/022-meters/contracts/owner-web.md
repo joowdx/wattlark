@@ -67,7 +67,7 @@ Opens and scans at once (AS2-10).
 
 | Moment | Text |
 |---|---|
-| Scanning | "Looking on the shop's network…" |
+| Scanning | "Looking on the shop's network…", a bar, and under it "Finding your networks…", then "Searching 172.27.50.x (2 of 3 networks)", then "Almost done…"; "Keep this open until the search is done." |
 | Done | "3 meters found, 2 to add." and Scan again |
 | None | "No meters found. Check that the meter is on and on the shop's network." |
 
@@ -84,8 +84,12 @@ A found meter has its picture, maker and model, own name if any, IP and MAC addr
 Below, always:
 
 - Field **"Not in the list? Type its IP address"** with Find. The hint says "Shown in the maker's app."
+- **Search another network**, which opens the networks the owner added, each with Remove, and the field "First three
+  numbers of the network" with "Add and scan" (AS2-17).
 - **Which meters work?**, which opens the list from the registry, by maker: "Tapo P110M", "Shelly Plus 1PM", and so on.
   Those not tried have "Not tried yet" behind them (AS2-15).
+
+While it looks, the form does not close and the browser asks before it closes the page (AS2-19).
 
 | The address | On the field; what was typed stays |
 |---|---|

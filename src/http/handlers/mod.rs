@@ -22,6 +22,7 @@ pub mod machine_reconciliations;
 pub mod machines;
 pub mod meter_channels;
 pub mod meter_enablements;
+pub mod meter_networks;
 pub mod meter_passwords;
 pub mod meter_scans;
 pub mod meters;

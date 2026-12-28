@@ -1,12 +1,14 @@
 //! 001 US4 (old `us4_rediscovery.rs`): a meter that changes address is found again by its MAC
 //! (US4-AS1, US4-AS2, and the "two meters swap addresses" edge case).
 use laravel::str::Uuid;
+use std::sync::Arc;
 
 use crate::f001_recorder_common;
 
+use app::actions::meters::{self, MeterRef};
 use app::models::{AuditEntry, EventKind, Meter};
 use app::services::DriverError;
-use app::support::fake::{Behaviour, MeterState};
+use app::support::fake::{Behaviour, FakeNetworks, MeterState};
 use f001_recorder_common::*;
 use laravel::testing::prelude::*;
 use serde_json::Value;
@@ -261,4 +263,39 @@ async fn sc004_recording_resumes_within_2_minutes_after_each_address_change(app:
     }
     assert_eq!(scalar(by_owner).await, owner_changes, "no owner action");
     t.stop().await;
+}
+
+/// 022 FR-030: on a network that no broadcast reaches, the meter is looked for address by address.
+#[laravel::test]
+async fn f022_fr030_a_meter_on_another_network_is_found_again(_app: Application) {
+    const FAR: &str = "192.168.50.31";
+    const FAR_NEW: &str = "192.168.50.77";
+    let mut t = Rig::new().await;
+    let networks = FakeNetworks::new(&["192.168.1"], &["192.168.50"]);
+    t.drivers = t.drivers.clone().with_networks(Arc::new(networks));
+    t.restart().await;
+    let f = t.register_meter().await;
+    t.lan.beyond_broadcast(FAR);
+    t.lan.beyond_broadcast(FAR_NEW);
+    t.lan.move_meter(METER_IP, FAR);
+    meters::move_address(
+        MeterRef {
+            shop: f.shop.id,
+            meter: f.device,
+            machine: Some(f.machine),
+        },
+        Some(METER_IP),
+        FAR,
+        t.now(),
+    )
+    .await
+    .unwrap();
+    t.restart().await;
+    t.run_secs(5).await;
+
+    t.lan.move_meter(FAR, FAR_NEW);
+    let moved = t.now();
+    let took = resumes_within(&t, f.device, moved, 120).await;
+    assert!(took.is_some(), "recording did not resume within 2 minutes");
+    assert_eq!(last_ip(f.device).await.as_deref(), Some(FAR_NEW));
 }

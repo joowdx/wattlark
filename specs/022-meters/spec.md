@@ -129,6 +129,16 @@ with a password and one with neither.
     added, with its machine.
 15. **AS2-15** **Given** the form of Add meter, **When** the owner asks which meters work, **Then** they are listed by
     maker and model, as "Tapo P110, P110M, P115" and "Shelly Plus 1PM", and those not tried on a real one say so.
+16. **AS2-16** **Given** a meter on another network of the shop than the server, **When** the scan runs, **Then** it is
+    found by itself when that network has the same first two numbers as the server's, or begins with 192.168, and its
+    router answers.
+17. **AS2-17** **Given** a network that the scan does not find by itself, as 10.20.5, **When** the owner types its first
+    three numbers under Add meter, **Then** it is saved for that shop and searched at once and by every later scan,
+    until the owner removes it. Both are in the change history.
+18. **AS2-18** **Given** a scan that is running, **When** the owner looks at the form, **Then** a bar shows how far it is,
+    and the network searched now is named.
+19. **AS2-19** **Given** a scan that is running, **When** the owner tries to close the form or the page, **Then** the
+    form stays open and the browser asks first. Once the scan is done, or failed, both close as usual.
 
 ---
 
@@ -280,6 +290,11 @@ the same time. Each cycle is counted for its own machine.
 - **FR-028**: Makers and models MUST be named as on the box of the meter. A name the program uses for itself MUST NOT be
   shown anywhere. A simulated meter MUST be called "Simulated meter".
 - **FR-029**: The form MUST list the supported meters.
+- **FR-030**: The scan MUST find the other networks of the shop by itself where a router answers, MUST search those the
+  owner added, and no network may be fixed in the program. Only private networks are searched. A meter that is lost on
+  another network than the server's is looked for on that network too.
+- **FR-031**: While a scan runs, the form MUST show how far it is, and MUST NOT close. A scan has
+  5 minutes, enough for the most networks it searches.
 
 ### Key Entities
 

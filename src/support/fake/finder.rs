@@ -6,6 +6,7 @@ use super::driver::{FAKE_DRIVER, asks_for};
 use super::lan::{Behaviour, FakeLan, FakeMeter};
 use crate::services::meter_driver::{DriverError, SignIn};
 use crate::services::meter_finder::{Found, Identified, MeterFinder, What, own_name};
+use crate::support::Network;
 
 /// Finds the meters of a [`FakeLan`] without a sign-in.
 pub struct FakeFinder(pub(super) FakeLan);
@@ -36,6 +37,15 @@ impl MeterFinder for FakeFinder {
         } else {
             Identified::Nothing
         }
+    }
+
+    async fn sweep(&self, network: Network, _time: Duration) -> Vec<Found> {
+        self.0.let_go().await;
+        let addresses = network.addresses().map(|ip| ip.to_string());
+        let meters = addresses.filter_map(|ip| Some((self.0.meter_at(&ip)?, ip)));
+        meters
+            .filter_map(|(meter, ip)| found(&ip, &meter))
+            .collect()
     }
 }
 

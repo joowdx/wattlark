@@ -1,4 +1,5 @@
 use laravel::auth::Authenticate;
+use laravel::http::middleware::Timeout;
 use laravel::prelude::*;
 
 use crate::http::guards::{AttendantTokens, WatchingTokens};
@@ -83,7 +84,10 @@ pub fn routes(route: &mut Router) {
         route.get("/shops/{shop}/machines", machines::index);
         route.get("/shops/{shop}/accounts", accounts::index);
         route.get("/shops/{shop}/meters", meters::index);
-        route.post("/shops/{shop}/scan", meter_scans::store);
+        // As on the web: a scan of many networks takes longer than other requests.
+        route
+            .post("/shops/{shop}/scan", meter_scans::store)
+            .middleware(Timeout::after(5.minutes()));
 
         // Configuration changes stop while the audit chain fails verification.
         route.middleware(audit_ok).group(|route| {

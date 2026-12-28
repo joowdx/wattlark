@@ -16,6 +16,13 @@ pub(super) fn in_words(data: &Map<String, Value>) -> Option<String> {
         let names: Vec<_> = queues.iter().map(|queue| text(&queue["name"])).collect();
         return Some(format!("Order of the queues: {}", names.join(", ")));
     }
+    if let Some(networks) = data.get("networks").and_then(Value::as_array) {
+        let names: Vec<_> = networks.iter().map(text).collect();
+        return Some(match names.as_slice() {
+            [] => "No other networks searched for meters".to_owned(),
+            some => format!("Other networks searched for meters: {}", some.join(", ")),
+        });
+    }
     let kinds = Vec::<ItemKind>::deserialize(data.get("kinds")?).ok()?;
     let names: Vec<_> = kinds.into_iter().map(labels::kinds_of).collect();
     Some(format!("Order on Sale: {}", names.join(", ")))

@@ -278,6 +278,7 @@ mod f022_figures;
 mod f022_load_20_meters;
 mod f022_loads;
 mod f022_meters_page;
+mod f022_networks;
 mod f022_recorder;
 mod f022_scan;
 mod f022_schema;

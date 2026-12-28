@@ -7,6 +7,7 @@ use crate::tplink_meter;
 use std::time::{Duration, Instant};
 
 use app::services::meter_finder::{Found, Identified, MeterFinder, What};
+use app::support::Network;
 use app::support::shelly::ShellyFinder;
 use app::support::tplink::{TplinkFinder, discovery};
 use serde_json::json;
@@ -192,4 +193,18 @@ async fn contract_a_scan_asks_each_meter_once_and_ends_in_time() {
     meter.set(|s| s.line = Line::Hangs);
     assert!(finder.scan(SCAN).await.is_empty());
     assert!(since.elapsed() < Duration::from_secs(4));
+}
+
+/// 022 AS2-16: where no broadcast goes, each address is asked by itself.
+#[tokio::test]
+async fn contract_every_finder_finds_a_meter_by_asking_each_address_of_its_network() {
+    let loopback = Network::new(127, 0, 0);
+    let (_lan, tapo) = tapo().await;
+    let (_meter, shelly) = shelly("plus_1pm", Some(PASSWORD)).await;
+    let finders: [&dyn MeterFinder; 2] = [&tapo, &shelly];
+    for finder in finders {
+        let found = finder.sweep(loopback, SCAN).await;
+        assert_eq!(found.len(), 1, "{}: {found:?}", finder.driver());
+        assert_eq!(found[0].mac.to_string(), MAC, "{}", finder.driver());
+    }
 }

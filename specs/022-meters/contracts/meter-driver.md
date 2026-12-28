@@ -69,6 +69,7 @@ Needs no sign-in and never sends one.
 | `driver()` | whose meters it finds |
 | `scan(time)` | all `Found` on the network within the time |
 | `identify(ip, time)` | `Found`, or `Nothing`, or `SomethingElse` |
+| `sweep(network, time)` | all `Found` by asking each address of the network, where no broadcast goes |
 
 `Found` has the MAC address, IP address, the meter's own name if it tells one (at most 64 characters, control characters
 removed), whether it asks for a password if known, and what it is: `Supported(model)`, `Unsupported(name)` or
