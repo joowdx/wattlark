@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-31
 
-**Status**: Draft, waits for the owner's approval
+**Status**: Approved by the owner on 2026-12-31, with the mock-up
 
 **Input**: User description: "Just like our project bastion, can you create a feature where we have a button somewhere to
 update the app? It should at least have a warning IF the server itself is supported for the update, otherwise the in-app
