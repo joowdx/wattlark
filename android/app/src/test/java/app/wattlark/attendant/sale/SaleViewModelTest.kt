@@ -4,6 +4,12 @@ import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.TestShop
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.Asks
+import app.wattlark.attendant.api.ItemKind
+import app.wattlark.attendant.api.ItemKind.Dryer
+import app.wattlark.attendant.api.ItemKind.Package
+import app.wattlark.attendant.api.ItemKind.Product
+import app.wattlark.attendant.api.ItemKind.Service
+import app.wattlark.attendant.api.ItemKind.Washer
 import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.PaymentMethod
 import app.wattlark.attendant.api.Ref
@@ -76,6 +82,30 @@ class SaleViewModelTest {
 
         assertEquals(listOf(KindFilter.All, KindFilter.Packages, KindFilter.Products, KindFilter.Services, KindFilter.Dry, KindFilter.Wash), state.filters)
         assertEquals(KindFilter.Wash to bag, state.filter to state.lines)
+    }
+
+    @Test
+    fun f028_as6_2_the_items_on_sale_are_in_the_owners_order() = runTest(timeout = 20.seconds) {
+        val sale = shop.selling()
+        val usual = sale.state.value.sections
+
+        suspend fun afterOrder(vararg kinds: String): List<List<ItemKind>> {
+            val order = kinds.joinToString { "\"$it\"" }
+            shop.pricesAre(PackageShop.CATALOGUE.replace("\"machines\"", "\"kinds\":[$order],\"machines\""))
+            return sale.state.first { it.catalogue?.kinds?.map { kind -> kind.name.lowercase() } == kinds.toList() }.sections
+        }
+
+        assertEquals(listOf(listOf(Washer, Dryer), listOf(Package), listOf(Service), listOf(Product)), usual)
+        assertEquals(
+            listOf(listOf(Package), listOf(Product), listOf(Service), listOf(Dryer, Washer)),
+            afterOrder("package", "product", "service", "dryer", "washer"),
+        )
+        assertEquals(
+            listOf(listOf(Washer), listOf(Package), listOf(Dryer), listOf(Service), listOf(Product)),
+            afterOrder("washer", "package", "dryer", "service", "product"),
+        )
+        sale.filter(KindFilter.Packages)
+        assertEquals(listOf(listOf(Package)), sale.state.value.sections)
     }
 
     @Test
