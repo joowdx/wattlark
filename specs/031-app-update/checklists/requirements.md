@@ -32,4 +32,4 @@
 ## Notes
 
 - For the owner to confirm: the app comes from the shop's server, not from the internet; anyone who holds the device may
-  install.
+  install; Highlight and Change PIN move to the new Settings page.

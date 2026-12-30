@@ -31,22 +31,27 @@ project that the app talks only to the shop's server (constitution, principle I)
 that belongs to it, so a shop without internet can update its devices too. When the server does have internet, it also looks
 at the public list of releases, only to tell that a newer version exists.
 
-**Where it goes**: the app is not redesigned. No tab, screen or settings page is added ([mock-up](mockups/app.html)):
+**Where it goes**: where people look for it in other apps ([mock-up](mockups/app.html)). The app gets a Settings page, which it
+does not have today:
 
 | Place | What is there |
 |-------|---------------|
-| The round account button on Sell, Queue and Stock | A small dot while an update is ready |
-| The account sheet that it opens | One row, Update, right under the name, with the version |
-| The yellow bar `Update the app to send` | The same bar as today; a tap opens the update |
-| The update itself | One sheet, the same from every place |
+| Settings, under About | App update, the version of the app and the version of the server |
+| A banner on top of Sell, only when an update is ready | Later, or Update, which opens the page App update |
+| The account sheet | Settings, Lock and Sign out. Highlight and Change PIN move to Settings |
+| The yellow bar `Update the app to send` | The same bar as today; a tap opens App update |
+| The bottom of the sign-in screen | The version; a tap opens App update |
 
-Out of scope: a redesign of the app; a button that updates the server itself; updates that install without a tap; going back to an older app; the
+App update is one page, the same from every place, and the only one with Install.
+
+Out of scope: other changes to the look of the app; other new settings; a button that updates the server itself; updates that install without a tap; going back to an older app; the
 Play Store; updating several devices from the website; leaving out a version.
 
 ### Rules this feature changes
 
 | Rule today | With this feature |
 |------------|-------------------|
+| 010, 013: the account sheet has Highlight, Lock, Change PIN and Sign out | It has Settings, Lock and Sign out; the other two are in Settings and work as before |
 | 013: a tap on the yellow bar opens Waiting to send, and does nothing at sign-in and on the lock | When the app is too old, a tap opens the update, there too. The update says how many records wait |
 | 017 FR-011: an update of the app keeps enrolment, sign-in, PINs and waiting records | Unchanged, and it holds for an update from the app too |
 | A release is only the server | A release is the server and the app that belongs to it, with one version number |
@@ -55,8 +60,9 @@ Play Store; updating several devices from the website; leaving out a version.
 
 ### User Story 1 - Update the app with a button (Priority: P1)
 
-The shop's server was updated last night. In the morning Ana opens the account sheet on the tablet and sees that version 0.4.0
-is ready. She taps Install, Android asks once if she is sure, and a minute later she sells on the new app.
+The shop's server was updated last night. In the morning a banner on the tablet tells Ana that version 0.4.0 is ready.
+She taps Update, reads what is new and taps Install. Android asks once if she is sure, and a minute later she sells on
+the new app.
 
 **Why this priority**: It is what was asked for. Without it each update needs a cable and the computer that builds the app.
 
@@ -65,7 +71,7 @@ the device had before and after.
 
 **Acceptance Scenarios**:
 
-1. **AS1-1** **Given** the server has a newer app that it supports, **When** someone opens Update in the account sheet, **Then**
+1. **AS1-1** **Given** the server has a newer app that it supports, **When** someone opens App update in Settings, **Then**
    it shows the installed version, the new version, what is new, and Install.
 2. **AS1-2** **Given** that offer, **When** they tap Install and agree to what Android asks, **Then** the new version is
    installed and opens, and the device is still enrolled, with the same PINs, sign-in and waiting records.
@@ -78,6 +84,10 @@ the device had before and after.
    lost and does not install until the sale is recorded or cleared.
 6. **AS1-6** **Given** Android does not yet let Wattlark install apps, **When** they tap Install, **Then** the app says what to
    allow, opens that setting, and goes on when they come back.
+7. **AS1-7** **Given** an update is ready and no sale is open, **When** someone looks at Sell, **Then** a banner offers Later and
+   Update. After Later it is away for 24 hours, and the dot stays.
+8. **AS1-8** **Given** the account sheet, **When** someone opens Settings, **Then** Highlight and Change PIN are there and work as
+   before, and About shows the version of the app and of the server.
 
 ---
 
@@ -93,16 +103,16 @@ downloads or installs.
 
 **Acceptance Scenarios**:
 
-1. **AS2-1** **Given** a newer release that needs a newer server, **When** someone opens Update, **Then** it names both
+1. **AS2-1** **Given** a newer release that needs a newer server, **When** someone opens App update, **Then** it names both
    versions, says to update the server first, and has no Install.
 2. **AS2-2** **Given** the same, **When** the server also has an app for itself that is newer than the installed one, **Then**
-   that one is offered, and the newer release is only mentioned.
+   that one is offered, and the newer release is only mentioned on App update.
 3. **AS2-3** **Given** an offer on the screen, **When** the server changes before Install is tapped, so that it no longer
    supports that app, **Then** nothing is installed and the warning shows.
 4. **AS2-4** **Given** the server cannot be reached, or is too old to say what it supports, **When** someone checks, **Then**
    the app says so and offers nothing.
 5. **AS2-5** **Given** an installed app that is newer than its server supports, for example after the server was put back to
-   an older version, **When** Update is opened, **Then** it says that the server must be updated, and offers no older app.
+   an older version, **When** App update is opened, **Then** it says that the server must be updated, and offers no older app.
 
 ---
 
@@ -147,14 +157,17 @@ without this story.
 
 **The button**
 
-- **FR-001**: The account sheet of the app MUST have the row Update right under the name, with the installed version, or the new
-  one when it is ready. When an update is ready, the account button MUST carry a dot, which a screen reader says too. No
-  tab or screen MUST be added for it.
-- **FR-002**: Every message that says the app is too old, in the bar, at sign-in, on the lock and at enrolment, MUST open the same Update sheet. This MUST
+- **FR-001**: The app MUST have a Settings page, opened from the account sheet, with Appearance (Highlight), Security (Change PIN)
+  and About (App update, the version of the app, the version of the server). Highlight and Change PIN MUST work as before.
+- **FR-001a**: When an update is ready, Sell MUST show a banner on top with Later and Update. It takes its own room and covers
+  nothing. Later MUST put it away for 24 hours. A dot on the account button and on App update MUST stay until the update is
+  installed, and a screen reader MUST say it. A version that the server does not support MUST NOT bring a banner or dot.
+- **FR-001b**: The sign-in screen MUST show the version of the app at the bottom, and a tap on it MUST open App update.
+- **FR-002**: Every message that says the app is too old, in the bar, at sign-in, on the lock and at enrolment, MUST open the page App update. This MUST
   work without a sign-in, and for an app that the server otherwise refuses.
 - **FR-003**: The app MUST check by itself at most once in 24 hours while the server can be reached, and when someone taps Check
   for an update. A check by itself that fails MUST NOT show anything.
-- **FR-004**: The app MUST NOT interrupt selling with an update: no window opens by itself.
+- **FR-004**: The app MUST NOT interrupt selling with an update: no page or window opens by itself, and the banner MUST NOT show while a sale is open.
 - **FR-005**: The offer MUST show the version and what is new, in words for the people in the shop.
 
 **The server comes first**
@@ -177,7 +190,7 @@ without this story.
 - **FR-013**: The app MUST NOT install while a sale is not recorded. It MUST say so and offer to go back to it.
 - **FR-014**: An update MUST keep the enrolment, sign-in, PINs, settings of the device and every waiting record (017 FR-011).
 - **FR-015**: An update that fails or is stopped at any point MUST leave the old app working as before.
-- **FR-016**: The app MUST show how far the download is, and selling MUST stay possible during it.
+- **FR-016**: The app MUST show how far the download is, and selling MUST stay possible during it. It MUST be possible to cancel it.
 
 **The owner and releases**
 
