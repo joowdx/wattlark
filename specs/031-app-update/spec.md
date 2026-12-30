@@ -31,14 +31,23 @@ project that the app talks only to the shop's server (constitution, principle I)
 that belongs to it, so a shop without internet can update its devices too. When the server does have internet, it also looks
 at the public list of releases, only to tell that a newer version exists.
 
-Out of scope: a button that updates the server itself; updates that install without a tap; going back to an older app; the
+**Where it goes**: the app is not redesigned. No tab, screen or settings page is added ([mock-up](mockups/app.html)):
+
+| Place | What is there |
+|-------|---------------|
+| The round account button on Sell, Queue and Stock | A small dot while an update is ready |
+| The account sheet that it opens | One row, Update, right under the name, with the version |
+| The yellow bar `Update the app to send` | The same bar as today; a tap opens the update |
+| The update itself | One sheet, the same from every place |
+
+Out of scope: a redesign of the app; a button that updates the server itself; updates that install without a tap; going back to an older app; the
 Play Store; updating several devices from the website; leaving out a version.
 
 ### Rules this feature changes
 
 | Rule today | With this feature |
 |------------|-------------------|
-| 010 FR-020, 013: an app that is too old only says to update | The same words open the update |
+| 013: a tap on the yellow bar opens Waiting to send, and does nothing at sign-in and on the lock | When the app is too old, a tap opens the update, there too. The update says how many records wait |
 | 017 FR-011: an update of the app keeps enrolment, sign-in, PINs and waiting records | Unchanged, and it holds for an update from the app too |
 | A release is only the server | A release is the server and the app that belongs to it, with one version number |
 
@@ -46,7 +55,7 @@ Play Store; updating several devices from the website; leaving out a version.
 
 ### User Story 1 - Update the app with a button (Priority: P1)
 
-The shop's server was updated last night. In the morning Ana opens the account menu on the tablet and sees that version 0.4.0
+The shop's server was updated last night. In the morning Ana opens the account sheet on the tablet and sees that version 0.4.0
 is ready. She taps Install, Android asks once if she is sure, and a minute later she sells on the new app.
 
 **Why this priority**: It is what was asked for. Without it each update needs a cable and the computer that builds the app.
@@ -56,7 +65,7 @@ the device had before and after.
 
 **Acceptance Scenarios**:
 
-1. **AS1-1** **Given** the server has a newer app that it supports, **When** someone opens Update in the account menu, **Then**
+1. **AS1-1** **Given** the server has a newer app that it supports, **When** someone opens Update in the account sheet, **Then**
    it shows the installed version, the new version, what is new, and Install.
 2. **AS1-2** **Given** that offer, **When** they tap Install and agree to what Android asks, **Then** the new version is
    installed and opens, and the device is still enrolled, with the same PINs, sign-in and waiting records.
@@ -138,9 +147,10 @@ without this story.
 
 **The button**
 
-- **FR-001**: The account menu of the app MUST have Update, with the installed version beside it. When an update is ready, the
-  account button MUST carry a mark.
-- **FR-002**: Every message that says the app is too old, in the bar, at sign-in and at enrolment, MUST open Update. This MUST
+- **FR-001**: The account sheet of the app MUST have the row Update right under the name, with the installed version, or the new
+  one when it is ready. When an update is ready, the account button MUST carry a dot, which a screen reader says too. No
+  tab or screen MUST be added for it.
+- **FR-002**: Every message that says the app is too old, in the bar, at sign-in, on the lock and at enrolment, MUST open the same Update sheet. This MUST
   work without a sign-in, and for an app that the server otherwise refuses.
 - **FR-003**: The app MUST check by itself at most once in 24 hours while the server can be reached, and when someone taps Check
   for an update. A check by itself that fails MUST NOT show anything.
