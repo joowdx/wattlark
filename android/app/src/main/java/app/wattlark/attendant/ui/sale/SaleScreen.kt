@@ -68,7 +68,7 @@ import app.wattlark.attendant.ui.theme.MOTION_MS
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
 
-/** The Sell tab: the search and what it finds, or chips, the washer and dryer cards, the packages, products and services, and the sale bar. */
+/** The Sell tab: the search and what it finds, or chips and the items of each kind in the owner's order, and the sale bar. */
 @Composable
 fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -87,10 +87,16 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
                 verticalArrangement = Arrangement.spacedBy(if (found == null) 16.dp else 4.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                wide("head") { Head(state, states, viewModel, shop, account) }
+                wide("head") { Head(state, viewModel, shop, account) }
                 if (found == null) {
-                    section(R.string.kind_services, ItemKind.Service, state, viewModel, currency)
-                    section(R.string.kind_products, ItemKind.Product, state, viewModel, currency)
+                    state.sections.forEach { kinds ->
+                        when (val kind = kinds.first()) {
+                            ItemKind.Washer, ItemKind.Dryer -> wide("machines $kind") { ServiceCards(kinds, state, states, viewModel, currency) }
+                            ItemKind.Package -> wide(kind.name) { PackageCards(state, viewModel, currency) }
+                            ItemKind.Service -> section(R.string.kind_services, kind, state, viewModel, currency)
+                            ItemKind.Product -> section(R.string.kind_products, kind, state, viewModel, currency)
+                        }
+                    }
                 } else {
                     found(found, state, viewModel, currency)
                 }
@@ -121,7 +127,6 @@ private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) =
 
 private fun LazyGridScope.section(title: Int, kind: ItemKind, state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
     val cards = state.sellCards.filter { it.item.kind == kind }
-    if (cards.isEmpty()) return
     wide(kind.name) { SectionTitle(title) }
     items(cards, key = { it.familyId ?: it.item.id }) { card ->
         val hasOne = card.familyId != null || state.oneOf(card.item) != null
@@ -140,7 +145,7 @@ private fun LazyGridScope.found(items: List<CatalogueItem>, state: SaleScreenSta
 private fun SectionTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 
 @Composable
-private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, shop: Shop, account: Account) {
+private fun Head(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, account: Account) {
     val searching = state.found != null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(if (searching) HeaderColors.Sell else state.filter.headerColor, bleed = ScreenMargin).topInset()) {
         Column {
@@ -157,10 +162,6 @@ private fun Head(state: SaleScreenState, states: MachineStates, viewModel: SaleV
             }
             state.catalogue == null -> OutlinedPill(stringResource(R.string.try_again), { viewModel.loadCatalogue() })
             state.items.isEmpty() -> Text(stringResource(R.string.sale_empty), style = MaterialTheme.typography.bodyLarge)
-            !searching -> {
-                ServiceCards(state, states, viewModel, shop.currency)
-                PackageCards(state, viewModel, shop.currency)
-            }
         }
     }
 }
@@ -183,28 +184,29 @@ private fun PricesFrom(receivedMs: Long, viewModel: SaleViewModel, timeZone: Str
 
 @Composable
 private fun PackageCards(state: SaleScreenState, viewModel: SaleViewModel, currency: String) {
-    val packages = state.items.filter { it.kind == ItemKind.Package }
-    if (packages.isEmpty()) return
-    SectionTitle(R.string.kind_packages)
-    TwoInARow(packages) { item, modifier ->
-        val parts = remember(state.catalogue, item) { state.catalogue?.lineOf(item)?.parts.orEmpty() }
-        PackageCard(item, parts, currency, state.inSale(item), enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) }, modifier)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(R.string.kind_packages)
+        TwoInARow(state.items.filter { it.kind == ItemKind.Package }) { item, modifier ->
+            val parts = remember(state.catalogue, item) { state.catalogue?.lineOf(item)?.parts.orEmpty() }
+            PackageCard(item, parts, currency, state.inSale(item), enabled = state.oneOf(item) != null, onClick = { viewModel.tap(item) }, modifier)
+        }
     }
 }
 
 @Composable
-private fun ServiceCards(state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, currency: String) {
-    val cards = state.items.filter { it.kind == ItemKind.Washer || it.kind == ItemKind.Dryer }
-    TwoInARow(cards) { item, modifier ->
-        MachineServiceCard(
-            item,
-            currency,
-            state.inSale(item),
-            state.machinesFor(item),
-            states,
-            onClick = { viewModel.tap(item) },
-            modifier = modifier,
-        )
+private fun ServiceCards(kinds: List<ItemKind>, state: SaleScreenState, states: MachineStates, viewModel: SaleViewModel, currency: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TwoInARow(state.items.filter { it.kind in kinds }) { item, modifier ->
+            MachineServiceCard(
+                item,
+                currency,
+                state.inSale(item),
+                state.machinesFor(item),
+                states,
+                onClick = { viewModel.tap(item) },
+                modifier = modifier,
+            )
+        }
     }
 }
 

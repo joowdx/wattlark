@@ -87,7 +87,14 @@ two orders (a shoe and then all the rest, with a reason because the rest was not
 queue Services with its own steps, because the shop's Setup was left alone. An undo on the website showed on the tablet, and
 the other way round.
 
-Not done: 1, 14 (it needs the tablet without a connection) and the tablet's part of 15 (it changes the shop's Setup).
+By hand on 2026-12-31, on a new practice shop with the website and the owner's tablet:
+
+- 1: as expected.
+- 14: as expected. Without a connection the tablet started shoe 1, undid it, started it again, marked it Drying and released
+  it. Connected again, all five records arrived within 2 s; shoe 2 is at Cleaning, shoe 1 is out once, Drying is gone.
+- The tablet's part of 15: the buttons on Sell followed the new order, but the items below them kept a fixed one. Mended
+  with a test (`f028_as6_2_the_items_on_sale_are_in_the_owners_order`); then a new order arrived in 5 s and the open sale
+  stayed.
 
 Changed after that look: `Undo` is a small round button beside the next step, so each item takes one line, on the tablet and
 on the website. 1,217 web tests, types, lint, format and build pass, and Android lint and unit tests.

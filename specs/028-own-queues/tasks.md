@@ -362,7 +362,7 @@ It needs only Phase 2, so a lane that waits can do it earlier.
   check has nothing missing for 028. Write the result in `specs/028-own-queues/quickstart.md`. Needs all before
 - [X] T067 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and
   `specs/028-own-queues/contracts/`; fix what is confirmed. Then stop. Needs T066
-- [ ] T068 All steps of `specs/028-own-queues/quickstart.md` by hand: the website on a check server at 1280 and 360 px, and
+- [X] T068 All steps of `specs/028-own-queues/quickstart.md` by hand: the website on a check server at 1280 and 360 px, and
   the app on the owner's tablet, beside the mock-ups. Needs T067
 - [ ] T069 With the owner: the checks of `specs/028-own-queues/quickstart.md`, "The owner's checks", with the figures
   written there. Then ask for their yes to merge into `master` and to update the shop: backup, server, tablets, in this

@@ -128,6 +128,16 @@ data class SaleScreenState(
     val items: List<CatalogueItem> get() = soldAlone.filter { filter.kind == null || it.kind == filter.kind }
     private val soldAlone: List<CatalogueItem> get() = catalogue?.items.orEmpty().filter { it.sold == Sold.Alone }
 
+    /** The kinds of [items] in the owner's order. Wash and Dry have no title, so they share a row where they are together. */
+    val sections: List<List<ItemKind>>
+        get() {
+            val shown = items.map { it.kind }.toSet()
+            return catalogue?.kinds.orEmpty().filter { it in shown }.fold(emptyList()) { rows, kind ->
+                val row = rows.lastOrNull().orEmpty()
+                if (kind.machine != null && row.any { it.machine != null }) rows.dropLast(1) + listOf(row + kind) else rows + listOf(listOf(kind))
+            }
+        }
+
     /** What the search finds, of every kind; null while there is none. */
     val found: List<CatalogueItem>? by lazy { soldAlone.named(searched) }
     val sellCards: List<SellCard> get() = catalogue?.sellCards(items).orEmpty()

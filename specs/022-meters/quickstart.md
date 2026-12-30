@@ -75,8 +75,11 @@ sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds,
   never more than 1.1 s between two.
 - Power is that of its own page, to the decimal: 418.2, 447.7, 486.6, 515.7 and 545.5 W while the load rose from 2 W
   to about 1,200 W. Energy from 10:10 to 10:13: 38 Wh here, 39 Wh there, where it counts whole Wh once a minute.
-- So it is "tried". Still open: the 24 hours of step 3, which began at 10:13 with 40.274 kWh on its own counter, and
-  step 4.
+- So it is "tried". Still open: the 24 hours of step 3, and step 4. The 24 hours that began on
+  2026-12-28 at 10:13 broke off at 13:05, when the server on this computer was stopped: until then 10,322 readings in
+  10,325 s.
+- 2026-12-31, 03:50 to 04:06: a reading in only 856 of 992 seconds (86%), never more than 2.3 s between two. The Shelly
+  lost 16 of 60 pings and the router none, so its own Wi-Fi is weak. The 24 hours wait for a better signal.
 
 A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
 the air conditioner is left alone.

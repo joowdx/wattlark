@@ -346,8 +346,8 @@ day.
 - [ ] T047 [US3] With the owner, who types the password: "US3" of `specs/022-meters/quickstart.md` on a check server,
   with the day of reading for SC-003 and SC-004, and the scan from a computer on the Shelly's own network. Write the
   results into that file, also when mDNS is not passed on. Then "tried" for Plus 1PM in `src/support/shelly/models.rs`.
-  Needs T046. (2026-12-28: read under load and "tried" set, as the owner decided; the day of reading runs until
-  2026-12-29 10:13)
+  Needs T046. (2026-12-28: read under load and "tried" set, as the owner decided; the day of reading broke
+  off after 3 hours and has to run again)
 
 **Checkpoint**: the owner's Shelly is read for a day. T048 can begin while that day runs.
 
