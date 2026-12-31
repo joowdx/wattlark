@@ -2,18 +2,20 @@ package app.wattlark.attendant
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.setMain
 import org.junit.rules.ExternalResource
 
 /**
- * The main thread of a test. There is still one when the test ends: a screen's last request may come
- * back after that, and without a main thread its error would fail whichever test runs next.
+ * The main thread of a test, the same one for all of them. A screen's last request may come back after its test
+ * ended: that must find a main thread, and not one that is being replaced for the next test at that moment.
+ *
+ * It has no test clock, which would be shared too: a wait on it takes its real time.
  */
-@OptIn(ExperimentalCoroutinesApi::class)
 class MainRule : ExternalResource() {
-    override fun before() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    override fun before() = set
 
-    /** Not a test's own, whose clock the next test would take over. */
-    override fun after() = Dispatchers.setMain(Dispatchers.Unconfined)
+    private companion object {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        val set by lazy { Dispatchers.setMain(Dispatchers.Unconfined) }
+    }
 }

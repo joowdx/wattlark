@@ -138,15 +138,17 @@ class OfflineSignInTest {
     }
 
     @Test
-    fun f013_the_wait_is_counted_down_on_the_screen() = runTest(timeout = 60.seconds) {
+    fun f013_the_wait_is_counted_down_on_the_screen() = runTest(timeout = 20.seconds) {
         offline.remember("ana", "secret", KEPT)
         shop.server.close()
         repeat(5) { offline.tryPassword("ana", "guess") }
 
-        val signIn = signIn("secret")
+        assertEquals(SignInProblem.Wait(left = 60, of = 60), signIn("secret").state.mapNotNull { it.problem }.first())
 
-        assertEquals(SignInProblem.Wait(left = 60, of = 60), signIn.state.mapNotNull { it.problem }.first())
-        assertEquals(SignInProblem.Wait(left = 1, of = 60), signIn.state.first { (it.problem as? SignInProblem.Wait)?.left == 1L }.problem)
+        shop.tablet.elapsed += 58_000
+        val signIn = signIn("secret")
+        assertEquals(SignInProblem.Wait(left = 2, of = 2), signIn.state.mapNotNull { it.problem }.first())
+        assertEquals(SignInProblem.Wait(left = 1, of = 2), signIn.state.first { (it.problem as? SignInProblem.Wait)?.left == 1L }.problem)
         signIn.state.first { it.problem == null }
     }
 
