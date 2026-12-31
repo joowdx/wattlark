@@ -77,6 +77,8 @@ class ReceiptDetailsTest {
     fun f026_as5_1_hidden_signs_of_any_app_are_stars() {
         listOf("******4471", "••••••4471", "XXXXXX4471", "......4471").forEach { assertEquals(it, "******4471", details("Paid to", it).account) }
         assertEquals("0917 *** 4567", details("Paid to: GCash 0917 ••• 4567").account)
+        assertEquals("a star read as a letter", "0917 *** 7719", details("Paid to", "0917 *k* 7719").account)
+        assertEquals("a letter of a name", "J*a*n D.", details("Paid to", "J*a*n D.", "0917 *** 7719").accountName)
         assertEquals("a sentence is no label", ReceiptDetails(), details("To view this receipt", "open 001122334455 Again"))
     }
 
