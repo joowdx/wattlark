@@ -15,6 +15,7 @@ class ThemeContrastTest {
         "sheet" to AppColors.Sheet,
         "field" to AppColors.Field,
         "sale foot" to AppColors.SaleFoot,
+        "notice" to AppColors.Notice,
     )
 
     private val pictures = websitePictures.colours + PictureColors.Washer + PictureColors.Dryer

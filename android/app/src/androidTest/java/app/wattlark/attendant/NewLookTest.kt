@@ -63,10 +63,12 @@ class NewLookTest : ScreenTest() {
 
         tap(spoken("Account, Ana"))
         see("Counter 1 · Main St")
-        see(button("Green")).assertIsSelected()
-        tap(button("Amber"))
-        see(button("Amber")).assertIsSelected()
-        see(button("Green")).assertIsNotSelected()
+        tap(sheetButton("Settings"))
+        tap(button("Highlight"))
+        see(sheetButton("Green")).assertIsSelected()
+        tap(sheetButton("Amber"))
+        see(sheetButton("Amber")).assertIsSelected()
+        see(sheetButton("Green")).assertIsNotSelected()
 
         compose.waitUntil(WAIT_MS) { colors == Triple(Color(0xFFFFC247), Color(0xFF1A1200), Color(0xFFFF8080)) }
         assertEquals(Highlight.Amber, runBlocking { shop.container.displayStore.highlight.first() })

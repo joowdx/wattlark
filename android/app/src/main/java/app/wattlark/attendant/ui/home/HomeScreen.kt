@@ -72,6 +72,7 @@ import app.wattlark.attendant.ui.sale.SaleScreen
 import app.wattlark.attendant.ui.sale.SaleViewModel
 import app.wattlark.attendant.ui.sale.UndoAndRecorded
 import app.wattlark.attendant.ui.sale.inCamera
+import app.wattlark.attendant.ui.settings.SettingsScreen
 import app.wattlark.attendant.ui.shift.OpenShiftForm
 import app.wattlark.attendant.ui.shift.ShiftClosedScreen
 import app.wattlark.attendant.ui.shift.ShiftScreen
@@ -116,6 +117,8 @@ private sealed interface Over {
 
     data object Count : Over
 
+    data object Settings : Over
+
     /** Right after a sale that makes an order. */
     data class Number(val sale: RecordedSale, val order: NewOrder) : Over
 
@@ -153,6 +156,8 @@ private fun Home(
     // The shift may still be on its way from the server, so the first tab follows it until one is picked.
     var picked by rememberSaveable { mutableStateOf<Tab?>(null) }
     val tab = picked ?: if (shown == null) Tab.Queue else Tab.Sell
+    val updateReady = container.update.ready.collectAsStateWithLifecycle(null).value != null
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var accountOpen by rememberSaveable { mutableStateOf(false) }
     val motion = LocalMotionAllowed.current
     val numbered = sale.recorded?.run { order?.let { Over.Number(this, it) } }
@@ -173,6 +178,7 @@ private fun Home(
             numbered != null -> numbered
             payment != null -> payment
             photoOfOrder != null -> photoOfOrder
+            settingsOpen -> Over.Settings
             shown == null -> null
             photo != null -> photo
             sale.sheetOpen -> Over.Sale
@@ -193,6 +199,7 @@ private fun Home(
             Over.Sale -> WithOfflineBar { SaleOverScreen(sale, saleViewModel, shop, icon, snackbar, camera) }
             is Over.Photo -> WithOfflineBar { ServicePhotoCamera(over.item, over.taking, finder) }
             Over.Count -> WithOfflineBar { CountScreen(stock, stockViewModel) }
+            Over.Settings -> WithOfflineBar { SettingsScreen(container, onBack = { settingsOpen = false }) }
             is Over.Payment -> WithOfflineBar {
                 TakePaymentScreen(
                     over.order,
@@ -230,13 +237,13 @@ private fun Home(
                     else -> Asking(sale.refreshing, saleViewModel::refresh)
                 }
                 Tabs(tab, onTab = { picked = it }, asking) {
-                    val account = Account(attendant) { accountOpen = true }
+                    val account = Account(attendant, updateReady) { accountOpen = true }
                     when {
                         tab == Tab.Queue -> QueueScreen(queue, queueViewModel, shop, account, orders, snackbar)
                         shown == null -> OpenShiftForm(state, shiftViewModel)
                         tab == Tab.Shift -> ShiftScreen(shown, state, shiftViewModel)
                         tab == Tab.Stock -> StockScreen(stockViewModel, shop.timeZone, account, products)
-                        else -> SaleScreen(saleViewModel, shop, account, grid, snackbar)
+                        else -> SaleScreen(saleViewModel, container.update, shop, account, grid, snackbar)
                     }
                 }
             }
@@ -246,6 +253,11 @@ private fun Home(
         HomeAccountSheet(
             container,
             icon,
+            updateReady,
+            onSettings = {
+                accountOpen = false
+                settingsOpen = true
+            },
             onSignOut = {
                 accountOpen = false
                 shiftViewModel.show(ShiftSheet.SignOut)

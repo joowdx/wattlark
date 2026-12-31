@@ -72,6 +72,8 @@ class AppUpdate(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val installed by lazy { packages.installed() }
+    val version: AppVersion get() = AppVersion.of(installed.code)
+
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 

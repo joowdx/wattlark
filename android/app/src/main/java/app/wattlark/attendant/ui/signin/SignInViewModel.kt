@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -69,12 +70,19 @@ class SignInViewModel(private val container: AppContainer, private val attendant
     val stillKept: StateFlow<Int> =
         container.stillKept.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
+    val version: String = container.update.version.name
+
+    val updateReady: StateFlow<Boolean> =
+        container.update.ready.map { it != null }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     private var countdown: Job? = null
 
     /** Accepted, and waiting for [clearSale] or [keepSale]. */
     private var accepted: SessionState.Active? = null
 
     fun startAgain() = changed { SignInState(username = attendant.orEmpty()) }
+
+    fun openUpdate() = container.update.open()
 
     fun usernameChanged(text: String) = changed { it.copy(username = text, problem = null) }
 

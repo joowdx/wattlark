@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
+import app.wattlark.attendant.ui.theme.AppColors
 import app.wattlark.attendant.ui.theme.HEADER_ALPHA
 import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import app.wattlark.attendant.ui.theme.MOTION_MS
@@ -113,6 +115,19 @@ fun BackBar(title: String, spoken: String, onBack: () -> Unit) {
     }
 }
 
+/** The top of a page with a list of its own: Settings and App update. */
+@Composable
+fun PageHead(title: String, spoken: String, onBack: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, top = 14.dp, end = ScreenMargin, bottom = 6.dp),
+    ) {
+        WayBack(spoken, onBack = onBack)
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+    }
+}
+
 /** For a screen in place of another one: Back, on the screen and of the tablet, does [onBack]. */
 @Composable
 fun WayBack(spoken: String, modifier: Modifier = Modifier, enabled: Boolean = true, onBack: () -> Unit) {
@@ -120,8 +135,8 @@ fun WayBack(spoken: String, modifier: Modifier = Modifier, enabled: Boolean = tr
     RoundButton(R.drawable.ic_back, spoken, onBack, modifier, enabled = enabled)
 }
 
-/** Who is signed in, and what opens their account sheet. */
-class Account(val name: String, val onOpen: () -> Unit)
+/** Who is signed in, whether an update waits, and what opens their account sheet. */
+class Account(val name: String, val updateReady: Boolean, val onOpen: () -> Unit)
 
 @Composable
 private fun Avatar(account: Account) {
@@ -150,5 +165,13 @@ private fun Avatar(account: Account) {
                 modifier = Modifier.clearAndSetSemantics {},
             )
         }
+        if (account.updateReady) DotOnAvatar(Modifier.align(Alignment.TopStart))
     }
 }
+
+/** At the top right of the 36 dp circle, on a ring that sets it off. */
+@Composable
+private fun DotOnAvatar(modifier: Modifier) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = modifier.offset(x = 24.dp, y = 5.dp).size(13.dp).background(AppColors.Background, CircleShape),
+) { ReadyDot(side = 9.dp) }

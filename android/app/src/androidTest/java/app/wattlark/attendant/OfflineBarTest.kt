@@ -90,6 +90,22 @@ class OfflineBarTest : ScreenTest() {
         assertFalse(SemanticsActions.OnClick in bar().fetchSemanticsNode().config)
     }
 
+    /** Without a sign-in too: an app that is too old may not be able to sign in at all. */
+    @Test
+    fun f031_as1_4_the_bar_of_an_app_that_is_too_old_opens_app_update_on_sign_in_too() {
+        shop.signOut()
+        shop.hasApp("0.4.1")
+        shop.answer("POST contact", TestShop.refusal("app_outdated"), 426)
+        shop.keepContact()
+        show { AttendantApp(shop.container) }
+
+        tap(button("Update the app to send"))
+        see("Version 0.4.1 is available")
+        tap(button("Install"))
+        see("Ready to install")
+        assertEquals(1, shop.installer.handed.size)
+    }
+
     @Test
     fun f013_as2_4_a_tap_shows_since_when_and_what_waits() {
         showHome()

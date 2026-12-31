@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.ui.offline.OfflineBar
 import app.wattlark.attendant.ui.theme.AppColors
@@ -24,7 +25,7 @@ import app.wattlark.attendant.ui.theme.AppColors
 val FormWidth = 440.dp
 
 /** In the middle of a screen that is wider. */
-fun Modifier.formWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = FormWidth).fillMaxWidth()
+fun Modifier.formWidth(max: Dp = FormWidth): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = max).fillMaxWidth()
 
 /** A screen with one thing to do. */
 @Composable

@@ -8,6 +8,7 @@ object AppColors {
     val Sheet = Color(0xFF242424)
     val Divider = Color(0xFF3A3A3A)
     val GrabBar = Color(0xFF6A6A6A)
+    val Notice = Color(0xFF2B2B2B)
     val Field = Color(0xFF333333)
     val SaleFoot = Color(0xFF161616)
     val Control = Color.White.copy(alpha = 0.14f)
@@ -15,6 +16,7 @@ object AppColors {
     val Text = Color.White
     val SecondaryText = Color(0xFFB8B8B8)
     val SecondaryOnColor = Color(0xFFE2E2E2)
+    val Icon = Color(0xFFC8C8C8)
     val InactiveTab = Color(0xFFB3B3B3)
     val Edge = Color(0xFF7C7C7C)
     val Warning = Color(0xFFFFC247)

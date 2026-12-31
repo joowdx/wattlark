@@ -1,14 +1,18 @@
 package app.wattlark.attendant.ui.signin
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -25,12 +29,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +47,7 @@ import app.wattlark.attendant.ui.components.ConfirmSheet
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.FormWidth
 import app.wattlark.attendant.ui.components.NoticeText
+import app.wattlark.attendant.ui.components.OutdatedText
 import app.wattlark.attendant.ui.components.ProblemText
 import app.wattlark.attendant.ui.components.ScreenMargin
 import app.wattlark.attendant.ui.components.ShopMark
@@ -73,12 +80,14 @@ fun SignInScreen(viewModel: SignInViewModel, reason: ErrorCode?, onBack: (() -> 
     val state by viewModel.state.collectAsStateWithLifecycle()
     val place by viewModel.place.collectAsStateWithLifecycle()
     val stillKept by viewModel.stillKept.collectAsStateWithLifecycle()
+    val updateReady by viewModel.updateReady.collectAsStateWithLifecycle()
     BoxWithConstraints {
         val beside = maxWidth > OneColumnWidth
         val screenHeight = maxHeight
         val form: @Composable (Modifier) -> Unit = { Form(state, place, reason, stillKept, viewModel, it) }
+        val version: @Composable () -> Unit = { VersionLine(viewModel.version, updateReady, viewModel::openUpdate) }
         WithOfflineBar(modifier = Modifier.sideAndBottomInset()) {
-            if (beside) BesideTheWall(screenHeight, form) else UnderTheWall(screenHeight * WALL_SHARE, form)
+            if (beside) BesideTheWall(screenHeight, form, version) else UnderTheWall(screenHeight * WALL_SHARE, form, version)
             onBack?.let {
                 WayBack(stringResource(R.string.lock_back), Modifier.topInset().padding(8.dp), enabled = !state.busy) {
                     viewModel.startAgain()
@@ -101,19 +110,53 @@ private fun ClearSaleSheet(name: String, viewModel: SignInViewModel) = ConfirmSh
 
 /** [screenHeight] is without a keyboard, which covers the wall and does not make it smaller. */
 @Composable
-private fun BesideTheWall(screenHeight: Dp, form: @Composable (Modifier) -> Unit) = Row {
+private fun BesideTheWall(screenHeight: Dp, form: @Composable (Modifier) -> Unit, version: @Composable () -> Unit) = Row {
     Box(Modifier.weight(1.2f).fillMaxHeight().clipToBounds().wrapContentHeight(Alignment.Top, unbounded = true)) {
         PictureWall(WallFade.ToTheRight, Modifier.fillMaxWidth().height(screenHeight))
     }
-    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.weight(1f).fillMaxHeight()) {
-        form(Modifier.verticalScroll(rememberScrollState()).topInset().widthIn(max = FormWidth).padding(32.dp))
+    OverTheVersion(version, Modifier.weight(1f)) {
+        Spacer(Modifier)
+        form(Modifier.topInset().widthIn(max = FormWidth).padding(32.dp))
     }
 }
 
 @Composable
-private fun UnderTheWall(wallHeight: Dp, form: @Composable (Modifier) -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-    PictureWall(WallFade.Down, Modifier.fillMaxWidth().height(wallHeight))
-    form(Modifier.formWidth().padding(ScreenMargin))
+private fun UnderTheWall(wallHeight: Dp, form: @Composable (Modifier) -> Unit, version: @Composable () -> Unit) = OverTheVersion(version) {
+    Column {
+        PictureWall(WallFade.Down, Modifier.fillMaxWidth().height(wallHeight))
+        form(Modifier.formWidth().padding(ScreenMargin))
+    }
+}
+
+/** [content] and the version at the bottom edge, or below the fold where there is no room for both. */
+@Composable
+private fun OverTheVersion(version: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = BoxWithConstraints(modifier) {
+    val room = maxHeight
+    Column(
+        verticalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = room),
+    ) {
+        content()
+        version()
+    }
+}
+
+/** Opens App update also where nobody can sign in. */
+@Composable
+private fun VersionLine(version: String, updateReady: Boolean, onOpen: () -> Unit) = Box(
+    contentAlignment = Alignment.Center,
+    modifier = Modifier
+        .fillMaxWidth()
+        .clickable(onClickLabel = stringResource(R.string.update_title), role = Role.Button, onClick = onOpen)
+        .heightIn(min = 48.dp)
+        .padding(horizontal = ScreenMargin, vertical = 4.dp),
+) {
+    Text(
+        stringResource(if (updateReady) R.string.update_version_ready else R.string.update_version, version),
+        style = MaterialTheme.typography.bodySmall,
+        color = AppColors.SecondaryText,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
@@ -130,7 +173,7 @@ private fun Form(state: SignInState, place: SignInPlace?, reason: ErrorCode?, st
         reasonText(reason)?.let { NoticeText(it) }
         if (stillKept > 0) StillKeptText(stillKept)
         Fields(state, viewModel)
-        state.problem?.let { SignInProblemText(it) }
+        state.problem?.let { SignInProblemText(it, viewModel::openUpdate) }
         WideButton(
             stringResource(R.string.signin_submit),
             viewModel::signIn,
@@ -207,8 +250,9 @@ private fun reasonText(reason: ErrorCode?): String? = when (reason) {
 }
 
 @Composable
-internal fun SignInProblemText(problem: SignInProblem) =
-    ProblemText(problemText(problem), spoken = problem !is SignInProblem.Wait || problem.left == problem.of)
+internal fun SignInProblemText(problem: SignInProblem, onUpdate: () -> Unit) =
+    if (problem == SignInProblem.Outdated) OutdatedText(onUpdate)
+    else ProblemText(problemText(problem), spoken = problem !is SignInProblem.Wait || problem.left == problem.of)
 
 @Composable
 private fun problemText(problem: SignInProblem): String = when (problem) {

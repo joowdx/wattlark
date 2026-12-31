@@ -29,6 +29,7 @@ import app.wattlark.attendant.ui.lock.WindowUse
 import app.wattlark.attendant.ui.offline.OfflineBarHost
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import app.wattlark.attendant.ui.update.AppUpdateHost
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -98,6 +99,7 @@ fun AttendantApp(container: AppContainer) {
                 }
             }
         }
+        AppUpdateHost(container)
     }
 }
 

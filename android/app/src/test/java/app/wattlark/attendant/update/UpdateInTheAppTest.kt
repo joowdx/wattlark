@@ -52,7 +52,7 @@ class UpdateInTheAppTest {
     }
 
     @Test
-    fun f031_as1_8_an_app_that_is_too_old_to_send_finds_it_too() = atContact("""{"message":"Old","code":"app_outdated"}""", status = 426) {
+    fun f031_as1_4_an_app_that_is_too_old_to_send_finds_it_too() = atContact("""{"message":"Old","code":"app_outdated"}""", status = 426) {
         assertEquals(offer, update.ready.first { it != null })
     }
 
