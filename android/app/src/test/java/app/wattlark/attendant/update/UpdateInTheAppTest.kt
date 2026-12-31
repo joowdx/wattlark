@@ -15,6 +15,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -81,6 +82,19 @@ class UpdateInTheAppTest {
     fun f031_enrolment_at_another_server_forgets_the_offer() = test {
         update.checkNow()
         shop.container.enrol(ServerAddress(HOST, 1, "other"), Enrolment("p2", "other-token", "Counter 1", Ref("s2", "Other St")))
+
+        assertNull(update.ready.first())
+    }
+
+    @Test
+    fun f031_enrolment_forgets_the_offer_also_when_its_page_is_gone() = test {
+        update.checkNow()
+        val container = shop.container
+        val page = CoroutineScope(Dispatchers.IO).launch {
+            container.enrol(ServerAddress(HOST, 1, "other"), Enrolment("p2", "other-token", "Counter 1", Ref("s2", "Other St")))
+        }
+        container.deviceStore.server.first { it?.pin == "other" }
+        page.cancelAndJoin()
 
         assertNull(update.ready.first())
     }

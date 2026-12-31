@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import app.wattlark.attendant.api.ApiJson
+import app.wattlark.attendant.device.ServerAddress
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -26,6 +27,8 @@ data class KeptUpdate(
     val laterUntil: Long? = null,
     /** The version for which the person went to allow installs. */
     val wanted: AppVersion? = null,
+    /** The server that was scanned for it, when the device was not enrolled yet. */
+    val wantedAt: ServerAddress? = null,
     /** The server's, as last heard. */
     val server: String? = null,
 )
@@ -40,6 +43,7 @@ class UpdateStore(private val data: DataStore<Preferences>) {
             offer = prefs[OFFER]?.let { ApiJson.decodeFromString<Offer>(it) },
             laterUntil = prefs[LATER_UNTIL],
             wanted = prefs[WANTED]?.let(AppVersion::of),
+            wantedAt = prefs[WANTED_AT]?.let { ApiJson.decodeFromString<ServerAddress>(it) },
             server = prefs[SERVER],
         )
     }.distinctUntilChanged()
@@ -57,7 +61,10 @@ class UpdateStore(private val data: DataStore<Preferences>) {
 
     suspend fun later(until: Long) = change { it[LATER_UNTIL] = until }
 
-    suspend fun want(version: AppVersion?) = change { if (version == null) it -= WANTED else it[WANTED] = version.code }
+    suspend fun want(version: AppVersion?, at: ServerAddress? = null) = change {
+        if (version == null) it -= WANTED else it[WANTED] = version.code
+        if (at == null) it -= WANTED_AT else it[WANTED_AT] = ApiJson.encodeToString(at)
+    }
 
     suspend fun clear() = change { it.clear() }
 
@@ -74,6 +81,7 @@ class UpdateStore(private val data: DataStore<Preferences>) {
         val OFFER = stringPreferencesKey("offer")
         val LATER_UNTIL = longPreferencesKey("later_until")
         val WANTED = intPreferencesKey("wanted")
+        val WANTED_AT = stringPreferencesKey("wanted_at")
         val SERVER = stringPreferencesKey("server")
     }
 }

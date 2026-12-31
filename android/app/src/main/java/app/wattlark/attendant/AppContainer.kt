@@ -83,6 +83,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -95,6 +96,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
 
@@ -327,8 +329,11 @@ class AppContainer(
     suspend fun enrol(server: ServerAddress, enrolment: Enrolment) {
         records.enrol(enrolment.phoneId, enrolment.phoneToken, enrolment.shop, server)
         cache.clear()
-        deviceStore.enrol(server, enrolment)
-        update.forget()
+        // Once the device is enrolled its page closes, and with it the scope of this call.
+        withContext(NonCancellable) {
+            deviceStore.enrol(server, enrolment)
+            update.forget()
+        }
         records.enrolments().filter { it.phoneId != enrolment.phoneId }.forEach { records.forget(it) }
     }
 

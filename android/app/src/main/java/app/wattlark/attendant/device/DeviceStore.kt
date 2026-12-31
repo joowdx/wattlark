@@ -19,6 +19,7 @@ import app.wattlark.attendant.session.SessionStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.Serializable
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.util.Base64
@@ -28,6 +29,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /** The enrolled shop server: where it is and the SPKI pin its certificate must match. */
+@Serializable
 data class ServerAddress(val host: String, val port: Int, val pin: String)
 
 /** What the owner named this phone and the shop it was enrolled for, shown at sign-in. */

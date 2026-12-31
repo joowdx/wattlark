@@ -27,7 +27,13 @@ class FakePackages : Packages {
     @Volatile var installed = ReadPackage("app.wattlark.attendant", 400, setOf("a".repeat(64)))
     @Volatile var read: ReadPackage? = installed.copy(code = 401)
 
+    /** What happens on the device while Android reads the file. */
+    @Volatile var whileReading: () -> Unit = {}
+
     override fun installed() = installed
 
-    override fun read(file: File) = read
+    override fun read(file: File): ReadPackage? {
+        whileReading()
+        return read
+    }
 }

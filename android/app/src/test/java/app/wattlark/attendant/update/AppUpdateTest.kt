@@ -134,6 +134,47 @@ class AppUpdateTest {
     }
 
     @Test
+    fun f031_as1_5_at_the_very_end_android_asks_only_on_the_page_and_without_a_sale() = test {
+        val changes = listOf({ update.close() }, { update.leftApp() }, { saleIsOpen.value = true })
+        for (change in changes) for (isDownloaded in listOf(false, true)) {
+            apk.delete()
+            if (isDownloaded) apk.apply { parentFile!!.mkdirs() }.writeBytes(file)
+            update.open()
+            update.check()
+            checked()
+            packages.whileReading = change
+            update.install()
+            withTimeout(5.seconds) { update.state.first { it is UpdateState.Downloaded || it is UpdateState.SaleOpen } }
+            assertTrue(installer.handed.isEmpty())
+
+            packages.whileReading = {}
+            saleIsOpen.value = false
+            update.cameBack()
+        }
+    }
+
+    @Test
+    fun f031_cancel_at_the_very_end_still_stops_it() = test {
+        opened()
+        packages.whileReading = { update.cancel() }
+        update.install()
+
+        checked()
+        assertFalse(apk.exists())
+        assertTrue(installer.handed.isEmpty())
+    }
+
+    @Test
+    fun f031_as1_1_only_the_version_that_the_page_shows_is_installed() = test {
+        opened()
+        answer = says(offerOf(file, "0.4.2"))
+        update.install()
+
+        assertEquals("0.4.2", (checked().verdict as Verdict.Ready).offer.version.name)
+        assertFalse("downloaded", asked.any { it.startsWith("app/") })
+    }
+
+    @Test
     fun f031_as1_6_android_is_asked_to_allow_installs_before_the_download() = test {
         installer.may = false
         opened()
@@ -164,6 +205,21 @@ class AppUpdateTest {
         start()
         assertTrue("the page is open again", update.isOpen.first { it })
         until<UpdateState.Handed>()
+    }
+
+    @Test
+    fun f031_as1_6_it_goes_on_at_the_scanned_server_before_enrolment() = test {
+        enrolled = null
+        installer.may = false
+        update.open(address)
+        checked()
+        update.install()
+        until<UpdateState.AllowInstalls>()
+
+        installer.may = true
+        start()
+        until<UpdateState.Handed>()
+        assertTrue(update.isOpen.value)
     }
 
     @Test
@@ -349,6 +405,18 @@ class AppUpdateTest {
     }
 
     @Test
+    fun f031_a_server_in_trouble_takes_the_offer_not_back() = test {
+        opened()
+        update.later()
+        kept { it.laterUntil != null }
+        answer = apiResponse(500, "{}")
+        update.checkNow()
+
+        assertEquals(offer, update.ready.first())
+        assertEquals(now + DAY, kept { true }.laterUntil)
+    }
+
+    @Test
     fun f031_as1_7_the_banner_shows_without_a_sale_and_not_within_24_hours_of_later() = test {
         assertNull(update.banner.first())
         update.checkWhenDue()
@@ -413,6 +481,7 @@ class AppUpdateTest {
     fun f031_another_server_clears_what_was_kept() = test {
         opened()
         update.later()
+        kept { it.laterUntil != null }
         update.forget()
 
         assertEquals(KeptUpdate(), kept { it == KeptUpdate() })

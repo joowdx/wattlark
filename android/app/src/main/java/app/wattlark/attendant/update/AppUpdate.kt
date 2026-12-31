@@ -10,7 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -190,33 +192,41 @@ class AppUpdate(
     private suspend fun install(ready: Verdict.Ready) {
         if (saleIsOpen.first()) return show(UpdateState.SaleOpen(ready))
         if (!installer.mayInstall()) {
-            store.want(ready.offer.version)
+            store.want(ready.offer.version, scanned)
             return show(UpdateState.AllowInstalls(ready))
         }
         store.want(null)
-        val current = askAgain() ?: return
-        if (!download.has(current.offer)) {
-            fetch(current)?.let { return fail(current, it) }
-            if (!_isOpen.value || !isOnScreen) return show(UpdateState.Downloaded(current))
-            if (saleIsOpen.first()) return show(UpdateState.SaleOpen(current))
-            val still = askAgain() ?: return
-            if (still.offer != current.offer) {
-                download.erase()
-                return show(UpdateState.Checked(still, now()))
-            }
+        if (!isStillOffered(ready.offer)) return
+        if (!download.has(ready.offer)) {
+            fetch(ready)?.let { return fail(ready, it) }
+            heldBack(ready)?.let { return show(it) }
+            if (!isStillOffered(ready.offer)) return
         }
-        faultIn(packages.read(download.file), current.offer, packages.installed())?.let { return fail(current, it) }
-        show(UpdateState.Handed(current))
-        if (!installer.install(download.file)) show(UpdateState.NotUpdated(current))
+        faultIn(packages.read(download.file), ready.offer, packages.installed())?.let { return fail(ready, it) }
+        // Again, right before Android's question: the page can be left at any time.
+        heldBack(ready)?.let { return show(it) }
+        show(UpdateState.Handed(ready))
+        if (!installer.install(download.file)) show(UpdateState.NotUpdated(ready))
     }
 
-    /** Null, with the new verdict on the page, when the server no longer says yes. */
-    private suspend fun askAgain(): Verdict.Ready? {
+    /** Android asks only on the page and never over a sale: an update closes the app. */
+    private suspend fun heldBack(ready: Verdict.Ready): UpdateState? {
+        val hasSale = saleIsOpen.first()
+        currentCoroutineContext().ensureActive()
+        return when {
+            !_isOpen.value || !isOnScreen -> UpdateState.Downloaded(ready)
+            hasSale -> UpdateState.SaleOpen(ready)
+            else -> null
+        }
+    }
+
+    /** False, with the new verdict on the page, when the server no longer says yes to just this [offer]. */
+    private suspend fun isStillOffered(offer: Offer): Boolean {
         val verdict = ask()
-        if (verdict is Verdict.Ready) return verdict
+        if (verdict is Verdict.Ready && verdict.offer == offer) return true
         download.erase()
         show(UpdateState.Checked(verdict, now()))
-        return null
+        return false
     }
 
     private suspend fun fetch(ready: Verdict.Ready): Fault? {
@@ -235,21 +245,24 @@ class AppUpdate(
         val answer = asked?.let { apiCall { api(it).app() } } ?: ApiResult.Unreachable(IOException("No server is known"))
         val verdict = verdict(installed.run { Installed(AppVersion.of(code), certificates) }, answer)
         (answer as? ApiResult.Ok)?.let { ok -> AppVersion.named(ok.value.server.version)?.let { store.heard(it) } }
-        // A server that is away takes nothing back.
-        if (verdict != Verdict.CannotCheck(Why.NoConnection)) store.keep((verdict as? Verdict.Ready)?.offer)
+        // A server that is away or in trouble takes nothing back.
+        val isAway = verdict == Verdict.CannotCheck(Why.NoConnection) || answer is ApiResult.Refused && answer.status >= 500
+        if (!isAway) store.keep((verdict as? Verdict.Ready)?.offer)
         return verdict
     }
 
     /** Android closed the app when the person allowed installs: the page is there again and goes on. */
     private suspend fun goOnAfterRestart() {
         tidied.join()
-        val wanted = store.kept.first().wanted ?: return
+        val kept = store.kept.first()
+        val wanted = kept.wanted ?: return
         store.want(null)
-        if (!installer.mayInstall() || enrolled() == null) return
+        if (!installer.mayInstall() || (kept.wantedAt ?: enrolled()) == null) return
+        scanned = kept.wantedAt
         _isOpen.value = true
         start {
-            val ready = askAgain() ?: return@start
-            if (ready.offer.version == wanted) install(ready) else show(UpdateState.Checked(ready, now()))
+            val verdict = ask()
+            if (verdict is Verdict.Ready && verdict.offer.version == wanted) install(verdict) else show(UpdateState.Checked(verdict, now()))
         }
     }
 
@@ -266,10 +279,10 @@ class AppUpdate(
     /** One thing at a time: what was going on ends first. */
     @Synchronized
     private fun start(shows: UpdateState? = UpdateState.Checking, next: suspend () -> Unit) {
-        val before = work
+        val before = work?.apply { cancel() }
         shows?.let(::show)
         work = scope.launch {
-            before?.cancelAndJoin()
+            before?.join()
             tidied.join()
             shows?.let(::show)
             next()
