@@ -1,11 +1,13 @@
 package app.wattlark.attendant.ui.update
 
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import app.wattlark.attendant.AttendantApp
 import app.wattlark.attendant.ScreenTest
 import app.wattlark.attendant.lock.ChosenPin
@@ -221,6 +223,18 @@ class AppUpdateTest : ScreenTest() {
         see("Ready to install")
     }
 
+    /** Android leaves out what lies under something else, so what is spoken by itself must not lie over the page. */
+    @Test
+    fun f031_a_screen_reader_reaches_the_whole_page() {
+        shop.hasApp("0.4.1")
+        openPage()
+        see(button("Install"))
+        val screen = InstrumentationRegistry.getInstrumentation().uiAutomation
+        listOf("Back from App update", "You have 0.4.0", "Install").forEach {
+            compose.waitUntil("a screen reader finds $it", WAIT_MS) { words(screen.rootInActiveWindow).any { words -> words.startsWith(it) } }
+        }
+    }
+
     @Test
     fun f031_nothing_opens_by_itself() {
         shop.hasApp("0.4.1")
@@ -230,6 +244,9 @@ class AppUpdateTest : ScreenTest() {
         assertEquals(UpdateState.Idle, update.state.value)
         assertEquals(false, runBlocking { update.isOpen.first() })
     }
+
+    private fun words(node: AccessibilityNodeInfo?): List<String> = if (node == null) emptyList() else
+        listOfNotNull(node.text, node.contentDescription).map { "$it" } + (0 until node.childCount).flatMap { words(node.getChild(it)) }
 
     private val isLive = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
 

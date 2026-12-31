@@ -48,6 +48,7 @@ fun AppUpdateScreen(container: AppContainer) {
     val waiting by container.stillKept.collectAsStateWithLifecycle(0)
     val head = state.head()
     Column(modifier = Modifier.fillMaxSize().sideAndBottomInset().topInset()) {
+        SpokenState(state, head.title)
         PageHead(stringResource(R.string.update_title), stringResource(R.string.update_back), update::close)
         Column(
             modifier = Modifier
@@ -70,7 +71,6 @@ fun AppUpdateScreen(container: AppContainer) {
             modifier = Modifier.formWidth(PageWidth).padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 16.dp),
         ) { Buttons(state, update) }
     }
-    SpokenState(state, head.title)
 }
 
 /** Each state once, and a download at each quarter. */
