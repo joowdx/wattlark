@@ -7,6 +7,7 @@
 # last-version: the release before, such as 0.4.0; this app has to be newer.
 # WATTLARK_APP_OUT: another folder than build/app.
 set -euo pipefail
+[ -f "${1:-}" ] || { echo "app-package: there is no file ${1:-}" >&2; exit 1; }
 apk=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 last=${2:-}
 cd "$(dirname "$0")/.."

@@ -379,7 +379,7 @@ fn tree(source: &[&str], specs: &[(&str, &str)]) -> tempfile::TempDir {
     dir
 }
 
-const SPECS: [(&str, &str); 27] = [
+const SPECS: [(&str, &str); 28] = [
     ("001-core", SPEC_001),
     ("002-cycles", "# Fixture spec 002\n"),
     ("003-pos", "# Fixture spec 003\n"),
@@ -407,6 +407,7 @@ const SPECS: [(&str, &str); 27] = [
     ("027-supplies", "# Fixture spec 027\n"),
     ("028-queues", "# Fixture spec 028\n"),
     ("030-delete", "# Fixture spec 030\n"),
+    ("031-app-update", "# Fixture spec 031\n"),
 ];
 
 async fn parity(app: &Application, dir: &Path) -> TestCommandResult {
