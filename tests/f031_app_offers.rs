@@ -18,6 +18,7 @@ fn own() -> i64 {
 
 #[laravel::test]
 async fn f031_fr006_the_server_says_what_it_offers_and_supports(app: Application) {
+    kit().await;
     let _folder = offer(&app, SERVER);
     let answer = app.get(APP).await;
     assert_eq!(answer.header("x-wattlark-api"), Some("1"));
@@ -44,6 +45,7 @@ async fn f031_fr006_the_server_says_what_it_offers_and_supports(app: Application
 
 #[laravel::test]
 async fn f031_fr006_a_server_without_an_app_says_so(app: Application) {
+    kit().await;
     app.get(APP)
         .await
         .assert_ok()
@@ -54,6 +56,7 @@ async fn f031_fr006_a_server_without_an_app_says_so(app: Application) {
 
 #[laravel::test]
 async fn f031_sc002_an_app_newer_than_the_server_is_not_supported(app: Application) {
+    kit().await;
     let _folder = offer(&app, "99.0.0");
     app.get(APP)
         .await
@@ -100,6 +103,7 @@ async fn f031_as1_4_an_app_that_is_too_old_still_gets_the_update(app: Applicatio
 
 #[laravel::test]
 async fn f031_fr009_the_file_is_given_whole_or_in_parts(app: Application) {
+    kit().await;
     let _folder = offer(&app, SERVER);
     let whole = app.get(format!("{APP}/{SERVER}")).await;
     let length = FILE.len().to_string();
@@ -120,5 +124,17 @@ async fn f031_fr009_the_file_is_given_whole_or_in_parts(app: Application) {
 
     for other in ["0.0.1", "..%2Fapp.json", "app.json"] {
         app.get(format!("{APP}/{other}")).await.assert_status(404);
+    }
+}
+
+/// 023 AS3-4 holds for these two as well.
+#[laravel::test]
+async fn f031_fr006_a_server_with_no_owner_says_nothing(app: Application) {
+    let _folder = offer(&app, SERVER);
+    for address in [APP.to_owned(), format!("{APP}/{SERVER}")] {
+        app.get(address)
+            .await
+            .assert_status(403)
+            .assert_json_path("code", json!("not_set_up"));
     }
 }

@@ -18,4 +18,4 @@ pub use highlight::{HIGHLIGHT_COOKIE, share_highlight};
 pub use hosts::shop_hosts;
 pub use roles::{NOT_FOR_ATTENDANTS, enabled_only, owner_only};
 pub use security::security_headers;
-pub use setup::{setup_done, setup_pending};
+pub use setup::{owner_exists, setup_done, setup_pending};

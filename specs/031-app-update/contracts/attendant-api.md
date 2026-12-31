@@ -3,6 +3,8 @@
 Both are open: no device token, no sign-in, and any `X-Wattlark-App`, also none. Both send `x-wattlark-api: 1` and
 `x-wattlark-now`. They work while the audit chain is broken, because they record nothing.
 
+While the server has no owner, both answer 403 `not_set_up` (023 AS3-4). The app then says that it cannot check.
+
 ## GET /api/attendant/v1/app
 
 ```json
