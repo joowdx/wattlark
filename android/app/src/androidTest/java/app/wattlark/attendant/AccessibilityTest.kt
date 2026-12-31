@@ -32,6 +32,7 @@ import app.wattlark.attendant.ui.pay.ReceiptCamera
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import app.wattlark.attendant.ui.theme.Highlight
+import app.wattlark.attendant.ui.update.AppUpdateScreen
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -94,7 +95,49 @@ class AccessibilityTest : ScreenTest() {
     @Test
     fun sc009_the_account_sheet() {
         home()
+        shop.hasApp("0.4.1")
+        runBlocking { shop.container.update.checkWhenDue() }
+        see(button("Later"))
+        see(spoken("Update ready"))
+        check()
         tap(spoken("Account, Ana"))
+        check()
+        tap(sheetButton("Settings"))
+        see("Server version")
+        check()
+        tap(button("Highlight"))
+        see(sheetButton("Amber"))
+        check()
+    }
+
+    @Test
+    fun sc009_app_update() {
+        large { AppUpdateScreen(shop.container) }
+        shop.hasApp("0.4.1", newest = "0.5.0", slowly = true)
+        shop.container.update.check()
+        seeAll("Version 0.4.1 is available")
+        shop.installer.may = false
+        tap(button("Install"))
+        see("Android has to allow the update")
+        check()
+        shop.installer.may = true
+        tap(button("Not now"))
+        tap(button("Install"))
+        see("1 of 3 MB")
+        check()
+        tap(button("Cancel"))
+        seeAll("Version 0.4.1 is available")
+
+        shop.hasApp(null, newest = "0.5.0")
+        shop.container.update.check()
+        seeAll("Update the server first")
+        shop.hasApp(null, server = "0.4.0")
+        shop.container.update.check()
+        seeAll("The app is up to date")
+    }
+
+    private fun seeAll(title: String) {
+        see(title)
         check()
     }
 

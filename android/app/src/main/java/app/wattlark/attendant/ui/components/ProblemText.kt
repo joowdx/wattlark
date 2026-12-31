@@ -1,5 +1,8 @@
 package app.wattlark.attendant.ui.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -7,8 +10,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
 import app.wattlark.attendant.R
 import app.wattlark.attendant.ui.theme.AppColors
 
@@ -20,6 +26,22 @@ fun ProblemText(text: String, modifier: Modifier = Modifier, spoken: Boolean = t
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.error,
         modifier = modifier.semantics { if (spoken) liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+/** The app is too old for its server: a tap [onUpdate] leads to the way out. */
+@Composable
+fun OutdatedText(onUpdate: () -> Unit) {
+    Text(
+        stringResource(R.string.problem_outdated),
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.error,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier
+            .clickable(onClickLabel = stringResource(R.string.update_open), role = Role.Button, onClick = onUpdate)
+            .heightIn(min = 48.dp)
+            .wrapContentHeight()
+            .semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 

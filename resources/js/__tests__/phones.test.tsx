@@ -33,7 +33,8 @@ const phone = (
     name: 'Counter 1',
     enrolled_ms: at('08:00'),
     last_seen_ms: null,
-    app_version: null,
+    app_name: null,
+    update_ready: false,
     revoked_ms: null,
     missing,
     online: false,
@@ -43,9 +44,24 @@ const phone = (
     ...more,
 });
 
+const Page = ({
+    phones,
+    newest = null,
+}: {
+    phones: PhoneRow[];
+    newest?: string | null;
+}) => (
+    <Phones
+        phones={phones}
+        fingerprint="abcd"
+        newest_release={newest}
+        server_version="0.4.0"
+    />
+);
+
 const show = (missing: PhoneRow['missing']) => {
     vi.setSystemTime(at('18:00'));
-    render(<Phones phones={[phone(missing)]} fingerprint="abcd" />);
+    render(<Page phones={[phone(missing)]} />);
 
     return screen
         .queryAllByText(/missing/)
@@ -97,7 +113,7 @@ describe('contact', () => {
     afterEach(() => vi.useRealTimers());
 
     const open = (more: Partial<PhoneRow>) => {
-        render(<Phones phones={[phone([], more)]} fingerprint="abcd" />);
+        render(<Page phones={[phone([], more)]} />);
 
         return document.body.textContent!.replaceAll(/\s+/g, ' ');
     };
@@ -124,5 +140,48 @@ describe('contact', () => {
         expect(list.textContent?.replaceAll(/\s+/g, ' ')).toBe(
             '2:05 PM to 4:40 PM',
         );
+    });
+});
+
+describe('updates', () => {
+    const first = /Update the server first, then the devices\./;
+
+    it('f031 AS3-1 shows the version of each device and which one can update', () => {
+        render(
+            <Page
+                phones={[
+                    phone([], {
+                        id: 'p1',
+                        name: 'Counter',
+                        app_name: '14',
+                        update_ready: true,
+                    }),
+                    phone([], { id: 'p2', name: 'Back', app_name: '0.4.0' }),
+                    phone([], { id: 'p3', name: 'New' }),
+                ]}
+            />,
+        );
+
+        expect(
+            screen.getAllByText(/^App /).map((badge) => badge.textContent),
+        ).toEqual(['App 14', 'App 0.4.0']);
+        expect(
+            screen.getByText('Update ready').parentElement!.textContent,
+        ).toContain('Counter');
+    });
+
+    it('f031 AS3-2 names a newer release and says what comes first', () => {
+        render(<Page phones={[]} newest="0.5.0" />);
+
+        expect(screen.getByRole('status').textContent).toMatch(
+            /^Wattlark 0\.5\.0 is out\. Update the server first, then the devices\./,
+        );
+    });
+
+    it('f031 AS3-3 says nothing without a newer release', () => {
+        render(<Page phones={[phone([], { update_ready: true })]} />);
+
+        expect(screen.queryByText(first)).toBeNull();
+        expect(screen.getByText('Update ready')).toBeTruthy();
     });
 });

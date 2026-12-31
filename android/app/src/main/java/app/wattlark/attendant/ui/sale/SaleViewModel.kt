@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.sale
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.Unfinished
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Asks
 import app.wattlark.attendant.api.Catalogue
@@ -80,13 +81,13 @@ class SaleViewModel(private val container: AppContainer) : ViewModel() {
             container.queue.orders.map { orders -> orders.queue.mapNotNull { it.order.name }.distinct() }
                 .collect { names -> _state.update { it.copy(namesInQueue = names) } }
         }
-        viewModelScope.launch { state.collect { container.unfinishedSale.value = it.lines.isNotEmpty() } }
+        viewModelScope.launch { state.collect { container.mark(Unfinished.Sale, it.lines.isNotEmpty()) } }
         load()
         viewModelScope.launch { container.serverIsAway.drop(1).filter { !it }.collect { load() } }
     }
 
     override fun onCleared() {
-        container.unfinishedSale.value = false
+        container.mark(Unfinished.Sale, isThere = false)
     }
 
     /** The server's time as the tablet reckons it. */

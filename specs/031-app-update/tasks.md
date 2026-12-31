@@ -36,10 +36,10 @@ with the website (`src`, `resources/js`, `tests`), and the release (`build`, `.g
 
 ## Phase 1: Setup
 
-- [ ] T001 Make the worktree `.claude/worktrees/031-app-update` with branch `031-app-update` from `master`
-- [ ] T002 [P] Add `("031", "031")` to `SPECS` in `src/support/parity/lists.rs`; SC-001, SC-004 and SC-005 to its
+- [x] T001 Make the worktree `.claude/worktrees/031-app-update` with branch `031-app-update` from `master`
+- [x] T002 [P] Add `("031", "031")` to `SPECS` in `src/support/parity/lists.rs`; SC-001, SC-004 and SC-005 to its
   `OWNER_GATES` (quickstart "On the shop's tablet", "The owner's checks"); and the 031 checks in `tests/parity.rs`
-- [ ] T003 Try Android's installer with a small app of its own name that updates itself (quickstart "First"): does it end with
+- [x] T003 Try Android's installer with a small app of its own name that updates itself (quickstart "First"): does it end with
   Open, does Open start the new version, what does allowing installs do to the running app. On an emulator of API 30, 34
   and 37, and on the shop's tablet as soon as it is connected. Write the result under R8 in
   `specs/031-app-update/research.md`; if there is no Open, T021 takes the other way named there. Remove the trial app
@@ -52,29 +52,29 @@ with the website (`src`, `resources/js`, `tests`), and the release (`build`, `.g
 
 ### Tests first
 
-- [ ] T004 [P] `tests/fixtures/app_versions.json`: names with their codes, codes with their names (also `14`), and names that
+- [x] T004 [P] `tests/fixtures/app_versions.json`: names with their codes, codes with their names (also `14`), and names that
   are no version, by data-model "Version"
-- [ ] T005 [P] `tests/f031_app_version.rs` reads that file with `src/support/app_version.rs`;
+- [x] T005 [P] `tests/f031_app_version.rs` reads that file with `src/support/app_version.rs`;
   `$UNIT/update/AppVersionTest.kt` reads the same file with `$APP/update/AppVersion.kt`
-- [ ] T006 [P] `tests/f031_app_package.rs`: a good folder; none; each rule of data-model "Description of the app" broken, one
+- [x] T006 [P] `tests/f031_app_package.rs`: a good folder; none; each rule of data-model "Description of the app" broken, one
   at a time, gives no offer and a line in the log
-- [ ] T007 [P] `tests/f031_app_offers.rs`: the answer of `contracts/attendant-api.md`; `f031_as1_4_…` with an app that is
+- [x] T007 [P] `tests/f031_app_offers.rs`: the answer of `contracts/attendant-api.md`; `f031_as1_4_…` with an app that is
   refused elsewhere, without any token, and with a broken audit chain; no store; nothing about the shop in it; `supported`
   for a code below 14, at 14, at the server's own and above it; the file whole, in a range, another version, no app
 
 ### Implementation
 
-- [ ] T008 `src/support/app_version.rs`: code of a name and name of a code
-- [ ] T009 `WATTLARK_APP` in `src/config/wattlark.rs`; `src/services/app_package.rs` reads `app.json` once at start and checks
+- [x] T008 `src/support/app_version.rs`: code of a name and name of a code
+- [x] T009 `WATTLARK_APP` in `src/config/wattlark.rs`; `src/services/app_package.rs` reads `app.json` once at start and checks
   data-model `app.json.version`, `app.json.size`, `app.json.sha256`, `app.json.certificate` and `app.json.whats_new`;
   registered in `src/app.rs`
-- [ ] T010 `api_version` apart from `supported_app` in `src/http/middleware/app_version.rs`, with `is_supported(code)` beside
+- [x] T010 `api_version` apart from `supported_app` in `src/http/middleware/app_version.rs`, with `is_supported(code)` beside
   `MIN_APP_VERSION`; `src/http/handlers/api/attendant/app_offers.rs` and `app_packages.rs`; both routes in
   `src/routes/api.rs`, outside `supported_app`. `newest_release` is null until T027
-- [ ] T011 [P] The version in `android/app/build.gradle.kts` from `Cargo.toml`, with a check of the examples of T004; the
+- [x] T011 [P] The version in `android/app/build.gradle.kts` from `Cargo.toml`, with a check of the examples of T004; the
   setting `wattlark.versionCode` of `android/scripts/update-check.sh` becomes `wattlark.version`; the version becomes 0.4.0
   in `Cargo.toml` and `Cargo.lock`
-- [ ] T012 [P] `build/app-package.sh` with its test `tests/f031_app_script.rs`: makes `build/app/` from a signed file, the words
+- [x] T012 [P] `build/app-package.sh` with its test `tests/f031_app_script.rs`: makes `build/app/` from a signed file, the words
   of `android/whats-new/<version>.txt` and `android/signing-certificate.sha256`; stops at a wrong key, version or package, at
   missing or too long words, at x86 parts and above 200 MB. `build/app/` in `.gitignore`, except its marker
 
@@ -90,37 +90,37 @@ knows a newer release than its own; every way to the update shows the warning an
 
 ### Tests first
 
-- [ ] T013 [P] [US2] `$UNIT/update/VerdictTest.kt`: `f031_sc002_…` every combination of older, equal and newer app, server and
+- [x] T013 [P] [US2] `$UNIT/update/VerdictTest.kt`: `f031_sc002_…` every combination of older, equal and newer app, server and
   release with yes, no, no answer and nonsense; one test for each row of data-model "Verdict" (`f031_as1_3`, `as2_1`,
   `as2_2`, `as2_4`, `as2_5`)
-- [ ] T014 [P] [US1] `$UNIT/update/UpdateDownloadTest.kt` with a mock server: whole, cut off, changed, larger than said, too
+- [x] T014 [P] [US1] `$UNIT/update/UpdateDownloadTest.kt` with a mock server: whole, cut off, changed, larger than said, too
   little room, cancelled; the file is gone after each failure
-- [ ] T015 [P] [US1] `$UNIT/update/PackageCheckTest.kt`: another app, another key, not newer, whole; on what was read from the
+- [x] T015 [P] [US1] `$UNIT/update/PackageCheckTest.kt`: another app, another key, not newer, whole; on what was read from the
   file, so that it runs without a device
-- [ ] T016 [P] [US1] `$UNIT/update/AppUpdateTest.kt`: each arrow of data-model "Installing", with `f031_as1_5`, `f031_as1_6`,
+- [x] T016 [P] [US1] `$UNIT/update/AppUpdateTest.kt`: each arrow of data-model "Installing", with `f031_as1_5`, `f031_as1_6`,
   `f031_as2_3` (the server changes before the download, and after it); by itself at most once in 24 hours, a clock set back,
   Later, another version after Later, another server
-- [ ] T017 [P] [US1] Screen tests in `$DEVICE/ui/update/` and `$DEVICE/ui/settings/`: each state of `contracts/app-ui.md` with its
+- [x] T017 [P] [US1] Screen tests in `$DEVICE/ui/update/` and `$DEVICE/ui/settings/`: each state of `contracts/app-ui.md` with its
   words and buttons, at 100 % and 200 % text; `f031_as1_1`, `as1_4`, `as1_7`, `as1_8`; no Install in AS2-1; the bar opens
   App update only when the app is too old. Changed tests of 010 and 013 keep their IDs
 
 ### Implementation
 
-- [ ] T018 [US2] `$APP/update/AppVersion.kt` and `Verdict.kt`; the answer in `$APP/api/`, with `GET app`; a 404 without the API
-  version is a server too old to say
-- [ ] T019 [US1] `$APP/update/UpdateStore.kt`: data-model `update.checked_at`, `update.offer`, `update.later_until` and
+- [x] T018 [US2] `$APP/update/AppVersion.kt` and `Verdict.kt`; the answer in `$APP/api/`, with `GET app`; a 404 on it is a
+  server too old to say
+- [x] T019 [US1] `$APP/update/UpdateStore.kt`: data-model `update.checked_at`, `update.offer`, `update.later_until` and
   `update.wanted`; cleared at another server and at the first start of a new version
-- [ ] T020 [US1] `$APP/update/UpdateDownload.kt` over the pinned connection with its own limits, SHA-256 on the way, into the
+- [x] T020 [US1] `$APP/update/UpdateDownload.kt` over the pinned connection with its own limits, SHA-256 on the way, into the
   app's private folder; `$APP/update/PackageCheck.kt` asks Android for both forms of the certificates (R7)
-- [ ] T021 [US1] `$APP/update/AndroidInstaller.kt` as an interface with its one Android form (R8): may install, open the
+- [x] T021 [US1] `$APP/update/AndroidInstaller.kt` as an interface with its one Android form (R8): may install, open the
   setting, hand over the file; `REQUEST_INSTALL_PACKAGES` and the `FileProvider` in `AndroidManifest.xml`,
   `res/xml/update_files.xml`. After T003
-- [ ] T022 [US1] `$APP/update/AppUpdate.kt` holds the state in the container, so leaving the page does not stop a download; a
+- [x] T022 [US1] `$APP/update/AppUpdate.kt` holds the state in the container, so leaving the page does not stop a download; a
   check at a contact in `AppContainer.kt`; `unfinishedSale` also covers what is picked in Add to order in `ui/queue/`
-- [ ] T023 [US1] `$APP/ui/update/`: the page App update, the banner, the dot; strings in `res/values/strings.xml`
-- [ ] T024 [US1] `$APP/ui/settings/`: Settings; Highlight and Change PIN move there from `ui/components/AccountSheet.kt` and
+- [x] T023 [US1] `$APP/ui/update/`: the page App update, the banner, the dot; strings in `res/values/strings.xml`
+- [x] T024 [US1] `$APP/ui/settings/`: Settings; Highlight and Change PIN move there from `ui/components/AccountSheet.kt` and
   `ui/home/HomeAccountSheet.kt`
-- [ ] T025 [US1] Open App update from everywhere: over everything in `AttendantApp.kt`; the bar in `ui/offline/`, sign-in in
+- [x] T025 [US1] Open App update from everywhere: over everything in `AttendantApp.kt`; the bar in `ui/offline/`, sign-in in
   `ui/signin/` with the version at the bottom, the lock in `ui/lock/`, enrolment in `ui/enrol/` with the scanned address; the
   banner in `ui/sale/`
 
@@ -132,16 +132,16 @@ knows a newer release than its own; every way to the update shows the warning an
 
 **Independent test**: three devices with different versions and a known newer release.
 
-- [ ] T026 [P] [US3] `tests/f031_releases.rs`: a newer release, the same, an older one, an error, no internet, nonsense; asked once
+- [x] T026 [P] [US3] `tests/f031_releases.rs`: a newer release, the same, an older one, an error, no internet, nonsense; asked once
   in a day, also after a restart; nothing about the shop in the request; `f031_as3_3_…`
-- [ ] T027 [US3] `src/services/releases.rs` with data-model `releases.asked` and `releases.newest`, its tick in `src/app.rs` (R11);
+- [x] T027 [US3] `src/services/releases.rs` with data-model `releases.asked` and `releases.newest`, its tick in `src/app.rs` (R11);
   `newest_release` in `app_offers.rs`
-- [ ] T028 [P] [US3] `tests/f031_devices.rs`: the fields of `contracts/owner-web.md`, `f031_as3_1_…` and `f031_as3_2_…`, also for a
+- [x] T028 [P] [US3] `tests/f031_devices.rs`: the fields of `contracts/owner-web.md`, `f031_as3_1_…` and `f031_as3_2_…`, also for a
   device that was turned off, one never heard, and a server without an app
-- [ ] T029 [US3] `src/http/handlers/phones.rs` and `src/http/resources/phones.rs`: `app_name`, `update_ready`, `newest_release`,
+- [x] T029 [US3] `src/http/handlers/phones.rs` and `src/http/resources/phones.rs`: `app_name`, `update_ready`, `newest_release`,
   `server_version`
-- [ ] T030 [P] [US3] `resources/js/__tests__/phones.test.tsx`: `f031 AS3-1`, `AS3-2`, `AS3-3`
-- [ ] T031 [US3] The badges and the Alert in `resources/js/pages/Phones.tsx`, types in `resources/js/types/index.ts`
+- [x] T030 [P] [US3] `resources/js/__tests__/phones.test.tsx`: `f031 AS3-1`, `AS3-2`, `AS3-3`
+- [x] T031 [US3] The badges and the Alert in `resources/js/pages/Phones.tsx`, types in `resources/js/types/index.ts`
 
 **Checkpoint**: Devices looks right with and without a newer release.
 
@@ -149,24 +149,28 @@ knows a newer release than its own; every way to the update shows the warning an
 
 **Goal**: a tag publishes the server with its app, or nothing (FR-008, FR-018, FR-019).
 
-- [ ] T032 [P] `android/app/build.gradle.kts`: signing for `release` from the environment only, ARM parts only
-- [ ] T033 [P] `android/signing-certificate.sha256`; `android/whats-new/0.4.0.txt` in words for the people in the shop
-- [ ] T034 `.github/workflows/image.yml`: app, then image, then release, as `contracts/release.md` says; `edge` without an app
-- [ ] T035 `Dockerfile`, `.dockerignore` and `build/package.sh` copy `build/app/`; `WATTLARK_APP` in the image
-- [ ] T036 [P] `build/release-key.sh`: the owner runs it; it checks the key against the certificate and stores the secrets in the
+- [x] T032 [P] `android/app/build.gradle.kts`: signing for `release` from the environment only, ARM parts only
+- [x] T033 [P] `android/signing-certificate.sha256`; `android/whats-new/0.4.0.txt` in words for the people in the shop
+- [x] T034 `.github/workflows/image.yml`: app, then image, then release, as `contracts/release.md` says; `edge` without an app
+- [x] T035 `Dockerfile`, `.dockerignore` and `build/package.sh` copy `build/app/`; `WATTLARK_APP` in the image
+- [x] T036 [P] `build/release-key.sh`: the owner runs it; it checks the key against the certificate and stores the secrets in the
   environment `release`, without printing them
-- [ ] T037 `README.md`: releasing, updating a device with the button, and the last time by cable
+- [x] T037 `README.md`: releasing, updating a device with the button, and the last time by cable
 
 **Checkpoint**: the app job's steps, run here with the key of this computer, make an image that offers the app.
 
 ## Phase 6: All Checks
 
-- [ ] T038 `android/scripts/update-check.sh`: twenty versions through the button on an emulator, some cut off, some with No, some
+- [x] T038 `android/scripts/update-check.sh`: twenty versions through the button on an emulator, some cut off, some with No, some
   with the app closed (`f031_sc003_…`); after each all is the same (quickstart "Twenty updates in a row")
-- [ ] T039 Everything once: `cargo test`, clippy, fmt, types, lint, vitest, `npm run build`, Gradle lint and unit tests, the screen
+- [x] T039 Everything once: `cargo test`, clippy, fmt, types, lint, vitest, `npm run build`, Gradle lint and unit tests, the screen
   tests on an emulator. `f031_as1_2_…` is part of T038
-- [ ] T040 Selling during two downloads, about a minute, against the limits of 010 and 013
-- [ ] T041 One review of the whole diff by a fresh reader; fix what is real
+  2026-12-31: all pass but 91 of the 326 screen tests, none of 031. Most look for a normal space in an amount, which
+  a4fe07cd made a non-breaking one; 18 fail on `master` too, cause unknown. Also: 0.3.9 updated itself to 0.4.0 from the
+  release image, on an emulator
+- [x] T040 Selling during two downloads, about a minute, against the limits of 010 and 013. Measured
+  2026-12-31 on the Mac, debug build, downloads without a pause: a sale takes 0.1 s, at most 0.12 s; without them 0.02 s
+- [x] T041 One review of the whole diff by a fresh reader; fix what is real
 - [ ] T042 The shop's tablet: quickstart "On the shop's tablet"
 - [ ] T043 Merge into `master`, then remove the worktree, build folders and trial data
 

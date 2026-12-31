@@ -2,6 +2,7 @@
 
 mod account_refs;
 mod accounts;
+mod app_answers;
 mod app_catalogue;
 mod app_loads;
 mod app_order_sales;
@@ -84,6 +85,7 @@ mod users;
 mod void_requests;
 
 pub use accounts::{AccountResource, SavedPassword};
+pub use app_answers::AppAnswer;
 pub use app_catalogue::{AppCatalogue, AppMachineStates};
 pub use app_orders::{AppOrder, AppQueue, AppReader, AppReleasedOrders};
 pub use app_payments::{AppOrdersMoney, AppPayment, AppPaymentUndo, AppUnpaid};

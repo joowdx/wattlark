@@ -21,10 +21,12 @@ use crate::services::recorder::rediscovery::Rediscovery;
 use crate::services::recorder::{Deps, Recorder};
 use crate::services::storage::{FreeSpace, STORAGE_CHECK_MS, StorageMonitor};
 use crate::services::{
-    AuditGate, Clock, Drivers, LiveFeed, NetDiag, QueueNews, Scans, SecretBox, SetupCode,
-    SystemClock,
+    AuditGate, Clock, Drivers, LiveFeed, NetDiag, OfferedApp, QueueNews, Scans, SecretBox,
+    SetupCode, SystemClock,
 };
-use crate::services::{name_retention, photo_drafts, photo_retention, retention, setup_code};
+use crate::services::{
+    name_retention, photo_drafts, photo_retention, releases, retention, setup_code,
+};
 use crate::support::disk_free_space::DiskFreeSpace;
 use crate::support::fake::check_meters;
 use crate::support::instance_lock::InstanceLock;
@@ -81,6 +83,10 @@ pub fn configure() -> ApplicationBuilder {
                 Ok(InstanceLock::acquire(std::path::Path::new(&path))?)
             });
             app.singleton(async |app| {
+                let dir = app.config().section::<Wattlark>().app_dir.clone();
+                Ok(OfferedApp::at(std::path::Path::new(&dir)))
+            });
+            app.singleton(async |app| {
                 let deps = Deps {
                     clock: app.resolve::<dyn Clock>().await?,
                     drivers: (*app.resolve::<Drivers>().await?).clone(),
@@ -108,6 +114,12 @@ pub fn configure() -> ApplicationBuilder {
                 .name("storage")
                 .immediately()
                 .when(|host| host.is_server());
+            // It asks once a day; the hour only says how soon after that.
+            ticks
+                .every(Duration::from_secs(3600), releases::look)
+                .name("releases")
+                .immediately()
+                .when(|host| host.is_server());
             // Phones reach the server only once an owner can enrol them (010 research R2).
             ticks
                 .every(Duration::from_secs(5), tls_front_tick)
@@ -128,6 +140,8 @@ pub fn configure() -> ApplicationBuilder {
                 app.resolve::<InstanceLock>().await?;
                 // A loose master key stops the server here, not at every recorder tick.
                 app.resolve::<SecretBox>().await?;
+                // Read now, so that the log of the start says what is wrong with it.
+                app.resolve::<OfferedApp>().await?;
                 // A broken chain refuses configuration changes until it verifies again.
                 app.resolve::<AuditGate>().await?.verify().await?;
                 // A shipped profile file that drifted from its stored version stops the server.

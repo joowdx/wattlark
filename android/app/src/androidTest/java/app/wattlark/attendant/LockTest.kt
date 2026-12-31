@@ -172,7 +172,7 @@ class LockTest : ScreenTest() {
     }
 
     @Test
-    fun f013_as7_10_lock_and_change_pin_are_in_the_account_sheet() {
+    fun f013_as7_10_lock_is_in_the_account_sheet_and_change_pin_in_settings() {
         choosePin("u1")
         showApp()
         tap(spoken("Account, Ana"))
@@ -181,17 +181,18 @@ class LockTest : ScreenTest() {
         type(PIN)
 
         tap(spoken("Account, Ana"))
-        tap(sheetButton("Change PIN"))
+        tap(sheetButton("Settings"))
+        tap(button("Change PIN"))
         see("Type your current PIN")
         tap(button("Cancel"))
 
-        tap(spoken("Account, Ana"))
-        tap(sheetButton("Change PIN"))
+        tap(button("Change PIN"))
         type(PIN)
         see("Choose a PIN")
         type("7391")
         see("Type it again")
         type("7391")
+        tap(spoken("Back from Settings"))
         see(spoken("Detergent"))
 
         shop.container.lock.now()
@@ -213,6 +214,9 @@ class LockTest : ScreenTest() {
         pressAsScreenReader("Account, Ana")
         see("Counter 1")
         staysOpenWhile("a sheet is touched") { touch("Ana") }
+        pressAsScreenReader("Settings")
+        see("Server version")
+        pressAsScreenReader("Highlight")
         staysOpenWhile("a screen reader presses in a sheet") { pressAsScreenReader(listOf("Amber", "Green")[it % 2]) }
         staysOpenWhile("keys are pressed over a sheet") { device.sendKeyDownUpSync(KeyEvent.KEYCODE_SHIFT_LEFT) }
 

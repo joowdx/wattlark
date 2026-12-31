@@ -69,6 +69,8 @@ const devices = (
     <Phones
         phones={[phone(), phone({ id: 't2', revoked_ms: 1_700_000_000_000 })]}
         fingerprint="abcd"
+        newest_release={null}
+        server_version="0.4.0"
     />
 );
 

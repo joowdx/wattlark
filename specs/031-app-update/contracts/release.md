@@ -25,4 +25,4 @@ A push to `master` builds `edge` without an app and needs no key.
 
 | Setting | Default | |
 |---|---|---|
-| `WATTLARK_APP` | `build/app`; `app` in the image and in the package | Folder with the app |
+| `WATTLARK_APP` | `app`, where the image and the package have it; `build/app` for a server from the checkout | Folder with the app |

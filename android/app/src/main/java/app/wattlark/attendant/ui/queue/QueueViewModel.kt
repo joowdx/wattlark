@@ -3,6 +3,7 @@ package app.wattlark.attendant.ui.queue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.wattlark.attendant.AppContainer
+import app.wattlark.attendant.Unfinished
 import app.wattlark.attendant.api.ApiResult
 import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.ErrorCode
@@ -87,6 +88,11 @@ class QueueViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch { container.figures.openShift(attendantId).collect { shift -> _state.update { it.copy(shift = shift).withAddOnsOfNow() } } }
         viewModelScope.launch { container.paymentMethods.methods.collect { methods -> _state.update { it.offering(methods) } } }
         viewModelScope.launch { container.serverIsAway.collect { away -> _state.update { it.copy(offline = away) } } }
+        viewModelScope.launch { state.collect { container.mark(Unfinished.AddOns, it.sheet.hasNewAddOns()) } }
+    }
+
+    override fun onCleared() {
+        container.mark(Unfinished.AddOns, isThere = false)
     }
 
     fun refresh() {

@@ -13,6 +13,16 @@ pub async fn setup_done(request: Request, next: Next) -> laravel::Result<Respons
     Ok(next.run(request).await)
 }
 
+/// Until the owner exists other machines get only setup, so the app's addresses that ask for no
+/// sign-in are refused too (023 AS3-4).
+#[middleware]
+pub async fn owner_exists(request: Request, next: Next) -> laravel::Result<Response> {
+    if !User::query().exists().await? {
+        return Err(actions::setup::not_set_up());
+    }
+    Ok(next.run(request).await)
+}
+
 /// Once the owner exists the setup screen leads to sign-in (005 AS1-1), and a form sent too late
 /// is refused (023 AS3-3).
 #[middleware]

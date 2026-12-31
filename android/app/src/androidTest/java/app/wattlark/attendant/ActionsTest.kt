@@ -11,6 +11,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
+import app.wattlark.attendant.ui.update.AppUpdateHost
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
 import kotlinx.serialization.json.jsonArray
@@ -245,5 +246,24 @@ class EnrolActionsTest : ScreenTest(enrolled = false) {
         tap(button("It matches"))
         sent("POST enrolments")
         assertEquals("ABCD-EFGH", shop.sent("POST enrolments")["code"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun f031_as1_4_too_old_at_enrolment_opens_app_update_of_the_server_that_was_asked() {
+        shop.hasApp("0.4.1")
+        shop.answer("POST enrolments", TestShop.refusal("app_outdated"), 426)
+        val enrol = EnrolViewModel(shop.container).apply { typeInstead() }
+        show {
+            EnrolScreen(enrol, reason = null)
+            AppUpdateHost(shop.container)
+        }
+        type("Server address", shop.address)
+        type("Enrolment code", "abcdefgh")
+        tap(button("Next"))
+        tap(button("It matches"))
+        tap(button("This app is too old for the shop server."))
+        tap(button("Install"))
+        see("Ready to install")
+        assertEquals(1, shop.installer.handed.size)
     }
 }

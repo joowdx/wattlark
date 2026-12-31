@@ -69,6 +69,8 @@ const NEW_WITH_USES: [&str; 5] = ["uses", "used", "used_by", "left_out", "pack"]
 const NEW_WITH_DELETE: [&str; 2] = ["never_sold", "goes_from"];
 /// What 022 FR-030 added later: the other networks that a scan searches.
 const NEW_WITH_NETWORKS: [&str; 1] = ["networks"];
+/// What 031 tells: which version the server has, and whether a newer one is out.
+const NEW_WITH_VERSIONS: [&str; 2] = ["server_version", "newest_release"];
 
 /// What 022 tells of a meter itself, none of which is a figure: as the owner knows it and no longer
 /// as the program stores it (contracts/http.md). By the place it stands in, and its keys.
@@ -217,6 +219,7 @@ fn compare(at: &str, before: &Value, now: &Value, other: &mut Vec<String>) {
                     && !NEW_WITH_USES.contains(&key.as_str())
                     && !NEW_WITH_DELETE.contains(&key.as_str())
                     && !NEW_WITH_NETWORKS.contains(&key.as_str())
+                    && !NEW_WITH_VERSIONS.contains(&key.as_str())
                     && !of_a_meter(at, key)
             });
             other.extend(new.map(|key| format!("{at}.{key} is new")));

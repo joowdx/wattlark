@@ -5,7 +5,9 @@ use laravel::prelude::*;
 use crate::http::guards::{AttendantTokens, WatchingTokens};
 use crate::http::handlers::api::attendant;
 use crate::http::handlers::{payment_photos, shop_live_feeds};
-use crate::http::middleware::{audit_ok, last_record, owner_only, server_time, supported_app};
+use crate::http::middleware::{
+    api_version, audit_ok, last_record, owner_exists, owner_only, server_time, supported_app,
+};
 
 use crate::http::handlers::api::{
     account_passwords, accounts, audit_entries, audit_verifications, events, health,
@@ -14,10 +16,19 @@ use crate::http::handlers::api::{
 };
 
 pub fn routes(route: &mut Router) {
+    // The update of the app: open to an app that is refused below, and before enrolment (031 R4).
+    route
+        .prefix("/attendant/v1/app")
+        .middleware((server_time, api_version, owner_exists))
+        .group(|route| {
+            route.get("/", attendant::app_offers::show);
+            route.get("/{version}", attendant::app_packages::show);
+        });
+
     // The attendant app, by device and session tokens (010 research R1, R8).
     route
         .prefix("/attendant/v1")
-        .middleware((server_time, supported_app))
+        .middleware((server_time, api_version, supported_app))
         .group(|route| {
             route.post("/enrolments", attendant::enrolments::store);
             route.post("/sessions", attendant::sessions::store);

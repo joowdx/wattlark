@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { TabletSmartphoneIcon } from 'lucide-react';
+import { DownloadIcon, TabletSmartphoneIcon } from 'lucide-react';
 import { useState } from 'react';
 import ConfirmButton from '@/components/ConfirmButton';
 import Empty from '@/components/Empty';
@@ -7,6 +7,7 @@ import EnrolPhone from '@/components/EnrolPhone';
 import Row from '@/components/Row';
 import SetupHeader from '@/components/SetupHeader';
 import { ShopTime } from '@/components/ShopTime';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,9 +27,13 @@ const ADD = 'Enrol a device';
 export default function Phones({
     phones,
     fingerprint,
+    newest_release,
+    server_version,
 }: {
     phones: PhoneRow[];
     fingerprint: string;
+    newest_release: string | null;
+    server_version: string;
 }) {
     const shopId = usePage<SharedProps>().props.currentShop!.id;
     const [enrolling, setEnrolling] = useState(false);
@@ -45,6 +50,19 @@ export default function Phones({
                     online > 0 && `${online} online`,
                 ]}
             />
+
+            {newest_release !== null && (
+                <Alert role="status">
+                    <DownloadIcon />
+                    <AlertTitle className="line-clamp-none">
+                        Wattlark {newest_release} is out. Update the server
+                        first, then the devices.
+                    </AlertTitle>
+                    <AlertDescription>
+                        This server has {server_version}.
+                    </AlertDescription>
+                </Alert>
+            )}
 
             {phones.length === 0 ? (
                 <Empty action={{ label: ADD, onClick: enrol }}>
@@ -109,9 +127,10 @@ function PhoneItem({ phone }: { phone: PhoneRow }) {
                     {phone.revoked_ms !== null && (
                         <Badge variant="secondary">Revoked</Badge>
                     )}
-                    {phone.app_version !== null && (
-                        <Badge variant="outline">App {phone.app_version}</Badge>
+                    {phone.app_name !== null && (
+                        <Badge variant="outline">App {phone.app_name}</Badge>
                     )}
+                    {phone.update_ready && <Badge>Update ready</Badge>}
                 </span>
             }
             actions={

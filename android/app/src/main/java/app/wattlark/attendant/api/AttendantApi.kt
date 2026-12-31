@@ -7,6 +7,7 @@ import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -16,6 +17,7 @@ import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Streaming
 import java.util.concurrent.TimeUnit
 
 /** `/api/attendant/v1` (contracts/attendant-api.md). Wrap each call in [apiCall]. */
@@ -111,6 +113,15 @@ interface AttendantApi {
     @POST("contact")
     suspend fun contact(@Header(PHONE_HEADER) phoneToken: String, @Body body: ContactRequest): Response<Standing>
 
+    /** Open to every app, also to one that is refused elsewhere. A 404 is a server from before it (031). */
+    @GET("app")
+    suspend fun app(): Response<AppAnswer>
+
+    /** The app of the [version] on offer; not wrapped in [apiCall], so that it can be stopped. */
+    @Streaming
+    @GET("app/{version}")
+    fun appPackage(@Path("version") version: String): Call<ResponseBody>
+
     companion object {
         const val APP_HEADER = "X-Wattlark-App"
         const val PHONE_HEADER = "X-Wattlark-Phone"
@@ -131,12 +142,13 @@ interface AttendantApi {
             appVersion: Int,
             sessionToken: () -> String?,
             serverTime: (Long) -> Unit = {},
+            readSeconds: Long = 10,
             client: OkHttpClient.Builder = OkHttpClient.Builder(),
         ): AttendantApi {
             val baseUrl = baseUrl(host, port)
             val http = PinnedTls.pin(client, baseUrl.host, pin)
                 .connectTimeout(5, TimeUnit.SECONDS)
-                .readTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(readSeconds, TimeUnit.SECONDS)
                 .retryOnConnectionFailure(false)
                 .addInterceptor { chain ->
                     val request = chain.request().newBuilder().header(APP_HEADER, appVersion.toString())

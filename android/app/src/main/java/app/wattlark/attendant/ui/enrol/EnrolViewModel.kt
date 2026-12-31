@@ -61,6 +61,9 @@ class EnrolViewModel(private val container: AppContainer) : ViewModel() {
     private var lastScan: String? = null
     private var typedServer: ServerAddress? = null
 
+    /** Who was last asked to enrol this device, and may say that the app is too old. */
+    private var askedServer: ServerAddress? = null
+
     /** A QR code was read. The same code is tried once until [scanAgain]. */
     fun scanned(text: String) {
         val now = _state.value
@@ -127,7 +130,10 @@ class EnrolViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
+    fun openUpdate() = container.update.open(askedServer)
+
     private fun redeem(server: ServerAddress, code: String) {
+        askedServer = server
         _state.update { it.copy(busy = true, problem = null) }
         viewModelScope.launch {
             val result = apiCall { container.apiFor(server).enrol(EnrolmentRequest(code, container.appVersion)) }

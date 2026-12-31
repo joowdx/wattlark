@@ -83,3 +83,12 @@ pub fn already_set_up() -> laravel::Error {
         "an owner already exists",
     )
 }
+
+pub fn not_set_up() -> laravel::Error {
+    Refusal::error(
+        StatusCode::FORBIDDEN,
+        "not_set_up",
+        None,
+        "no owner exists yet",
+    )
+}

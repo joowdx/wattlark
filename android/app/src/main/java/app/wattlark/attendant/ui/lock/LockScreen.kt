@@ -110,7 +110,7 @@ private fun PasswordWay(viewModel: SignInViewModel, name: String, onBack: () -> 
                 modifier = Modifier.fillMaxWidth(),
             ) { Who(name) }
             PasswordField(state, viewModel)
-            state.problem?.let { SignInProblemText(it) }
+            state.problem?.let { SignInProblemText(it, viewModel::openUpdate) }
             WideButton(
                 stringResource(R.string.lock_unlock),
                 viewModel::signIn,

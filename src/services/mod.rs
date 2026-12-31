@@ -1,3 +1,4 @@
+pub mod app_package;
 pub mod audit_gate;
 pub mod clock;
 pub mod cycles;
@@ -35,6 +36,7 @@ pub mod queue_view;
 pub mod receipt_checks;
 pub mod receipt_photos;
 pub mod recorder;
+pub mod releases;
 pub mod retention;
 pub mod sales_ledger;
 pub mod sales_periods;
@@ -54,6 +56,7 @@ pub mod transport;
 pub mod unpaid_orders;
 pub mod uses;
 
+pub use app_package::OfferedApp;
 pub use audit_gate::AuditGate;
 pub use clock::{Clock, SharedClock, SystemClock};
 pub use drivers::Drivers;

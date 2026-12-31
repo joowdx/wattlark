@@ -4,6 +4,7 @@ import app.wattlark.attendant.AppContainer
 import app.wattlark.attendant.MainRule
 import app.wattlark.attendant.Screen
 import app.wattlark.attendant.TestShop
+import app.wattlark.attendant.Unfinished
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.Ref
 import app.wattlark.attendant.api.SignIn
@@ -238,7 +239,7 @@ class AppLockTest {
     @Test
     fun f013_as7_6_an_unfinished_sale_is_cleared_only_after_a_yes() = runTest(timeout = 20.seconds) {
         container.pins.choose("u2", "1357")
-        container.unfinishedSale.value = true
+        container.mark(Unfinished.Sale, isThere = true)
         container.lock.now()
         server.accepts("u2", "Ben")
 

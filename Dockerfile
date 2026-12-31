@@ -49,6 +49,8 @@ COPY --from=builder /wattlark /usr/local/bin/wattlark
 COPY --from=assets /src/public/build public/build
 COPY public/favicon.* public/robots.txt public/
 COPY resources/views resources/views
+# Empty but for its marker when the image is built without an app.
+COPY build/app app
 COPY build/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
 RUN mkdir -p data storage/app storage/framework storage/logs \
  && chown -R wattlark:wattlark data storage \

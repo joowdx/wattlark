@@ -39,6 +39,7 @@ import app.wattlark.attendant.ui.components.BusyIndicator
 import app.wattlark.attendant.ui.components.FormField
 import app.wattlark.attendant.ui.components.FormScreen
 import app.wattlark.attendant.ui.components.NoticeText
+import app.wattlark.attendant.ui.components.OutdatedText
 import app.wattlark.attendant.ui.components.OutlinedPill
 import app.wattlark.attendant.ui.components.Panel
 import app.wattlark.attendant.ui.components.ProblemText
@@ -72,7 +73,9 @@ fun EnrolScreen(viewModel: EnrolViewModel, reason: ErrorCode?) {
 
 /** What went wrong, right above the button that tries again. */
 @Composable
-private fun Problem(problem: EnrolProblem?) = problem?.let { Panel { ProblemText(problemText(it)) } }
+private fun Problem(problem: EnrolProblem?, onUpdate: () -> Unit) = problem?.let {
+    Panel { if (it == EnrolProblem.Outdated) OutdatedText(onUpdate) else ProblemText(problemText(it)) }
+}
 
 @Composable
 private fun ScanStep(state: EnrolState, viewModel: EnrolViewModel) {
@@ -97,7 +100,7 @@ private fun ScanStep(state: EnrolState, viewModel: EnrolViewModel) {
                 .clip(MaterialTheme.shapes.medium),
         )
     }
-    Problem(state.problem)
+    Problem(state.problem, viewModel::openUpdate)
     if (state.busy) BusyIndicator()
     if (state.problem != null && !state.busy) WideButton(stringResource(R.string.enrol_scan_again), viewModel::scanAgain)
     OutlinedPill(stringResource(R.string.enrol_type_instead), { viewModel.typeInstead() }, Modifier.fillMaxWidth())
@@ -125,7 +128,7 @@ private fun TypeStep(state: EnrolState, viewModel: EnrolViewModel) {
             imeAction = ImeAction.Done,
         ),
     )
-    Problem(state.problem)
+    Problem(state.problem, viewModel::openUpdate)
     WideButton(stringResource(R.string.enrol_next), viewModel::checkServer, busy = state.busy)
     OutlinedPill(stringResource(R.string.enrol_scan_instead), viewModel::scanInstead, Modifier.fillMaxWidth(), enabled = !state.busy)
 }
@@ -135,7 +138,7 @@ private fun ConfirmStep(state: EnrolState, viewModel: EnrolViewModel) {
     Text(stringResource(R.string.enrol_confirm_title), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.enrol_confirm_hint), style = MaterialTheme.typography.bodyLarge)
     Panel { Fingerprint(state.fingerprint) }
-    Problem(state.problem)
+    Problem(state.problem, viewModel::openUpdate)
     WideButton(stringResource(R.string.enrol_confirm_matches), viewModel::fingerprintMatches, busy = state.busy)
     OutlinedPill(
         stringResource(R.string.enrol_confirm_differs),

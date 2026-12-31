@@ -66,11 +66,13 @@ import app.wattlark.attendant.ui.theme.LocalPictureSet
 import app.wattlark.attendant.ui.theme.LocalTablet
 import app.wattlark.attendant.ui.theme.MOTION_MS
 import kotlin.time.Duration.Companion.minutes
+import app.wattlark.attendant.ui.update.UpdateBanner
+import app.wattlark.attendant.update.AppUpdate
 import kotlinx.coroutines.delay
 
 /** The Sell tab: the search and what it finds, or chips and the items of each kind in the owner's order, and the sale bar. */
 @Composable
-fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
+fun SaleScreen(viewModel: SaleViewModel, update: AppUpdate, shop: Shop, account: Account, grid: LazyGridState, snackbar: SnackbarHostState) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val states by viewModel.machineStates.collectAsStateWithLifecycle(MachineStates.NotKnown)
     val motion = LocalMotionAllowed.current
@@ -87,7 +89,7 @@ fun SaleScreen(viewModel: SaleViewModel, shop: Shop, account: Account, grid: Laz
                 verticalArrangement = Arrangement.spacedBy(if (found == null) 16.dp else 4.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                wide("head") { Head(state, viewModel, shop, account) }
+                wide("head") { Head(state, viewModel, update, shop, account) }
                 if (found == null) {
                     state.sections.forEach { kinds ->
                         when (val kind = kinds.first()) {
@@ -145,13 +147,14 @@ private fun LazyGridScope.found(items: List<CatalogueItem>, state: SaleScreenSta
 private fun SectionTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
 
 @Composable
-private fun Head(state: SaleScreenState, viewModel: SaleViewModel, shop: Shop, account: Account) {
+private fun Head(state: SaleScreenState, viewModel: SaleViewModel, update: AppUpdate, shop: Shop, account: Account) {
     val searching = state.found != null
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.headerFade(if (searching) HeaderColors.Sell else state.filter.headerColor, bleed = ScreenMargin).topInset()) {
         Column {
             ScreenHeader(stringResource(R.string.sale_title), account = account)
             SearchField(state.searched, viewModel::search)
         }
+        UpdateBanner(update)
         if (!searching) KindChips(state.filters, state.filter, viewModel::filter)
         state.pricesFromMs?.let { PricesFrom(it, viewModel, shop.timeZone) }
         state.banner?.let { StatusBanner(it) }

@@ -65,7 +65,12 @@ const payments = (rows: PaymentMethodRow[]) => (
 );
 const attendants = (rows: Attendant[]) => <Attendants attendants={rows} />;
 const devices = (rows: PhoneRow[]) => (
-    <Phones phones={rows} fingerprint="abcd" />
+    <Phones
+        phones={rows}
+        fingerprint="abcd"
+        newest_release={null}
+        server_version="0.4.0"
+    />
 );
 const shop = () => (
     <ShopsSettings

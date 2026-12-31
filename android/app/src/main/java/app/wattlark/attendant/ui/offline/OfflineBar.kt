@@ -1,5 +1,6 @@
 package app.wattlark.attendant.ui.offline
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -48,8 +49,8 @@ import app.wattlark.attendant.ui.theme.LocalMotionAllowed
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** [onOpen] is null where the bar cannot be tapped. */
-internal data class ShownBar(val state: OfflineBarState?, val onOpen: (() -> Unit)?)
+/** [onOpen] is null where the list of what waits cannot be opened, [onUpdate] leads on from an app that is too old. */
+internal data class ShownBar(val state: OfflineBarState?, val onOpen: (() -> Unit)?, val onUpdate: () -> Unit = {})
 
 internal val LocalOfflineBar = compositionLocalOf { ShownBar(state = null, onOpen = null) }
 
@@ -61,14 +62,15 @@ fun OfflineBarHost(container: AppContainer, content: @Composable () -> Unit) {
     val inTheShop = (session as? SessionState.Active)?.gate == Gate.Open
     var open by rememberSaveable { mutableStateOf(false) }
     val onOpen = remember { { open = true } }
-    CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen.takeIf { inTheShop })) {
+    val onUpdate = remember(container) { { container.update.open() } }
+    CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen.takeIf { inTheShop }, onUpdate)) {
         Box {
             content()
             SpokenChanges(state)
         }
     }
     if (open && inTheShop) {
-        CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen = null)) {
+        CompositionLocalProvider(LocalOfflineBar provides ShownBar(state, onOpen = null, onUpdate)) {
             WaitingSheet(container, onDismiss = { open = false })
         }
     }
@@ -104,7 +106,7 @@ fun WithOfflineBar(modifier: Modifier = Modifier, content: @Composable BoxScope.
 /** One thin line that takes its room from what is above it, so it covers nothing. */
 @Composable
 fun OfflineBar() {
-    val (state, onOpen) = LocalOfflineBar.current
+    val (state, onOpen, onUpdate) = LocalOfflineBar.current
     val moves = LocalMotionAllowed.current
     val change = updateTransition(state, label = "offline bar")
     change.AnimatedVisibility(
@@ -112,14 +114,16 @@ fun OfflineBar() {
         enter = if (moves) expandVertically(tween(BAR_MS), Alignment.Top) else EnterTransition.None,
         exit = if (moves) shrinkVertically(tween(BAR_MS), Alignment.Top) else ExitTransition.None,
     ) {
-        (change.targetState ?: change.currentState)?.let { Line(it, onOpen) }
+        (change.targetState ?: change.currentState)?.let {
+            if (it.message == BarMessage.TooOld) Line(it, R.string.update_open, onUpdate) else Line(it, R.string.bar_open, onOpen)
+        }
     }
 }
 
 @Composable
-private fun Line(state: OfflineBarState, onOpen: (() -> Unit)?) {
+private fun Line(state: OfflineBarState, @StringRes opens: Int, onOpen: (() -> Unit)?) {
     val (ground, text) = state.message.tone.colors(MaterialTheme.colorScheme)
-    val openLabel = stringResource(R.string.bar_open)
+    val openLabel = stringResource(opens)
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

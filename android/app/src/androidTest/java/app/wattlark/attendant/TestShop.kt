@@ -27,12 +27,19 @@ import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.KeptIcon
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
+import app.wattlark.attendant.update.AppVersion
+import app.wattlark.attendant.update.FakeInstaller
+import app.wattlark.attendant.update.FakePackages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
 import java.io.File
 import java.net.InetAddress
+import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -68,6 +75,9 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
     val servicePhotos = File(context.cacheDir, "service-photos-${UUID.randomUUID()}")
     val server = MockWebServer()
+
+    val packages = FakePackages()
+    val installer = FakeInstaller()
     val container: AppContainer
 
     init {
@@ -84,6 +94,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET queue", """{"revision":0,"orders":[]}""")
         answer("GET released-orders", """{"released_revision":0,"orders":[]}""")
         answer("POST order-numbers", """{"numbers":[27,28,29,30]}""")
+        answer("GET app", """{"message":"Not found"}""", code = 404)
         answer("POST contact", standing(recording = true))
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(
@@ -97,6 +108,10 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             PhotoFiles(File(context.cacheDir, "small-photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
             KeystorePinKey,
+            UpdateStore(preferences(context, "update")),
+            UpdateDownload(File(context.cacheDir, "update-${UUID.randomUUID()}")),
+            packages,
+            installer,
             appVersion = 1,
             scope = scope,
         )
@@ -143,6 +158,25 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     /** The answer to every [call], such as "GET catalogue", until it is set again. */
     fun answer(call: String, body: String, code: Int = 200) {
         answers[call] = json(body, code)
+    }
+
+    /**
+     * What `GET app` says of an app [version] that the server hands out, if any, and of the [newest] release. The
+     * installed app is 0.4.0. [slowly], the file never ends.
+     */
+    fun hasApp(version: String?, supported: Boolean = true, newest: String? = null, server: String = "0.4.1", slowly: Boolean = false) {
+        fun named(name: String) = AppVersion.named(name)!!.run { """"version":"$name","code":$code""" }
+        val sha256 = MessageDigest.getInstance("SHA-256").digest(APP).joinToString("") { "%02x".format(it) }
+        val offer = version?.let {
+            """{${named(it)},"supported":$supported,"size":${APP.size},"sha256":"$sha256","certificate":"${"a".repeat(64)}",
+            "whats_new":["Update the app from Settings","Queues open faster"]}"""
+        }
+        answer("GET app", """{"server":{${named(server)}},"offer":$offer,"newest_release":${newest?.let { "{${named(it)}}" }}}""")
+        version?.let {
+            val file = answer().addHeader("Content-Type", "application/vnd.android.package-archive").body(Buffer().write(APP))
+            if (slowly) file.throttleBody(APP.size * 5L / 8, 1, TimeUnit.HOURS)
+            answers["GET app/$it"] = file.build()
+        }
     }
 
     fun answerPicture(call: String, picture: ByteArray, type: String = "image/jpeg") {
@@ -221,6 +255,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
 
     companion object {
         private val GONE = MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+        private val APP = ByteArray(2_400_000) { it.toByte() }
         val NOT_RECORDING = standing(recording = false)
 
         private fun standing(recording: Boolean) = """{"through":0,"revoked":false,"sign_in":"live","session":"live","recording":$recording,"methods_revision":2}"""
