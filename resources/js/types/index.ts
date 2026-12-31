@@ -211,7 +211,9 @@ export type PhoneRow = {
     name: string;
     enrolled_ms: number;
     last_seen_ms: number | null;
-    app_version: number | null;
+    /** Its version in words, such as 0.4.0; null when it was never heard. */
+    app_name: string | null;
+    update_ready: boolean;
     revoked_ms: number | null;
     missing: MissingRecords[];
     online: boolean;

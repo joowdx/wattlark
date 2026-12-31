@@ -1,7 +1,7 @@
 //! 007 US4-AS1 with 006 US1-AS1, US2-AS1 and SC-001: every acceptance ID of specs 001, 002,
 //! 003, 004, 005, 007, 008, 009, 010, 011, 013, 014, 015, 016, 017, 018, 019, 020, 021, 022,
-//! 024, 025, 026, 027, 028 and 030 has a test named after it (Kotlin ones too), or is an owner gate. Then
-//! `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this
+//! 024, 025, 026, 027, 028, 030 and 031 has a test named after it (Kotlin ones too), or is an owner gate.
+//! Then `wattlark:parity` itself. Fixture test sources are arrays of quoted lines, so the check of this
 //! very file does not read them as tests.
 
 use std::fs;
@@ -183,6 +183,12 @@ fn parity_every_028_acceptance_id_has_a_test_or_is_an_owner_gate() {
 fn parity_every_030_acceptance_id_has_a_test_or_is_an_owner_gate() {
     assert_eq!(ids_of(&real(), "030", true, untested), Vec::<String>::new());
     assert_eq!(ids_of(&real(), "030", false, missing), Vec::<String>::new());
+}
+
+#[test]
+fn parity_every_031_acceptance_id_has_a_test_or_is_an_owner_gate() {
+    assert_eq!(ids_of(&real(), "031", true, untested), Vec::<String>::new());
+    assert_eq!(ids_of(&real(), "031", false, missing), Vec::<String>::new());
 }
 
 #[test]

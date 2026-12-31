@@ -37,7 +37,8 @@ range requests. Any other version, or no app: 404.
 
 ## An older server
 
-It answers 404 without `x-wattlark-api`. The app says that this server cannot say what it supports, and offers nothing.
+It answers `GET /api/attendant/v1/app` with 404, and sends `x-wattlark-api: 1` with it. A 404 on this address always means a
+server that is too old. The app says that this server cannot say what it supports, and offers nothing.
 
 ## Unchanged
 

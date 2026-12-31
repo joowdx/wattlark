@@ -135,6 +135,11 @@ the others.
 **Risk**: This is known behaviour, not something the documents promise. So it is proven on the shop's tablet before anything
 else is built (plan, step 1). If Open is missing there, the session is used, with a notification that opens the app.
 
+**Tried** with a small app of its own on emulators of Android 11, 14 and 17: each ends with Open, and Open starts the new
+version with its data kept. Android 11 closes the running app when it is allowed to install
+(`REQUEST_INSTALL_PACKAGES changed`); 14 and 17 do not. So what was wanted has to survive that. The shop's tablet comes with
+T042.
+
 **Alternatives considered**: *Install without a question* (`USER_ACTION_NOT_REQUIRED`, Android 12 and later): the app would still
 close without coming back.
 

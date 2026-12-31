@@ -1,5 +1,7 @@
 //! The attendant app's API (`specs/010-attendant-android-pos/contracts/attendant-api.md`).
 
+pub mod app_offers;
+pub mod app_packages;
 pub mod catalogue;
 pub mod contacts;
 pub mod enrolments;

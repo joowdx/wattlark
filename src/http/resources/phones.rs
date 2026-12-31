@@ -3,6 +3,7 @@ use serde::Serialize;
 
 use crate::models::{MissingRecords, Phone, PhoneStretch};
 use crate::services::tablet_contact;
+use crate::support::app_version::name_of;
 use crate::support::now_ms;
 
 #[derive(Debug, Serialize)]
@@ -15,6 +16,9 @@ pub struct PhoneRow {
     /// Records waiting on it at its last contact.
     pub waiting: i64,
     pub app_version: Option<i64>,
+    pub app_name: Option<String>,
+    /// The server has a newer app for it (031 AS3-1).
+    pub update_ready: bool,
     pub revoked_ms: Option<i64>,
     pub missing: Vec<MissingRecords>,
     /// The last times it was away, newest first.
@@ -57,8 +61,14 @@ impl PhoneRow {
         missing: Vec<MissingRecords>,
         away: Vec<PhoneStretch>,
         uncertain: i64,
+        offered: Option<i64>,
         now_ms: i64,
     ) -> Self {
+        let behind = phone
+            .app_version
+            .zip(offered)
+            .is_some_and(|(has, offered)| has < offered);
+        let update_ready = behind && !phone.is_revoked();
         let offline = away.iter().map(|s| OfflineTime {
             from_ms: s.from_ms,
             to_ms: s.to_ms,
@@ -73,6 +83,8 @@ impl PhoneRow {
             enrolled_ms: phone.enrolled_ms,
             last_seen_ms: phone.last_seen_ms,
             app_version: phone.app_version,
+            app_name: phone.app_version.map(name_of),
+            update_ready,
             revoked_ms: phone.revoked_ms,
             missing,
         }

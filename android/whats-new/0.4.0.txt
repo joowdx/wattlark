@@ -1,0 +1,3 @@
+The app updates with a button. No cable or computer is needed.
+Highlight and Change PIN are now in Settings.
+Sell shows every item in the order that the owner set.

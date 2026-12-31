@@ -23,6 +23,7 @@ pub fn configure() -> ApplicationBuilder {
             ("SEARCH_ENGINE", "database"),
             ("SESSION_DRIVER", "memory"),
             ("SMS_SENDER", "log"),
+            ("WATTLARK_APP", "build/no-app"),
             ("WORKFLOW_STORE", "memory"),
         ])
         .refresh_database()

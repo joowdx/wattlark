@@ -4,16 +4,25 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 
 use crate::actions::phones;
+use crate::http::middleware::is_supported;
 use crate::http::resources::PhoneRow;
 use crate::models::{Phone, PhoneRecord, Shop, User};
-use crate::services::tablet_contact;
-use crate::support::now_ms;
+use crate::services::{OfferedApp, releases, tablet_contact};
 use crate::support::tls_front::{Identity, identity_dir};
+use crate::support::{app_version, now_ms};
 
-pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> {
+pub async fn index(
+    _: Authenticated<User>,
+    shop: Shop,
+    app: Inject<OfferedApp>,
+) -> laravel::Result<Page> {
     let mut missing = PhoneRecord::missing(shop.id).await?;
     let uncertain = PhoneRecord::uncertain(shop.id).await?;
     let mut away = tablet_contact::recent(shop.id).await?;
+    let offered = app
+        .get()
+        .map(|app| app.code)
+        .filter(|code| is_supported(*code));
     let now = now_ms();
     let phones: Vec<PhoneRow> = Phone::query()
         .filter(Phone::shop_id.eq(shop.id))
@@ -25,11 +34,14 @@ pub async fn index(_: Authenticated<User>, shop: Shop) -> laravel::Result<Page> 
             let missing = missing.remove(&phone.id).unwrap_or_default();
             let away = away.remove(&phone.id).unwrap_or_default();
             let uncertain = uncertain.get(&phone.id).copied().unwrap_or_default();
-            PhoneRow::new(phone, missing, away, uncertain, now)
+            PhoneRow::new(phone, missing, away, uncertain, offered, now)
         })
         .collect();
     let fingerprint = fingerprint()?;
-    Ok(inertia::render("Phones", props! { phones, fingerprint }))
+    let newest_release = releases::newer().await?;
+    let server_version = app_version::SERVER;
+    let props = props! { phones, fingerprint, newest_release, server_version };
+    Ok(inertia::render("Phones", props))
 }
 
 pub async fn destroy(

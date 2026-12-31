@@ -12,6 +12,8 @@ cookies.txt
 /public/build/
 /public/hot
 /build/dist/
+/build/app/*
+!/build/app/.gitkeep
 *.log
 .env.backup
 .env.production
