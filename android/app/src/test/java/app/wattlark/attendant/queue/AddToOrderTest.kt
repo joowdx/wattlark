@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -135,6 +136,21 @@ class AddToOrderTest {
 
         assertEquals(listOf(1L, 1L), taking().draft.each(offered("water")).counts)
         assertNull(taking().piece)
+    }
+
+    @Test
+    fun f031_as1_5_new_add_ons_are_unfinished_until_they_are_recorded() = test {
+        shop.server.close()
+        open(piece = 2)
+        assertFalse(shop.container.hasUnfinished)
+        queue.adding.tap(offered("sole"))
+        assertTrue(shop.container.hasUnfinished)
+        queue.payAddOns()
+        assertTrue(shop.container.hasUnfinished)
+
+        queue.add()
+        settled()
+        assertFalse(shop.container.hasUnfinished)
     }
 
     @Test

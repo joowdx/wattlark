@@ -33,6 +33,10 @@ import app.wattlark.attendant.ui.enrol.EnrolProblem
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.signin.SignInProblem
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import app.wattlark.attendant.update.FakeInstaller
+import app.wattlark.attendant.update.FakePackages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -82,6 +86,7 @@ class EnrolmentTest {
         address = ServerAddress(HOST, server.port, certificate.pin())
         val data = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "device.preferences_pb") }
         val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "display.preferences_pb") }
+        val update = PreferenceDataStoreFactory.create(scope = scope) { File(folder.root, "update.preferences_pb") }
         val records = MemoryRecordStore(disk)
         container = AppContainer(
             DeviceStore(data, PlainCipher),
@@ -94,6 +99,10 @@ class EnrolmentTest {
             PhotoFiles(File(folder.root, "small-photos"), PlainCipher),
             tablet,
             PlainPinKey(),
+            UpdateStore(update),
+            UpdateDownload(File(folder.root, "update")),
+            FakePackages(),
+            FakeInstaller(),
             appVersion = 3,
             scope = scope,
         )

@@ -100,6 +100,7 @@ enum class ErrorCode(val wire: String) {
 const val API_VERSION_HEADER = "X-Wattlark-Api"
 const val NOW_HEADER = "X-Wattlark-Now"
 const val THROUGH_HEADER = "X-Wattlark-Through"
+private const val APP_PATH = "/v1/app"
 val SUPPORTED_API_VERSIONS = setOf("1")
 
 /** Raised for any response without a supported [API_VERSION_HEADER], before its body is read. */
@@ -111,7 +112,9 @@ class ApiVersionCheck : Interceptor {
     override fun intercept(chain: Interceptor.Chain): HttpResponse {
         val response = chain.proceed(chain.request())
         val version = response.header(API_VERSION_HEADER)?.trim()
-        if (version !in SUPPORTED_API_VERSIONS) {
+        // Whatever says so, there is no app to get: that answer is known without a version (031).
+        val hasNoApp = version == null && response.code == 404 && chain.request().url.encodedPath.endsWith(APP_PATH)
+        if (version !in SUPPORTED_API_VERSIONS && !hasNoApp) {
             response.close()
             throw UnsupportedApiException(version)
         }

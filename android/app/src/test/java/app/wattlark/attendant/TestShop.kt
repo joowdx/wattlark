@@ -27,6 +27,10 @@ import app.wattlark.attendant.photos.PhotoFiles
 import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.FakeTablet
 import app.wattlark.attendant.records.MemoryRecordStore
+import app.wattlark.attendant.update.FakeInstaller
+import app.wattlark.attendant.update.FakePackages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +55,7 @@ class TestShop(private val folder: File) : AutoCloseable {
     val tablet = FakeTablet()
     private val device = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "device.preferences_pb") }
     private val display = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "display.preferences_pb") }
+    private val update = PreferenceDataStoreFactory.create(scope = scope) { File(folder, "update.preferences_pb") }
     val container: AppContainer = started()
 
     init {
@@ -76,12 +81,19 @@ class TestShop(private val folder: File) : AutoCloseable {
         PhotoFiles(File(folder, "small-photos"), PlainCipher),
         tablet,
         pinKey,
+        UpdateStore(update),
+        UpdateDownload(File(folder, "update")),
+        FakePackages(),
+        FakeInstaller(),
         appVersion = 3,
         scope = scope,
     )
 
     /** The body of the answer to every `GET payment-methods`; the shop has only cash until it is set. */
     @Volatile var methods = """{"revision":0,"methods":[]}"""
+
+    /** The answer to every `GET app`; as a server from before it (031) until it is set. */
+    @Volatile var app = apiResponse(404, "{}")
 
     /** The next request to [path]; those to other paths before it are passed over. */
     fun taken(path: String): RecordedRequest = generateSequence { server.takeRequest() }.first { it.url.encodedPath.endsWith(path) }
@@ -127,6 +139,7 @@ class TestShop(private val folder: File) : AutoCloseable {
     private inner class ByTurn : QueueDispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
             if (request.url.encodedPath.endsWith("/payment-methods")) return apiResponse(200, methods)
+            if (request.url.encodedPath.endsWith("/v1/app")) return app
             val answer = recordAnswer?.takeIf { request.url.encodedPath.endsWith("/records") } ?: return super.dispatch(request)
             val record = request.record()
             return answer(record["key"]!!.jsonPrimitive.content, record["seq"]!!.jsonPrimitive.content)

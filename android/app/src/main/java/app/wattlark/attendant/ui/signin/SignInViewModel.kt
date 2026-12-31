@@ -124,7 +124,7 @@ class SignInViewModel(private val container: AppContainer, private val attendant
 
     private suspend fun accept(next: SessionState.Active) {
         val locked = container.session.active
-        val clearsSale = locked != null && locked.user.id != next.user.id && container.unfinishedSale.value
+        val clearsSale = locked != null && locked.user.id != next.user.id && container.hasUnfinished
         accepted = next.takeIf { clearsSale }
         _state.update { SignInState(username = it.username, clearsSaleOf = locked?.user?.name.takeIf { clearsSale }) }
         if (!clearsSale) start(next)

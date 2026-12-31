@@ -69,6 +69,14 @@ import app.wattlark.attendant.session.ServerSession
 import app.wattlark.attendant.session.SessionHolder
 import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.shop.ShopIcons
+import app.wattlark.attendant.update.AndroidInstaller
+import app.wattlark.attendant.update.AndroidPackages
+import app.wattlark.attendant.update.AppUpdate
+import app.wattlark.attendant.update.Installer
+import app.wattlark.attendant.update.Packages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
+import java.io.File
 import java.io.IOException
 import java.security.GeneralSecurityException
 import java.util.concurrent.ConcurrentHashMap
@@ -85,9 +93,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import retrofit2.Response
+
+/** What the attendant is putting together and has not recorded. */
+enum class Unfinished { Sale, AddOns }
 
 /** Hand-wired app objects (research R11: no DI framework). */
 class AppContainer(
@@ -101,6 +113,10 @@ class AppContainer(
     smallPhotoFiles: PhotoFiles,
     val tablet: TabletClock,
     pinKey: PinKey,
+    updateStore: UpdateStore,
+    updateDownload: UpdateDownload,
+    packages: Packages,
+    installer: Installer,
     val appVersion: Int = BuildConfig.VERSION_CODE,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
@@ -118,6 +134,10 @@ class AppContainer(
             PhotoFiles(context, "small-photos"),
             SystemTabletClock(context),
             KeystorePinKey,
+            UpdateStore(context),
+            UpdateDownload(File(context.filesDir, "update")),
+            AndroidPackages(context),
+            AndroidInstaller(context),
         )
 
     val session = SessionHolder(deviceStore, scope)
@@ -154,8 +174,23 @@ class AppContainer(
     val pins = PinStore(deviceStore, pinKey)
     val serverSession = ServerSession(session, deviceStore, offlineSignIn, pins, ::forgetDevice)
 
-    /** Something is in the sale that is not recorded, which another attendant's sign-in would clear. */
-    val unfinishedSale = MutableStateFlow(false)
+    private val unfinished = MutableStateFlow(emptySet<Unfinished>())
+
+    /** Something is not recorded, which another attendant's sign-in or an update of the app would clear. */
+    val hasUnfinished: Boolean get() = unfinished.value.isNotEmpty()
+
+    fun mark(what: Unfinished, isThere: Boolean) = unfinished.update { if (isThere) it + what else it - what }
+
+    val update = AppUpdate(
+        packages,
+        installer,
+        updateStore,
+        updateDownload,
+        saleIsOpen = unfinished.map { it.isNotEmpty() }.distinctUntilChanged(),
+        enrolled = { deviceStore.server.first() },
+        api = { server -> AttendantApi.create(server.host, server.port, server.pin, appVersion, { null }, clock::heard, UPDATE_READ_SECONDS) },
+        scope,
+    )
 
     /** Also while the session has no token of the server. */
     val serverIsAway: Flow<Boolean> = combine(contact.state, session.state, ::isAway).distinctUntilChanged()
@@ -293,6 +328,7 @@ class AppContainer(
         records.enrol(enrolment.phoneId, enrolment.phoneToken, enrolment.shop, server)
         cache.clear()
         deviceStore.enrol(server, enrolment)
+        update.forget()
         records.enrolments().filter { it.phoneId != enrolment.phoneId }.forEach { records.forget(it) }
     }
 
@@ -339,6 +375,8 @@ class AppContainer(
         val api = apiFor(server)
         val asked = session.active
         return apiCall { api.contact(token, ContactRequest(waiting, onScreen, signInId = asked?.signInId)) }.also {
+            // Also an answer that this app is too old: then it is needed most.
+            if (it !is ApiResult.Unreachable && it !is ApiResult.Untrusted) scope.launch { update.checkWhenDue() }
             if (it is ApiResult.Ok) scope.launch {
                 serverSession.follow(it.value, asked, api, token)
                 serverSession.endOld { old -> apiWith(server, old) }
@@ -382,6 +420,9 @@ class AppContainer(
 
     private companion object {
         val SIGN_OUT_LIMIT = 3.seconds
+
+        /** The first time, the server reads its whole app before it answers. */
+        const val UPDATE_READ_SECONDS = 30L
     }
 }
 

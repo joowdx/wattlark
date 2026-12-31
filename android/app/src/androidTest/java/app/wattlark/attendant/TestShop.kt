@@ -27,6 +27,10 @@ import app.wattlark.attendant.records.Answer
 import app.wattlark.attendant.records.KeptIcon
 import app.wattlark.attendant.records.ShopDb
 import app.wattlark.attendant.records.SystemTabletClock
+import app.wattlark.attendant.update.FakeInstaller
+import app.wattlark.attendant.update.FakePackages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
 import java.io.File
 import java.net.InetAddress
 import java.util.Base64
@@ -68,6 +72,9 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
     val records = ShopDb(context, "test-shop-${UUID.randomUUID()}.db", PlainCipher)
     val servicePhotos = File(context.cacheDir, "service-photos-${UUID.randomUUID()}")
     val server = MockWebServer()
+
+    val packages = FakePackages()
+    val installer = FakeInstaller()
     val container: AppContainer
 
     init {
@@ -84,6 +91,7 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         answer("GET queue", """{"revision":0,"orders":[]}""")
         answer("GET released-orders", """{"released_revision":0,"orders":[]}""")
         answer("POST order-numbers", """{"numbers":[27,28,29,30]}""")
+        answer("GET app", """{"message":"Not found"}""", code = 404)
         answer("POST contact", standing(recording = true))
         server.start(InetAddress.getByName(HOST), 0)
         container = AppContainer(
@@ -97,6 +105,10 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
             PhotoFiles(File(context.cacheDir, "small-photos-${UUID.randomUUID()}"), PlainCipher),
             SystemTabletClock(context),
             KeystorePinKey,
+            UpdateStore(preferences(context, "update")),
+            UpdateDownload(File(context.cacheDir, "update-${UUID.randomUUID()}")),
+            packages,
+            installer,
             appVersion = 1,
             scope = scope,
         )

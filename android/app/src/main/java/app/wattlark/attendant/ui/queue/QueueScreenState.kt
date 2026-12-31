@@ -100,6 +100,13 @@ sealed interface QueueSheet {
     data class Void(override val of: Which) : QueueSheet
 }
 
+/** Add-ons are taken that are not recorded yet. */
+fun QueueSheet?.hasNewAddOns() = when (this) {
+    is QueueSheet.AddOns -> !draft.isEmpty
+    is QueueSheet.PayAddOns -> true
+    else -> false
+}
+
 /** The picked machine is in use: it [runs], or holds the clothes of [others]. */
 data class Taken(val machine: Ref, val others: List<OrderLabel>, val runs: Boolean = false)
 

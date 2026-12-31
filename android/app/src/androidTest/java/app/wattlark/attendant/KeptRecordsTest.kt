@@ -39,6 +39,10 @@ import app.wattlark.attendant.ui.enrol.EnrolScreen
 import app.wattlark.attendant.ui.enrol.EnrolViewModel
 import app.wattlark.attendant.ui.signin.SignInScreen
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import app.wattlark.attendant.update.FakeInstaller
+import app.wattlark.attendant.update.FakePackages
+import app.wattlark.attendant.update.UpdateDownload
+import app.wattlark.attendant.update.UpdateStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -283,6 +287,10 @@ class KeptRecordsTest : ScreenTest() {
                     PhotoFiles(File(context.cacheDir, "$name-small-photos"), KeystoreTokenCipher),
                     SystemTabletClock(context),
                     KeystorePinKey,
+                    UpdateStore(kept("update")),
+                    UpdateDownload(File(context.cacheDir, "$name-update")),
+                    FakePackages(),
+                    FakeInstaller(),
                     scope = scope,
                 ),
             )
