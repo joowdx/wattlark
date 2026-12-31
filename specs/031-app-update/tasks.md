@@ -172,7 +172,7 @@ knows a newer release than its own; every way to the update shows the warning an
   2026-12-31 on the Mac, debug build, downloads without a pause: a sale takes 0.1 s, at most 0.12 s; without them 0.02 s
 - [x] T041 One review of the whole diff by a fresh reader; fix what is real
 - [ ] T042 The shop's tablet: quickstart "On the shop's tablet"
-- [ ] T043 Merge into `master`, then remove the worktree, build folders and trial data
+- [x] T043 Merge into `master`, then remove the worktree, build folders and trial data
 
 **The owner**: `build/release-key.sh`, the tag, the last update by cable, and Google's registration (R9).
 
