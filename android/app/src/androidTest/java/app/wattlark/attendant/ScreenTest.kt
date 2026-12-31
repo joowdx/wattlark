@@ -155,6 +155,10 @@ abstract class ScreenTest(enrolled: Boolean = true) {
         return mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
     }
 
+    /** `hasVisualOverflow` is also true for a short text with room beside it: asked for its layout, Compose lays it out again in all of that room. */
+    protected val TextLayoutResult.isCut: Boolean
+        get() = didOverflowHeight || (0 until lineCount).any { isLineEllipsized(it) || getLineRight(it) - getLineLeft(it) > size.width + 1 }
+
     protected fun type(label: String, text: String) = reach(field(label)).performTextInput(text)
 
     protected fun retype(label: String, text: String) = reach(field(label)).performTextReplacement(text)

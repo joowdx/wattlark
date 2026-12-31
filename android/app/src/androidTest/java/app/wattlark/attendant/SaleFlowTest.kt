@@ -23,7 +23,7 @@ class SaleFlowTest : ScreenTest() {
         count(spoken("Detergent"))
         count(spoken("Softener"))
         count(button("Pay"))
-        count(button("Confirm ₱ 147.00"))
+        count(button("Confirm ₱\u00A0147.00"))
 
         sent("POST records/sale")
         assertEquals(4, shop.sent("POST records/sale")["lines"]!!.jsonArray.size)

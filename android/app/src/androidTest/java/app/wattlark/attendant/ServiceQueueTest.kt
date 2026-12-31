@@ -45,7 +45,7 @@ class ServiceQueueTest : ScreenTest() {
         tap(button("Done"))
         tap(button("Pay"))
         type("Name on the bag", "Dina")
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
         see("Write 27 on the bag")
         gone(button("Put in a machine"))
         tap(button("Leave it waiting"))
@@ -62,6 +62,7 @@ class ServiceQueueTest : ScreenTest() {
 
     @Test
     fun f021_as4_2_another_tablet_starts_finishes_and_releases_it() {
+        shop.hasPrices(CATALOGUE)
         shop.answerPicture("GET service-photos/p1/small", receiptPicture())
         openServices(shoes(now))
         see(spoken("To do, 1"))
@@ -338,7 +339,7 @@ class ServiceQueueTest : ScreenTest() {
             Order("o$number", number = number, name = "Ben", soldMs = now - 10 * MINUTE, items = listOf(cleaning(photo)), machines = emptyList())
 
         fun washAndShoes(now: Long) =
-            Order("o42", number = 42, name = "Carla", soldMs = now - 5 * MINUTE, items = washAndDry(1, 0) + cleaning(photo = null), machines = emptyList())
+            Order("o42", number = 42, name = "Carla", soldMs = now - 5 * MINUTE, items = washAndDry(1, 0).map { it.copy(line = 1) } + cleaning(photo = null).copy(line = 2), machines = emptyList())
 
         /** Three days ago. */
         fun released(now: Long) = Order(

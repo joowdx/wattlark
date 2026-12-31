@@ -79,7 +79,7 @@ internal object PaidTo {
 
     /** Null when it is no account, or has a digit that was read as something else. */
     private fun accountIn(text: String): String? {
-        val hidden = text.withStars()
+        val hidden = text.withStars().replace(MISREAD_STAR, "*")
         if (text.hasBrokenDigit()) return null
         val found = ACCOUNT.findAll(hidden).map { it.value.trim() }.filter { it.isAccount() }.toList()
         return found.singleOrNull()?.takeIf { it.length <= LONGEST_ACCOUNT }
@@ -108,6 +108,9 @@ internal object PaidTo {
 
     /** Apps hide with stars, dots of any height, or a row of X. */
     private val HIDDEN = Regex("""[•●∙·○◦]|(?<![\p{L}\d])[xX]{2,}(?=[\s-]?[xX\d])|\.{3,}(?=\s?\d)""")
+
+    /** A small star is easily read as a letter, as in "0917 *k* 7719". In a name such a letter can be real. */
+    private val MISREAD_STAR = Regex("""(?<=\*)\p{L}(?=\*)""")
     private val ACCOUNT = Regex("""(?<![\p{L}\d.,₱])\+?[\d*](?:[ -]?[\d*])+(?![\p{L}\d*:]|[.,]\d)""")
     private val DATE = Regex("""\b\d{4}-\d{1,2}-\d{1,2}\b""")
 

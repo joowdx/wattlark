@@ -33,9 +33,9 @@ import org.junit.Test
 class PickTilesTest : ScreenTest() {
     @Test
     fun f024_as7_1_tiles_say_what_it_is_and_what_it_costs_three_in_a_row() {
-        showTiles(tile(REPELLENT, price = "₱ 60.00"), tile(SOLE, price = "₱ 150.00"), tile(LACES, price = "₱ 99.00"), tile(SOAP))
+        showTiles(tile(REPELLENT, price = "₱\u00A060.00"), tile(SOLE, price = "₱\u00A0150.00"), tile(LACES, price = "₱\u00A099.00"), tile(SOAP))
 
-        val (first, second, third, fourth) = listOf("Water Repellent, ₱ 60.00, 34 on hand, bottle", "Sole Unyellowing, ₱ 150.00", "New laces, ₱ 99.00", "Soap, 9 on hand").map { see(spoken(it)).fetchSemanticsNode() }
+        val (first, second, third, fourth) = listOf("Water Repellent, ₱\u00A060.00, 34 on hand, bottle", "Sole Unyellowing, ₱\u00A0150.00", "New laces, ₱\u00A099.00", "Soap, 9 on hand").map { see(spoken(it)).fetchSemanticsNode() }
 
         assertEquals(listOf(first.positionInRoot.y, first.positionInRoot.y), listOf(second.positionInRoot.y, third.positionInRoot.y))
         assertTrue("the fourth is in the next row", fourth.positionInRoot.y > first.positionInRoot.y)
@@ -68,14 +68,14 @@ class PickTilesTest : ScreenTest() {
 
     @Test
     fun f024_as7_10_nothing_is_cut_at_200_percent_font_and_two_are_in_a_row() {
-        showSmallest { Tiles(tile(REPELLENT, TileMark.Some(1, 10), price = "₱ 1,060.00"), tile(SOLE, TileMark.Taken(99), steps()), tile(LACES)) }
+        showSmallest { Tiles(tile(REPELLENT, TileMark.Some(1, 10), price = "₱\u00A01,060.00"), tile(SOLE, TileMark.Taken(99), steps()), tile(LACES)) }
 
         val (first, second, third) = listOf("Water Repellent", "Sole Unyellowing", "New laces").map { see(spoken(it)).fetchSemanticsNode() }
         assertEquals("side by side", first.positionInRoot.y, second.positionInRoot.y)
         assertTrue("the third is below", third.positionInRoot.y > first.positionInRoot.y)
-        listOf("Water Repellent", "₱ 1,060.00", "1 of 10", "99", "Sole Unyellowing").forEach { text ->
+        listOf("Water Repellent", "₱\u00A01,060.00", "1 of 10", "99", "Sole Unyellowing").forEach { text ->
             val written = layoutOf(hasText(text))
-            assertFalse("$text is cut", written.hasVisualOverflow)
+            assertFalse("$text is cut", written.isCut)
         }
         listOf(spoken("One less"), spoken("One more")).forEach { see(it).assertLargeEnough() }
     }

@@ -22,7 +22,7 @@ Reasons: `None on hand`; for an extra sale `Has it already`; at the limit of a s
 - A package shows a button for each choice: name of the choice, small picture, name of the pick. A pick that is gone:
   `Choose detergent` in the warning colour, and Record sale is off.
 - An item that offers add-ons has a row for each single item, numbered when there are several, with a button
-  `Add-ons`. Taken ones are under it: small picture, name, `× 2` when more than one, amount.
+  `Add-ons`. Taken ones are under it: small picture, name with `2 ×` before it when more than one, amount.
 - More than 30 single items: the rows go on by `Show more`, as today.
 - Removing a single item takes its add-ons and photos; Undo brings back both.
 

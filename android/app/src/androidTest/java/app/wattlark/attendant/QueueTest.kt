@@ -58,7 +58,7 @@ class QueueTest : ScreenTest() {
         tap(spoken("Regular wash"))
         tap(button("Pay"))
         type("Name on the bag (optional)", "Carla")
-        tap(button("Confirm ₱ 60.00"))
+        tap(button("Confirm ₱\u00A060.00"))
 
         see("Write 27 on the bag")
         see("Carla")
@@ -77,7 +77,7 @@ class QueueTest : ScreenTest() {
         see(spoken("To wash, 1"))
         see(spoken("Order 27, Ana, to wash, Wash, Dry, Waiting 25 minutes"))
         see(spoken("Washing, 1"))
-        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱\u00A0140.00"))
         gone(spoken("To dry"))
     }
 
@@ -213,7 +213,7 @@ class QueueTest : ScreenTest() {
         tap(spoken("Hot wash"))
         tap(spoken("Regular wash"))
         tap(button("Pay"))
-        tap(button("Confirm ₱ 150.00"))
+        tap(button("Confirm ₱\u00A0150.00"))
         tap(button("Put in a machine"))
 
         see(hasText("Which one goes in a washer?") and SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))

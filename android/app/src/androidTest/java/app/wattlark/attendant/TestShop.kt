@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.wattlark.attendant.api.API_VERSION_HEADER
 import app.wattlark.attendant.api.ApiJson
 import app.wattlark.attendant.api.ApiResult
+import app.wattlark.attendant.api.Catalogue
 import app.wattlark.attendant.api.Enrolment
 import app.wattlark.attendant.api.ErrorCode
 import app.wattlark.attendant.api.IconBackground
@@ -13,10 +14,10 @@ import app.wattlark.attendant.api.Order
 import app.wattlark.attendant.api.OrderNumberList
 import app.wattlark.attendant.api.PinnedTls
 import app.wattlark.attendant.api.Queue
-import app.wattlark.attendant.api.ReleasedOrders
-import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.Ref
+import app.wattlark.attendant.api.ReleasedOrders
 import app.wattlark.attendant.api.ShopIcon
+import app.wattlark.attendant.api.ShopQueue
 import app.wattlark.attendant.api.SoldItem
 import app.wattlark.attendant.device.DeviceStore
 import app.wattlark.attendant.device.DisplayStore
@@ -135,6 +136,12 @@ class TestShop(context: Context, enrolled: Boolean = true) : AutoCloseable {
         val queue = Queue(revision = 0, orders = orders.toList(), queues = queues)
         answer("GET queue", ApiJson.encodeToString(queue))
         keep(Answer.InQueue, queue)
+    }
+
+    /** The price list that the tablet last got, and gets when it asks. */
+    fun hasPrices(catalogue: String) {
+        answer("GET catalogue", catalogue)
+        keep(Answer.Prices, ApiJson.decodeFromString<Catalogue>(catalogue))
     }
 
     fun hasReleased(vararg orders: Order) {

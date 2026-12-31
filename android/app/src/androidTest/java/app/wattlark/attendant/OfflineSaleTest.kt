@@ -19,21 +19,21 @@ class OfflineSaleTest : ScreenTest() {
         tap(spoken("Regular wash"))
         tap(spoken("Detergent"))
         tap(button("Pay"))
-        tap(button("Confirm ₱ 75.00"))
+        tap(button("Confirm ₱\u00A075.00"))
         see("Saved on this tablet")
         tap(button("Leave it waiting"))
-        see(spoken("Detergent, product, ₱ 15.00, 21 on hand, sachet, low stock, this tablet"))
+        see(spoken("Detergent, product, ₱\u00A015.00, 21 on hand, sachet, low stock, this tablet"))
 
         tap(spoken("Shoe cleaning"))
         tap(button("Pay"))
         tap(button("GCash"))
         type("Reference number", "G900009")
-        tap(button("Record ₱ 250.00"))
+        tap(button("Record ₱\u00A0250.00"))
         see(tab("Shift"))
 
         openTab("Shift")
         see("Includes 2 not sent yet")
-        see("Expected cash ₱ 575.00 · GCash ₱ 250.00")
+        see("Expected cash ₱\u00A0575.00 · GCash ₱\u00A0250.00")
         assertEquals(2, compose.onAllNodes(spoken("")).fetchSemanticsNodes().count { "Waiting to send" in it.config.toString() })
         assertEquals("nothing reached the server", 0, shop.count("POST records/sale"))
     }
@@ -46,9 +46,9 @@ class OfflineSaleTest : ScreenTest() {
         tap(spoken("Shoe cleaning"))
         tap(button("Pay"))
         tap(button("BPI"))
-        see(spoken("Code for ₱ 250.00, BPI, InstaPay QR, MA*** S."))
+        see(spoken("Code for ₱\u00A0250.00, BPI, InstaPay QR, MA*** S."))
         type("Reference number", "7012 345 678901")
-        tap(button("Record ₱ 250.00"))
+        tap(button("Record ₱\u00A0250.00"))
         see("Saved on this tablet")
         assertEquals(0, shop.count("POST records/sale"))
 
@@ -57,7 +57,7 @@ class OfflineSaleTest : ScreenTest() {
         sent("POST records/sale")
         val sale = shop.sent("POST records/sale")
         assertEquals("bpi-1", sale["version_id"]!!.jsonPrimitive.content)
-        assertEquals("7012345678901", sale["reference"]!!.jsonObject["number"]!!.jsonPrimitive.content)
+        assertEquals("7012 345 678901", sale["reference"]!!.jsonObject["number"]!!.jsonPrimitive.content)
         assertEquals("method", sale["payment"]!!.jsonPrimitive.content)
     }
 
@@ -69,8 +69,8 @@ class OfflineSaleTest : ScreenTest() {
         tap(spoken("Shoe cleaning"))
         tap(button("Pay"))
         tap(button("Card"))
-        see(spoken("Send ₱ 250.00 to Card, number ${TestShop.NUMBER}."))
-        tap(button("Record ₱ 250.00"))
+        see(spoken("Send ₱\u00A0250.00 to Card, number ${TestShop.NUMBER}."))
+        tap(button("Record ₱\u00A0250.00"))
         see("Saved on this tablet")
         assertEquals(0, shop.count("POST records/sale"))
 
@@ -88,7 +88,7 @@ class OfflineSaleTest : ScreenTest() {
         tap(button("Pay"))
         see("Other payment methods are not available yet.")
         gone(button("GCash"))
-        tap(button("Confirm ₱ 15.00"))
+        tap(button("Confirm ₱\u00A015.00"))
         see(tab("Shift"))
     }
 
@@ -136,11 +136,11 @@ class OfflineSaleTest : ScreenTest() {
         tap(button("Packed"))
         tap(spoken("Order 27, ready"))
         tap(sheetButton("Release"))
-        tap(button("Take ₱ 60.00 and release"))
+        tap(button("Take ₱\u00A060.00 and release"))
         see("Order 27: released")
         see("Nothing in the queue.")
         openTab("Shift")
-        see("Expected cash ₱ 560.00")
+        see("Expected cash ₱\u00A0560.00")
         assertEquals("nothing reached the server", 0, shop.count("POST records/sale"))
 
         shop.answer("POST records/sale", TestShop.SALE)

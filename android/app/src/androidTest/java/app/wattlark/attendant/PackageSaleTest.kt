@@ -32,12 +32,12 @@ class PackageSaleTest : ScreenTest() {
         shop.answer("POST records/sale", TestShop.SALE)
         showHome()
 
-        tap(spoken("Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy"))
-        see(spoken("Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy, 1 in the sale"))
+        tap(spoken("Full, package, ₱\u00A0180.00, Wash, Dry, Ariel, Downy"))
+        see(spoken("Full, package, ₱\u00A0180.00, Wash, Dry, Ariel, Downy, 1 in the sale"))
         tap(button("Pay"))
         see("Wash, Dry")
         see(field("Name on the bag (optional)"))
-        tap(button("Confirm ₱ 180.00"))
+        tap(button("Confirm ₱\u00A0180.00"))
 
         see("Write 27 on the bag")
         sent("POST records/sale")
@@ -75,7 +75,7 @@ class PackageSaleTest : ScreenTest() {
         val long = see(spoken("$LONG_NAME, package")).fetchSemanticsNode()
         find(spoken("Wash, washing"))
 
-        listOf(LONG_NAME, "₱ 180.00").forEach { assertAllWritten(it) }
+        listOf(LONG_NAME, "₱\u00A0180.00").forEach { assertAllWritten(it) }
         assertEquals("the whole width", true, long.size.width > with(density) { 300.dp.toPx() })
     }
 
@@ -85,7 +85,7 @@ class PackageSaleTest : ScreenTest() {
         showAt(DpSize(360.dp, 720.dp)) { HomeScreen(shop.container) }
         see(spoken("$LONG_NAME, package"))
 
-        listOf(LONG_NAME, "₱ 180.00").forEach { assertAllWritten(it) }
+        listOf(LONG_NAME, "₱\u00A0180.00").forEach { assertAllWritten(it) }
     }
 
     @Test
@@ -104,7 +104,7 @@ class PackageSaleTest : ScreenTest() {
 
         gone(spoken("Tide, None on hand"))
         see(hasContentDescription("Detergent: Surf, change"))
-        tap(button("Confirm ₱ 180.00"))
+        tap(button("Confirm ₱\u00A0180.00"))
         sent("POST records/sale")
         assertSentParts("wash", "dry", "surf", "downy")
     }
@@ -116,20 +116,20 @@ class PackageSaleTest : ScreenTest() {
         tap(spoken("Full, package"))
         shop.answer("GET catalogue", CHANGED)
         pullDown()
-        see(spoken("Full, package, ₱ 190.00"))
+        see(spoken("Full, package, ₱\u00A0190.00"))
         tap(button("Pay"))
 
         CHANGES.forEach { see(it) }
-        see(button("Confirm ₱ 190.00")).assertIsNotEnabled()
+        see(button("Confirm ₱\u00A0190.00")).assertIsNotEnabled()
         tap(button("GCash"))
         see("go back and choose detergent")
         CHANGES.forEach { see("Full: $it") }
-        see(button("Record ₱ 190.00")).assertIsNotEnabled()
+        see(button("Record ₱\u00A0190.00")).assertIsNotEnabled()
 
         tap(spoken("Back to the sale"))
         tap(hasContentDescription("Choose detergent"))
         tap(spoken("Surf, 5 on hand"))
-        see(button("Confirm ₱ 190.00")).assertIsEnabled()
+        see(button("Confirm ₱\u00A0190.00")).assertIsEnabled()
     }
 
     /** Every letter within its text: its layout may be made wider than what it took. */
@@ -172,6 +172,6 @@ class PackageSaleTest : ScreenTest() {
             """19000,"parts":[{"quantity":2,"items":["wash"],"usual":"wash"},{"quantity":1,"items":["fold"],"usual":"fold"}""",
         )
             .replace("""["ariel","surf","tide"],"usual":"ariel"""", """["surf","tide"],"usual":"surf"""")
-        private val CHANGES = listOf("Now ₱ 190.00, was ₱ 180.00", "Now with Folding", "No longer with Dry", "Now 2 × Wash")
+        private val CHANGES = listOf("Now ₱\u00A0190.00, was ₱\u00A0180.00", "Now with Folding", "No longer with Dry", "Now 2 × Wash")
     }
 }

@@ -26,42 +26,44 @@ class VariantTilesTest : ScreenTest() {
     fun f025_as2_1_an_item_with_variants_is_one_card_with_its_prices() {
         showHome()
 
-        see(spoken("Linen Spray, product, ₱ 120.00 to ₱ 350.00"))
+        find(spoken("Linen Spray"))
+        see(spoken("Linen Spray, product, ₱\u00A0120.00 to ₱\u00A0350.00"))
         compose.onAllNodes(spoken("Linen Spray")).assertCountEquals(1)
     }
 
     @Test
     fun f025_as2_2_one_option_shows_price_and_units_and_a_tap_adds_one_and_closes() {
         showHome()
+        find(spoken("Linen Spray"))
         tap(spoken("Linen Spray"))
         see("Size")
-        see(hasContentDescription("100 ml, ₱ 120.00, 10 on hand")).assertIsEnabled()
+        see(hasContentDescription("100 ml, ₱\u00A0120.00, 10 on hand")).assertIsEnabled()
         see(hasContentDescription("500 ml, None on hand")).assertIsNotEnabled()
 
-        tap(spoken("200 ml, ₱ 200.00"))
+        tap(spoken("200 ml, ₱\u00A0200.00"))
 
         gone(spoken("100 ml"))
-        see(spoken("Linen Spray, product, ₱ 120.00 to ₱ 350.00, 1 in the sale"))
+        see(spoken("Linen Spray, product, ₱\u00A0120.00 to ₱\u00A0350.00, 1 in the sale"))
     }
 
     @Test
     fun f025_as2_3_the_first_pick_narrows_the_other_option_and_the_last_adds_one() {
         showHome()
         tap(spoken("Shoe Cleaning"))
-        see(hasContentDescription("Deep, from ₱ 299.00"))
-        see(hasContentDescription("White, from ₱ 199.00"))
+        see(hasContentDescription("Deep, from ₱\u00A0299.00"))
+        see(hasContentDescription("White, from ₱\u00A0199.00"))
 
         tap(spoken("Premium"))
         see(spoken("Premium")).assertIsSelected()
         see(hasContentDescription("Colored, Not with Premium")).assertIsNotEnabled()
-        see(hasContentDescription("White, ₱ 499.00"))
+        see(hasContentDescription("White, ₱\u00A0499.00"))
         tap(spoken("Deep"))
-        see(hasContentDescription("Colored, ₱ 349.00")).assertIsEnabled()
+        see(hasContentDescription("Colored, ₱\u00A0349.00")).assertIsEnabled()
         tap(spoken("Colored"))
 
         gone(spoken("White"))
         tap(button("Pay"))
-        see(spoken("Shoe Cleaning, Deep, Colored, ₱ 349.00"))
+        see(spoken("Shoe Cleaning, Deep, Colored, ₱\u00A0349.00"))
     }
 
     @Test
@@ -83,31 +85,31 @@ class VariantTilesTest : ScreenTest() {
         see(spoken("White")).assertIsSelected()
 
         tap(spoken("Basic"))
-        see("₱ 199.00")
+        see("₱\u00A0199.00")
         tap(sheetButton("Done"))
 
         gone(sheetButton("Done"))
         see(hasContentDescription("Shoe Cleaning, Basic, White, change"))
-        see(button("Confirm ₱ 199.00")).assertIsEnabled()
+        see(button("Confirm ₱\u00A0199.00")).assertIsEnabled()
     }
 
     @Test
     fun f025_as2_11_an_item_that_now_comes_in_variants_asks_for_one() {
         shop.answer("GET catalogue", PLAIN)
         showHome()
-        tap(spoken("Linen Spray, product, ₱ 120.00"))
+        tap(spoken("Linen Spray, product, ₱\u00A0120.00"))
         shop.answer("GET catalogue", CATALOGUE)
         pullDown()
-        see(spoken("Linen Spray, product, ₱ 120.00 to ₱ 350.00"))
+        find(spoken("Linen Spray, product, ₱\u00A0120.00 to ₱\u00A0350.00"))
         tap(button("Pay"))
 
         see("Now comes in variants. Pick one.")
-        see(button("Confirm ₱ 120.00")).assertIsNotEnabled()
+        see(button("Confirm ₱\u00A0120.00")).assertIsNotEnabled()
         tap(hasContentDescription("Linen Spray, pick one"))
         tap(spoken("200 ml"))
 
         see(hasContentDescription("Linen Spray, 200 ml, change"))
-        see(button("Confirm ₱ 200.00")).assertIsEnabled()
+        see(button("Confirm ₱\u00A0200.00")).assertIsEnabled()
     }
 
     @Test
@@ -127,32 +129,33 @@ class VariantTilesTest : ScreenTest() {
     fun f024_as2_19_an_add_on_that_comes_off_is_named_first() {
         sellDeepWhite()
         tap(hasContentDescription("Add-ons of Shoe Cleaning, Deep, White"))
-        tap(spoken("Water Repellent, ₱ 99.00"))
+        tap(spoken("Water Repellent, ₱\u00A099.00"))
         tap(sheetButton("Done"))
         toPremium()
 
         see("Water Repellent is not offered with Premium and comes off.")
         tap(sheetButton("Keep"))
         see(hasContentDescription("Shoe Cleaning, Deep, White, change"))
-        see(button("Confirm ₱ 398.00"))
+        see(button("Confirm ₱\u00A0398.00"))
 
         toPremium()
         tap(sheetButton("Go on"))
         see(hasContentDescription("Shoe Cleaning, Premium, White, change"))
-        see(button("Confirm ₱ 499.00"))
+        see(button("Confirm ₱\u00A0499.00"))
     }
 
     @Test
     fun f024_as7_2_each_option_has_its_name_and_large_tiles_that_are_not_cut() {
         showSmallest { HomeScreen(shop.container) }
+        find(spoken("Shoe Cleaning"))
         tap(spoken("Shoe Cleaning"))
 
         see(hasText("Type"))
-        val basic = see(spoken("Basic, from ₱ 199.00")).fetchSemanticsNode()
+        val basic = see(spoken("Basic, from ₱\u00A0199.00")).fetchSemanticsNode()
         val deep = see(spoken("Deep")).fetchSemanticsNode()
         assertEquals("side by side", basic.positionInRoot.y, deep.positionInRoot.y)
         with(density) { assertTrue("${basic.size}", basic.size.height.toDp() >= 48.dp && basic.size.width.toDp() >= 48.dp) }
-        listOf("Premium", "from ₱ 499.00").forEach { assertFalse("$it is cut", layoutOf(hasText(it)).hasVisualOverflow) }
+        listOf("Premium", "from ₱\u00A0499.00").forEach { assertFalse("$it is cut", layoutOf(hasText(it)).isCut) }
         see(hasText("Colour")).performScrollTo()
     }
 
@@ -175,7 +178,7 @@ class VariantTilesTest : ScreenTest() {
         tap(spoken("200 ml, 3 on hand"))
 
         see(hasContentDescription("Size of spray: 200 ml, change"))
-        see(button("Confirm ₱ 180.00"))
+        see(button("Confirm ₱\u00A0180.00"))
     }
 
     private fun sellDeepWhite() {

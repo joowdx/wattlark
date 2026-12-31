@@ -65,7 +65,7 @@ class VariantStockTest : ScreenTest() {
         openTab("Stock")
 
         find(spoken("Linen Spray, 200 ml"))
-        listOf("Linen Spray", "200 ml").forEach { assertFalse("$it is cut", layoutOf(hasText(it)).hasVisualOverflow) }
+        listOf("Linen Spray", "200 ml").forEach { assertFalse("$it is cut", layoutOf(hasText(it)).isCut) }
     }
 
     /** The marks of 027's contracts/app-ui.md "Stock", on variants. */

@@ -68,7 +68,7 @@ class ShopIconTest : ScreenTest() {
             listOf(0.1f, 0.5f, 0.9f).forEach { assertTrue("the picture at $it on $picked", pixels.at(it, 0.5f).isRed()) }
             assertEquals("the corners are round on $picked", Color.White, pixels[0, 0])
         }
-        see(spoken("Code for ₱ 15.00, BPI, InstaPay QR, MA*** S."))
+        see(spoken("Code for ₱\u00A015.00, BPI, InstaPay QR, MA*** S."))
         assertSilent()
     }
 
@@ -111,7 +111,7 @@ class ShopIconTest : ScreenTest() {
         assertBesideTheName(code)
         val name = layoutOf(NAME)
         assertEquals("the name is in one line", 1, name.lineCount)
-        assertTrue("the name is whole", name.size.width >= name.getLineRight(0) - name.getLineLeft(0))
+        assertFalse("the name is cut", name.isCut)
     }
 
     @Test
@@ -250,7 +250,7 @@ class ShopIconTest : ScreenTest() {
         val CODE = hasTestTag(PAYMENT_CODE)
         val NAME = hasText("Main St") and hasAnyAncestor(CARD)
         val KIND = hasText("InstaPay QR") and hasAnyAncestor(CARD)
-        val AMOUNT = hasText("₱ 15.00") and hasAnyAncestor(CARD)
+        val AMOUNT = hasText("₱\u00A015.00") and hasAnyAncestor(CARD)
         val UNREADABLE = byteArrayOf(0x52, 0x49, 0x46, 0x46, 1, 2, 3)
 
         /** Red, twice as wide as it is high. */

@@ -91,8 +91,8 @@ class NewLookTest : ScreenTest() {
     @Test
     fun as8_6_the_service_cards_say_how_many_run() {
         showHome()
-        see(spoken("Regular wash, washing, ₱ 60.00, 1 running"))
-        see(spoken("Regular dry, drying, ₱ 60.00, No cycle seen"))
+        see(spoken("Regular wash, washing, ₱\u00A060.00, 1 running"))
+        see(spoken("Regular dry, drying, ₱\u00A060.00, No cycle seen"))
         assertEquals(1, moving("Regular wash"))
         assertEquals(0, moving("Regular dry"))
     }
@@ -102,7 +102,7 @@ class NewLookTest : ScreenTest() {
         shop.answer("GET machine-states", "{}", 500)
         shop.hasInQueue(ana)
         showHome()
-        see(spoken("Regular wash, washing, ₱ 60.00, State not known"))
+        see(spoken("Regular wash, washing, ₱\u00A060.00, State not known"))
         sent("GET machine-states")
         openPicker()
         see(spoken("Washer 2, State not known"))
@@ -123,7 +123,7 @@ class NewLookTest : ScreenTest() {
     private fun openWashers() {
         shop.hasInQueue(ana)
         showHome()
-        see(spoken("Regular wash, washing, ₱ 60.00, 1 running"))
+        see(spoken("Regular wash, washing, ₱\u00A060.00, 1 running"))
         openPicker()
     }
 

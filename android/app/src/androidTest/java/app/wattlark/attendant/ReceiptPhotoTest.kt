@@ -123,7 +123,7 @@ class ReceiptPhotoTest : ScreenTest() {
         see(button("Take again"))
         assertEquals("nothing is recorded before the attendant confirms", 0, shop.count("POST records/sale"))
 
-        tap(readyButton("Record ₱ 15.00"))
+        tap(readyButton("Record ₱\u00A015.00"))
         sent("POST receipt-photos")
         val sale = shop.sent("POST records/sale")
         assertEquals("""{"number":"$NUMBER","source":"read"}""", sale["reference"].toString())
@@ -174,10 +174,10 @@ class ReceiptPhotoTest : ScreenTest() {
     fun f015_as8_5_another_amount_is_warned_of_until_the_sale_is_recorded() {
         payByGCash(madeUpReceipt("Amount PHP 104.00", "Ref No. $NUMBER"))
         tap(button("Take photo"))
-        see("The receipt says ₱ 104.00. The payment is ₱ 15.00.")
+        see("The receipt says ₱\u00A0104.00. The payment is ₱\u00A015.00.")
 
         tap(button("Use this number"))
-        see("The receipt says ₱ 104.00. The payment is ₱ 15.00.")
+        see("The receipt says ₱\u00A0104.00. The payment is ₱\u00A015.00.")
         see(readyButton("Record"))
     }
 
@@ -213,7 +213,7 @@ class ReceiptPhotoTest : ScreenTest() {
         see("Type the number instead.")
         assertEquals(listOf<Any?>(Manifest.permission.CAMERA), asked)
         type("Reference number", NUMBER)
-        tap(button("Record ₱ 15.00"))
+        tap(button("Record ₱\u00A015.00"))
 
         sent("POST records/sale")
         assertEquals("typed", shop.sent("POST records/sale")["reference"]!!.jsonObject["source"]!!.jsonPrimitive.content)
@@ -309,9 +309,9 @@ class ReceiptPhotoTest : ScreenTest() {
         tap(button("GCash"))
 
         tap(button("Take photo"))
-        see("The receipt says ₱ 100.00. The payment is ₱ 140.00.")
+        see("The receipt says ₱\u00A0100.00. The payment is ₱\u00A0140.00.")
         tap(button("Use this number"))
-        tap(readyButton("Take ₱ 140.00"))
+        tap(readyButton("Take ₱\u00A0140.00"))
 
         sent("POST receipt-photos")
         val payment = shop.sent("POST records/payment")

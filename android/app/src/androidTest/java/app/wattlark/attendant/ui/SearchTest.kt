@@ -20,13 +20,13 @@ class SearchTest : ScreenTest() {
     fun f025_as2_7_what_is_typed_shows_rows_and_a_tap_adds_one() {
         showHome()
         type("Search items", "spray")
-        see(spoken("Linen Spray, 100 ml, ₱ 120.00, 10 on hand, bottle")).assertIsEnabled()
-        see(spoken("Linen Spray, 500 ml, ₱ 350.00, 0 on hand, bottle")).assertIsNotEnabled()
+        see(spoken("Linen Spray, 100 ml, ₱\u00A0120.00, 10 on hand, bottle")).assertIsEnabled()
+        see(spoken("Linen Spray, 500 ml, ₱\u00A0350.00, 0 on hand, bottle")).assertIsNotEnabled()
         gone(spoken("Ironing"))
 
-        tap(spoken("Linen Spray, 200 ml, ₱ 200.00, 3 on hand, bottle"))
+        tap(spoken("Linen Spray, 200 ml, ₱\u00A0200.00, 3 on hand, bottle"))
 
-        see(spoken("Linen Spray, 200 ml, ₱ 200.00, 3 on hand, bottle, 1 in the sale"))
+        see(spoken("Linen Spray, 200 ml, ₱\u00A0200.00, 2 on hand, bottle, 1 in the sale"))
         tap(spoken("Clear the search"))
         see(spoken("Ironing"))
     }
@@ -55,7 +55,7 @@ class SearchTest : ScreenTest() {
         type("Search items", "premium")
 
         see(spoken("Shoe Cleaning, Premium, White")).assertHeightIsAtLeast(48.dp)
-        assertFalse(layoutOf(hasText("Shoe Cleaning, Premium, White")).hasVisualOverflow)
+        assertFalse(layoutOf(hasText("Shoe Cleaning, Premium, White")).isCut)
     }
 
     private companion object {
