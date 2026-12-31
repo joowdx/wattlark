@@ -106,6 +106,9 @@ impl Project {
     }
 }
 
+/// Makes one thing wrong.
+type Change = fn(&mut Project);
+
 #[test]
 fn f031_fr019_a_good_app_is_what_the_server_offers() {
     let project = Project::good();
@@ -133,7 +136,7 @@ fn f031_fr019_a_good_app_is_what_the_server_offers() {
 
 #[test]
 fn f031_fr019_a_wrong_app_stops_the_release() {
-    let wrong: [(fn(&mut Project), &str); 9] = [
+    let wrong: [(Change, &str); 9] = [
         (|p| p.package = "app.other", "not the attendant app"),
         (|p| p.version = "0.3.9", "Cargo.toml says"),
         (|p| p.code = "14", "the code is"),
