@@ -42,9 +42,14 @@ it keeps (database, master key, app key in `app.key`) lives in the `wattlark-dat
 migrates on start; other commands run as `docker compose run --rm wattlark <command>`. Settings come
 from the image's defaults, overridden by an optional `.env` next to `compose.yaml`.
 
-To release: bump `version` in `Cargo.toml`, commit, then tag `v<version>` and push the tag. Pushes
-to `master` publish `edge` and `sha-<commit>`; tags publish `<version>`, `<major>.<minor>` and
-`latest`.
+To release: bump `version` in `Cargo.toml`, write what is new for the people in the shop in
+`android/whats-new/<version>.txt` (1 to 5 lines), commit, then tag `v<version>` and push the tag. A tag
+builds, tests and signs the app, puts it in the image, publishes `<version>`, `<major>.<minor>` and
+`latest`, and makes the GitHub release. When the app is not right, nothing is published. Pushes to
+`master` publish `edge` and `sha-<commit>`, without an app.
+
+Before the first release from here, run `build/release-key.sh` once. It gives the signing key of the
+shop's devices to GitHub, only for tags.
 
 ## Using the screens
 
@@ -135,7 +140,12 @@ cd android && ./gradlew assembleDebug
 cd android && ./gradlew lint testDebugUnitTest
 ```
 
-Update a device by installing the new app over the old one:
+A device updates itself: once the server is updated, its app offers the version that belongs to that
+server, under Settings → App update and with a banner on Sell. Update the server first; an app that the
+server does not support is never offered. Android asks once whether Wattlark may install apps.
+
+Apps from before 0.4.0 have no such button. Update them one last time by cable, with the app of the
+release or one from this computer. The new app goes over the old one:
 
 ```bash
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
@@ -149,4 +159,13 @@ The app is signed with this computer's debug key, `~/.android/debug.keystore`. A
 data folder (`WATTLARK_DATA`), as `android-signing.keystore`. To build on another computer, put that copy
 in place of its own debug key first.
 
-`android/scripts/update-check.sh emulator-5554` tries five updates in a row on an emulator.
+To let a server from this computer offer the app, build the release app and describe it. The key is
+taken from the environment:
+
+```bash
+cd android && WATTLARK_KEYSTORE=~/.android/debug.keystore WATTLARK_KEYSTORE_PASSWORD=android WATTLARK_KEY_ALIAS=androiddebugkey WATTLARK_KEY_PASSWORD=android ./gradlew assembleRelease
+build/app-package.sh android/app/build/outputs/apk/release/app-release.apk
+```
+
+`android/scripts/update-check.sh emulator-5554` updates the app twenty times in a row on an emulator,
+with the button.

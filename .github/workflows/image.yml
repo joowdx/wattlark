@@ -12,13 +12,79 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
 
+# A tag publishes the server with its app, or nothing (031 contracts/release.md): the app, then the
+# image, then the release. A push to master makes only an image, without an app and without the key.
 jobs:
-  publish:
+  app:
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Take the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.WATTLARK_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::the signing key is missing; run build/release-key.sh"
+            exit 1
+          fi
+          (umask 077 && printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/wattlark.keystore")
+
+      - name: Test and build the app
+        working-directory: android
+        env:
+          WATTLARK_KEYSTORE: ${{ runner.temp }}/wattlark.keystore
+          WATTLARK_KEYSTORE_PASSWORD: ${{ secrets.WATTLARK_KEYSTORE_PASSWORD }}
+          WATTLARK_KEY_ALIAS: ${{ secrets.WATTLARK_KEY_ALIAS }}
+          WATTLARK_KEY_PASSWORD: ${{ secrets.WATTLARK_KEY_PASSWORD }}
+        run: ./gradlew lint testDebugUnitTest assembleRelease
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/wattlark.keystore"
+
+      - name: Check the app and describe it
+        run: |
+          last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -vxF "$GITHUB_REF_NAME" | sort -V | tail -1)
+          build/app-package.sh android/app/build/outputs/apk/release/app-release.apk "${last#v}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: |
+            build/app/wattlark.apk
+            build/app/app.json
+          if-no-files-found: error
+          retention-days: 7
+
+  image:
+    needs: app
+    if: always() && (needs.app.result == 'success' || (needs.app.result == 'skipped' && github.ref_type != 'tag'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        if: github.ref_type == 'tag'
+        with:
+          name: app
+          path: build/app
 
       - name: Read version from Cargo.toml
         id: version
@@ -59,6 +125,26 @@ jobs:
           labels: |
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
 
+      - name: Build the image here first
+        if: github.ref_type == 'tag'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: wattlark:check
+          build-args: WATTLARK_VERSION=${{ steps.version.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: The image has the app
+        if: github.ref_type == 'tag'
+        run: |
+          sha=$(python3 -c 'import json; print(json.load(open("build/app/app.json"))["sha256"])')
+          docker run --rm --entrypoint sh wattlark:check -c \
+            "echo '$sha  app/wattlark.apk' | sha256sum -c && cat app/app.json" | tee image.txt
+          grep -q '"version": "${{ steps.version.outputs.version }}"' image.txt
+
       - uses: docker/build-push-action@v6
         with:
           context: .
@@ -69,3 +155,25 @@ jobs:
           build-args: WATTLARK_VERSION=${{ steps.version.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  release:
+    needs: image
+    if: github.ref_type == 'tag' && needs.image.result == 'success' && !cancelled()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: app
+          path: build/app
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/app/wattlark.apk --verify-tag \
+            --title "Wattlark ${GITHUB_REF_NAME#v}" \
+            --notes-file "android/whats-new/${GITHUB_REF_NAME#v}.txt"
