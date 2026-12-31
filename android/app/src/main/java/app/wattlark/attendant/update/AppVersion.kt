@@ -1,6 +1,9 @@
 package app.wattlark.attendant.update
 
+import kotlinx.serialization.Serializable
+
 /** A version of the app or the server (031 data-model "Version"): people read the [name], the [code] tells which is newer. */
+@Serializable
 data class AppVersion(val name: String, val code: Int) : Comparable<AppVersion> {
     override fun compareTo(other: AppVersion) = code.compareTo(other.code)
 
