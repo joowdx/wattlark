@@ -32,7 +32,8 @@ gh api -X PUT "repos/$repo/environments/release" --silent --input - <<'JSON'
 {"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
 policies=repos/$repo/environments/release/deployment-branch-policies
-if ! gh api "$policies" --jq '.branch_policies[].name' | grep -qxF 'v*.*.*'; then
+allowed=$(gh api "$policies" --jq '.branch_policies[].name')
+if ! grep -qxF 'v*.*.*' <<<"$allowed"; then
     gh api -X POST "$policies" --silent -f name='v*.*.*' -f type=tag
 fi
 
