@@ -66,7 +66,7 @@ class PayLaterTest : ScreenTest() {
         tap(button("GCash"))
         see("Pay with GCash")
         type("Reference number", "G280028")
-        tap(button("Take ₱ 140.00"))
+        tap(button("Take ₱\u00A0140.00"))
 
         see(spoken("Order 28, Ben, washing"))
         gone(hasContentDescription("Not paid", substring = true))
@@ -82,7 +82,7 @@ class PayLaterTest : ScreenTest() {
         openQueue(ready)
         tap(spoken("Order 28"))
         tap(sheetButton("Release"))
-        tap(button("Take ₱ 140.00 and release"))
+        tap(button("Take ₱\u00A0140.00 and release"))
 
         see("Order 28: released")
         sent("POST records/queue")
@@ -98,7 +98,7 @@ class PayLaterTest : ScreenTest() {
         shop.cutOff()
         tap(spoken("Order 28"))
         tap(sheetButton("Release"))
-        see(button("Take ₱ 140.00 and release"))
+        see(button("Take ₱\u00A0140.00 and release"))
         tap(hasClickAction() and hasContentDescription("Back"))
 
         see(button("Take payment"))
@@ -112,7 +112,7 @@ class PayLaterTest : ScreenTest() {
         tap(spoken("Order 28"))
         tap(button("Take payment"))
         see("Open a shift to take a payment.")
-        gone(button("Take ₱ 140.00"))
+        gone(button("Take ₱\u00A0140.00"))
         tap(button("Open shift"))
 
         see(tab("Shift")).assertIsSelected()
@@ -141,7 +141,7 @@ class PayLaterTest : ScreenTest() {
         see("Paid for earlier orders")
         see(spoken("Order 12, "))
         see("Not paid")
-        see(spoken("Order 15, ₱ 70.00"))
+        see(spoken("Order 15, ₱\u00A070.00"))
     }
 
     @Test
@@ -153,7 +153,7 @@ class PayLaterTest : ScreenTest() {
         shop.cutOff()
         tap(spoken("More for order 12"))
         tap(button("Undo payment"))
-        see("The ₱ 140.00 still counts until the request is approved.")
+        see("The ₱\u00A0140.00 still counts until the request is approved.")
         type("Reason", "Wrong order")
         tap(button("Send request"))
 

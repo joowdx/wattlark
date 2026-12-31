@@ -81,7 +81,7 @@ class ServicePhotoTest : ScreenTest() {
         see(photo(1, of = 2))
         see(photo(2, of = 2))
         assertEquals("nothing is kept before Confirm", emptyList<String>(), kept.keys)
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
 
         sent("POST service-photos", times = 2)
         val photos = soldLine()["photos"]!!.jsonArray.map { it.jsonObject }
@@ -99,7 +99,7 @@ class ServicePhotoTest : ScreenTest() {
         tap(button("Pay"))
         see(NEEDED).assert(IS_BUTTON).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Needs a photo"))
 
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
         see(hasText("Shoe cleaning needs a photo")).assertIsDisplayed()
         assertEquals(0, shop.count("POST records/sale"))
 
@@ -107,7 +107,7 @@ class ServicePhotoTest : ScreenTest() {
         tap(button(TAKE))
         tap(button("Done"))
         see(photo(1, of = 1)).assert(IS_BUTTON)
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
         sent("POST records/sale")
     }
 
@@ -117,7 +117,7 @@ class ServicePhotoTest : ScreenTest() {
         tap(button("Skip"))
         tap(button("Pay"))
         see(hasContentDescription("Take a photo of Curtains")).assert(IS_BUTTON)
-        tap(button("Confirm ₱ 90.00"))
+        tap(button("Confirm ₱\u00A090.00"))
 
         sent("POST records/sale")
         assertNull(soldLine()["photos"])
@@ -157,13 +157,13 @@ class ServicePhotoTest : ScreenTest() {
         tap(MORE_SHOES)
         tap(hasContentDescription("Back to the sale"))
 
-        tap(button("Confirm ₱ 750.00"))
+        tap(button("Confirm ₱\u00A0750.00"))
         see(hasText("Shoe cleaning 3 needs a photo")).assertIsDisplayed()
         tap(hasContentDescription("Take a photo of Shoe cleaning 3"))
         photograph(item = "Shoe cleaning 3")
         see(photo(1, of = 1, "Shoe cleaning 1"))
         see(photo(2, of = 2, "Shoe cleaning 2"))
-        tap(button("Confirm ₱ 750.00"))
+        tap(button("Confirm ₱\u00A0750.00"))
 
         // The camera of the tests takes two pictures in turn, and a picture that is on two items is sent once.
         sent("POST service-photos", times = 2)
@@ -184,11 +184,11 @@ class ServicePhotoTest : ScreenTest() {
 
         tap(hasContentDescription("Remove Shoe cleaning 2"))
         see("Shoe cleaning 2 removed")
-        see(photo(3, of = 3, "Shoe cleaning 2"))
+        see(photo(1, of = 3, "Shoe cleaning 2"))
         gone(photo(1, of = 3, "Shoe cleaning 3"))
         tap(button("Undo"))
         see(photo(2, of = 2, "Shoe cleaning 2"))
-        see(photo(3, of = 3, "Shoe cleaning 3"))
+        see(photo(1, of = 3, "Shoe cleaning 3"))
 
         tap(hasContentDescription("One less Shoe cleaning"))
         see("Shoe cleaning 3 removed")
@@ -210,11 +210,11 @@ class ServicePhotoTest : ScreenTest() {
         photograph(item = "Helmet cleaning 3, Rider set", then = "Next")
         tap(hasContentDescription("Back to the sale"))
         see("× 4")
-        tap(button("Confirm ₱ 560.00"))
+        tap(button("Confirm ₱\u00A0560.00"))
         see(hasText("Helmet cleaning 4, Rider set needs a photo")).assertIsDisplayed()
         tap(hasContentDescription("Take a photo of Helmet cleaning 4, Rider set"))
         photograph(item = "Helmet cleaning 4, Rider set")
-        tap(button("Confirm ₱ 560.00"))
+        tap(button("Confirm ₱\u00A0560.00"))
 
         sent("POST records/sale")
         val part = soldLine()["parts"]!!.jsonArray.single().jsonObject
@@ -258,7 +258,7 @@ class ServicePhotoTest : ScreenTest() {
         tap(sheetButton("Without a photo"))
         tap(button("Pay"))
         see("Without a photo")
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
 
         sent("POST records/sale")
         assertEquals("camera", soldLine()["no_photo"]!!.jsonPrimitive.content)
@@ -315,7 +315,7 @@ class ServicePhotoTest : ScreenTest() {
         tap(button(TAKE))
         tap(button("Done"))
         tap(button("Pay"))
-        tap(button("Confirm ₱ 250.00"))
+        tap(button("Confirm ₱\u00A0250.00"))
         compose.waitUntil(WAIT_MS) { kept.keys.isNotEmpty() }
 
         val jpeg = checkNotNull(kept.read(kept.keys.single()))

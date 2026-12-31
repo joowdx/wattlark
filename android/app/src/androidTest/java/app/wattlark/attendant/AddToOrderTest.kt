@@ -53,12 +53,12 @@ class AddToOrderTest : ScreenTest() {
         see(inSheet("Sole Unyellowing"))
         tap(hasContentDescription(OF_FIRST))
         see("Has it already")
-        see(spoken("Sole Unyellowing, ₱ 150.00")).assertIsNotEnabled()
+        see(spoken("Sole Unyellowing, ₱\u00A0150.00")).assertIsNotEnabled()
         see(sheetButton("Go on")).assertIsNotEnabled()
 
         tap(hasContentDescription("Deep Cleaning 2"))
-        tap(spoken("Sole Unyellowing, ₱ 150.00"))
-        assertEquals("Picked", stateOf("Sole Unyellowing, ₱ 150.00"))
+        tap(spoken("Sole Unyellowing, ₱\u00A0150.00"))
+        assertEquals("Picked", stateOf("Sole Unyellowing, ₱\u00A0150.00"))
     }
 
     @Test
@@ -71,7 +71,7 @@ class AddToOrderTest : ScreenTest() {
         gone(hasText("Sole Unyellowing", substring = true))
         see(button("Cash"))
         see(button("GCash"))
-        see(button("Confirm ₱ 80.00"))
+        see(button("Confirm ₱\u00A080.00"))
         tap(button("Pay later"))
         see(button("Add, pay later"))
     }
@@ -83,9 +83,9 @@ class AddToOrderTest : ScreenTest() {
         openInQueue()
         takeLaces("Add-ons of Deep Cleaning")
 
-        see(button("Confirm ₱ 80.00")).assertIsDisplayed()
+        see(button("Confirm ₱\u00A080.00")).assertIsDisplayed()
         see(button("Pay later")).performScrollTo().assertIsDisplayed()
-        see(button("Confirm ₱ 80.00")).assertIsDisplayed()
+        see(button("Confirm ₱\u00A080.00")).assertIsDisplayed()
     }
 
     @Test
@@ -93,7 +93,7 @@ class AddToOrderTest : ScreenTest() {
         shop.answer("POST records/sale", EXTRA)
         openOrder(cleaning(quantity = 2))
         takeLaces("Add-ons of Deep Cleaning 2")
-        tap(button("Confirm ₱ 80.00"))
+        tap(button("Confirm ₱\u00A080.00"))
         sent("POST records/sale")
 
         val sale = shop.sent("POST records/sale")
@@ -109,7 +109,7 @@ class AddToOrderTest : ScreenTest() {
         openOrder(cleaning(quantity = 1))
         shop.cutOff()
         takeLaces("Add-ons of Deep Cleaning")
-        tap(button("Confirm ₱ 80.00"))
+        tap(button("Confirm ₱\u00A080.00"))
 
         see(inSheet("New laces"))
         see(hasContentDescription("Add-ons of Deep Cleaning"))
@@ -140,9 +140,9 @@ class AddToOrderTest : ScreenTest() {
         tap(button("Pay later"))
         tap(button("Add, pay later"))
 
-        see("₱ 379.00")
+        see("₱\u00A0379.00")
         tap(sheetButton("Take payment"))
-        see(button("Take ₱ 379.00"))
+        see(button("Take ₱\u00A0379.00"))
     }
 
     @Test
@@ -153,7 +153,7 @@ class AddToOrderTest : ScreenTest() {
         takeLaces("Add-ons of Deep Cleaning")
 
         see("Lace Wax: only 5 ml left in stock")
-        see(button("Confirm ₱ 80.00")).assertIsEnabled()
+        see(button("Confirm ₱\u00A080.00")).assertIsEnabled()
     }
 
     private fun prepare(order: Order, catalogue: String = CATALOGUE) {
@@ -176,7 +176,7 @@ class AddToOrderTest : ScreenTest() {
 
     private fun takeLaces(of: String) {
         tap(hasContentDescription(of))
-        tap(spoken("New laces, ₱ 80.00"))
+        tap(spoken("New laces, ₱\u00A080.00"))
         tap(sheetButton("Go on"))
     }
 

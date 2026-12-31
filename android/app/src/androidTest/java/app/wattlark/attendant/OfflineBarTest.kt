@@ -124,7 +124,7 @@ class OfflineBarTest : ScreenTest() {
         val rows = compose.onAllNodes(spoken("Sale, ") and hasAnyAncestor(isDialog())).fetchSemanticsNodes()
         val words = rows.map { it.config[SemanticsProperties.ContentDescription].single() }
         assertEquals(listOf(true, false), words.map { "Ben" in it })
-        assertEquals("only Ana's own amount", listOf(false, true), words.map { "₱ 60.00" in it })
+        assertEquals("only Ana's own amount", listOf(false, true), words.map { "₱\u00A060.00" in it })
         rows.forEach { row ->
             listOf(SemanticsActions.OnClick, SemanticsActions.OnLongClick, SemanticsActions.CustomActions, SemanticsActions.Dismiss)
                 .forEach { assertFalse("a row offers ${it.name}", it in row.config) }

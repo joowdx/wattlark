@@ -51,8 +51,8 @@ class PayScreenTest : ScreenTest() {
         payBy("BPI")
 
         see("Pay with BPI")
-        listOf("Main St", "BPI", "InstaPay QR", "MA*** S.", "MARIA SANTOS MADEUP", "₱ 15.00").forEach { see(hasText(it)) }
-        see(spoken("Code for ₱ 15.00, BPI, InstaPay QR, MA*** S."))
+        listOf("Main St", "BPI", "InstaPay QR", "MA*** S.", "MARIA SANTOS MADEUP", "₱\u00A015.00").forEach { see(hasText(it)) }
+        see(spoken("Code for ₱\u00A015.00, BPI, InstaPay QR, MA*** S."))
         compose.onAllNodes(hasText("The customer types", substring = true)).assertCountEquals(0)
         assertTrue("the screen stays on", WindowInspector.getGlobalWindowViews().any { it.keepsScreenOn() })
         gone(button("Code not accepted"))
@@ -85,7 +85,7 @@ class PayScreenTest : ScreenTest() {
     fun f015_as2_3_the_code_is_large_enough_on_a_tablet_on_its_side() {
         // Smaller than upright, so that the amount is in view too.
         assertPictureOf(320.dp, DpSize(1000.dp, 600.dp))
-        see(hasText("₱ 15.00")).assertIsDisplayed()
+        see(hasText("₱\u00A015.00")).assertIsDisplayed()
     }
 
     @Test
@@ -119,16 +119,16 @@ class PayScreenTest : ScreenTest() {
         showHome()
         payBy("Card")
 
-        listOf("Main St", "Card", TestShop.NUMBER, "₱ 15.00").forEach { see(hasText(it)) }
-        see(spoken("Send ₱ 15.00 to Card, number ${TestShop.NUMBER}."))
-        assertEquals(sizeOf("₱ 15.00"), sizeOf(TestShop.NUMBER))
+        listOf("Main St", "Card", TestShop.NUMBER, "₱\u00A015.00").forEach { see(hasText(it)) }
+        see(spoken("Send ₱\u00A015.00 to Card, number ${TestShop.NUMBER}."))
+        assertEquals(sizeOf("₱\u00A015.00"), sizeOf(TestShop.NUMBER))
         listOf(hasTestTag(PAYMENT_CODE), hasText("InstaPay QR"), hasText("QR Ph")).forEach {
             compose.onAllNodes(it, useUnmergedTree = true).assertCountEquals(0)
         }
         compose.onAllNodes(hasText("The customer types", substring = true)).assertCountEquals(0)
         gone(field("Reference number"))
         gone(button("Code not accepted"))
-        see(button("Record ₱ 15.00")).assertIsEnabled()
+        see(button("Record ₱\u00A015.00")).assertIsEnabled()
     }
 
     @Test
@@ -144,12 +144,12 @@ class PayScreenTest : ScreenTest() {
 
         numbers.forEachIndexed { i, number ->
             tap(button("Way $i"))
-            see(spoken("Send ₱ 15.00 to Way $i, number $number."))
+            see(spoken("Send ₱\u00A015.00 to Way $i, number $number."))
             val layout = layoutOf("1234")
             val text = layout.layoutInput.text.text
             assertEquals(number, text.filter { it.isDigit() || it in " -" })
-            assertFalse("$number is cut", layout.hasVisualOverflow)
-            assertEquals(number, sizeOf("₱ 15.00"), layout.layoutInput.style.fontSize)
+            assertFalse("$number is cut", layout.isCut)
+            assertEquals(number, sizeOf("₱\u00A015.00"), layout.layoutInput.style.fontSize)
             val lines = (0 until layout.lineCount).map { text.substring(layout.getLineStart(it), layout.getLineEnd(it)) }
             assertTrue("$number is on ${lines.size} lines", lines.size > 1)
             if (number != digits) assertTrue("$lines", lines.dropLast(1).all { !it.last().isDigit() })
@@ -164,7 +164,7 @@ class PayScreenTest : ScreenTest() {
         payBy("BPI")
 
         see("This code cannot be shown. Use another payment method.")
-        see(hasText("₱ 15.00"))
+        see(hasText("₱\u00A015.00"))
     }
 
     @Test
@@ -177,7 +177,7 @@ class PayScreenTest : ScreenTest() {
 
         goBackFrom(field("Reference number"))
         see(spoken("One more Detergent"))
-        see(button("Confirm ₱ 15.00"))
+        see(button("Confirm ₱\u00A015.00"))
         assertEquals(0, shop.count("POST records/sale"))
     }
 
@@ -195,7 +195,7 @@ class PayScreenTest : ScreenTest() {
         payBy("BPI")
         type("Reference number", "7012345678901")
         tap(button("Record"))
-        see("This reference is already on the ₱ 15.00 sale of ")
+        see("This reference is already on the ₱\u00A015.00 sale of ")
         see(button("Record")).assertIsEnabled()
     }
 
@@ -204,7 +204,7 @@ class PayScreenTest : ScreenTest() {
         photographed("Paid to", "LIZA MADEUP", "******4471", "Amount PHP 15.00", "Fee PHP 10.00", "InstaPay Ref. No. 305917", "Ref No. 7012345678901", "Dec 20, 2020 4:15 PM")
 
         val reference = see(field("Reference number")).assertTextEquals("7012345678901").getUnclippedBoundsInRoot()
-        listOf("Amount" to "₱ 15.00", "Date" to "Dec 20, 2020", "InstaPay" to "305917", "Paid to" to "ends in 4471, LIZA MADEUP").forEach { (label, value) ->
+        listOf("Amount" to "₱\u00A015.00", "Date" to "Dec 20, 2020", "InstaPay" to "305917", "Paid to" to "ends in 4471, LIZA MADEUP").forEach { (label, value) ->
             val fact = see(hasText(label) and hasText(value, substring = true)).performScrollTo()
             fact.assert(hasClickAction().not())
             assertTrue(label, fact.getUnclippedBoundsInRoot().top >= reference.top)
@@ -227,7 +227,7 @@ class PayScreenTest : ScreenTest() {
         gone(hasText("The receipt says", substring = true))
 
         tap(button("Take again"))
-        see("The receipt says ₱ 26.00. The payment is ₱ 15.00.")
+        see("The receipt says ₱\u00A026.00. The payment is ₱\u00A015.00.")
     }
 
     @Test
@@ -257,7 +257,7 @@ class PayScreenTest : ScreenTest() {
     fun f026_as6_6_all_that_does_not_fit_stands_above_the_reference_and_the_attendant_decides() {
         photographed("Payment failed", "Amount PHP 26.00", "Paid to", "0917 *** 7719", "Ref No. 7012345678901", "Dec 20, 2020 4:15 PM")
 
-        val tops = listOf("The receipt says that the payment failed.", "The receipt says ₱ 26.00.", "The receipt was paid to", "The receipt is from")
+        val tops = listOf("The receipt says that the payment failed.", "The receipt says ₱\u00A026.00.", "The receipt was paid to", "The receipt is from")
             .map { see(hasText(it, substring = true)).getUnclippedBoundsInRoot().top }
         assertEquals("the most important first", tops.sorted(), tops)
         assertTrue(tops.last() < see(field("Reference number")).getUnclippedBoundsInRoot().top)

@@ -37,7 +37,7 @@ class SoldSheetTest : ScreenTest() {
         see(spoken("Regular wash, Detergent ×2")).assert(says("Show what was sold"))
         tap(spoken("Regular wash, Detergent ×2"))
 
-        listOf("Regular wash", "Detergent", "2 × ₱ 7.50", "Total", "₱ 75.00", "GCash · G1").forEach { see(inSheet(it)) }
+        listOf("Regular wash", "Detergent", "2 × ₱\u00A07.50", "Total", "₱\u00A075.00", "GCash · G1").forEach { see(inSheet(it)) }
     }
 
     @Test
@@ -48,9 +48,9 @@ class SoldSheetTest : ScreenTest() {
 
         tap(spoken("Full,"))
 
-        see(row("Full", "₱ 81.00", "1 × ₱ 81.00"))
-        see(row("Wash", "₱ 54.00", "1 × ₱ 60.00 ₱ 54.00"))
-        see(row("Surf", "₱ 27.00", "2 × ₱ 15.00 ₱ 13.50"))
+        see(row("Full", "₱\u00A081.00", "1 × ₱\u00A081.00"))
+        see(row("Wash", "₱\u00A054.00", "1 × ₱\u00A060.00 ₱\u00A054.00"))
+        see(row("Surf", "₱\u00A027.00", "2 × ₱\u00A015.00 ₱\u00A013.50"))
     }
 
     @Test

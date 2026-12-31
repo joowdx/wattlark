@@ -49,7 +49,7 @@ class AccessibilityTest : ScreenTest() {
     fun sc009_sell() {
         home()
         find(spoken("Detergent"))
-        see(spoken("Detergent, product, ₱ 15.00, 22 on hand, sachet, low stock"))
+        see(spoken("Detergent, product, ₱\u00A015.00, 22 on hand, sachet, low stock"))
         check()
     }
 
@@ -72,13 +72,13 @@ class AccessibilityTest : ScreenTest() {
     fun f018_sc009_a_package_and_its_picks() {
         shop.answer("GET catalogue", PackageSaleTest.CATALOGUE)
         home()
-        find(spoken("Full, package, ₱ 180.00, Wash, Dry, Ariel, Downy"))
+        find(spoken("Full, package, ₱\u00A0180.00, Wash, Dry, Ariel, Downy"))
         check()
         tap(spoken("Full, package"))
         shop.answer("GET catalogue", PackageSaleTest.CHANGED)
         find(button("Packages"))
         pullDown()
-        find(spoken("Full, package, ₱ 190.00"))
+        find(spoken("Full, package, ₱\u00A0190.00"))
         tap(button("Pay"))
         find(hasContentDescription("Choose detergent"))
         check()
@@ -318,7 +318,7 @@ class AccessibilityTest : ScreenTest() {
     fun f014_sc009_the_queue_says_each_stage_in_words() {
         queue()
         see(spoken("Washing, 1"))
-        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱ 140.00"))
+        see(spoken("Order 28, Ben, washing, Wash in Washer 2, finished 12 minutes ago, Not paid ₱\u00A0140.00"))
         check()
         type("Number or name", "99")
         see("No order found.")
@@ -397,7 +397,7 @@ class AccessibilityTest : ScreenTest() {
         queue()
         tap(spoken("Order 28"))
         tap(button("Take payment"))
-        see(button("Take ₱ 140.00"))
+        see(button("Take ₱\u00A0140.00"))
         check()
         tap(button("GCash"))
         see("Pay with GCash")
@@ -411,7 +411,7 @@ class AccessibilityTest : ScreenTest() {
         openTab("Shift")
         find(spoken("Order 12, "))
         check()
-        find(spoken("Order 15, ₱ 70.00"))
+        find(spoken("Order 15, ₱\u00A070.00"))
         find(spoken("More for order 12"))
         tap(spoken("More for order 12"))
         check()
