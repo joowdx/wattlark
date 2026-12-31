@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -5,6 +6,29 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
+
+fun textOf(path: String): String =
+    providers.fileContents(layout.settingsDirectory.file(path)).asText.get()
+
+/** The rule of 031 data-model "Version", as in Rust and in the app; null when [name] is not a version. */
+fun codeOf(name: String): Int? {
+    val parts = Regex("(0|[1-9]\\d{0,4})\\.(0|[1-9]\\d?)\\.(0|[1-9]\\d?)").matchEntire(name)?.groupValues?.drop(1) ?: return null
+    val (major, minor, patch) = parts.map(String::toInt)
+    return (major * 10_000 + minor * 100 + patch).takeIf { it >= 100 }
+}
+
+@Suppress("UNCHECKED_CAST")
+val examples = JsonSlurper().parseText(textOf("../tests/fixtures/app_versions.json")) as Map<String, List<*>>
+examples.getValue("versions").forEach {
+    val (name, code) = (it as Map<*, *>).run { get("name") as String to get("code") }
+    check(codeOf(name) == code) { "$name is ${codeOf(name)}, not $code" }
+}
+examples.getValue("no_version").forEach { check(codeOf(it as String) == null) { "\"$it\" is not a version" } }
+
+// The app and the server of one release carry one number. Another one only to try an update (scripts/update-check.sh).
+val appVersion: String = providers.gradleProperty("wattlark.version").getOrElse(
+    checkNotNull(Regex("(?m)^version = \"(.+)\"$").find(textOf("../Cargo.toml"))) { "Cargo.toml has no version" }.groupValues[1],
+)
 
 android {
     namespace = "app.wattlark.attendant"
@@ -18,15 +42,27 @@ android {
         applicationId = "app.wattlark.attendant"
         minSdk = 26
         targetSdk = 37
-        // Another one only to try an update (scripts/update-check.sh).
-        versionCode = providers.gradleProperty("wattlark.versionCode").map(String::toInt).getOrElse(14)
-        versionName = "0.1.0"
+        versionCode = checkNotNull(codeOf(appVersion)) { "$appVersion is not a version" }
+        versionName = appVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // The key of the shop's devices is only where a release is made; without it the file stays unsigned.
+    val releaseKey = providers.environmentVariable("WATTLARK_KEYSTORE").orNull?.takeIf(String::isNotEmpty)?.let { keystore ->
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = providers.environmentVariable("WATTLARK_KEYSTORE_PASSWORD").get()
+            keyAlias = providers.environmentVariable("WATTLARK_KEY_ALIAS").get()
+            keyPassword = providers.environmentVariable("WATTLARK_KEY_PASSWORD").get()
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = releaseKey
+            // No device of a shop has an x86 processor, and those parts are half of the file.
+            ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         }
         // For tests on a device and for trying the app: it stands beside the shop's own app and has data of its own.
         create("check") {
@@ -54,6 +90,8 @@ android {
             // Rules that hold on this computer and on the device alike.
             kotlin.directories.add("src/sharedTest/java")
             resources.directories.add("../../resources/pictures")
+            // The rule of the versions, which the server and Gradle follow too.
+            resources.directories.add("../../tests/fixtures")
         }
         getByName("androidTest") { kotlin.directories.add("src/sharedTest/java") }
     }
