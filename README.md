@@ -163,9 +163,11 @@ To let a server from this computer offer the app, build the release app and desc
 taken from the environment:
 
 ```bash
-cd android && WATTLARK_KEYSTORE=~/.android/debug.keystore WATTLARK_KEYSTORE_PASSWORD=android WATTLARK_KEY_ALIAS=androiddebugkey WATTLARK_KEY_PASSWORD=android ./gradlew assembleRelease
+(cd android && WATTLARK_KEYSTORE=~/.android/debug.keystore WATTLARK_KEYSTORE_PASSWORD=android WATTLARK_KEY_ALIAS=androiddebugkey WATTLARK_KEY_PASSWORD=android ./gradlew assembleRelease)
 build/app-package.sh android/app/build/outputs/apk/release/app-release.apk
 ```
+
+Start the server with `WATTLARK_APP=build/app`, or run `build/package.sh`, which takes the app along.
 
 `android/scripts/update-check.sh emulator-5554` updates the app twenty times in a row on an emulator,
 with the button.

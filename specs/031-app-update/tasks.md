@@ -151,11 +151,11 @@ knows a newer release than its own; every way to the update shows the warning an
 
 - [ ] T032 [P] `android/app/build.gradle.kts`: signing for `release` from the environment only, ARM parts only
 - [x] T033 [P] `android/signing-certificate.sha256`; `android/whats-new/0.4.0.txt` in words for the people in the shop
-- [ ] T034 `.github/workflows/image.yml`: app, then image, then release, as `contracts/release.md` says; `edge` without an app
-- [ ] T035 `Dockerfile`, `.dockerignore` and `build/package.sh` copy `build/app/`; `WATTLARK_APP` in the image
-- [ ] T036 [P] `build/release-key.sh`: the owner runs it; it checks the key against the certificate and stores the secrets in the
+- [x] T034 `.github/workflows/image.yml`: app, then image, then release, as `contracts/release.md` says; `edge` without an app
+- [x] T035 `Dockerfile`, `.dockerignore` and `build/package.sh` copy `build/app/`; `WATTLARK_APP` in the image
+- [x] T036 [P] `build/release-key.sh`: the owner runs it; it checks the key against the certificate and stores the secrets in the
   environment `release`, without printing them
-- [ ] T037 `README.md`: releasing, updating a device with the button, and the last time by cable
+- [x] T037 `README.md`: releasing, updating a device with the button, and the last time by cable
 
 **Checkpoint**: the app job's steps, run here with the key of this computer, make an image that offers the app.
 

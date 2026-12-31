@@ -30,8 +30,9 @@ pub struct Wattlark {
     #[env("WATTLARK_TLS_PORT", default = 8721)]
     pub tls_port: u16,
 
-    /// Folder with the app that belongs to this server, for the devices to update (031 R1).
-    #[env("WATTLARK_APP", default = "build/app")]
+    /// Folder with the app that belongs to this server, for the devices to update (031 R1). The
+    /// default is where the image and the package have it.
+    #[env("WATTLARK_APP", default = "app")]
     pub app_dir: String,
 
     /// A check server: only simulated meters, and none of the network is asked (022)...

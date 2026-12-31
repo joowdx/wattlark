@@ -15,6 +15,14 @@ arch=$(uname -m)
 [ "$arch" = aarch64 ] && arch=arm64
 out=${1:-build/dist/wattlark-$os-$arch}
 
+version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+if [ ! -f build/app/app.json ]; then
+    echo "build/app is empty: this server will not offer the devices an app" >&2
+elif ! grep -q "\"version\": *\"$version\"" build/app/app.json; then
+    echo "the app in build/app is not $version; run build/app-package.sh again" >&2
+    exit 1
+fi
+
 npm ci
 npm run build
 npm run check:offline
@@ -26,7 +34,7 @@ cp target/release/wattlark "$out/"
 cp -R public "$out/public"
 cp -R resources/views "$out/resources/views"
 cp -R build/app "$out/app"
-sed 's|^WATTLARK_APP=.*|WATTLARK_APP=app|' .env.example > "$out/.env"
+cp .env.example "$out/.env"
 chmod 0700 "$out/data"
 chmod 0600 "$out/.env"
 echo "$out"

@@ -74,7 +74,6 @@ ENV WATTLARK_VERSION=${WATTLARK_VERSION} \
     BROADCAST_CONNECTION=log \
     INERTIA_SSR=false \
     WATTLARK_DATA=data \
-    WATTLARK_APP=app \
     WATTLARK_KEY=data/master.key \
     WATTLARK_LOCK=data/wattlark.lock \
     WATTLARK_TRANSPORTS=tpap,klap \
