@@ -99,5 +99,6 @@ By hand on 2026-12-31, on a new practice shop with the website and the owner's t
 Changed after that look: `Undo` is a small round button beside the next step, so each item takes one line, on the tablet and
 on the website. 1,217 web tests, types, lint, format and build pass, and Android lint and unit tests.
 
-Known: the summary before a rebuild (017) counts an order as out when a release of a part of it is undone after the rest was
-released. The Queue itself is right.
+Corrected on 2027-01-01: the summary before a rebuild (017) counted an order as out when a release of a part of it was undone
+after the rest was released, and a voided one as out when its single items were only marked as ready. It now counts what the
+Queue has (`f028_as4_9_the_summary_knows_what_was_taken_back`, `f028_fr017_the_summary_leaves_out_what_was_voided_after_a_release`).

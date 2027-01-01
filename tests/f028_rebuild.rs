@@ -2,6 +2,9 @@
 //! and the order of the kinds (017).
 
 use crate::f017_common::rebuild as common;
+use crate::f026_common::old_shop;
+use crate::f028_orders::f014::order;
+use crate::f028_orders::{Orders, goes, item, release, undo};
 
 use app::actions::catalogue_items::{self, ItemChanges};
 use app::actions::item_asks::AskedChanges;
@@ -11,12 +14,15 @@ use app::actions::queue_names::NewStepName;
 use app::actions::queues::{self, GoneStep, QueueForm};
 use app::actions::rebuild::survey;
 use app::models::{CatalogueItem, ChainStatus, ItemKind, OwnQueue, Queue, Shop, User};
+use app::services::order_states;
 use app::support::now_ms;
 use common::on_file::PROGRAM;
 #[allow(unused_imports)]
 use common::tablet::f013 as f013_common;
 use common::{Computer, busy_shop, run, texts};
+use laravel::db;
 use laravel::str::Uuid;
+use laravel::testing::prelude::*;
 
 const KEPT: [&str; 5] = [
     "SELECT id || shop_id || name || place || (removed_ms IS NULL) FROM queues ORDER BY id",
@@ -133,4 +139,62 @@ async fn f028_fr015_a_partly_released_order_is_still_in_the_queue_before_a_rebui
                 SELECT 1 FROM queue_entries u WHERE u.undoes_id = e.id) LIMIT 1)";
     run(&shop.database(), some).await;
     assert_eq!(in_queue().await, before + 1);
+}
+
+/// The orders in the queue, as the summary before a rebuild counts them and as the Queue has them.
+async fn counted(o: &Orders<'_>) -> (i64, i64) {
+    let folder = tempfile::tempdir().unwrap();
+    let copy = folder.path().join("wattlark.db");
+    let to = copy.display().to_string();
+    db::query!("VACUUM INTO {to}").statement().await.unwrap();
+    let found = survey::read(&copy, now_ms()).await.unwrap();
+    let queue = order_states::in_queue(o.kit().pos.shop.id).await.unwrap();
+    (found.left_out.in_queue, queue.len() as i64)
+}
+
+/// Order `number` of three pairs of shoes that are ready.
+async fn three_ready(o: &Orders<'_>, number: i64) {
+    o.sold(number, &[o.pairs(3)]).await;
+    let all = [1, 2, 3].map(|piece| item(1, piece));
+    let ready = goes(&o.shoes, "To do", "Ready", &all);
+    o.marked(number, &[ready]).await;
+}
+
+#[laravel::test(app = old_shop::on_its_own_file)]
+async fn f028_as4_9_the_summary_knows_what_was_taken_back(app: Application) {
+    app.command("migrate --force").await.assert_successful();
+    let o = Orders::on(&app).await;
+    for (number, back) in (1..).zip([[0, 1, 2], [1, 2, 0], [2, 0, 1]]) {
+        three_ready(&o, number).await;
+        let mut made: Vec<Uuid> = Vec::new();
+        for piece in 1..=3 {
+            assert_eq!(counted(&o).await, (1, 1), "{back:?}: {piece} is here");
+            made.push(o.marked(number, &[release(&[item(1, piece)])]).await);
+        }
+        assert_eq!(counted(&o).await, (0, 0), "{back:?}: all are out");
+        for which in back {
+            o.marked(number, &[undo(made[which], None)]).await;
+            assert_eq!(counted(&o).await, (1, 1), "{back:?}: {which} is back");
+        }
+        o.marked(number, &[release(&[1, 2, 3].map(|piece| item(1, piece)))])
+            .await;
+        assert_eq!(counted(&o).await, (0, 0), "{back:?}: all are out again");
+    }
+}
+
+#[laravel::test(app = old_shop::on_its_own_file)]
+async fn f028_fr017_the_summary_leaves_out_what_was_voided_after_a_release(app: Application) {
+    app.command("migrate --force").await.assert_successful();
+    let o = Orders::on(&app).await;
+    for number in [1, 2] {
+        three_ready(&o, number).await;
+    }
+    o.marked(1, &[release(&[item(1, 1)])]).await;
+    assert_eq!(counted(&o).await, (2, 2));
+    app.travel(1.hours());
+    for number in [1, 2] {
+        o.voids(&order(number).await.sale).await;
+    }
+    // Nothing of the second was given back, so its shoes are still in the shop.
+    assert_eq!(counted(&o).await, (1, 1));
 }
