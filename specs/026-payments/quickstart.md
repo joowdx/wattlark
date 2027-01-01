@@ -101,6 +101,11 @@ migrated, steps 3, 4 and 6 with the 20,000 payments.
 - The page has the layout of the mock-up.
 - **Found and fixed**: on a wide screen a long mark ("Same number as another payment, and 1 more") ran over the reference in the next
   column. It wraps now, as it did on a phone; `f026_fr010_a_long_mark_stays_in_its_column` covers it.
-- Steps 7 and 8 on the tablet were not done by hand, so T089 stays open for these two.
+- 7, on the owner's tablet: offline, a photo of a receipt of ₱15.00 from five days before, for a payment of ₱100.00. The app said both,
+  before and after the number was used, and recorded it. After connecting, it was under Needs a look with both marks, the photo and
+  what was read.
+- 8: a used reference in small letters without spaces was refused online and offline, and the app named the sale that has it.
+- **Found, not fixed**: in step 7 the app read a zero of the reference as the letter O. It was corrected by hand before recording, and the
+  website says so.
 
 **Open**: M1 (SC-005, SC-006) needs 30 real receipts of 4 apps. M3 and step 6 (SC-001, SC-002) need the owner.

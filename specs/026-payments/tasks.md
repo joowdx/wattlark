@@ -421,9 +421,9 @@ reference, and no other.
 - [X] T088 One review of the whole diff in a fresh context, against `.specify/memory/constitution.md` and
   `specs/026-payments/contracts/`; fix what is confirmed. Then stop.
   Needs T087
-- [ ] T089 All steps of `specs/026-payments/quickstart.md` by hand: the website on a check server with the data of T003, at 1280 and 375 px, and the
+- [X] T089 All steps of `specs/026-payments/quickstart.md` by hand: the website on a check server with the data of T003, at 1280 and 375 px, and the
   check build on the owner's tablet. Compare the page with `specs/026-payments/mockups/web.html`. Needs T088
-  *Still open*: steps 7 and 8 on the tablet. The website was gone through on 2027-01-01
+  Done on 2027-01-01 with 0.4.0, the released app on the tablet
 - [ ] T090 With the owner: M3 and step 6 timed (SC-001, SC-002), written in `specs/026-payments/quickstart.md`. Then ask for their yes to
   merge into `master` and to update the shop: backup, server, tablets, in this order. Needs T089
 
