@@ -2,6 +2,8 @@ package app.wattlark.attendant
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.test.setMain
 import org.junit.rules.ExternalResource
 
@@ -17,5 +19,13 @@ class MainRule : ExternalResource() {
     private companion object {
         @OptIn(ExperimentalCoroutinesApi::class)
         val set by lazy { Dispatchers.setMain(Dispatchers.Unconfined) }
+    }
+}
+
+/** For what follows a screen's state a moment later, on another thread. The test's own time limit ends the wait. */
+suspend fun waitUntil(done: suspend () -> Boolean) {
+    while (!done()) {
+        currentCoroutineContext().ensureActive()
+        Thread.sleep(20)
     }
 }

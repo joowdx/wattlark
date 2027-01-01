@@ -27,6 +27,7 @@ import app.wattlark.attendant.ui.queue.QueueSheet
 import app.wattlark.attendant.ui.queue.QueueViewModel
 import app.wattlark.attendant.ui.queue.draftOf
 import app.wattlark.attendant.ui.queue.shortSupplies
+import app.wattlark.attendant.waitUntil
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -144,13 +145,13 @@ class AddToOrderTest {
         open(piece = 2)
         assertFalse(shop.container.hasUnfinished)
         queue.adding.tap(offered("sole"))
-        assertTrue(shop.container.hasUnfinished)
+        waitUntil { shop.container.hasUnfinished }
         queue.payAddOns()
         assertTrue(shop.container.hasUnfinished)
 
         queue.add()
         settled()
-        assertFalse(shop.container.hasUnfinished)
+        waitUntil { !shop.container.hasUnfinished }
     }
 
     @Test

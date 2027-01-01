@@ -15,12 +15,11 @@ import app.wattlark.attendant.session.SessionState
 import app.wattlark.attendant.sessionOf
 import app.wattlark.attendant.ui.lock.LockViewModel
 import app.wattlark.attendant.ui.signin.SignInViewModel
+import app.wattlark.attendant.waitUntil
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
@@ -147,7 +146,7 @@ class AppLockTest {
     @Test
     fun f013_as7_7_days_later_ana_is_still_signed_in_and_types_her_pin() = runTest(timeout = 20.seconds) {
         container.pins.choose("u1", "4826")
-        container.waitUntil { container.deviceStore.session() != null }
+        waitUntil { container.deviceStore.session() != null }
         shop.tablet.restart()
 
         val opened = shop.started()
@@ -170,8 +169,8 @@ class AppLockTest {
             container.contactUntil { container.session.state.value == SessionState.Ended(reason) }
 
             assertEquals(Screen.SignIn(reason), container.shown())
-            container.waitUntil { !container.offlineSignIn.knows("ana") }
-            container.waitUntil { container.pins.triesLeft("u1") == null }
+            waitUntil { !container.offlineSignIn.knows("ana") }
+            waitUntil { container.pins.triesLeft("u1") == null }
         }
     }
 
@@ -221,7 +220,7 @@ class AppLockTest {
 
         val request = server.asked.single { it.method == "DELETE" }
         assertEquals("Bearer session-token", request.headers["Authorization"])
-        container.waitUntil { container.deviceStore.sessionsToEnd().isEmpty() }
+        waitUntil { container.deviceStore.sessionsToEnd().isEmpty() }
     }
 
     @Test
@@ -293,13 +292,6 @@ class AppLockTest {
         val contact = CoroutineScope(Dispatchers.IO).launch { keepContact() }
         waitUntil(done)
         contact.cancel()
-    }
-
-    private suspend fun AppContainer.waitUntil(done: suspend () -> Boolean) {
-        while (!done()) {
-            currentCoroutineContext().ensureActive()
-            Thread.sleep(20)
-        }
     }
 
     private companion object {
