@@ -33,6 +33,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
 
+      # Apart from the build: both at once reach Gradle's memory limit, and the tests need no key.
+      - name: Test the app
+        working-directory: android
+        run: ./gradlew lint testDebugUnitTest --stacktrace
+
       - name: Take the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.WATTLARK_KEYSTORE_BASE64 }}
@@ -43,14 +48,14 @@ jobs:
           fi
           (umask 077 && printf %s "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/wattlark.keystore")
 
-      - name: Test and build the app
+      - name: Build the app
         working-directory: android
         env:
           WATTLARK_KEYSTORE: ${{ runner.temp }}/wattlark.keystore
           WATTLARK_KEYSTORE_PASSWORD: ${{ secrets.WATTLARK_KEYSTORE_PASSWORD }}
           WATTLARK_KEY_ALIAS: ${{ secrets.WATTLARK_KEY_ALIAS }}
           WATTLARK_KEY_PASSWORD: ${{ secrets.WATTLARK_KEY_PASSWORD }}
-        run: ./gradlew lint testDebugUnitTest assembleRelease
+        run: ./gradlew assembleRelease --stacktrace
 
       - name: Remove the signing key
         if: always()
@@ -60,6 +65,16 @@ jobs:
         run: |
           last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -vxF "$GITHUB_REF_NAME" | sort -V | tail -1)
           build/app-package.sh android/app/build/outputs/apk/release/app-release.apk "${last#v}"
+
+      - name: Keep the reports of a failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            android/build/reports
+            android/app/build/reports
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
