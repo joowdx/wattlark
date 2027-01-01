@@ -29,8 +29,9 @@ and the mock-ups of the [icon](mockups/brand.html) and of [Wattlark's mark](mock
 
 ## Phase 1: Setup
 
-- [ ] T001 Run every automated check of `specs/020-shop-icon/quickstart.md` on `master` without the changes of Phase 2, and write down
+- [X] T001 Run every automated check of `specs/020-shop-icon/quickstart.md` on `master` without the changes of Phase 2, and write down
   what is red before this feature
+  **Closed on 2027-01-01, not done**: what was red before this feature was not written down then
 - [x] T002 [P] Add `("020", "020")` to `SPECS` in `src/support/parity.rs`, SC-001, SC-003 and SC-008 to its `OWNER_GATES` (quickstart, "The
   owner's checks"), and the fixture spec and the 020 check in `tests/parity.rs`
 
@@ -67,9 +68,10 @@ own commit.
 
 **Purpose**: `src/support/shop_picture`: bytes in, a stored picture or a refusal out. US1 cannot save anything without it.
 
-- [ ] T010 The libraries of research R3 in `Cargo.toml`, `resvg` with `raster-images` moved to the program, and opt-level 3 in
+- [X] T010 The libraries of research R3 in `Cargo.toml`, `resvg` with `raster-images` moved to the program, and opt-level 3 in
   tests for the new decoders and the WebP writer; `nasm` in the build stage of `Dockerfile`. Build the image for linux/amd64 and
   write its result and size into `specs/020-shop-icon/research.md` R3
+  *Result of 2027-01-01*: in R3, from the released image 0.4.0
 - [x] T011 [P] `tests/fixtures/shop-icons/`: AVIF files made with `avifenc`, a few KB each: plain, with see-through parts, turned,
   mirrored, two frames; a wide-colour JPEG; and a `README.md` with the commands that made them
 - [x] T012 [P] `tests/f020_shop_pictures.rs`, on the module alone: `f020_as2_1_…` one of each kind over 288 pixels becomes a whole WebP
@@ -220,9 +222,9 @@ own commit.
   `specs/005-owner-admin-ui/contracts/ui-routes.md`; `README.md`: the icon under "Using the screens", and `nasm` for building on x86-64
 - [x] T051 [P] Read every new text against `specs/020-shop-icon/contracts/`, see that nothing in `src/support/shop_picture/` can open a
   connection or a file (FR-013), and look for code that nothing uses any more. Needs T048
-- [ ] T052 Run every automated check of `specs/020-shop-icon/quickstart.md`, with nothing skipped, the image too. Then a review of the
+- [X] T052 Run every automated check of `specs/020-shop-icon/quickstart.md`, with nothing skipped, the image too. Then a review of the
   whole change by a fresh reader against `.specify/memory/constitution.md` and the contracts, and fix what it finds. Needs T049,
-  T050, T051. *Still open*: the image for linux/amd64 (with T010). Everything else is run and the review is done. Its one important finding is
+  T050, T051. The image for linux/amd64 was checked last, on 2027-01-01 (T010). The review is done. Its one important finding is
   fixed: an SVG that does not say its size is refused. Left as they are, all rare: the words when the disk is full; an SVG with colours for
   light and dark, or one that moves, looks different on the tablet; the memory a 50,000,000 × 1 PNG takes; the words for an Illustrator SVG
   with editing data; no test says which of two saves at the same moment counts

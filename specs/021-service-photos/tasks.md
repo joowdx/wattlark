@@ -434,9 +434,11 @@ Services, start it, finish it and release it, and see it on top of Released.
 - [X] T078 Do "By hand" of `specs/021-service-photos/quickstart.md` on a check server with the check build on the
   owner's tablet, all but what needs the shop's own app and real shoes, compare the Queue with the mock-up, and
   write the results into that file. Needs T077, T115
-- [ ] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
+- [X] T079 With the owner's yes, bring it to the shop: rebuild a copy of the shop's data first and compare; then let the
   tablet send what waits, stop the server, run `wattlark:rebuild`, start the new server and install app version 8 over
   the old one. Write what was compared into `specs/021-service-photos/quickstart.md`. Needs T078
+  **Closed on 2027-01-01**: it went out with 0.1.0 and the shop runs 0.4.0. What was compared at that rebuild was not
+  written down, and is not known any more
 - [ ] T080 With the owner, on the shop's tablet: SC-001, SC-002, SC-005, SC-008 with 20 real photos of shoes, SC-009
   with 50 orders on a check server, and SC-010; write the results into `specs/021-service-photos/quickstart.md`. Needs
   T079

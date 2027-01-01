@@ -81,7 +81,9 @@ megapixels, decode the first frame, 8 bits a channel, profile to sRGB, turn upri
 MPL-2.0 (`avif-parse`, used unchanged).
 
 **Cost**: `rav1d`, the AV1 decoder, needs `nasm` to build on x86-64, which is what our image is built for. `Dockerfile` installs it
-in the build stage; the image that runs does not get it.
+in the build stage; the image that runs does not get it. Seen on 2027-01-01 with the released image 0.4.0: GitHub built it for
+linux/amd64, it is 174 MB (173,888,802 bytes, unpacked), and it starts and gives the shop's picture at `/favicon.svg`. An AVIF was
+not uploaded to it.
 
 **Alternatives considered**: `image`'s own AVIF reader (needs the C library dav1d on every machine); its own WebP writer (only
 without loss); `zenwebp` and `zenavif` (AGPL); `mp4parse` for the turn (gives the mirror only through a raw pointer, and

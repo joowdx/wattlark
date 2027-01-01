@@ -86,4 +86,21 @@ the drawing in the browser.
 browser tests cover them. On the owner's tablet the 41 device tests of the check build passed, before the last one-line change to
 `ReceiptCheck.kt`. Steps 1, 2, 4, 6, 7, 8 and 9 were not gone through one by one by hand.
 
+**By hand again on 2027-01-01 (T089), with 0.4.0**, at 1280 and 375 px: steps 1, 2, 5, 6 and 9 on a made-up shop of 0.1.0 that was
+migrated, steps 3, 4 and 6 with the 20,000 payments.
+
+- 1: all 12 payments are there, none is ticked, and the history check is sound (43 entries).
+- 2: cash 90.00 and the e-wallet 60.00 are the same in the shift and in Payments; a voided one is listed and not counted. This shop has
+  no undone one in a shift; `f026_payments_page` covers it.
+- 3: 50 more came each time, in 0.15 s (debug build); Back from a sale showed the same row. With the server stopped the page says so,
+  and Try again works once it is back. This step was done at 1280 px only.
+- 4: at 375 px Next went on past the 50th, the last one loaded; at 1280 px a browser test covers it.
+- 5: two ticks stayed until the page was loaded again. With the server stopped the tick goes back: "This was not saved. Try again."
+- 6: small letters with a space find both payments with that reference; an InstaPay number with zeros in front finds its payment.
+- 9: each payment is one line on its sale's card and opens the same view, which takes the whole screen at 375 px.
+- The page has the layout of the mock-up.
+- **Found and fixed**: on a wide screen a long mark ("Same number as another payment, and 1 more") ran over the reference in the next
+  column. It wraps now, as it did on a phone; `f026_fr010_a_long_mark_stays_in_its_column` covers it.
+- Steps 7 and 8 on the tablet were not done by hand, so T089 stays open for these two.
+
 **Open**: M1 (SC-005, SC-006) needs 30 real receipts of 4 apps. M3 and step 6 (SC-001, SC-002) need the owner.

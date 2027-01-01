@@ -94,8 +94,9 @@ gap that is open today.
   `$APP/ui/sale/UsedReference.kt`, `$APP/ui/sale/TakenReceipt.kt`. A typed hyphen or space is kept. Needs T006
 - [X] T012 [P] The Counter's reference field takes spaces and hyphens too: `$C/PaymentChoice.tsx` and its test
   `$T/payment-choice.test.tsx`
-- [ ] T013 If the owner wants it now: a release of Phases 1 and 2, by "A release" above, with the result in
+- [X] T013 If the owner wants it now: a release of Phases 1 and 2, by "A release" above, with the result in
   `specs/026-payments/quickstart.md`. Needs T010, T011, T012
+  **Closed on 2027-01-01**: no release in between was made; all of 026 went out with 0.2.0
 
 **Checkpoint**: quickstart step 8 works at the Counter and on the tablet, online and offline.
 
@@ -296,8 +297,9 @@ reference, and no other.
   `$C/HeldRecordCard.tsx` and `resources/js/pages/VoidRequests.tsx`. A held record is not a payment yet: its line has the same facts and its
   photo as today, and opens nothing. `$C/SaleMarks.tsx` and `$C/LaterPayments.tsx` keep only what is
   still used. Needs T050, T052, T053
-- [ ] T055 If the owner wants it now: a release of what is built so far, by "A release" above, with the result in
+- [X] T055 If the owner wants it now: a release of what is built so far, by "A release" above, with the result in
   `specs/026-payments/quickstart.md`. Needs T049, T054
+  **Closed on 2027-01-01**: no release in between was made; all of 026 went out with 0.2.0
 
 **Checkpoint**: quickstart step 9 works.
 
@@ -421,6 +423,7 @@ reference, and no other.
   Needs T087
 - [ ] T089 All steps of `specs/026-payments/quickstart.md` by hand: the website on a check server with the data of T003, at 1280 and 375 px, and the
   check build on the owner's tablet. Compare the page with `specs/026-payments/mockups/web.html`. Needs T088
+  *Still open*: steps 7 and 8 on the tablet. The website was gone through on 2027-01-01
 - [ ] T090 With the owner: M3 and step 6 timed (SC-001, SC-002), written in `specs/026-payments/quickstart.md`. Then ask for their yes to
   merge into `master` and to update the shop: backup, server, tablets, in this order. Needs T089
 

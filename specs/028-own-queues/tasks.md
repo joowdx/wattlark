@@ -367,7 +367,8 @@ It needs only Phase 2, so a lane that waits can do it earlier.
 - [ ] T069 With the owner: the checks of `specs/028-own-queues/quickstart.md`, "The owner's checks", with the figures
   written there. Then ask for their yes to merge into `master` and to update the shop: backup, server, tablets, in this
   order. Needs T068
-- [ ] T070 After the merge: remove the worktree and its build folders, and any check server with its data. Needs T069
+- [X] T070 After the merge: remove the worktree and its build folders, and any check server with its data. Needs T069
+  **Done, seen on 2027-01-01**: merged, released with 0.3.0, and its worktree is gone. T069 is still the owner's
 
 ## Dependencies
 

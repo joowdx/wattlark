@@ -452,8 +452,9 @@ it was. Repeat with no connection.
 - [X] T095 [P] Read every new text in `android/app/src/main/res/values/strings.xml` and the new web pages
   against the contracts; run both large-text and screen-reader checks in `$DEVICE/AccessibilityTest.kt`
 - [X] T096 Run every automated check in `specs/013-offline-selling/quickstart.md` and fix what fails
-- [ ] T097 With the owner's yes: back up `data/`, rebuild the database, install the app on the tablet and
+- [X] T097 With the owner's yes: back up `data/`, rebuild the database, install the app on the tablet and
   enrol it (`specs/013-offline-selling/quickstart.md` "Prepare")
+  **Closed on 2027-01-01**: backed up on 2026-12-24 (`data/before-013-20261224.db`); the shop's tablet is enrolled and has run later releases since
 - [ ] T098 Do quickstart M1 to M3 again on the finished app and steps 1 to 14 with the owner, and write the
   results into `specs/013-offline-selling/quickstart.md`
 

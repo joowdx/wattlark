@@ -281,7 +281,7 @@ again.
 
 - [X] T050 [P] Run every automated check in `specs/016-item-icons/quickstart.md`, with nothing skipped,
   and compare the parity list with "Expected red" (no 016 ID may be left once US5 is done)
-- [ ] T051 [P] Walk through quickstart "By hand, on the website" at the six widths, and compare the item
+- [X] T051 [P] Walk through quickstart "By hand, on the website" at the six widths, and compare the item
   form with `mockups/icon-picker/` side by side
 - [X] T052 Review the whole diff against `.specify/memory/constitution.md` VII: no rule in React, no
   unused part, no file over its limit; correct what is found
@@ -293,10 +293,10 @@ parity list. What is still red there belongs to other features: ten IDs of 013 (
 and AS8-11 of 015. On an emulator with a test shop, the app showed the website's pictures, took a changed
 one with the next price list, and kept them without the server. Open:
 
-- T051: step 8, on a real phone, is not done. Steps 1 to 7 and the mock-up were gone through by hand on
-  2026-12-25; the results, with one fault found and fixed, are in quickstart.md.
+- T051 is closed: steps 1 to 7 and the mock-up were gone through by hand on 2026-12-25, and the six widths
+  again on 2027-01-01 with 0.4.0. Step 8, on a real phone, is not done; it goes with T053.
 - "By hand, on the tablet" in quickstart.md, on the shop's own tablet: when the owner says so.
-- T053: the owner's.
+- T053: the owner's, with step 8 of "By hand, on the website" on their own phone.
 
 ## Dependencies
 

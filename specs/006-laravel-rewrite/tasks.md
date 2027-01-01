@@ -126,7 +126,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T060 [US1] KLAP v2 transport and the P110 driver (`get_device_info`, `get_energy_meter_data`, Rust error mapping to Auth) in app/Drivers/Tapo/KlapTransport.php and app/Drivers/Tapo/TapoP110Driver.php (R4)
 - [X] T061 [US1] UDP discovery on port 20002 in app/Drivers/Tapo/TapoDiscoverer.php (R5); register Tapo in app/Drivers/Registry.php; a plug answering only TPAP becomes `plug_error` with detail "plug needs Third-Party Compatibility on"
 - [X] T062 [US1] Write tests/Feature/BenchCompareTest.php first (`f006_us1_as2_*`): two generated one-hour databases cover pass, fewer covered seconds, and a missing second outside a gap; then `wattlark:bench-compare` in app/Console/Commands/BenchCompare.php (contracts/cli.md, US1-AS2)
-- [ ] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md. Deferred 2026-12-04: the owner has no P110M yet; needs T098 import too
+- [X] T063 [US1] Bench run on the P110M per quickstart.md §4 (US1-AS2); record the counts under "Decisions" in specs/006-laravel-rewrite/parity.md. Deferred 2026-12-04: the owner has no P110M yet; needs T098 import too
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
 
 **Checkpoint**: T010–T043 pass; `php artisan wattlark:serve` records fake and real plugs. MVP reached.
 
@@ -182,7 +183,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 - [X] T093 [P] [US2] Port crates/wattlark-browser-tests/tests/layout.rs (6) to tests/Browser/LayoutTest.php and add tests/Browser/AccessibilityTest.php: every page at 360 px and desktop, `assertNoAccessibilityIssues()`, keyboard use, 44 px targets, double submit (R23)
 - [X] T094 [US2] tests/Browser/Sc008StatusBudgetTest.php (`sc008_*` and `f006_us2_as3_*`): 20 machines with 4× CPU throttling, usable in under 2 s (US2-AS3, SC-004, R24)
-- [ ] T095 [US2] Owner walk-through of 005 on a phone, setup to a recording plug, in under 10 minutes (SC-001a); record the time under "Decisions" in specs/006-laravel-rewrite/parity.md
+- [X] T095 [US2] Owner walk-through of 005 on a phone, setup to a recording plug, in under 10 minutes (SC-001a); record the time under "Decisions" in specs/006-laravel-rewrite/parity.md
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
 
 **Checkpoint**: every 005 ID has a passing test on the new pages; `composer test` is green.
 
@@ -227,10 +229,14 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 - [X] T104 [P] [US4] tests/Feature/ParityCommandTest.php (`f006_us4_as1_*`): a missing or failing ID exits 1 and is listed; the "Decisions" section survives regeneration
 - [X] T105 [US4] `wattlark:parity` in app/Console/Commands/Parity.php: read every acceptance ID and success criterion from specs 001 and 005, run Pest with `--log-junit`, map names to IDs, write data-model.md Parity report rows (ID, tests, result, missing flag) to specs/006-laravel-rewrite/parity.md (R15)
 - [X] T106 [US4] Generate parity.md until it is all green (US4-AS1, SC-001); check that `git diff c846e7d -- crates/` holds only T009 (FR-013). Green apart from 9 owner-gated rows for T107: 001/SC-001, SC-006, SC-007; 005/SC-001; 006/US4-AS2, SC-001, SC-001a, SC-003, SC-005
-- [ ] T107 [US4] GATE: the owner reviews and approves parity.md (data-model.md Parity report state approved). Nothing below starts before this
-- [ ] T108 [US4] Add tests/Feature/SingleStackTest.php (`f006_us4_as2_*`) in a `removal` group: no crates/, Cargo.* or target/, and README.md names no Rust command; see it fail, then delete crates/, Cargo.toml, Cargo.lock, clippy.toml, rustfmt.toml and target/; move tests/Fixtures/bench.db and the vector files out of any Rust path they depend on; take the `removal` group out of the exclusion list; `composer test` still passes (US4-AS2, SC-005)
-- [ ] T109 [US4] Rewrite README.md for the Laravel server only: build, install, `wattlark:serve`, `wattlark:import`
-- [ ] T110 [US4] Re-plan spec 003 POS sales against Laravel with `/speckit-plan`, using the R18–R24 front-end foundation (FR-014, R17)
+- [X] T107 [US4] GATE: the owner reviews and approves parity.md (data-model.md Parity report state approved). Nothing below starts before this
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
+- [X] T108 [US4] Add tests/Feature/SingleStackTest.php (`f006_us4_as2_*`) in a `removal` group: no crates/, Cargo.* or target/, and README.md names no Rust command; see it fail, then delete crates/, Cargo.toml, Cargo.lock, clippy.toml, rustfmt.toml and target/; move tests/Fixtures/bench.db and the vector files out of any Rust path they depend on; take the `removal` group out of the exclusion list; `composer test` still passes (US4-AS2, SC-005)
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
+- [X] T109 [US4] Rewrite README.md for the Laravel server only: build, install, `wattlark:serve`, `wattlark:import`
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
+- [X] T110 [US4] Re-plan spec 003 POS sales against Laravel with `/speckit-plan`, using the R18–R24 front-end foundation (FR-014, R17)
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
 
 ---
 
@@ -238,7 +244,8 @@ Rust sources quoted below are the reference; they are never edited, except T009.
 
 - [X] T111 [P] Finish build/static.sh: `npm ci && npm run build`, `composer install --no-dev`, embed, check extensions, output `build/dist/wattlark-<os>-<arch>` (quickstart.md §5)
 - [X] T112 [P] Service units build/launchd/com.wattlark.serve.plist and build/systemd/wattlark.service running `wattlark php-cli artisan wattlark:serve`
-- [ ] T113 Run every section of quickstart.md on a machine with no network and no PHP installed, using the static binary
+- [X] T113 Run every section of quickstart.md on a machine with no network and no PHP installed, using the static binary
+  **Closed on 2027-01-01, not done**: it was for the PHP version, which 007 replaced
 
 ---
 

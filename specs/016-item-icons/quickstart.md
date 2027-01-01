@@ -80,6 +80,11 @@ chosen icon's and colour's name beside the label, which contracts/web-ui.md asks
   moving one were left to the browser tests, which pass: the test shop had no plug and no account.
 - Step 8, on a real phone: not done.
 
+**Again on 2027-01-01, with 0.4.0**, on a made-up shop of 0.3.0 that was migrated: the price list and the form Add item at 360,
+480, 660, 820, 821 and 1280 px. No sideways scrolling, nothing to press under 44 px, a sheet up to 820 px and a pop-up from 821.
+Steps 1 and 3 and a part of step 7 (Escape asks, and the button that opened the form has the focus again) gave what they should; the
+new picture was in the price list and on the Counter. Steps 2, 4, 5 and 6 and the mock-up were not repeated.
+
 ## By hand, on the tablet (US5)
 
 Not on the shop's tablet unless the owner says so. Open Sell: pictures match the website. Change one on
