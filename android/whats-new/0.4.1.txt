@@ -1,0 +1,1 @@
+A zero in the number of a Maya receipt is no longer read as the letter O.
