@@ -107,6 +107,8 @@ describe('the list of payments', () => {
     });
 
     it('f026 AS1-3 is narrowed by what is picked, in the address', () => {
+        // The calendar opens on the month of today.
+        vi.setSystemTime(PAID);
         show(
             [taken()],
             filtered({ shift: 'sh1', method: 'm-gcash', show: 'look' }),
