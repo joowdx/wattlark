@@ -69,7 +69,7 @@ export default function PaymentNote({
         <span
             data-note={first.warns ? 'warns' : 'says'}
             className={cn(
-                'inline-flex min-w-0 shrink-0 items-center gap-1.5 text-sm font-normal phone:shrink phone:whitespace-normal',
+                'inline-flex max-w-full shrink-0 items-center gap-1.5 text-sm font-normal whitespace-normal',
                 first.warns ? 'text-warning' : 'text-muted-foreground',
             )}
         >

@@ -6,6 +6,7 @@ use crate::f026_common;
 
 use app::actions::sale_payments::NewPayment;
 use browser_common::*;
+use f026_common::Paid;
 use f026_common::f014::money::by_reference;
 use f026_common::f014::{Floor, floor};
 use f026_common::page::sold;
@@ -246,5 +247,36 @@ async fn f026_sc008_a_payment_has_one_line_on_the_card_of_its_sale(app: Applicat
     tab.resize(DESKTOP.0, DESKTOP.1).await;
     tab.fits(&list, DESKTOP.0).await;
     tab.axe_clean(&list, &axe).await;
+    chrome.close().await;
+}
+
+#[laravel::test(app = browser_common::create)]
+async fn f026_fr010_a_long_mark_stays_in_its_column(app: Application) {
+    let Some(chrome) = chrome("f026_fr010").await else {
+        return;
+    };
+    let f = floor(&app).await;
+    let shift = f.opens(&f.p.ana).await;
+    for number in ["REF000001", "REF000002"] {
+        let paid = photographed(&f, &shift, number, None).await;
+        Paid::from(&paid).says("204615", Some("2026-12-26")).await;
+    }
+    let page = f.p.path("/payments/taken");
+    let server = serve(&app).await;
+    let tab = chrome.tab(&server, DESKTOP).await;
+    tab.sign_in_as_factory_owner(&page).await;
+    let out = "[...document.querySelectorAll('[data-note]')]
+        .filter(e => e.getBoundingClientRect().right > e.closest('td').getBoundingClientRect().right)
+        .map(e => e.textContent)";
+    for (width, height) in [DESKTOP, (1024, 768), (821, 1100), (375, 812)] {
+        tab.resize(width, height).await;
+        tab.must(
+            says("Same number as another payment, and 1 more"),
+            "no mark",
+        )
+        .await;
+        tab.fits(&page, width).await;
+        assert_eq!(tab.js(out).await, serde_json::json!([]), "at {width} px");
+    }
     chrome.close().await;
 }
