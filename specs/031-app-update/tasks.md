@@ -172,6 +172,9 @@ knows a newer release than its own; every way to the update shows the warning an
   2026-12-31 on the Mac, debug build, downloads without a pause: a sale takes 0.1 s, at most 0.12 s; without them 0.02 s
 - [x] T041 One review of the whole diff by a fresh reader; fix what is real
 - [ ] T042 The shop's tablet: quickstart "On the shop's tablet"
+  2027-01-01, Android 17: steps 1 to 4 pass. 0.3.8 by cable, then 0.3.9 in 48 s with the one-time switch of Android, then the
+  release build of 0.4.0 from a server whose outgoing connections were blocked. Enrolment, sign-in, PIN and an open shift
+  stayed. Left: step 5, No on Android's question (Update was tapped first); it passed on the emulator (T038)
 - [x] T043 Merge into `master`, then remove the worktree, build folders and trial data
 
 **The owner**: `build/release-key.sh`, the tag, the last update by cable, and Google's registration (R9).
