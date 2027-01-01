@@ -146,6 +146,16 @@ class ReceiptReaderTest {
     }
 
     @Test
+    fun f026_as5_1_a_zero_read_as_the_letter_o_is_a_zero() {
+        mapOf("7AD1 DBOA 2040" to "7AD1 DB0A 2040", "7AD1-4OEC-B92O" to "7AD1-40EC-B920", "5O12 3456 7890" to "5012 3456 7890")
+            .forEach { (seen, printed) -> assertEquals(printed, read(line("Reference ID $seen", y = 0)).numbers.single().number) }
+        // Other apps print letters of the whole alphabet, or a bank's name in front.
+        listOf("7AD1 GBOA 2040", "BDO123456789", "BO12 345678").forEach {
+            assertEquals(it, read(line("Ref No. $it", y = 0)).numbers.single().number)
+        }
+    }
+
+    @Test
     fun f026_as5_4_the_fee_and_the_total_are_not_the_amount_without_its_word() {
         assertEquals(14_000L, read(line("₱140.00", y = 0), line("Transfer fee ₱15.00", y = 40), line("Total ₱155.00", y = 80)).amountMinor)
         assertEquals("nothing else can be it", 14_000L, read(line("Total ₱140.00", y = 0)).amountMinor)

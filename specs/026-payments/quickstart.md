@@ -105,7 +105,7 @@ migrated, steps 3, 4 and 6 with the 20,000 payments.
   before and after the number was used, and recorded it. After connecting, it was under Needs a look with both marks, the photo and
   what was read.
 - 8: a used reference in small letters without spaces was refused online and offline, and the app named the sale that has it.
-- **Found, not fixed**: in step 7 the app read a zero of the reference as the letter O. It was corrected by hand before recording, and the
-  website says so.
+- **Found and fixed**: in step 7 the app read a zero of a Maya reference as the letter O. It was corrected by hand before recording, and the
+  website says so. The app now reads it as a zero; `f026_as5_1_a_zero_read_as_the_letter_o_is_a_zero` covers it. It is not in 0.4.0.
 
 **Open**: M1 (SC-005, SC-006) needs 30 real receipts of 4 apps. M3 and step 6 (SC-001, SC-002) need the owner.

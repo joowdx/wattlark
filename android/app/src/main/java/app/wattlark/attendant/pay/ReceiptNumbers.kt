@@ -38,8 +38,11 @@ internal object ReceiptNumbers {
         }
         // A group of letters in the end may as well be the next word.
         if (groups.last().none(Char::isDigit)) return null
-        return ReferenceNumber.of(groups.joinToString(" "))
+        return ReferenceNumber.of(groups.joinToString(" ").withZeros())
     }
+
+    /** Maya prints three groups of digits and A to F, so an O in such a number is a zero that was misread. */
+    private fun String.withZeros() = if (HEXADECIMAL.matches(this)) replace('O', '0') else this
 
     private fun String.isMixedGroup() = PART.matches(this) && !DATE.matches(this) && !TIME.matches(this) && !ReceiptDate.MONTH.containsMatchIn(this)
 
@@ -47,6 +50,7 @@ internal object ReceiptNumbers {
         length == groups.first().length && all { it in 'A'..'Z' } && groups.any { group -> group.any(Char::isLetter) }
 
     private val PART = Regex("""(?=.*[0-9])[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*""")
+    private val HEXADECIMAL = Regex("""[0-9A-FO]{4}(?:[ -][0-9A-FO]{4}){2}""")
     private val DATE = Regex("""\d{4}-\d{1,2}-\d{1,2}|\d{1,2}-\d{1,2}-\d{2,4}""")
     private val TIME = Regex("""\d{1,4}[AP]M""", RegexOption.IGNORE_CASE)
 }
