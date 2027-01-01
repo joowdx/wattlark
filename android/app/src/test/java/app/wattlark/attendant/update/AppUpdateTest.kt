@@ -12,6 +12,7 @@ import app.wattlark.attendant.api.httpsServer
 import app.wattlark.attendant.api.pin
 import app.wattlark.attendant.api.selfSigned
 import app.wattlark.attendant.device.ServerAddress
+import app.wattlark.attendant.waitUntil
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -99,7 +100,7 @@ class AppUpdateTest {
     fun f031_a_good_file_is_handed_to_android_after_asking_twice() = test {
         opened()
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
 
         assertEquals(listOf("app", "app", "app/0.4.1", "app"), asked)
         assertTrue(file.contentEquals(installer.handed.single().readBytes()))
@@ -117,7 +118,7 @@ class AppUpdateTest {
         saleIsOpen.value = false
         opened()
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
     }
 
     @Test
@@ -191,7 +192,7 @@ class AppUpdateTest {
         update.leftApp()
         installer.may = true
         update.cameBack()
-        until<UpdateState.Handed>()
+        untilHanded()
     }
 
     @Test
@@ -204,7 +205,7 @@ class AppUpdateTest {
         installer.may = true
         start()
         assertTrue("the page is open again", update.isOpen.first { it })
-        until<UpdateState.Handed>()
+        untilHanded()
     }
 
     @Test
@@ -218,7 +219,7 @@ class AppUpdateTest {
 
         installer.may = true
         start()
-        until<UpdateState.Handed>()
+        untilHanded()
         assertTrue(update.isOpen.value)
     }
 
@@ -288,7 +289,7 @@ class AppUpdateTest {
             update.open()
             assertTrue("still ready to install", update.state.value is UpdateState.Downloaded)
             update.install()
-            until<UpdateState.Handed>()
+            untilHanded()
             assertEquals("downloaded once", 1, asked.count { it == "app/0.4.1" })
             update.cameBack()
             update.close()
@@ -309,7 +310,7 @@ class AppUpdateTest {
 
         update.cameBack()
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
         assertTrue(file.contentEquals(installer.handed.single().readBytes()))
     }
 
@@ -345,14 +346,14 @@ class AppUpdateTest {
 
         room = Long.MAX_VALUE
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
     }
 
     @Test
     fun f031_an_app_that_is_still_the_old_one_was_not_updated() = test {
         opened()
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
         update.leftApp()
         update.cameBack()
         until<UpdateState.NotUpdated>()
@@ -460,7 +461,7 @@ class AppUpdateTest {
     fun f031_the_first_start_of_the_new_version_clears_what_was_kept() = test {
         opened()
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
         assertTrue(apk.exists())
 
         packages.installed = packages.installed.copy(code = 401)
@@ -497,7 +498,7 @@ class AppUpdateTest {
         update.open(address)
         assertTrue(checked().verdict is Verdict.Ready)
         update.install()
-        until<UpdateState.Handed>()
+        untilHanded()
     }
 
     /** The app started again: only what is stored is there. */
@@ -527,6 +528,12 @@ class AppUpdateTest {
     private suspend fun checked() = until<UpdateState.Checked>()
 
     private suspend inline fun <reified T : UpdateState> until(): T = withTimeout(5.seconds) { update.state.first { it is T } as T }
+
+    /** The state comes first and the file right after it. */
+    private suspend fun untilHanded() {
+        until<UpdateState.Handed>()
+        waitUntil { installer.handed.isNotEmpty() }
+    }
 
     private suspend fun kept(what: (KeptUpdate) -> Boolean) = withTimeout(5.seconds) { UpdateStore(data).kept.first(what) }
 
