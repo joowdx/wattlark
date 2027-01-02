@@ -81,3 +81,22 @@ If M1 or M2 fails, `/released-orders` sends only what changed since a revision; 
 | 18 | Close the shift with orders waiting; use Queue without a shift | Not blocked; steps work, a payment asks for a shift | FR-014 |
 | 19 | Queue with a screen reader, at 200 % text, and in greyscale | Every row and stage understood | FR-029 |
 | 20 | On the web: every step above without a shift open, on a phone and a wide window | As in the app | US5 |
+
+## Results (2027-01-02, for T094)
+
+Release 0.4.1, without the owner, on a practice shop with pretend meters. "Script" means a program that talks to the server
+as a tablet does. Step 3 and part of 13 and 20 were also done on the shop's own tablet.
+
+| # | Result |
+|---|--------|
+| 1, 2, 4 to 10, 12, 14, 18 | Pass on the web. The times of a person (1 and 10) were not taken |
+| 3 | Pass on the shop's tablet: a step on the web is on the tablet after 2.9 s, one on the tablet at once on the web |
+| 11 | Pass: the run and the cycle in the second shift, the money in the first |
+| 13 | Pass: cash expected from the second shift only, 300.00 → 360.00. On the shop's tablet "Take ₱80.00 and release" does both in one go |
+| 15 | Pass: counts until approved, then the order owes again |
+| 16 | Pass by script: everything once, at its own time; sending it again stores nothing twice |
+| 17 | Pass by script with two devices: different numbers, one wash and one payment counted, both others under `To check` |
+| 19 | The automated checks of FR-029 pass. Not heard with a screen reader by a person |
+| 20 | Pass on the web at 360 px and wide |
+
+Automated on the same day: 209 passed for `f014_`, 5 for the browser. T094 stays open: it asks for the owner.

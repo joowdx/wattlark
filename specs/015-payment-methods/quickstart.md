@@ -60,7 +60,7 @@ SC-011 are timed by hand in step 7.
 | 3 | Give a web link's code, a one-payment code and a photo without a code | Each refused with its own reason | AS1-4, AS1-5, AS1-7 |
 | 4 | Sell on the tablet before trying the code | Plain code, `The customer types ₱140.00.` | AS3-1, AS2-4 |
 | 5 | Try the code with the second phone, answer Yes, sell again | ₱140.00 is filled in on the second phone, with the right name; the code is there in under 1 second | US2, US3, SC-005, SC-006 |
-| 6 | Tap `Code not accepted`, then Back | Plain code; then the sale with all items, nothing recorded | AS2-5, AS2-7 |
+| 6 | On the Counter tap `Code not accepted`; on the tablet tap Back | Counter: plain code. Tablet: the sale with all items, nothing recorded | AS2-5, AS2-7 |
 | 7 | Add `Maya` with its number, timed; first leave the number empty, then type `12`; sell with it, by cash and with the bank method; void one; close the shift | Both refused at the number, the name stays; added in under 30 seconds; tablet and Counter show the number as typed and the amount, large; one total for each method, cash only in the drawer; each total opens its sales | US4, US6, SC-011 |
 | 8 | Rename the method with the tablet on the sale screen; count seconds | The new name in 5 seconds or less; the old sale keeps the old one | AS5-1, AS7-3 |
 | 9 | Cut the tablet off at the router; sell with the code; turn the method off on the web; sell again; reconnect | Both stored; the second says `Made with old details` | US7 |
@@ -75,3 +75,21 @@ SC-011 are timed by hand in step 7.
 | 18 | Look at a method whose only sale was voided | `Turn off`, no `Delete` | AS9-3, AS9-4 |
 | 19 | Open the list; sell with `Test` on the tablet; confirm `Delete` on the open page | Refused, `Test has been used …` | AS9-5 |
 | 20 | Add `Late`; take the tablet offline; delete `Late` on the web; sell with it on the tablet; reconnect; read the change history | Stored, counted under `Late`, marked `Made with a deleted method`; the history says who deleted it and what it was | AS9-7, AS9-8 |
+
+## Results (2027-01-02, for T105)
+
+Release 0.4.1, without the owner, with made-up codes and numbers only. Steps marked "tablet" were done on the shop's own
+tablet and server; the test sales there are voided. "Script" means a program that talks to the server as a tablet does.
+
+| # | Result |
+|---|--------|
+| 1, 2, 3, 15, 17, 18 | Pass. The times of a person were not taken |
+| 4 | Pass, tablet |
+| 5 | Not done: needs a second phone with a payment app |
+| 6 | Pass, tablet: after the try-out the code carries ₱140.00; Back returns to the sale with all items, nothing recorded. The button on the Counter: by the automated test only |
+| 7 | Pass, tablet, with one fault found and repaired (69f30ec9): an empty number was refused with "Expected a value of type string". Shift: one total per method, only cash in the drawer, 610.00 expected |
+| 8 | Pass, tablet: the new name after 4.7 s. A payment screen that was already open keeps the old name, as the contract says |
+| 9, 16, 19, 20 | Pass by script |
+| 10 to 14 | Not done: T136 |
+
+T105 stays open: it asks for the owner, and step 5 is missing.

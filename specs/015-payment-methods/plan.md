@@ -202,7 +202,7 @@ version 5. Both edit `audit_log`'s list of actions, the kinds of history entries
 | FR-013 | data-model `payment_method_versions`; owner-web `account_taken` |
 | FR-015, FR-016 | research R9; app-ui "Pay with" |
 | FR-017, FR-018 | research R8 |
-| FR-019, FR-020 | research R3; owner-web "Try the code"; app-ui `Code not accepted` |
+| FR-019, FR-020 | research R3; owner-web "Try the code"; `Code not accepted` on the Counter |
 | FR-021, FR-022 | app-ui "Pay with" |
 | FR-023 | research R8; owner-web "Counter" |
 | FR-024 | research R3 |

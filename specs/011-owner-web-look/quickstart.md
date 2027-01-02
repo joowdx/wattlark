@@ -62,3 +62,21 @@ All pass. The browser tests need the build and Chrome.
 | 11 | Put the pages beside `web-look.html` with the owner | Accepted as the same design | SC-009 |
 
 Steps 5 and 6 need real plugs or the plug simulator used by the tests.
+
+## Results (2027-01-02)
+
+Release 0.4.1, on a practice shop made for this with pretend meters (its own new database, so the shop's was not touched),
+and on the shop's own tablet and server where it says so. The test sales there are voided and the test items retired.
+
+| # | Result |
+|---|--------|
+| 1 | Pass: recorded without a question about a float; the "No shift" row is there. The time of a person was not taken |
+| 2 | Pass: the Counter names the shift first; expected cash 500.00 → 595.00 |
+| 3 | Pass on the shop's tablet: "joowdx · Owner", no void button; expected cash 515.00 → 530.00 |
+| 4 | Pass: refused with the new place, lines kept, recorded once at the second press |
+| 5 | Sold 1, counted 1 under "No shift". The verdict was "Cannot be checked", rightly: the meters had been fitted that morning and had not seen the hours before |
+| 6 | Starts: dryer 3 s, washer 28 s. Stops: dryer 5 s; a washer stopped in the middle of its cycle shows Finished after the 10 quiet minutes. Whether the owner names each state within 5 seconds is T081 |
+| 7, 8, 9 | Pass |
+| 10 | Pass: after a real log-out the sign-in page is Amber in the page the server sends |
+
+Step 11 and the timings of a person stay with T081.

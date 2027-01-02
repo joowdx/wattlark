@@ -43,7 +43,12 @@ plus 3 s.
 (`data/before-t078-20261224.db`). Each has an hour and more without a stop. In that hour each has 3,533 to 3,545 readings,
 95.4% to 97.3% of the seconds and at least 99.3% of the 2-second windows. The longest step is 6.6 s. In the whole recording
 every hole of over 10 s, the limit of 001 FR-021, is inside a recorded gap; the shorter ones are not recorded as gaps.
-T040 stays open: these were P110, not P110M, and it says "every missing second".
+These were P110, not P110M.
+
+**A real P110M, 2027-01-02 from 10:31:55**: 3,601 readings in the 3,600 seconds of the first hour, no gap recorded and none
+needed. The longest step between two readings is 1.5 s, and every 2-second window has one. 39 clock seconds (1.1%) have no
+reading of their own: with one reading a second, a small delay puts two into one second and none into the one before. So no
+reading was missed, but T040 stays open, because by its words these 39 seconds are outside a recorded gap.
 
 ## 4. Release build (US4, T046)
 

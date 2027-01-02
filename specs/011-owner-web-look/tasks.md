@@ -340,8 +340,9 @@ section.
 - [X] T078 Add the 011 check to `tests/parity.rs` as for 010; no 011 ID may be missing or unknown
 - [X] T079 Run every command under "Automated checks" in `specs/011-owner-web-look/quickstart.md` and fix
   what fails
-- [ ] T080 Back up `data/`, **ask the owner**, then rebuild the development database and do steps 1 to 10
+- [X] T080 Back up `data/`, **ask the owner**, then rebuild the development database and do steps 1 to 10
   of `specs/011-owner-web-look/quickstart.md` by hand, writing the results into that file
+  **Done on 2027-01-02** on a practice shop with its own new database, because the shop's database is in use since 2026-12-26
 - [ ] T081 Show the finished pages beside `web-look.html` to the owner (SC-009, step 11) and record the
   answer and the timings for SC-001 and SC-004 in `specs/011-owner-web-look/quickstart.md`
 

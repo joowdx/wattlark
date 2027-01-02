@@ -150,7 +150,8 @@ it holds the exact amount and the same account as the owner's code.
 4. **AS2-4** **Given** a method whose code does not take an amount, **When** it is picked, **Then** the
    owner's code is shown without an amount, and the screen says which amount the customer types.
 5. **AS2-5** **Given** a customer's app that refuses the code with the amount, **When** the attendant taps
-   "Code not accepted", **Then** the same account's code without the amount is shown, as in AS2-4.
+   "Code not accepted", **Then** the same account's code without the amount is shown, as in AS2-4. Since
+   2026-12-25 only the Counter has this button; the app does not (303b6c10).
 6. **AS2-6** **Given** a code on the screen, **When** the attendant types the reference number and records,
    **Then** the sale is stored with the method and the reference. Until then no sale exists.
 7. **AS2-7** **Given** a code on the screen, **When** the attendant goes back, **Then** nothing is recorded

@@ -27,7 +27,6 @@ From top to bottom; the button stays in place at the bottom.
 | Card, white | `{shop}`, `BPI`, the kind of the code, the code, the account name, the full name below it if there is one |
 | Amount | `₱140.00` as a large figure under the code, inside the card |
 | Below the card, code without amount | `The customer types ₱140.00.` |
-| Below the card, code with amount | button `Code not accepted` |
 | Reference, if the method asks for one | field `Reference number`, and button `Take photo` |
 | Bottom | `Record ₱140.00` |
 
@@ -36,11 +35,11 @@ From top to bottom; the button stays in place at the bottom.
   These are words, not the official marks.
 - **A number instead of a code**: the card shows the shop, the method, the number exactly as the owner typed it, and
   the amount. Number and amount have the same large figure. A long number breaks at its spaces or hyphens onto the
-  next line, and one without them wherever the line is full; it is never cut or made smaller. No tag, no
-  `Code not accepted`, and no `The customer types …`.
+  next line, and one without them wherever the line is full; it is never cut or made smaller. No tag and no
+  `The customer types …`.
 - When the method changes or is deleted while this screen is open, the screen stays as the customer saw it, and the
   sale is recorded with that.
-- `Code not accepted` changes to the code without an amount and to the text for it, until the screen closes.
+- The app has no button `Code not accepted` since 2026-12-25 (303b6c10); only the Counter on the web has it.
 - Back returns to the sale with all items; nothing is recorded.
 - If the comparison of research R8 fails, there is no code: `This code cannot be shown. Use another payment
   method.`
