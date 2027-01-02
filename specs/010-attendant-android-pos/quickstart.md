@@ -114,5 +114,5 @@ Release 0.4.1 on an emulator with Android 14 and a practice shop with pretend me
 | Step | Result |
 |---|---|
 | 12 Dark and highlight | Pass for Amber: kept after the app is stopped and opened, and on the enrolment screen after a revoke. The first picture of the app is dark. Not tried with a light phone theme |
-| 13 Running machines | Pass: only the running machine's picture moves and its row says "Running"; it stops 8.2 s after the power falls, of which the server takes about 5. With the server stopped the choice says "Machine states are not available while offline." once instead of "State not known" in every row; a machine can still be chosen |
+| 13 Running machines | In part: only the running machine's picture moves and its row says "Running". The 6 s limit is not settled: the picture stopped 8.2 s after the power fell, but the limit counts from the server's own change of state, and that moment was not recorded. With the server stopped the choice says "Machine states are not available while offline." once instead of "State not known" in every row; a machine can still be chosen |
 | 11, 14, 15 | Not done: a bright room, a changed phone setting, and the owner |
