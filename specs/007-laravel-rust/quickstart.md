@@ -39,6 +39,12 @@ With a P110M registered and on a machine, leave the server running for an hour. 
 live values within 2 s. Pulling the plug's power shows a gap within the shop's gap threshold
 plus 3 s.
 
+**Found on 2027-01-02, for T040**: six real P110 were recorded by this server on 2026-12-05 from 16:10
+(`data/before-t078-20261224.db`). Each has an hour and more without a stop. In that hour each has 3,533 to 3,545 readings,
+95.4% to 97.3% of the seconds and at least 99.3% of the 2-second windows. The longest step is 6.6 s. In the whole recording
+every hole of over 10 s, the limit of 001 FR-021, is inside a recorded gap; the shorter ones are not recorded as gaps.
+T040 stays open: these were P110, not P110M, and it says "every missing second".
+
 ## 4. Release build (US4, T046)
 
 ```bash

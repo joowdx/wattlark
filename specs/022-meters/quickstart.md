@@ -80,6 +80,10 @@ sqlite3 -readonly data/check/check.db "SELECT r.channel_id, count(*) AS seconds,
   10,325 s.
 - 2026-12-31, 03:50 to 04:06: a reading in only 856 of 992 seconds (86%), never more than 2.3 s between two. The Shelly
   lost 16 of 60 pings and the router none, so its own Wi-Fi is weak. The 24 hours wait for a better signal.
+- The 24 hours to 2027-01-02, about 10:15, the shop's own server: 76,870 readings in the 83,928 seconds outside the recorded
+  gaps, **91.6%, so SC-004 is not met**. Never more than 6.1 s between two, and every hole of over 10 s is a recorded gap. The
+  air conditioner was off all day, so the energy says nothing either. A day with a better signal and the air conditioner on
+  is still needed.
 
 A new address (AS3-4), a lost network and a switched off meter (AS3-3) are proved with the simulated Shelly, so that
 the air conditioner is left alone.

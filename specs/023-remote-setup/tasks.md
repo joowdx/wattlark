@@ -149,7 +149,7 @@
   T023 to T026
 - [x] T028 Run once, side by side where they do not share a build: `cargo fmt --check`, `cargo clippy --all-targets`, `cargo test`, and
   `npm run types`, `lint`, `format:check`, `test` and `build`. Needs T001 to T027
-- [ ] T029 Do "By hand, on one computer" of `specs/023-remote-setup/quickstart.md`, with steps 3 to 5 on another device. Needs T028
+- [X] T029 Do "By hand, on one computer" of `specs/023-remote-setup/quickstart.md`, with steps 3 to 5 on another device. Needs T028
   Done on 2026-12-26 on one computer: the form at its network address, the form sent at `127.0.0.1`. Left: steps 3 to 5 on
   another device; T030 covers them
 - [ ] T030 The owner's check of `specs/023-remote-setup/quickstart.md` on the mini PC (SC-001). **The owner's**

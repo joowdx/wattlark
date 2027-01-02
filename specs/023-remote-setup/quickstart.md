@@ -28,6 +28,15 @@ All pass. `f023_setup_code_output` starts the real program in a folder of its ow
 5. Send it with the new code in small letters: signed in (AS1-2).
 6. Open `/setup` on the computer: the sign-in page (AS3-1). Start the server again: no code (AS2-6).
 
+**Result, 2027-01-02, 0.4.1, the shop's tablet (Android 17) as the other device**: all six steps as expected.
+
+- 3: over the network address the server gave the tablet the setup page. Its browser did not open that address: it first asks
+  Android's "find, connect to … nearby devices", which was left for the owner to answer.
+- 4 and 5, and the form itself, were therefore done in the tablet's browser at `localhost:8750`, passed on to the computer over adb.
+  The old code: "This code is wrong. The newest one is in the server's output." Different passwords: the code and the username
+  stayed. The new code in small letters: signed in, at "Add your first shop".
+- 6: `/setup` leads to the sign-in page, and the next start printed no code.
+
 ## The owner's check (SC-001)
 
 On the mini PC, over SSH, with nothing set up yet:
