@@ -132,7 +132,7 @@ async fn f015_as6_5_a_name_or_number_that_is_wrong_is_refused_at_its_field(app: 
         .missing("errors.number");
     sent(&app, &p, form("Card", "  ".into()))
         .await
-        .has("errors.number")
+        .equals("errors.number", "Type the number.")
         .missing("errors.name");
     sent(&app, &p, form("", String::new()))
         .await

@@ -13,7 +13,7 @@ pub struct StorePaymentMethod {
     #[validate(required, max_length(40))]
     pub name: String,
     pub asks_reference: bool,
-    #[validate(required_without(content))]
+    #[validate(required_without(content).message("Type the number."))]
     pub number: Option<String>,
     pub content: Option<String>,
     #[validate(max_length(60))]
