@@ -47,6 +47,9 @@ Setup is now closed to every machine, and the next start prints no code.
 Expected: within 10 s `GET /api/shops/{id}/status` shows "Washer 1" `recording` with readings
 ≤ 2 s old; `GET /api/shops/{id}/accounts` shows no password. Registering the same MAC again → 409.
 
+**Found on 2027-01-02, with 0.4.1 and the bench P110M**: SC-006 passes. From the empty shop to the first reading took
+2 min 1 s, through the web pages.
+
 ## 3. US2 — provoke each cause
 
 | Do this | Expect in `GET /api/events?shop_id=…` |

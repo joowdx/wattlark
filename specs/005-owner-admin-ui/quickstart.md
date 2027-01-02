@@ -37,6 +37,17 @@ cargo test -p wattlark-browser-tests
 12. Disconnect the server from the internet (keep the LAN) and reload every screen.
     Expected: all screens work.
 
+**Found on 2027-01-02, with 0.4.1 and the bench P110M (172.27.50.31)**, on a fresh server with its own data:
+
+- Steps 1 to 6 and 8: pass. There is no Accounts page any more; the TP-Link login is typed when the meter is added. From
+  the owner account to the first reading took 2 min 6 s, and the first reading came 0.5 s after Add. SC-001 itself stays
+  open: it is about a person who has never used the server, and here Claude filled in all but the password.
+- Step 7: the scan now searches other networks too, so the P110M on 172.27.50.x was found without typing its address, with
+  the MAC above.
+- Step 11: pass in a browser window 360 px wide, not on a phone: none of 24 pages scrolls sideways.
+- Step 12: not done, the internet was on. All 24 pages loaded files from this server only.
+- Steps 9 and 10: not done, someone has to unplug the meter.
+
 ## Screens
 
 | Address | What it is |
