@@ -320,7 +320,6 @@
     <string name="pay_code_personal" translatable="false">InstaPay QR</string>
     <string name="pay_code_business" translatable="false">QR Ph</string>
     <string name="pay_code_broken">This code cannot be shown. Use another payment method.</string>
-    <string name="pay_code_refused">Code not accepted</string>
     <string name="pay_customer_types">The customer types %1$s.</string>
     <string name="pay_reference">Reference number</string>
     <string name="pay_reference_used">This reference is already on the %1$s sale of %2$s.</string>
