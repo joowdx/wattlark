@@ -71,3 +71,30 @@ SC-005 (50 cut connections) and SC-006 (same day online and offline) are part of
 | 12 | Cut the Wi-Fi; revoke the tablet on the web; sell 1; restore | The tablet says it was revoked; the sale is under Held records and in no total; accept it with a reason and it counts | AS6-4, AS7-8 |
 | 13 | Compare the shift page, stock and the check with the notes from steps 1 to 6 | Offline stretch, late sales and adjustment shown; figures match by hand | US6, SC-006 |
 | 14 | Show an attendant the app offline for the first time and ask what it means | Offline, saved, nothing to do | SC-008 |
+
+## Results (2027-01-02, for T098)
+
+Release 0.4.1, without the owner, on an emulator with Android 14 and a practice shop. "Offline" means that the server was
+stopped or answered on another port. "Script" means a program that talks to the server as a tablet does. Nothing here was
+measured on the shop's tablet or at its router.
+
+| # | Result |
+|---|--------|
+| M1, M2 | Not done as written (router, battery). See step 6 for one time on the emulator |
+| M3 | 0.74 s at most in 10 unlocks, until the sale screen is drawn |
+| 1 | Pass: the bar after 7.9 s |
+| 2 | Pass: "Saved on this tablet" after 2.1 s at most, 40 → 38 on hand, `this tablet`, 1 waiting |
+| 3 | Pass: "Offline since 11:25 AM" and the sale, nothing to change or delete |
+| 4 | Pass: changed from 15.00 to 17.00 on the web, sold for 15.00 and stored so; the bar went away by itself |
+| 5 | Pass: everything accepted; expected 669.00, counted 660.00, "These can still change when everything is sent." |
+| 6 | Pass: app closed, emulator restarted, then the server started: all 8 records after 7.2 minutes, once each, with the times they were made |
+| 7 | Pass: locked after 15 minutes with only the name; the same sale is back 2.5 s after the PIN |
+| 8 | Pass: 3 wrong PINs, app stopped and opened, 2 more: only the password opens it, then a new PIN is chosen |
+| 9 | Not done: it changes the tablet's clock |
+| 10 | Pass: two sales after a restart offline, then another restart: in order, "about 11:53 AM" on the tablet and "Time not certain" on the web, 39 s before the real times |
+| 11 | Pass by script: in the closed shift under "Made after closing", 17.00 |
+| 12 | Pass: "The owner removed this device. Enrol it again with a new code."; the sale is held and in no total, and counts once accepted |
+| 13 | Pass, by hand: 500 + 110 + 15 + 17 + 10 + 17 = 669.00; Detergent 44 counted of 1,254, 1,210 missing; the offline stretch is shown |
+| 14 | Not done: needs an attendant who has not seen it |
+
+T098 stays open: it asks for the owner, M1, M2 and steps 9 and 14.

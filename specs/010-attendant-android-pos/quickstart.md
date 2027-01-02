@@ -106,3 +106,13 @@ was **not** switched off.
 | 8 Revoke | Pass |
 | 9 Close | Pass: expected 500.00, counted 490.00, difference −10.00 |
 | 10 Tamper | Pass after a fix, on a copy of the database. The trigger refuses the edit and `/system` reports the history broken. App writes first went through; their routes now sit under `audit_ok`, they get 503 `audit_broken`, and the tablet shows "Recording has stopped. Call the owner." |
+
+### Steps 11 to 15 in part, 2027-01-02
+
+Release 0.4.1 on an emulator with Android 14 and a practice shop with pretend meters.
+
+| Step | Result |
+|---|---|
+| 12 Dark and highlight | Pass for Amber: kept after the app is stopped and opened, and on the enrolment screen after a revoke. The first picture of the app is dark. Not tried with a light phone theme |
+| 13 Running machines | Pass: only the running machine's picture moves and its row says "Running"; it stops 8.2 s after the power falls, of which the server takes about 5. With the server stopped the choice says "Machine states are not available while offline." once instead of "State not known" in every row; a machine can still be chosen |
+| 11, 14, 15 | Not done: a bright room, a changed phone setting, and the owner |
