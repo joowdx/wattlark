@@ -1,0 +1,1 @@
+On the website, a payment method with an empty number now says "Type the number."
